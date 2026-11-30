@@ -2,7 +2,7 @@
 
 import { client } from "@/lib/client"
 import { useState } from "react"
-import { useRouter } from "next/navigation"
+import { useRouter, useSearchParams } from "next/navigation"
 import { ORPCError } from "@orpc/client"
 import { Button } from "@workspace/ui/components/button"
 import { PlusIcon } from "lucide-react"
@@ -25,7 +25,8 @@ export function OrganizationTemplatesPage({
   fetchError: string | null
 }) {
   const router = useRouter()
-  const [dialogOpen, setDialogOpen] = useState(false)
+  const searchParams = useSearchParams()
+  const [dialogOpen, setDialogOpen] = useState(searchParams.get("create") === "1")
   const [publicationDialogOpen, setPublicationDialogOpen] = useState(false)
   const [selectedTemplate, setSelectedTemplate] =
     useState<OrganizationTemplate | null>(null)

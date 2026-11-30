@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { useRouter } from "next/navigation"
+import { useRouter, useSearchParams } from "next/navigation"
 import type { RouterClient } from "@orpc/server"
 import type { appRouter } from "@workspace/api/router"
 import { Badge } from "@workspace/ui/components/badge"
@@ -40,7 +40,8 @@ export function OrganizationBlocksPage({
   error: string | null
 }) {
   const router = useRouter()
-  const [addOpen, setAddOpen] = useState(false)
+  const searchParams = useSearchParams()
+  const [addOpen, setAddOpen] = useState(searchParams.get("create") === "1")
   const [selectedBlock, setSelectedBlock] = useState<OrganizationBlock | null>(
     null
   )

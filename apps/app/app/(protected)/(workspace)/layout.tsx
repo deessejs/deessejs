@@ -11,6 +11,9 @@ import { SIDEBAR_COOKIE_NAME } from "@workspace/ui/lib/sidebar"
 import { AppHeader } from "@/components/headers/app-header"
 import { PageSkeleton } from "@/components/loading/page-skeleton"
 import { WorkspaceSidebar } from "@/components/sidebars/workspace-sidebar"
+import { hasManagingRole } from "@workspace/auth/organization/roles"
+import { readWorkspaceOrganization } from "@/lib/workspace-organization"
+import { WorkspaceCreateMenu } from "@/components/headers/workspace-create-menu"
 
 /**
  * Chrome for the workspace pages.
@@ -31,9 +34,13 @@ import { WorkspaceSidebar } from "@/components/sidebars/workspace-sidebar"
  */
 export default async function WorkspaceLayout({
   children,
+  params,
 }: {
   children: ReactNode
+  params: Promise<{ organization_slug: string }>
 }) {
+  const { organization_slug } = await params
+  const organization = await readWorkspaceOrganization(organization_slug)
   const cookieStore = await cookies()
   const defaultOpen = cookieStore.get(SIDEBAR_COOKIE_NAME)?.value !== "false"
 
@@ -41,7 +48,7 @@ export default async function WorkspaceLayout({
     <SidebarProvider defaultOpen={defaultOpen}>
       <WorkspaceSidebar />
       <SidebarInset>
-        <AppHeader leading={<SidebarTrigger />} user={false} />
+        <AppHeader leading={<SidebarTrigger />} user={false} trailing={<WorkspaceCreateMenu organizationSlug={organization_slug} canManage={hasManagingRole(organization.role)} />} />
         <div className="flex-1 px-4 py-6 sm:px-6 lg:px-8">
           {/* The organization layout can await an access check. Keep the
               shared chrome visible while that request resolves. */}
