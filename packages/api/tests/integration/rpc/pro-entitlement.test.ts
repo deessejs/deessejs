@@ -122,10 +122,10 @@ describe("organization Pro entitlement and public metadata", () => {
           ownerType: "platform",
           organizationId: null,
           name: "Paid fixture",
-          owner: "deessejs",
-          repo: "paid-fixture",
+          descriptionOverride: "Paid fixture metadata",
           sourceType: "managed",
           category: "saas",
+          licenseFallback: "Pro fixture license",
           access: "paid",
         },
         {
@@ -140,18 +140,11 @@ describe("organization Pro entitlement and public metadata", () => {
           access: "free",
         },
       ])
-      await db.insert(templateRepositorySnapshots).values([
-        {
-          templateId: paidTemplateId,
-          repositoryName: "paid-fixture",
-          canonicalUrl: "https://github.com/deessejs/paid-fixture",
-        },
-        {
-          templateId: freeTemplateId,
-          repositoryName: "free-fixture",
-          canonicalUrl: "https://github.com/deessejs/free-fixture",
-        },
-      ])
+      await db.insert(templateRepositorySnapshots).values({
+        templateId: freeTemplateId,
+        repositoryName: "free-fixture",
+        canonicalUrl: "https://github.com/deessejs/free-fixture",
+      })
       await db.insert(managedReleases).values({
         id: paidReleaseId,
         kind: "template",

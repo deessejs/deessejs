@@ -1,5 +1,6 @@
 ---
-"@deessejs/cli": minor
+"@workspace/api": patch
+"@workspace/contracts": patch
 ---
 
-Expose paid platform template metadata and the access tier in public registry responses while keeping managed archive resolution entitlement-gated.
+Expose paid platform template metadata and its access tier through the public API contract while keeping managed archive resolution entitlement-gated.
