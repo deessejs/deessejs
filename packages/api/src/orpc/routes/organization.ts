@@ -1,5 +1,5 @@
 import { ORPCError } from "@orpc/server"
-import { and, desc, eq, sql } from "drizzle-orm"
+import { and, desc, eq, inArray, sql } from "drizzle-orm"
 import { z } from "zod"
 import { MyOrganizationsListResponseV1 } from "@workspace/contracts/v1"
 import {
@@ -39,6 +39,13 @@ const organizationSummary = z.object({
   name: z.string(),
   logo: z.string().nullable(),
   role: z.string(),
+})
+
+const organizationPlanSummary = z.object({
+  id: z.string(),
+  slug: z.string(),
+  name: z.string(),
+  plan: z.enum(["free", "pro"]),
 })
 
 /**
@@ -90,6 +97,49 @@ const listMine = base
   .handler(async ({ context }) => ({
     organizations: await findOrganizationsForMember(context.mcpIdentity.userId),
   }))
+
+/** Lists the caller's organizations with plans from their persisted subscriptions. */
+const listMineWithPlans = base
+  .use(authGuard)
+  .output(z.object({ organizations: z.array(organizationPlanSummary) }))
+  .handler(async ({ context }) => {
+    const organizations = await findOrganizationsForMember(context.user.id)
+    if (organizations.length === 0) return { organizations: [] }
+
+    const subscriptions = await db
+      .select({
+        referenceId: subscription.referenceId,
+        plan: subscription.plan,
+        status: subscription.status,
+        billingInterval: subscription.billingInterval,
+        endedAt: subscription.endedAt,
+        cancelAtPeriodEnd: subscription.cancelAtPeriodEnd,
+        periodEnd: subscription.periodEnd,
+        seats: subscription.seats,
+      })
+      .from(subscription)
+      .where(
+        inArray(
+          subscription.referenceId,
+          organizations.map((item) => item.id)
+        )
+      )
+
+    const proOrganizationIds = new Set(
+      subscriptions
+        .filter((item) => subscriptionGrantsPro(item))
+        .map((item) => item.referenceId)
+    )
+
+    return {
+      organizations: organizations.map((item) => ({
+        id: item.id,
+        slug: item.slug,
+        name: item.name,
+        plan: proOrganizationIds.has(item.id) ? "pro" : "free",
+      })),
+    }
+  })
 
 /**
  * Reads the organization the caller named, if they belong to it.
@@ -576,6 +626,7 @@ export const create = base
 
 export const organizationRouter = {
   listMine,
+  listMineWithPlans,
   bySlug,
   settings,
   proEntitlement,
