@@ -1,6 +1,5 @@
 import type { ReactNode } from "react"
 import Link from "next/link"
-import { Button } from "@workspace/ui/components/button"
 
 import { APP_NAME, WEB_URL } from "@/lib/app-config"
 import { DashboardSwitcher } from "@/components/headers/dashboard-switcher"
@@ -10,8 +9,8 @@ import { NavUser } from "@/components/sidebars/nav-user"
  * The header the authenticated surfaces share.
  *
  * The brand link goes to the marketing site, admins can switch between
- * the workspace and admin dashboards, the "Contact us" button is a
- * placeholder, and `NavUser` carries the account menu. The
+ * the workspace and admin dashboards, and `NavUser` carries the account
+ * menu. The
  * workspace, the account settings and the administration area each
  * mount it, so the chrome reads the same from one surface to the
  * next.
@@ -39,19 +38,18 @@ export function AppHeader({
         <Link
           href={WEB_URL}
           aria-label={`${APP_NAME}: back to home`}
-          className="min-w-0 truncate text-xl font-semibold tracking-tight hover:opacity-80"
+          className="flex size-8 shrink-0 items-center justify-center rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
         >
-          {APP_NAME}
+          <span
+            aria-hidden="true"
+            className="size-7 bg-contain bg-center bg-no-repeat"
+            style={{ backgroundImage: "url('/deessejs-mark.svg')" }}
+          />
         </Link>
       </div>
       <div className="flex min-w-0 items-center gap-2">
         <DashboardSwitcher currentSurface={surface} />
-        {/* V1 placeholder: the real action (mailto: or external helpdesk
-            URL) ships in a follow-up change. */}
-        <Button variant="outline" size="default" type="button" disabled>
-          Contact us
-        </Button>
-        {user && <NavUser />}
+        {user && <NavUser presentation="header" />}
       </div>
     </header>
   )

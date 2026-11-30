@@ -137,7 +137,7 @@ export function OrganizationList() {
                 onClick={async () => {
                   await choose(organization.id, organization.slug)
                 }}
-                className="h-auto min-h-[70px] w-full justify-start gap-3 rounded-lg border border-border bg-card p-3 text-card-foreground hover:bg-muted/50"
+                className="h-auto min-h-[70px] w-full justify-start gap-3 rounded-lg border border-border bg-background p-3 text-foreground transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
               >
                 <span className="flex size-8 shrink-0 items-center justify-center rounded-full border bg-muted">
                   <BoxesIcon className="size-[18px]" aria-hidden />
