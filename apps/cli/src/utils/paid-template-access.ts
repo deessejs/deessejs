@@ -4,8 +4,8 @@ import { templateInvalid } from "../errors/index.js"
 export async function ensurePaidPlatformTemplateAccess(input: {
   slug: string
   requiresManaged: boolean | undefined
-  organizationSlug?: string
-  accessToken?: string
+  organizationSlug?: string | undefined
+  accessToken?: string | undefined
 }): Promise<void> {
   if (!input.requiresManaged || input.organizationSlug) return
   if (!input.accessToken)
