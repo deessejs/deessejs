@@ -48,6 +48,14 @@ const TemplateHeroPreview = ({ template }: { template: Template }) => {
   )
 }
 
+const TemplateInstallAccessNote = ({ access }: { access?: "free" | "paid" }) =>
+  access === "paid" ? (
+    <p className="text-copy-14 text-muted-foreground">
+      CLI initialization requires an authenticated CLI session, an active
+      organization, and an assigned Pro seat.
+    </p>
+  ) : null
+
 /**
  * Single-template detail view at /templates/[template_slug].
  *
@@ -112,7 +120,7 @@ export const TemplateDetail = ({
               Community template
             </Badge>
           ) : null}
-          {template.access === "paid" ? <TemplateProBadge /> : null}
+          <TemplateProBadge access={template.access} />
           <h1 className="text-heading-56 tracking-tight">{template.name}</h1>
           <p className="max-w-3xl text-copy-18 text-muted-foreground">
             {template.description}
@@ -162,12 +170,7 @@ export const TemplateDetail = ({
 
           <section className="flex flex-col gap-3">
             <h2 className="text-label-14 text-muted-foreground">Install</h2>
-            {template.access === "paid" ? (
-              <p className="text-copy-14 text-muted-foreground">
-                CLI initialization requires an authenticated CLI session, an
-                active organization, and an assigned Pro seat.
-              </p>
-            ) : null}
+            <TemplateInstallAccessNote access={template.access} />
             <Card className="flex items-center justify-between gap-3 p-4">
               <code className="text-copy-14-mono truncate text-foreground">
                 {installCommand}

@@ -118,7 +118,7 @@ export const TemplateCard = ({ template, className }: TemplateCardProps) => {
               {isCommunity ? (
                 <Badge variant="secondary">Community</Badge>
               ) : null}
-              {template.access === "paid" ? <TemplateProBadge /> : null}
+              <TemplateProBadge access={template.access} />
               <Badge variant="outline">{template.category}</Badge>
             </div>
           </div>
