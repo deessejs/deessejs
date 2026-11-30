@@ -1,3 +1,5 @@
+import { fileURLToPath } from "node:url"
+
 import { defineConfig } from "vitest/config"
 import { vitestConfig } from "@workspace/vitest-config"
 
@@ -18,6 +20,11 @@ const shared = vitestConfig()
 
 export default defineConfig({
   ...shared,
+  resolve: {
+    alias: {
+      "@": fileURLToPath(new URL("./src", import.meta.url)),
+    },
+  },
   test: {
     ...(shared.test ?? {}),
     // The fetch wrapper translation has no env/server-side

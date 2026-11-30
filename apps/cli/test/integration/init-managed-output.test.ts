@@ -6,10 +6,16 @@ const {
   resolveManagedTemplateInstallationPlan,
   materializeTemplatePlan,
   resolveProjectConfig,
+  getActiveOrganizationId,
+  resolveTemplateInstallationPlan,
 } = vi.hoisted(() => ({
-  readAuth: vi.fn(() => ({ access_token: "org-token" })),
+  readAuth: vi.fn(
+    () => ({ access_token: "org-token" }) as { access_token: string } | null
+  ),
+  getActiveOrganizationId: vi.fn(async () => "org_1"),
   resolveTemplateSource: vi.fn(),
   resolveManagedTemplateInstallationPlan: vi.fn(),
+  resolveTemplateInstallationPlan: vi.fn(),
   materializeTemplatePlan: vi.fn(),
   resolveProjectConfig: vi.fn(),
 }))
@@ -19,7 +25,9 @@ vi.mock("../../src/utils/resolve-template.js", () => ({
 }))
 vi.mock("../../src/utils/template-plan.js", () => ({
   resolveManagedTemplateInstallationPlan,
+  resolveTemplateInstallationPlan,
 }))
+vi.mock("../../src/api/organizations.js", () => ({ getActiveOrganizationId }))
 vi.mock("../../src/utils/materialize.js", () => ({ materializeTemplatePlan }))
 vi.mock("../../src/utils/project-config.js", () => ({ resolveProjectConfig }))
 vi.mock("../../src/utils/detect-pm.js", () => ({
@@ -77,6 +85,9 @@ describe("organization template init output", () => {
         handlers.ok({ plan, generated: false }),
     })
     resolveTemplateSource.mockReset()
+    readAuth.mockReturnValue({ access_token: "org-token" })
+    getActiveOrganizationId.mockReset().mockResolvedValue("org_1")
+    resolveTemplateInstallationPlan.mockReset().mockResolvedValue(plan)
   })
 
   afterEach(() => {
@@ -146,6 +157,144 @@ describe("organization template init output", () => {
         code: "internal",
       })
       expect(stderr.join("")).toBe("")
+    } finally {
+      exit.mockRestore()
+    }
+  })
+
+  it("keeps anonymous free initialization working", async () => {
+    readAuth.mockReturnValue(null)
+    resolveTemplateSource.mockResolvedValue({
+      template: { slug: "free", owner: "acme", repo: "free", access: "free" },
+      directRepository: null,
+    })
+    await initCommand.parseAsync(["free", "--no-install"], { from: "user" })
+    expect(resolveTemplateInstallationPlan).toHaveBeenCalledWith(
+      "acme/free",
+      undefined
+    )
+    expect(resolveManagedTemplateInstallationPlan).not.toHaveBeenCalled()
+    expect(JSON.parse(stdout.join(""))).toMatchObject({
+      ok: true,
+      slug: "free",
+    })
+  })
+
+  it("uses the signed-in session to resolve an entitled paid platform template", async () => {
+    resolveTemplateSource.mockResolvedValue({
+      template: {
+        slug: "pro",
+        owner: "acme",
+        repo: "pro",
+        requiresManaged: true,
+      },
+      directRepository: null,
+    })
+    await initCommand.parseAsync(["pro", "--no-install"], { from: "user" })
+    expect(getActiveOrganizationId).toHaveBeenCalledWith("org-token")
+    expect(resolveManagedTemplateInstallationPlan).toHaveBeenCalledWith(
+      expect.objectContaining({ slug: "pro", accessToken: "org-token" })
+    )
+    expect(JSON.parse(stdout.join(""))).toMatchObject({ ok: true, slug: "pro" })
+  })
+
+  it("reports a missing active organization before resolving a paid release", async () => {
+    resolveTemplateSource.mockResolvedValue({
+      template: {
+        slug: "pro",
+        owner: "acme",
+        repo: "pro",
+        requiresManaged: true,
+      },
+      directRepository: null,
+    })
+    getActiveOrganizationId.mockResolvedValue(null)
+    const exit = vi.spyOn(process, "exit").mockImplementation(((
+      code?: number
+    ) => {
+      throw Object.assign(new Error("exit"), { exitCode: code })
+    }) as never)
+    try {
+      await expect(
+        initCommand.parseAsync(["pro", "--no-install"], { from: "user" })
+      ).rejects.toMatchObject({ exitCode: 1 })
+      expect(JSON.parse(stdout.join(""))).toMatchObject({
+        ok: false,
+        code: "template_invalid",
+        hint: expect.stringContaining("active organization"),
+      })
+      expect(resolveManagedTemplateInstallationPlan).not.toHaveBeenCalled()
+    } finally {
+      exit.mockRestore()
+    }
+  })
+
+  it("reports a missing assigned seat from the authoritative release resolver", async () => {
+    resolveTemplateSource.mockResolvedValue({
+      template: {
+        slug: "pro",
+        owner: "acme",
+        repo: "pro",
+        requiresManaged: true,
+      },
+      directRepository: null,
+    })
+    resolveManagedTemplateInstallationPlan.mockRejectedValue(
+      new (await import("../../src/errors/index.js")).CliError(
+        "template_invalid",
+        "Paid template unavailable",
+        "the active organization must have a Pro subscription and an assigned seat for your account"
+      )
+    )
+    const exit = vi.spyOn(process, "exit").mockImplementation(((
+      code?: number
+    ) => {
+      throw Object.assign(new Error("exit"), { exitCode: code })
+    }) as never)
+    try {
+      await expect(
+        initCommand.parseAsync(["pro", "--no-install"], { from: "user" })
+      ).rejects.toMatchObject({ exitCode: 1 })
+      expect(JSON.parse(stdout.join(""))).toMatchObject({
+        ok: false,
+        code: "template_invalid",
+        hint: expect.stringContaining("assigned seat"),
+      })
+    } finally {
+      exit.mockRestore()
+    }
+  })
+
+  it("reports an expired stored token instead of retrying anonymously", async () => {
+    resolveTemplateSource.mockResolvedValue({
+      template: {
+        slug: "pro",
+        owner: "acme",
+        repo: "pro",
+        requiresManaged: true,
+      },
+      directRepository: null,
+    })
+    getActiveOrganizationId.mockRejectedValue(
+      new (await import("../../src/errors/index.js")).CliError(
+        "auth_required",
+        "Your CLI session has expired."
+      )
+    )
+    const exit = vi.spyOn(process, "exit").mockImplementation(((
+      code?: number
+    ) => {
+      throw Object.assign(new Error("exit"), { exitCode: code })
+    }) as never)
+    try {
+      await expect(
+        initCommand.parseAsync(["pro", "--no-install"], { from: "user" })
+      ).rejects.toMatchObject({ exitCode: 1 })
+      expect(JSON.parse(stdout.join(""))).toMatchObject({
+        ok: false,
+        code: "auth_required",
+      })
+      expect(resolveManagedTemplateInstallationPlan).not.toHaveBeenCalled()
     } finally {
       exit.mockRestore()
     }

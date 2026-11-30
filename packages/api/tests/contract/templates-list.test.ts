@@ -111,6 +111,7 @@ describe("templates.list", () => {
           license: "MIT",
           category: "saas",
           labels: ["nextjs", "saas", "auth"],
+          access: "free",
           image: "/ship-your-saas.png",
           cloneUrl: "https://github.com/deessejs/saas-template",
           updatedAt: "2026-01-02T03:04:05.000Z",
@@ -355,6 +356,7 @@ describe("templates.resolve", () => {
       owner: "deessejs",
       repo: "saas-template",
       sourceType: "github",
+      access: "free",
       requiresManaged: false,
     })
   })

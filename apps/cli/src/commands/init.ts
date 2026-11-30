@@ -27,6 +27,7 @@ import {
   resolveTemplateInstallationPlan,
 } from "../utils/template-plan.js"
 import { readAuth } from "../lib/auth/store/store.js"
+import { ensurePaidPlatformTemplateAccess } from "../utils/paid-template-access.js"
 
 const VALID_PACKAGE_MANAGERS = ["pnpm", "npm", "yarn", "bun"] as const
 type ValidPackageManager = (typeof VALID_PACKAGE_MANAGERS)[number]
@@ -134,6 +135,12 @@ async function resolveTemplatePlan(input: {
       input.template.requiresManaged ||
       input.template.sourceType === "managed")
   ) {
+    await ensurePaidPlatformTemplateAccess({
+      slug: input.template.slug,
+      requiresManaged: input.template.requiresManaged,
+      organizationSlug: input.organizationSlug,
+      accessToken: input.accessToken,
+    })
     const managed = await resolveManagedTemplateInstallationPlan({
       slug: input.template.slug,
       ...(input.template.owner && input.template.repo
@@ -325,6 +332,7 @@ async function loadTemplateState(
     const resolved = await resolveTemplateSource(slugOrUrl)
     template = resolved.template
     directRepository = resolved.directRepository
+    accessToken = readAuth()?.access_token
   }
   const projectName =
     directRepository?.repo ?? template.templateSlug ?? template.slug

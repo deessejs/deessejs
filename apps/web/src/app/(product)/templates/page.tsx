@@ -22,6 +22,13 @@ export const metadata: Metadata = {
     "Production-ready starters shipped by DeesseJS. Browse the catalog and install with one command.",
 }
 
+const TemplateCatalogIntro = () => (
+  <p className="max-w-2xl text-copy-18 leading-7 text-balance text-muted-foreground [&:not(:first-child)]:mt-0">
+    Browse templates publicly. CLI initialization of a paid template requires an
+    authenticated CLI session, an active organization, and an assigned Pro seat.
+  </p>
+)
+
 /**
  * Index page at /templates.
  *
@@ -114,10 +121,7 @@ const TemplatesIndexPage = async ({
             <h1 className="text-heading-40 font-medium tracking-tight text-balance sm:text-heading-48 lg:text-heading-56">
               Production-ready starters.
             </h1>
-            <p className="max-w-2xl text-copy-18 leading-7 text-balance text-muted-foreground [&:not(:first-child)]:mt-0">
-              Click any card to view details, or install from the CLI with{" "}
-              <code>deessejs init &lt;slug&gt;</code>.
-            </p>
+            <TemplateCatalogIntro />
           </div>
         </header>
 
@@ -167,10 +171,7 @@ const TemplatesIndexPage = async ({
           <h1 className="text-heading-40 font-medium tracking-tight text-balance sm:text-heading-48 lg:text-heading-56">
             Production-ready starters.
           </h1>
-          <p className="max-w-2xl text-copy-18 leading-7 text-balance text-muted-foreground [&:not(:first-child)]:mt-0">
-            Click any card to view details, or install from the CLI with{" "}
-            <code>deessejs init &lt;slug&gt;</code>.
-          </p>
+          <TemplateCatalogIntro />
         </div>
       </header>
 
