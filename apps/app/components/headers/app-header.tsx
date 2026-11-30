@@ -2,7 +2,6 @@ import type { ReactNode } from "react"
 import Link from "next/link"
 
 import { APP_NAME, WEB_URL } from "@/lib/app-config"
-import { DashboardSwitcher } from "@/components/headers/dashboard-switcher"
 import { NavUser } from "@/components/sidebars/nav-user"
 
 /**
@@ -25,12 +24,10 @@ import { NavUser } from "@/components/sidebars/nav-user"
 export function AppHeader({
   leading,
   user = true,
-  surface = "workspace",
   trailing,
 }: {
   leading?: ReactNode
   user?: boolean
-  surface?: "admin" | "workspace"
   trailing?: ReactNode
 }) {
   return (
@@ -50,7 +47,6 @@ export function AppHeader({
         </Link>
       </div>
       <div className="flex min-w-0 items-center gap-2">
-        <DashboardSwitcher currentSurface={surface} />
         {trailing}
         {user && <NavUser presentation="header" />}
       </div>
