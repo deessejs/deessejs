@@ -17,7 +17,6 @@ import { base } from "../base.js"
 import { logger } from "../../constants/logger.js"
 import { serverEnv } from "@workspace/env/server"
 import { API_BASE_PATH } from "../../constants/base-path.js"
-import { callerHasActiveOrganizationPro } from "../../core/organization/entitlement.js"
 import { getManagedTemplateReleaseSummaries } from "../../core/managed-releases/template-previews.js"
 
 const publicTemplateColumns = {
@@ -38,13 +37,12 @@ const publicTemplateColumns = {
   license: templateRepositorySnapshots.license,
   repositoryUpdatedAt: templateRepositorySnapshots.repositoryUpdatedAt,
   stars: templateRepositorySnapshots.stars,
+  access: templates.access,
 }
 
 const publicTemplateDetailColumns = {
   ...publicTemplateColumns,
   readme: templateRepositorySnapshots.readme,
-  access: templates.access,
-  sourceType: templates.sourceType,
 }
 
 const communityListColumns = {
@@ -142,7 +140,7 @@ type PublicTemplateRow = {
   readme?: string | null
   repositoryUpdatedAt: Date | null
   stars: number | null
-  access?: "free" | "paid"
+  access: "free" | "paid"
   sourceType?: "github" | "managed"
 }
 
@@ -164,6 +162,7 @@ function toPublicTemplate(
     license: row.licenseFallback ?? row.license ?? "",
     category: row.category,
     labels: row.labels,
+    access: row.access,
     ...(row.imageObjectId
       ? {
           image: `${serverEnv.API_BASE_URL}${API_BASE_PATH}/images/${row.imageObjectId}`,
@@ -222,7 +221,6 @@ export const list = base
     if (forced !== null) return forced
 
     try {
-      const hasPro = await callerHasActiveOrganizationPro(context)
       const rows = await db
         .select(publicTemplateColumns)
         .from(templates)
@@ -230,14 +228,7 @@ export const list = base
           templateRepositorySnapshots,
           eq(templates.id, templateRepositorySnapshots.templateId)
         )
-        .where(
-          hasPro
-            ? eq(templates.ownerType, "platform")
-            : and(
-                eq(templates.ownerType, "platform"),
-                eq(templates.access, "free")
-              )
-        )
+        .where(eq(templates.ownerType, "platform"))
         .orderBy(asc(templates.sortOrder), asc(templates.slug))
 
       const managedIds = rows
@@ -278,8 +269,7 @@ export const list = base
 export const detail = base
   .input(z.object({ slug: z.string().min(1) }))
   .output(TemplateV1.nullable())
-  .handler(async ({ input, context }): Promise<TemplateV1 | null> => {
-    const hasPro = await callerHasActiveOrganizationPro(context)
+  .handler(async ({ input }): Promise<TemplateV1 | null> => {
     const [row] = await db
       .select(publicTemplateDetailColumns)
       .from(templates)
@@ -288,11 +278,7 @@ export const detail = base
         eq(templates.id, templateRepositorySnapshots.templateId)
       )
       .where(
-        and(
-          eq(templates.slug, input.slug),
-          eq(templates.ownerType, "platform"),
-          ...(hasPro ? [] : [eq(templates.access, "free")])
-        )
+        and(eq(templates.slug, input.slug), eq(templates.ownerType, "platform"))
       )
       .limit(1)
     if (!row) return null
@@ -319,12 +305,12 @@ export const resolve = base
         owner: z.string().nullable(),
         repo: z.string().nullable(),
         sourceType: z.enum(["github", "managed"]),
+        access: z.enum(["free", "paid"]),
         requiresManaged: z.boolean(),
       })
       .nullable()
   )
-  .handler(async ({ input, context }) => {
-    const hasPro = await callerHasActiveOrganizationPro(context)
+  .handler(async ({ input }) => {
     const [template] = await db
       .select({
         id: templates.id,
@@ -340,11 +326,7 @@ export const resolve = base
         eq(templates.id, templateRepositorySnapshots.templateId)
       )
       .where(
-        and(
-          eq(templates.slug, input.slug),
-          eq(templates.ownerType, "platform"),
-          ...(hasPro ? [] : [eq(templates.access, "free")])
-        )
+        and(eq(templates.slug, input.slug), eq(templates.ownerType, "platform"))
       )
       .limit(1)
 
@@ -354,6 +336,7 @@ export const resolve = base
       owner: template.owner,
       repo: template.repo,
       sourceType: template.sourceType,
+      access: template.access,
       requiresManaged:
         template.sourceType === "managed" || template.access === "paid",
     }

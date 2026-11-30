@@ -34,6 +34,8 @@ export const TemplateV1 = z.object({
   license: z.string(),
   category: z.string().min(1),
   labels: z.array(z.string()),
+  /** Public catalog access tier. This describes access without granting release access. */
+  access: z.enum(["free", "paid"]),
   image: z.string().optional(),
   /** Short-lived signed URL for the latest managed release's validated preview image. */
   previewImageUrl: z.string().url().optional(),

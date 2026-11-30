@@ -8,8 +8,9 @@ export type ManagedTemplateReleaseSummary = {
 }
 
 /**
- * Resolve each template's latest ready release summary. Preview URLs are
- * scoped to the validated preview object and expire after five minutes.
+ * Resolve each template's latest ready release summary. Public catalog
+ * previews sign only the validated preview object for five minutes. Archive
+ * keys and download URLs stay in the entitlement-checked release resolver.
  */
 export async function getManagedTemplateReleaseSummaries(
   templateIds: string[],
