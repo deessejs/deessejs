@@ -27,6 +27,158 @@ export type TemplateDetailProps = {
   className?: string
 }
 
+const CommunityTemplateBadge = ({ isCommunity }: { isCommunity: boolean }) =>
+  isCommunity ? (
+    <Badge variant="secondary" className="w-fit">
+      Community template
+    </Badge>
+  ) : null
+
+// Platform demos follow the {slug}.deessejs.com convention. Deriving the URL
+// keeps the convention implicit and makes new templates pick up their demo.
+const TemplateDemoButton = ({ template }: { template: Template }) =>
+  isCommunityTemplate(template) ? null : (
+    <Button asChild>
+      <Link
+        href={`https://${template.slug}.deessejs.com`}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        View demo
+      </Link>
+    </Button>
+  )
+
+const TemplateSourceButton = ({
+  sourceUrl,
+}: {
+  sourceUrl: string | undefined
+}) =>
+  sourceUrl ? (
+    <Button variant="outline" asChild>
+      <Link href={sourceUrl} target="_blank" rel="noopener noreferrer">
+        View source
+      </Link>
+    </Button>
+  ) : null
+
+const TemplateAboutSection = ({
+  template,
+  installable,
+}: {
+  template: Template
+  installable: boolean
+}) =>
+  installable ? (
+    <section className="flex flex-col gap-3">
+      <h2 className="text-label-14 text-muted-foreground">About</h2>
+      <p className="text-copy-16 text-foreground">{template.description}</p>
+    </section>
+  ) : (
+    <section className="flex flex-col gap-3">
+      <h2 className="text-label-14 text-muted-foreground">Install</h2>
+      <p className="text-copy-14 text-muted-foreground">
+        The first managed release has not been published yet.
+      </p>
+    </section>
+  )
+
+const TemplateSourceSection = ({
+  sourceUrl,
+}: {
+  sourceUrl: string | undefined
+}) => (
+  <section className="flex flex-col gap-3">
+    <h2 className="text-label-14 text-muted-foreground">Source</h2>
+    <p className="text-copy-14">
+      {sourceUrl ? (
+        <Link
+          href={sourceUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-foreground underline-offset-4 hover:underline"
+        >
+          {sourceUrl.replace(/^https:\/\/github\.com\//, "github.com/")}
+        </Link>
+      ) : (
+        <span className="text-muted-foreground">Managed release archive</span>
+      )}
+    </p>
+  </section>
+)
+
+const SubmitTemplateCta = ({ isCommunity }: { isCommunity: boolean }) =>
+  isCommunity ? null : (
+    <Link
+      href={SUBMIT_TEMPLATE_URL}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label="Submit your template to the registry"
+      className="flex flex-col items-start gap-3 rounded-none border-t border-border bg-background p-4 transition-colors hover:bg-accent/30 sm:flex-row sm:items-center sm:justify-between"
+    >
+      <div className="flex flex-col gap-1">
+        <span className="text-label-14 font-semibold tracking-tight text-foreground">
+          Ship your template to the registry
+        </span>
+        <span className="text-copy-13 text-muted-foreground">
+          Open a PR on deessejs/deessejs. Slug, category, and labels are
+          collected via the form.
+        </span>
+      </div>
+      <span className="text-label-14 whitespace-nowrap text-foreground underline-offset-4 group-hover:underline">
+        Submit your template →
+      </span>
+    </Link>
+  )
+
+const PublisherDetail = ({ template }: { template: Template }) =>
+  isCommunityTemplate(template) ? (
+    <div className="flex items-center justify-between gap-3">
+      <dt className="text-muted-foreground">Publisher</dt>
+      <dd className="truncate text-foreground">{template.organizationName}</dd>
+    </div>
+  ) : null
+
+const OwnerDetail = ({ template }: { template: Template }) =>
+  template.owner ? (
+    <div className="flex items-center justify-between gap-3">
+      <dt className="text-muted-foreground">Owner</dt>
+      <dd className="truncate text-foreground">
+        <Link
+          href={`https://github.com/${template.owner}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-blue-600 underline-offset-4 hover:underline dark:text-blue-400"
+        >
+          {template.owner}
+        </Link>
+      </dd>
+    </div>
+  ) : null
+
+const RepoDetail = ({
+  template,
+  sourceUrl,
+}: {
+  template: Template
+  sourceUrl: string | undefined
+}) =>
+  template.repo && sourceUrl ? (
+    <div className="flex items-center justify-between gap-3">
+      <dt className="text-muted-foreground">Repo</dt>
+      <dd className="truncate text-foreground">
+        <Link
+          href={sourceUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-blue-600 underline-offset-4 hover:underline dark:text-blue-400"
+        >
+          {template.repo}
+        </Link>
+      </dd>
+    </div>
+  ) : null
+
 const TemplateHeroPreview = ({ template }: { template: Template }) => {
   const previewImageUrl =
     "previewImageUrl" in template ? template.previewImageUrl : undefined
@@ -93,12 +245,6 @@ export const TemplateDetail = ({
   const sourceUrl = template.cloneUrl
   const installable =
     !("installable" in template) || template.installable !== false
-  // Demo URL is derived from the template slug. Each template ships
-  // its own preview deployment under {slug}.deessejs.com. The URL is
-  // computed here (not stored on the contract) so the convention
-  // stays implicit and adding a new template auto-exposes its demo.
-  const demoUrl = isCommunity ? null : `https://${template.slug}.deessejs.com`
-
   return (
     <article className={cn("mx-auto flex max-w-4xl flex-col gap-8", className)}>
       <Breadcrumb>
@@ -115,11 +261,7 @@ export const TemplateDetail = ({
 
       <header className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between lg:gap-8">
         <div className="flex min-w-0 flex-col gap-3">
-          {isCommunity ? (
-            <Badge variant="secondary" className="w-fit">
-              Community template
-            </Badge>
-          ) : null}
+          <CommunityTemplateBadge isCommunity={isCommunity} />
           <TemplateProBadge
             {...(template.access === undefined
               ? {}
@@ -131,20 +273,8 @@ export const TemplateDetail = ({
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3 lg:shrink-0">
-          {demoUrl ? (
-            <Button asChild>
-              <Link href={demoUrl} target="_blank" rel="noopener noreferrer">
-                View demo
-              </Link>
-            </Button>
-          ) : null}
-          {sourceUrl ? (
-            <Button variant="outline" asChild>
-              <Link href={sourceUrl} target="_blank" rel="noopener noreferrer">
-                View source
-              </Link>
-            </Button>
-          ) : null}
+          <TemplateDemoButton template={template} />
+          <TemplateSourceButton sourceUrl={sourceUrl} />
         </div>
       </header>
 
@@ -154,21 +284,7 @@ export const TemplateDetail = ({
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_14rem]">
         <div className="flex min-w-0 flex-col gap-8">
-          {installable ? (
-            <section className="flex flex-col gap-3">
-              <h2 className="text-label-14 text-muted-foreground">About</h2>
-              <p className="text-copy-16 text-foreground">
-                {template.description}
-              </p>
-            </section>
-          ) : (
-            <section className="flex flex-col gap-3">
-              <h2 className="text-label-14 text-muted-foreground">Install</h2>
-              <p className="text-copy-14 text-muted-foreground">
-                The first managed release has not been published yet.
-              </p>
-            </section>
-          )}
+          <TemplateAboutSection template={template} installable={installable} />
 
           <TemplateReadme readme={template.readme} />
 
@@ -190,25 +306,7 @@ export const TemplateDetail = ({
             </Card>
           </section>
 
-          <section className="flex flex-col gap-3">
-            <h2 className="text-label-14 text-muted-foreground">Source</h2>
-            <p className="text-copy-14">
-              {sourceUrl ? (
-                <Link
-                  href={sourceUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-foreground underline-offset-4 hover:underline"
-                >
-                  {sourceUrl.replace(/^https:\/\/github\.com\//, "github.com/")}
-                </Link>
-              ) : (
-                <span className="text-muted-foreground">
-                  Managed release archive
-                </span>
-              )}
-            </p>
-          </section>
+          <TemplateSourceSection sourceUrl={sourceUrl} />
 
           <section className="flex flex-col gap-3">
             <h2 className="text-label-14 text-muted-foreground">Labels</h2>
@@ -218,32 +316,8 @@ export const TemplateDetail = ({
             />
           </section>
 
-          {/* Submit-template CTA — same card pattern as the
-              templates index page (clickable `<a>`, copy left + arrow
-              right on sm+, hover state). The whole surface is the
-              link target, not just the trailing label. */}
-          {!isCommunity ? (
-            <Link
-              href={SUBMIT_TEMPLATE_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="Submit your template to the registry"
-              className="flex flex-col items-start gap-3 rounded-none border-t border-border bg-background p-4 transition-colors hover:bg-accent/30 sm:flex-row sm:items-center sm:justify-between"
-            >
-              <div className="flex flex-col gap-1">
-                <span className="text-label-14 font-semibold tracking-tight text-foreground">
-                  Ship your template to the registry
-                </span>
-                <span className="text-copy-13 text-muted-foreground">
-                  Open a PR on deessejs/deessejs. Slug, category, and labels are
-                  collected via the form.
-                </span>
-              </div>
-              <span className="text-label-14 whitespace-nowrap text-foreground underline-offset-4 group-hover:underline">
-                Submit your template →
-              </span>
-            </Link>
-          ) : null}
+          {/* The whole submission card links to the template form. */}
+          <SubmitTemplateCta isCommunity={isCommunity} />
         </div>
 
         <aside className="flex flex-col gap-6">
@@ -265,44 +339,9 @@ export const TemplateDetail = ({
               Details
             </h3>
             <dl className="flex flex-col gap-3 text-copy-13">
-              {isCommunity ? (
-                <div className="flex items-center justify-between gap-3">
-                  <dt className="text-muted-foreground">Publisher</dt>
-                  <dd className="truncate text-foreground">
-                    {template.organizationName}
-                  </dd>
-                </div>
-              ) : null}
-              {template.owner ? (
-                <div className="flex items-center justify-between gap-3">
-                  <dt className="text-muted-foreground">Owner</dt>
-                  <dd className="truncate text-foreground">
-                    <Link
-                      href={`https://github.com/${template.owner}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-blue-600 underline-offset-4 hover:underline dark:text-blue-400"
-                    >
-                      {template.owner}
-                    </Link>
-                  </dd>
-                </div>
-              ) : null}
-              {template.repo && sourceUrl ? (
-                <div className="flex items-center justify-between gap-3">
-                  <dt className="text-muted-foreground">Repo</dt>
-                  <dd className="truncate text-foreground">
-                    <Link
-                      href={sourceUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-blue-600 underline-offset-4 hover:underline dark:text-blue-400"
-                    >
-                      {template.repo}
-                    </Link>
-                  </dd>
-                </div>
-              ) : null}
+              <PublisherDetail template={template} />
+              <OwnerDetail template={template} />
+              <RepoDetail template={template} sourceUrl={sourceUrl} />
               <div className="flex items-center justify-between gap-3">
                 <dt className="text-muted-foreground">License</dt>
                 <dd className="truncate text-foreground">{template.license}</dd>
