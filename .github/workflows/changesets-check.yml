@@ -88,8 +88,8 @@ jobs:
             [ "$PR_HEAD_REF" = "staging" ] && \
             [ "$BASE_REF" = "main" ]; then
             PREPARATION=cli-3-4-promotion
-          elif [ "$PR_NUMBER" = "617" ] && \
-            [ "$PR_HEAD_REF" = "staging" ] && \
+          elif [ "$PR_NUMBER" = "619" ] && \
+            [ "$PR_HEAD_REF" = "release/cli-3-4-1-promotion" ] && \
             [ "$BASE_REF" = "main" ]; then
             PREPARATION=cli-3-4-1-promotion
           elif [ "$PR_NUMBER" = "615" ] && \
@@ -110,13 +110,13 @@ jobs:
 
           git fetch --no-tags origin "$BASE_REF:refs/remotes/origin/$BASE_REF"
           if [ "$PREPARATION" = "cli-3-4-1-promotion" ]; then
-            # PR #617 promotes only the staging snapshot released by the
+            # PR #619 promotes only the staging snapshot released by the
             # validated CLI 3.4.1 preparation. Allow this gate update after
             # that release commit, and require the exact published canary tag.
             RELEASE_SOURCE_COMMIT=5a60a91af5e6badf1f624771ef452f216d460095
             RELEASE_TAG=release/v3.4.1-canary.20261130140443.5a60a91
             if ! git merge-base --is-ancestor "$RELEASE_SOURCE_COMMIT" "$HEAD_SHA"; then
-              echo "::error::PR #617 does not contain the validated CLI 3.4.1 staging release commit."
+              echo "::error::PR #619 does not contain the validated CLI 3.4.1 staging release commit."
               exit 1
             fi
             git fetch --no-tags origin "refs/tags/$RELEASE_TAG:refs/tags/$RELEASE_TAG"
@@ -127,7 +127,7 @@ jobs:
             CHANGED_SINCE_RELEASE=$(git diff --name-only \
               "$RELEASE_SOURCE_COMMIT...$HEAD_SHA" | LC_ALL=C sort)
             if [ "$CHANGED_SINCE_RELEASE" != ".github/workflows/changesets-check.yml" ]; then
-              echo "::error::PR #617 includes changes beyond this exact release-gate update after the CLI 3.4.1 canary."
+              echo "::error::PR #619 includes changes beyond this exact release-gate update after the CLI 3.4.1 canary."
               echo "Found: $CHANGED_SINCE_RELEASE"
               exit 1
             fi
@@ -152,7 +152,7 @@ jobs:
           }
           NODE
             echo "trusted=true" >> "$GITHUB_OUTPUT"
-            echo "Recognized PR #617 as the validated CLI 3.4.1 staging promotion."
+            echo "Recognized PR #619 as the validated CLI 3.4.1 staging promotion."
             exit 0
           fi
 
