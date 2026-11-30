@@ -31,32 +31,9 @@ export default async function OrganizationLayout({
 }) {
   const { organization_slug } = await params
 
+  let organization
   try {
-      const organization = await readWorkspaceOrganization(organization_slug)
-      const cookieStore = await cookies()
-      const defaultOpen = cookieStore.get(SIDEBAR_COOKIE_NAME)?.value !== "false"
-      return (
-        <SidebarProvider defaultOpen={defaultOpen}>
-          <WorkspaceSidebar />
-          <SidebarInset>
-            <AppHeader
-              leading={<SidebarTrigger />}
-              user={false}
-              trailing={
-                <WorkspaceCreateMenu
-                  organizationSlug={organization_slug}
-                  canManage={hasManagingRole(organization.role)}
-                />
-              }
-            />
-            <div className="flex-1 px-4 py-6 sm:px-6 lg:px-8">
-              <Suspense fallback={<PageSkeleton label="Loading workspace page" variant="cards" />}>
-                {children}
-              </Suspense>
-            </div>
-          </SidebarInset>
-        </SidebarProvider>
-      )
+    organization = await readWorkspaceOrganization(organization_slug)
   } catch (error) {
     // Only the refusal becomes a not-found. A database outage or a
     // network failure is not the caller's problem with the URL, and
@@ -71,4 +48,31 @@ export default async function OrganizationLayout({
     throw error
   }
 
+  const cookieStore = await cookies()
+  const defaultOpen = cookieStore.get(SIDEBAR_COOKIE_NAME)?.value !== "false"
+
+  return (
+    <SidebarProvider defaultOpen={defaultOpen}>
+      <WorkspaceSidebar />
+      <SidebarInset>
+        <AppHeader
+          leading={<SidebarTrigger />}
+          user={false}
+          trailing={
+            <WorkspaceCreateMenu
+              organizationSlug={organization_slug}
+              canManage={hasManagingRole(organization.role)}
+            />
+          }
+        />
+        <div className="flex-1 px-4 py-6 sm:px-6 lg:px-8">
+          <Suspense
+            fallback={<PageSkeleton label="Loading workspace page" variant="cards" />}
+          >
+            {children}
+          </Suspense>
+        </div>
+      </SidebarInset>
+    </SidebarProvider>
+  )
 }
