@@ -18,6 +18,7 @@ import {
 import {
   BlocksIcon,
   ClipboardCheckIcon,
+  InboxIcon,
   LayoutTemplateIcon,
 } from "lucide-react"
 
@@ -27,6 +28,7 @@ const TEMPLATES_HREF = "/admin/templates"
 const SUBMISSIONS_HREF = "/admin/templates/submissions"
 const BLOCKS_HREF = "/admin/blocks"
 const BLOCK_SUBMISSIONS_HREF = "/admin/blocks/submissions"
+const PROJECT_INQUIRIES_HREF = "/admin/project-inquiries"
 
 export function AdminSidebar() {
   const pathname = usePathname()
@@ -110,6 +112,29 @@ export function AdminSidebar() {
                 >
                   <ClipboardCheckIcon className="size-4" aria-hidden />
                   <span>Publication requests</span>
+                </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          </SidebarMenu>
+        </SidebarGroup>
+        <SidebarGroup>
+          <SidebarGroupLabel>Intake</SidebarGroupLabel>
+          <SidebarMenu>
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                asChild
+                isActive={pathname === PROJECT_INQUIRIES_HREF}
+                tooltip="Project inquiries"
+              >
+                <Link
+                  href={PROJECT_INQUIRIES_HREF}
+                  aria-current={
+                    pathname === PROJECT_INQUIRIES_HREF ? "page" : undefined
+                  }
+                  onClick={() => setOpenMobile(false)}
+                >
+                  <InboxIcon className="size-4" aria-hidden />
+                  <span>Project inquiries</span>
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
