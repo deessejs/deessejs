@@ -42,6 +42,16 @@ export async function resolveManagedTemplateInstallationPlan(input: {
         `@${input.organizationSlug}/${input.slug}`,
         "this organization template is unavailable or you do not have access"
       )
+    if (
+      typeof error === "object" &&
+      error !== null &&
+      "code" in error &&
+      error.code === "FORBIDDEN"
+    )
+      throw templateInvalid(
+        input.slug,
+        "the active organization must have a Pro subscription and an assigned seat for your account"
+      )
     throw error
   }
   if (!response.release)
