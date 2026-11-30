@@ -115,8 +115,9 @@ const TemplatesIndexPage = async ({
               Production-ready starters.
             </h1>
             <p className="max-w-2xl text-copy-18 leading-7 text-balance text-muted-foreground [&:not(:first-child)]:mt-0">
-              Click any card to view details, or install from the CLI with{" "}
-              <code>deessejs init &lt;slug&gt;</code>.
+              Browse templates publicly. CLI initialization of a paid template
+              requires an authenticated CLI session, an active organization, and
+              an assigned Pro seat.
             </p>
           </div>
         </header>
@@ -168,8 +169,9 @@ const TemplatesIndexPage = async ({
             Production-ready starters.
           </h1>
           <p className="max-w-2xl text-copy-18 leading-7 text-balance text-muted-foreground [&:not(:first-child)]:mt-0">
-            Click any card to view details, or install from the CLI with{" "}
-            <code>deessejs init &lt;slug&gt;</code>.
+            Browse templates publicly. CLI initialization of a paid template
+            requires an authenticated CLI session, an active organization, and
+            an assigned Pro seat.
           </p>
         </div>
       </header>
