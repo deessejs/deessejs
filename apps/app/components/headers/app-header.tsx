@@ -24,9 +24,11 @@ import { NavUser } from "@/components/sidebars/nav-user"
 export function AppHeader({
   leading,
   user = true,
+  trailing,
 }: {
   leading?: ReactNode
   user?: boolean
+  trailing?: ReactNode
 }) {
   return (
     <header className="flex h-14 shrink-0 items-center justify-between gap-2 border-b px-4">
@@ -45,6 +47,7 @@ export function AppHeader({
         </Link>
       </div>
       <div className="flex min-w-0 items-center gap-2">
+        {trailing}
         {user && <NavUser presentation="header" />}
       </div>
     </header>

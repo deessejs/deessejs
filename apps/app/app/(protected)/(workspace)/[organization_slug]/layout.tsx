@@ -3,6 +3,15 @@ import { notFound } from "next/navigation"
 import { ORPCError } from "@orpc/client"
 
 import { readWorkspaceOrganization } from "@/lib/workspace-organization"
+import { hasManagingRole } from "@workspace/auth/organization/roles"
+import { Suspense } from "react"
+import { cookies } from "next/headers"
+import { SidebarInset, SidebarProvider, SidebarTrigger } from "@workspace/ui/components/sidebar"
+import { SIDEBAR_COOKIE_NAME } from "@workspace/ui/lib/sidebar"
+import { AppHeader } from "@/components/headers/app-header"
+import { WorkspaceCreateMenu } from "@/components/headers/workspace-create-menu"
+import { WorkspaceSidebar } from "@/components/sidebars/workspace-sidebar"
+import { PageSkeleton } from "@/components/loading/page-skeleton"
 
 /**
  * Resolves the organization the page belongs to.
@@ -22,8 +31,9 @@ export default async function OrganizationLayout({
 }) {
   const { organization_slug } = await params
 
+  let organization
   try {
-    await readWorkspaceOrganization(organization_slug)
+    organization = await readWorkspaceOrganization(organization_slug)
   } catch (error) {
     // Only the refusal becomes a not-found. A database outage or a
     // network failure is not the caller's problem with the URL, and
@@ -38,5 +48,31 @@ export default async function OrganizationLayout({
     throw error
   }
 
-  return <>{children}</>
+  const cookieStore = await cookies()
+  const defaultOpen = cookieStore.get(SIDEBAR_COOKIE_NAME)?.value !== "false"
+
+  return (
+    <SidebarProvider defaultOpen={defaultOpen}>
+      <WorkspaceSidebar />
+      <SidebarInset>
+        <AppHeader
+          leading={<SidebarTrigger />}
+          user={false}
+          trailing={
+            <WorkspaceCreateMenu
+              organizationSlug={organization_slug}
+              canManage={hasManagingRole(organization.role)}
+            />
+          }
+        />
+        <div className="flex-1 px-4 py-6 sm:px-6 lg:px-8">
+          <Suspense
+            fallback={<PageSkeleton label="Loading workspace page" variant="cards" />}
+          >
+            {children}
+          </Suspense>
+        </div>
+      </SidebarInset>
+    </SidebarProvider>
+  )
 }
