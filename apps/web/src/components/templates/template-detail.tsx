@@ -20,6 +20,7 @@ import Image from "next/image"
 import { TemplateLabels } from "./template-labels"
 import { CopyButton } from "./copy-button"
 import { TemplateReadme } from "./template-readme"
+import { TemplateProBadge } from "./template-pro-badge"
 
 export type TemplateDetailProps = {
   template: Template
@@ -46,6 +47,14 @@ const TemplateHeroPreview = ({ template }: { template: Template }) => {
     </div>
   )
 }
+
+const TemplateInstallAccessNote = ({ access }: { access?: "free" | "paid" }) =>
+  access === "paid" ? (
+    <p className="text-copy-14 text-muted-foreground">
+      CLI initialization requires an authenticated CLI session, an active
+      organization, and an assigned Pro seat.
+    </p>
+  ) : null
 
 /**
  * Single-template detail view at /templates/[template_slug].
@@ -111,6 +120,11 @@ export const TemplateDetail = ({
               Community template
             </Badge>
           ) : null}
+          <TemplateProBadge
+            {...(template.access === undefined
+              ? {}
+              : { access: template.access })}
+          />
           <h1 className="text-heading-56 tracking-tight">{template.name}</h1>
           <p className="max-w-3xl text-copy-18 text-muted-foreground">
             {template.description}
@@ -160,6 +174,11 @@ export const TemplateDetail = ({
 
           <section className="flex flex-col gap-3">
             <h2 className="text-label-14 text-muted-foreground">Install</h2>
+            <TemplateInstallAccessNote
+              {...(template.access === undefined
+                ? {}
+                : { access: template.access })}
+            />
             <Card className="flex items-center justify-between gap-3 p-4">
               <code className="text-copy-14-mono truncate text-foreground">
                 {installCommand}

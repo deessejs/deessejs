@@ -66,7 +66,10 @@ export function BrowseTemplatesPage({
           Browse templates
         </h1>
         <p className="max-w-2xl text-muted-foreground">
-          Explore public starters from DeesseJS and the community.
+          Explore public starters from DeesseJS and the community. Paid
+          templates are labeled Pro. CLI initialization requires an
+          authenticated CLI session, an active organization, and an assigned Pro
+          seat. Browsing remains public.
         </p>
       </header>
 
@@ -195,6 +198,9 @@ export function BrowseTemplatesPage({
                             <div className="flex gap-1.5">
                               {community ? (
                                 <Badge variant="secondary">Community</Badge>
+                              ) : null}
+                              {template.access === "paid" ? (
+                                <Badge variant="secondary">Pro</Badge>
                               ) : null}
                               <Badge variant="outline">
                                 {template.category}
