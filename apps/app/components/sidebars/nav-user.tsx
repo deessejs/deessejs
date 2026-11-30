@@ -64,21 +64,22 @@ function getAvatarUrl(email: string, image?: string | null): string {
 /**
  * The account menu.
  *
- * The trigger names the account: the avatar, the name and the email,
- * and the chevron that opens the menu. The menu repeats the identity
- * at its head, so the caller knows whose account the entries below
- * belong to, and carries the entries that exist: the account
- * settings, and the way out.
+ * The sidebar trigger names the account; the header trigger shows only
+ * the avatar. The menu repeats the identity at its head and carries
+ * the account settings and sign-out action.
  *
  * The menu is mounted in the rail's footer and in the header of the
- * surfaces that have no rail, so the identity is hidden on a narrow
- * viewport, where the header has no room for it. The menu itself
- * always names the account.
+ * surfaces that have no rail. The account identity is available in
+ * the menu in either presentation.
  *
  * The sign-out flow is the component's own: the dialog, the
  * `client.auth.signOut` call and the redirect to the login page.
  */
-export function NavUser() {
+export function NavUser({
+  presentation = "sidebar",
+}: {
+  presentation?: "header" | "sidebar"
+}) {
   const router = useRouter()
   const queryClient = useQueryClient()
   // Top-level hook call: component top-level is a valid hook context per
@@ -123,31 +124,47 @@ export function NavUser() {
 
   return (
     <>
-      <SidebarMenu>
+      <SidebarMenu className={presentation === "header" ? "w-auto" : undefined}>
         <SidebarMenuItem>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <SidebarMenuButton
-                size="lg"
+                size={presentation === "header" ? "default" : "lg"}
                 tooltip={user.name}
-                className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
+                aria-label={
+                  presentation === "header"
+                    ? `Open account menu for ${user.name}`
+                    : undefined
+                }
+                className={
+                  presentation === "header"
+                    ? "w-10 justify-center p-1 data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
+                    : "data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
+                }
               >
                 <Avatar className="h-8 w-8 rounded-lg">
-                  <AvatarImage src={avatarUrl} alt={user.name} />
+                  <AvatarImage
+                    src={avatarUrl}
+                    alt={presentation === "header" ? "" : user.name}
+                  />
                   <AvatarFallback className="rounded-lg">
                     {initials}
                   </AvatarFallback>
                 </Avatar>
-                <div className="hidden min-w-0 flex-1 flex-col text-left text-sm leading-tight sm:flex">
-                  <span className="truncate font-medium">{user.name}</span>
-                  <span className="truncate text-xs">{user.email}</span>
-                </div>
-                <ChevronsUpDownIcon className="ml-auto size-4" />
+                {presentation === "sidebar" && (
+                  <>
+                    <div className="hidden min-w-0 flex-1 flex-col text-left text-sm leading-tight sm:flex">
+                      <span className="truncate font-medium">{user.name}</span>
+                      <span className="truncate text-xs">{user.email}</span>
+                    </div>
+                    <ChevronsUpDownIcon className="ml-auto size-4" />
+                  </>
+                )}
               </SidebarMenuButton>
             </DropdownMenuTrigger>
             <DropdownMenuContent
-              className="w-(--radix-dropdown-menu-trigger-width) min-w-56 rounded-lg"
-              side="top"
+              className="min-w-56 rounded-lg"
+              side={presentation === "sidebar" ? "top" : "bottom"}
               align="end"
               sideOffset={4}
             >
