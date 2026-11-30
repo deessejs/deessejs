@@ -123,6 +123,7 @@ jobs:
               .changeset/bright-templates-discoverable.md \
               .changeset/organization-plan-list.md \
               .changeset/paid-template-cli-init.md \
+              .github/workflows/changesets-check.yml \
               apps/app/CHANGELOG.md \
               apps/app/package.json \
               apps/cli/CHANGELOG.md \
