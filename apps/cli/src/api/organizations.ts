@@ -129,3 +129,25 @@ export async function getOrganizationRole(
   }
   return value.role
 }
+
+/** Return the server-selected organization for this live CLI session. */
+export async function getActiveOrganizationId(
+  accessToken: string
+): Promise<string | null> {
+  const value = await fetchBetterAuthJson("get-session", accessToken)
+  if (!isRecord(value) || !isRecord(value.session)) {
+    throw parseError(
+      "Expected the current CLI session.",
+      "Better Auth returned malformed session data"
+    )
+  }
+  const id = value.session.activeOrganizationId
+  if (id === null || id === undefined) return null
+  if (typeof id !== "string") {
+    throw parseError(
+      "Expected a nullable active organization id.",
+      "Better Auth returned malformed session data"
+    )
+  }
+  return id
+}

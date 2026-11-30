@@ -8,6 +8,8 @@ import {
   resolveTemplateDescriptorInfo,
 } from "../utils/template-plan.js"
 import type { TemplateSource } from "../utils/resolve-template.js"
+import { readAuth } from "../lib/auth/store/store.js"
+import { ensurePaidPlatformTemplateAccess } from "../utils/paid-template-access.js"
 
 type ResolvedTemplate = Awaited<ReturnType<typeof resolveTemplateSource>>
 
@@ -35,8 +37,15 @@ async function resolveInfoForTemplate(
         "managed templates use their published version; remove --ref"
       )
     }
+    const auth = readAuth()
+    await ensurePaidPlatformTemplateAccess({
+      slug: resolved.template.slug,
+      requiresManaged: resolved.template.requiresManaged,
+      accessToken: auth?.access_token,
+    })
     const managed = await resolveManagedTemplateInstallationPlan({
       slug: resolved.template.slug,
+      ...(auth ? { accessToken: auth.access_token } : {}),
     })
     if (!managed.plan) {
       throw templateInvalid(

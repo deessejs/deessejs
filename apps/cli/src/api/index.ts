@@ -13,9 +13,10 @@ import {
   TemplatesListResponseV1,
 } from "@workspace/contracts/v1"
 
-import { networkError } from "../errors/index.js"
+import { CliError, networkError } from "../errors/index.js"
 import { maybeWarnAboutOutdatedCli } from "../version/check.js"
-import { orpc } from "./client.js"
+import { createAuthenticatedORPCClient, orpc } from "./client.js"
+import { readAuth } from "../lib/auth/store/store.js"
 import {
   readDiskCache,
   responseCacheKey,
@@ -109,12 +110,16 @@ function writeCachedAddress(
   }
 }
 
-async function fetchAddressFromApi(address: string): Promise<Template | null> {
-  if (!address.startsWith("@")) return orpc.templates.detail({ slug: address })
+async function fetchAddressFromApi(
+  address: string,
+  client: typeof orpc
+): Promise<Template | null> {
+  if (!address.startsWith("@"))
+    return client.templates.detail({ slug: address })
   const [, organizationSlug, templateSlug] =
     /^@([^/]+)\/(.+)$/.exec(address) ?? []
   if (!organizationSlug || !templateSlug) return null
-  return orpc.templates.community.detail({ organizationSlug, templateSlug })
+  return client.templates.community.detail({ organizationSlug, templateSlug })
 }
 
 /**
@@ -124,10 +129,9 @@ async function fetchAddressFromApi(address: string): Promise<Template | null> {
  * the canonical entry point: the lib does the matching internally and
  * exposes `[Symbol.hasInstance]` for the Next.js multi-context case.
  *
- * In V1 the only mapping is `TypeError -> networkError`, because that
- * is the only error the global `fetch` throws for an unreachable network.
- * `ORPCError` instances are propagated as-is: the calling command knows
- * the procedure semantics and decides how to surface them.
+ * Network failures and expired authenticated sessions get CLI-specific
+ * errors. Other `ORPCError` instances are propagated as-is so commands can
+ * decide how to surface procedure-specific failures.
  */
 export const normaliseError = (e: unknown): Error => {
   // The global fetch throws a TypeError for unreachable networks.
@@ -136,6 +140,18 @@ export const normaliseError = (e: unknown): Error => {
   // calling it.
   if (e instanceof TypeError) {
     return networkError(e.message)
+  }
+  if (
+    typeof e === "object" &&
+    e !== null &&
+    "code" in e &&
+    e.code === "UNAUTHORIZED"
+  ) {
+    return new CliError(
+      "auth_required",
+      "Your CLI session has expired.",
+      "Run `deessejs auth login` to sign in again."
+    )
   }
   // For anything that is already (or can be normalised to) an
   // ORPCError, propagate as-is. The calling command knows the
@@ -166,9 +182,13 @@ export const normaliseError = (e: unknown): Error => {
 export const fetchTemplates = async (
   options: FetchOptions = {}
 ): Promise<TemplateSummary[]> => {
+  const auth = readAuth()
+  const client = auth ? createAuthenticatedORPCClient(auth.access_token) : orpc
+  // Authenticated responses must never enter the shared disk cache.
+  const useLocalCache = options.useLocalCache && !auth
   const officialKey = responseCacheKey("templates-official")
   const communityKey = responseCacheKey("templates-community")
-  if (options.useLocalCache && !options.refresh) {
+  if (useLocalCache && !options.refresh) {
     const cached = readCachedTemplates(officialKey, communityKey)
     if (cached) return cached
   }
@@ -178,10 +198,10 @@ export const fetchTemplates = async (
 
   try {
     const [result, communityResult] = await Promise.all([
-      orpc.templates.list(),
-      orpc.templates.community.list(),
+      client.templates.list(),
+      client.templates.community.list(),
     ])
-    if (options.useLocalCache)
+    if (useLocalCache)
       writeCachedTemplates(officialKey, communityKey, result, communityResult)
     return [...result.templates, ...communityResult.templates]
   } catch (e) {
@@ -194,7 +214,11 @@ export const resolveTemplateBySlug = async (
   slug: string
 ): Promise<Pick<Template, "slug" | "owner" | "repo"> | null> => {
   try {
-    return await orpc.templates.resolve({ slug })
+    const auth = readAuth()
+    const client = auth
+      ? createAuthenticatedORPCClient(auth.access_token)
+      : orpc
+    return await client.templates.resolve({ slug })
   } catch (e) {
     throw normaliseError(e)
   }
@@ -205,15 +229,17 @@ export const fetchTemplateByAddress = async (
   address: string,
   options: { useLocalCache?: boolean; refresh?: boolean } = {}
 ): Promise<Template | null> => {
+  const auth = readAuth()
+  const client = auth ? createAuthenticatedORPCClient(auth.access_token) : orpc
+  const useLocalCache = options.useLocalCache && !auth
   const key = responseCacheKey(`template-${encodeURIComponent(address)}`)
-  if (options.useLocalCache && !options.refresh) {
+  if (useLocalCache && !options.refresh) {
     const cached = readCachedAddress(address, key)
     if (cached) return cached
   }
   try {
-    const result = await fetchAddressFromApi(address)
-    if (result && options.useLocalCache)
-      writeCachedAddress(address, key, result)
+    const result = await fetchAddressFromApi(address, client)
+    if (result && useLocalCache) writeCachedAddress(address, key, result)
     return result
   } catch (e) {
     throw normaliseError(e)
