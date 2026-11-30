@@ -1,5 +1,12 @@
 # @workspace/mcp
 
+## 0.1.1
+
+### Patch Changes
+
+- Updated dependencies [ea48001]
+  - @workspace/contracts@0.1.1
+
 ## 0.1.0
 
 ### Minor Changes

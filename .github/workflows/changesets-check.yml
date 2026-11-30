@@ -88,6 +88,14 @@ jobs:
             [ "$PR_HEAD_REF" = "staging" ] && \
             [ "$BASE_REF" = "main" ]; then
             PREPARATION=cli-3-4-promotion
+          elif [ "$PR_NUMBER" = "619" ] && \
+            [ "$PR_HEAD_REF" = "release/cli-3.4.1-promotion" ] && \
+            [ "$BASE_REF" = "main" ]; then
+            PREPARATION=cli-3-4-1-promotion
+          elif [ "$PR_NUMBER" = "615" ] && \
+            [ "$PR_HEAD_REF" = "chore/cli-3-4-1-version-prep" ] && \
+            [ "$BASE_REF" = "staging" ]; then
+            PREPARATION=cli-3-4-1
           elif [ "$BASE_REF" = "staging" ] && \
             [ "$PR_HEAD_REF" = "chore/blog-plugin-version-prep" ]; then
             PREPARATION=blog-admin
@@ -101,6 +109,137 @@ jobs:
           fi
 
           git fetch --no-tags origin "$BASE_REF:refs/remotes/origin/$BASE_REF"
+          if [ "$PREPARATION" = "cli-3-4-1-promotion" ]; then
+            # PR #619 promotes only the staging snapshot released by the
+            # validated CLI 3.4.1 preparation. Allow this gate update after
+            # that release commit, and require the exact published canary tag.
+            RELEASE_SOURCE_COMMIT=5a60a91af5e6badf1f624771ef452f216d460095
+            RELEASE_TAG=release/v3.4.1-canary.20261130140443.5a60a91
+            if ! git merge-base --is-ancestor "$RELEASE_SOURCE_COMMIT" "$HEAD_SHA"; then
+              echo "::error::PR #619 does not contain the validated CLI 3.4.1 staging release commit."
+              exit 1
+            fi
+            git fetch --no-tags origin "refs/tags/$RELEASE_TAG:refs/tags/$RELEASE_TAG"
+            if [ "$(git rev-parse "$RELEASE_TAG^{commit}")" != "$RELEASE_SOURCE_COMMIT" ]; then
+              echo "::error::The CLI 3.4.1 canary tag does not identify the validated staging release commit."
+              exit 1
+            fi
+            CHANGED_SINCE_RELEASE=$(git diff --name-only \
+              "$RELEASE_SOURCE_COMMIT...$HEAD_SHA" | LC_ALL=C sort)
+            if [ "$CHANGED_SINCE_RELEASE" != ".github/workflows/changesets-check.yml" ]; then
+              echo "::error::PR #619 includes changes beyond this exact release-gate update after the CLI 3.4.1 canary."
+              echo "Found: $CHANGED_SINCE_RELEASE"
+              exit 1
+            fi
+            RELEASE_SOURCE_COMMIT="$RELEASE_SOURCE_COMMIT" HEAD_SHA="$HEAD_SHA" node <<'NODE'
+          const { execFileSync } = require("node:child_process")
+          const show = (revision, path) => execFileSync("git", ["show", `${revision}:${path}`], { encoding: "utf8" })
+          const expectedPackages = new Map([
+            ["apps/app/package.json", ["0.1.4", "apps/app/CHANGELOG.md", ["## 0.1.4", "@workspace/api@0.2.0", "@workspace/contracts@0.1.1"]]],
+            ["apps/cli/package.json", ["3.4.1", "apps/cli/CHANGELOG.md", ["## 3.4.1", "f0a4d82: Use the signed-in session to discover and initialize paid platform templates"]]],
+            ["apps/web/package.json", ["0.1.2", "apps/web/CHANGELOG.md", ["## 0.1.2", "@workspace/api@0.2.0", "@workspace/contracts@0.1.1"]]],
+            ["packages/api/package.json", ["0.2.0", "packages/api/CHANGELOG.md", ["## 0.2.0", "7fc3907: Expose each caller's organizations with their effective billing plan", "ea48001: Expose paid platform template metadata"]]],
+            ["packages/contracts/package.json", ["0.1.1", "packages/contracts/CHANGELOG.md", ["## 0.1.1", "ea48001: Expose paid platform template metadata"]]],
+            ["packages/mcp/package.json", ["0.1.1", "packages/mcp/CHANGELOG.md", ["## 0.1.1", "@workspace/contracts@0.1.1"]]],
+          ])
+          for (const [manifest, [version, changelogPath, requiredEntries]] of expectedPackages) {
+            const actual = JSON.parse(show(process.env.HEAD_SHA, manifest)).version
+            if (actual !== version) throw new Error(`Unexpected version in ${manifest}: ${actual}`)
+            const changelog = show(process.env.HEAD_SHA, changelogPath)
+            for (const entry of requiredEntries) {
+              if (!changelog.includes(entry)) throw new Error(`Missing release entry in ${changelogPath}: ${entry}`)
+            }
+          }
+          NODE
+            echo "trusted=true" >> "$GITHUB_OUTPUT"
+            echo "Recognized PR #619 as the validated CLI 3.4.1 staging promotion."
+            exit 0
+          fi
+
+          if [ "$PREPARATION" = "cli-3-4-1" ]; then
+            # PR #615 only consumes the three changesets present in the exact
+            # staging snapshot from which its generated package versions were
+            # prepared. Keep this exception tied to that source ancestry and
+            # the complete generated file set.
+            RELEASE_SOURCE_COMMIT=9bdd429871804ee791eca9b255cdea69f5c3cfa3
+            if ! git merge-base --is-ancestor "$RELEASE_SOURCE_COMMIT" "$HEAD_SHA" || \
+              [ "$(git merge-base "origin/$BASE_REF" "$HEAD_SHA")" != "$RELEASE_SOURCE_COMMIT" ]; then
+              echo "::error::PR #615 must be prepared directly from the validated staging snapshot."
+              exit 1
+            fi
+
+            CHANGED=$(git diff --name-only \
+              "$RELEASE_SOURCE_COMMIT...$HEAD_SHA" | LC_ALL=C sort)
+            ALLOWED=$(printf '%s\n' \
+              .changeset/bright-templates-discoverable.md \
+              .changeset/organization-plan-list.md \
+              .changeset/paid-template-cli-init.md \
+              .github/workflows/changesets-check.yml \
+              apps/app/CHANGELOG.md \
+              apps/app/package.json \
+              apps/cli/CHANGELOG.md \
+              apps/cli/package.json \
+              apps/web/CHANGELOG.md \
+              apps/web/package.json \
+              packages/api/CHANGELOG.md \
+              packages/api/package.json \
+              packages/contracts/CHANGELOG.md \
+              packages/contracts/package.json \
+              packages/mcp/CHANGELOG.md \
+              packages/mcp/package.json | LC_ALL=C sort)
+            if [ "$CHANGED" != "$ALLOWED" ]; then
+              echo "::error::PR #615 contains files outside the CLI 3.4.1 release-preparation set."
+              echo "Expected: $ALLOWED"
+              echo "Found: $CHANGED"
+              exit 1
+            fi
+
+            RELEASE_SOURCE_COMMIT="$RELEASE_SOURCE_COMMIT" HEAD_SHA="$HEAD_SHA" node <<'NODE'
+          const { execFileSync } = require("node:child_process")
+          const show = (revision, path) => execFileSync("git", ["show", `${revision}:${path}`], { encoding: "utf8" })
+          const expectedChangesets = new Map([
+            [".changeset/paid-template-cli-init.md", ["---", '"@deessejs/cli": patch', "---", "", "Use the signed-in session to discover and initialize paid platform templates, with authenticated responses excluded from the shared catalog cache.", ""].join("\n")],
+            [".changeset/bright-templates-discoverable.md", ["---", '"@workspace/api": patch', '"@workspace/contracts": patch', "---", "", "Expose paid platform template metadata and its access tier through the public API contract while keeping managed archive resolution entitlement-gated.", ""].join("\n")],
+            [".changeset/organization-plan-list.md", ["---", '"@workspace/api": minor', "---", "", "Expose each caller's organizations with their effective billing plan.", ""].join("\n")],
+          ])
+          for (const [path, expected] of expectedChangesets) {
+            const source = show(process.env.RELEASE_SOURCE_COMMIT, path)
+            if (source !== expected) throw new Error(`Unexpected source changeset: ${path}`)
+            try {
+              execFileSync("git", ["cat-file", "-e", `${process.env.HEAD_SHA}:${path}`], { stdio: "ignore" })
+              throw new Error(`Consumed changeset still exists in PR head: ${path}`)
+            } catch (error) {
+              if (error.message.includes("Consumed changeset still exists")) throw error
+            }
+          }
+
+          const expectedPackages = new Map([
+            ["apps/app/package.json", ["0.1.4", "apps/app/CHANGELOG.md", ["## 0.1.4", "@workspace/api@0.2.0", "@workspace/contracts@0.1.1"]]],
+            ["apps/cli/package.json", ["3.4.1", "apps/cli/CHANGELOG.md", ["## 3.4.1", "f0a4d82: Use the signed-in session to discover and initialize paid platform templates"]]],
+            ["apps/web/package.json", ["0.1.2", "apps/web/CHANGELOG.md", ["## 0.1.2", "@workspace/api@0.2.0", "@workspace/contracts@0.1.1"]]],
+            ["packages/api/package.json", ["0.2.0", "packages/api/CHANGELOG.md", ["## 0.2.0", "7fc3907: Expose each caller's organizations with their effective billing plan", "ea48001: Expose paid platform template metadata"]]],
+            ["packages/contracts/package.json", ["0.1.1", "packages/contracts/CHANGELOG.md", ["## 0.1.1", "ea48001: Expose paid platform template metadata"]]],
+            ["packages/mcp/package.json", ["0.1.1", "packages/mcp/CHANGELOG.md", ["## 0.1.1", "@workspace/contracts@0.1.1"]]],
+          ])
+          for (const [manifest, [version, changelogPath, requiredEntries]] of expectedPackages) {
+            const baseline = JSON.parse(show(process.env.RELEASE_SOURCE_COMMIT, manifest))
+            const current = JSON.parse(show(process.env.HEAD_SHA, manifest))
+            if (current.version !== version) throw new Error(`Unexpected version in ${manifest}: ${current.version}`)
+            delete baseline.version
+            delete current.version
+            if (JSON.stringify(current) !== JSON.stringify(baseline)) throw new Error(`Unexpected manifest change in ${manifest}`)
+
+            const changelog = show(process.env.HEAD_SHA, changelogPath)
+            for (const entry of requiredEntries) {
+              if (!changelog.includes(entry)) throw new Error(`Missing release entry in ${changelogPath}: ${entry}`)
+            }
+          }
+          NODE
+            echo "trusted=true" >> "$GITHUB_OUTPUT"
+            echo "Recognized PR #615 as the exact CLI 3.4.1 release-preparation artifact."
+            exit 0
+          fi
+
           if [ "$PREPARATION" = "cli-3-4-promotion" ]; then
             # PR #599 promotes only the staging snapshot released by PR #597.
             # Allow only this validator update after that release commit so
