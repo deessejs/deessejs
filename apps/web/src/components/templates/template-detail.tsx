@@ -49,7 +49,11 @@ const TemplateDemoButton = ({ template }: { template: Template }) =>
     </Button>
   )
 
-const TemplateSourceButton = ({ sourceUrl }: { sourceUrl?: string }) =>
+const TemplateSourceButton = ({
+  sourceUrl,
+}: {
+  sourceUrl: string | undefined
+}) =>
   sourceUrl ? (
     <Button variant="outline" asChild>
       <Link href={sourceUrl} target="_blank" rel="noopener noreferrer">
@@ -79,7 +83,11 @@ const TemplateAboutSection = ({
     </section>
   )
 
-const TemplateSourceSection = ({ sourceUrl }: { sourceUrl?: string }) => (
+const TemplateSourceSection = ({
+  sourceUrl,
+}: {
+  sourceUrl: string | undefined
+}) => (
   <section className="flex flex-col gap-3">
     <h2 className="text-label-14 text-muted-foreground">Source</h2>
     <p className="text-copy-14">
@@ -153,7 +161,7 @@ const RepoDetail = ({
   sourceUrl,
 }: {
   template: Template
-  sourceUrl?: string
+  sourceUrl: string | undefined
 }) =>
   template.repo && sourceUrl ? (
     <div className="flex items-center justify-between gap-3">
