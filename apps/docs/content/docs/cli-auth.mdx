@@ -93,6 +93,12 @@ The file shape:
 
 Treat the token as opaque. Keep the entire file secret.
 
+## Organization selection
+
+Organization commands use the stored bearer token to read memberships and the active organization from the Better Auth server session. Run `deessejs organization use <slug>` to change that session selection and `deessejs organization current` to inspect it. The CLI does not store a separate active organization in `auth.json`, so a selection changed in the web app is reflected by the CLI on the next command.
+
+`organization current` reports an active organization, an unset selection, or a stale selection that no longer matches an accessible membership. Read commands do not repair a stale selection. Choose an accessible organization explicitly with `deessejs organization use <slug>`.
+
 ## Troubleshooting
 
 ### "The stored token no longer matches an active session on the server."
