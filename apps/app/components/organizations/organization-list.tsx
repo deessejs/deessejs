@@ -12,12 +12,14 @@ import {
   InputGroupInput,
 } from "@workspace/ui/components/input-group"
 import { BoxesIcon, PlusIcon, SearchIcon } from "lucide-react"
+import { Badge } from "@workspace/ui/components/badge"
 
 import {
   workspaceBillingSettingsPath,
   workspaceHomePath,
 } from "@/lib/workspace-paths"
 import { CreateOrganizationDialog } from "./create-organization-dialog"
+import { useMyOrganizationsWithPlans } from "@/hooks/organizations/use-my-organizations-with-plans"
 
 /**
  * The caller's organizations.
@@ -35,12 +37,12 @@ export function OrganizationList() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const isProIntent = searchParams.get("intent") === "pro"
-  const organizations = client.auth.useListOrganizations()
+  const organizations = useMyOrganizationsWithPlans()
   const [query, setQuery] = useState("")
   const [failure, setFailure] = useState<string | null>(null)
   const [dialogOpen, setDialogOpen] = useState(false)
 
-  const list = organizations.data ?? []
+  const list = organizations.data?.organizations ?? []
 
   const needle = query.trim().toLowerCase()
   const filtered =
@@ -143,8 +145,16 @@ export function OrganizationList() {
                   <BoxesIcon className="size-[18px]" aria-hidden />
                 </span>
                 <span className="flex min-w-0 flex-1 flex-col items-start">
-                  <span className="truncate text-sm font-medium">
-                    {organization.name}
+                  <span className="flex w-full min-w-0 items-center gap-2">
+                    <span className="truncate text-sm font-medium">
+                      {organization.name}
+                    </span>
+                    <Badge
+                      variant="secondary"
+                      className="ml-auto h-5 px-2 text-[10px]"
+                    >
+                      {organization.plan === "pro" ? "Pro" : "Free"}
+                    </Badge>
                   </span>
                   <span className="truncate text-xs font-normal text-muted-foreground">
                     /{organization.slug}
