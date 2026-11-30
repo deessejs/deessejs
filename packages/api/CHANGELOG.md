@@ -1,5 +1,18 @@
 # @workspace/api
 
+## 0.2.0
+
+### Minor Changes
+
+- 7fc3907: Expose each caller's organizations with their effective billing plan.
+
+### Patch Changes
+
+- ea48001: Expose paid platform template metadata and its access tier through the public API contract while keeping managed archive resolution entitlement-gated.
+- Updated dependencies [ea48001]
+  - @workspace/contracts@0.1.1
+  - @workspace/mcp@0.1.1
+
 ## 0.1.0
 
 ### Minor Changes
