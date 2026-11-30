@@ -5,12 +5,15 @@ import { Button } from "@deesse-example/ui/components/button"
 import { Input } from "@deesse-example/ui/components/input"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@deesse-example/ui/components/card"
 import { client } from "@/lib/deesse-client"
+import type { deesse } from "@deesse-config"
 
-export function PostsConsole() {
+type InitialPosts = Awaited<ReturnType<typeof deesse.api.posts.list>>
+
+export function PostsConsole({ initialPosts }: { initialPosts: InitialPosts }) {
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [title, setTitle] = useState("")
-  const [posts, setPosts] = useState<Awaited<ReturnType<typeof client.api.posts.list>>>([])
+  const [posts, setPosts] = useState<InitialPosts>(initialPosts)
   const [message, setMessage] = useState("Use the controls to call the Deesse runtime.")
 
   async function loadPosts() {
@@ -75,7 +78,7 @@ export function PostsConsole() {
       <Card>
         <CardHeader>
           <CardTitle>Plugin route</CardTitle>
-          <CardDescription>`posts.create` and `posts.list` are served by the root-level posts plugin.</CardDescription>
+          <CardDescription>The first list is loaded server-side with `deesse.api.posts.list`. Refresh and create use the HTTP client.</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-3 sm:grid-cols-[1fr_auto]">
           <Input aria-label="Post title" onChange={(event) => setTitle(event.target.value)} placeholder="A short post title" value={title} />
