@@ -120,7 +120,11 @@ export const TemplateDetail = ({
               Community template
             </Badge>
           ) : null}
-          <TemplateProBadge access={template.access} />
+          <TemplateProBadge
+            {...(template.access === undefined
+              ? {}
+              : { access: template.access })}
+          />
           <h1 className="text-heading-56 tracking-tight">{template.name}</h1>
           <p className="max-w-3xl text-copy-18 text-muted-foreground">
             {template.description}
@@ -170,7 +174,11 @@ export const TemplateDetail = ({
 
           <section className="flex flex-col gap-3">
             <h2 className="text-label-14 text-muted-foreground">Install</h2>
-            <TemplateInstallAccessNote access={template.access} />
+            <TemplateInstallAccessNote
+              {...(template.access === undefined
+                ? {}
+                : { access: template.access })}
+            />
             <Card className="flex items-center justify-between gap-3 p-4">
               <code className="text-copy-14-mono truncate text-foreground">
                 {installCommand}
