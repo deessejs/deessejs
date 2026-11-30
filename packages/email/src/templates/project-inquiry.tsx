@@ -56,7 +56,7 @@ export function ProjectInquiryNotification({
         {companyName && (
           <Text className="text-sm text-gray-700">Company: {companyName}</Text>
         )}
-        {companySize && (
+        {Boolean(companySize) && (
           <Text className="text-sm text-gray-700">
             Company size: {companySize}
           </Text>
