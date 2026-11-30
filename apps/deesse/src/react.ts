@@ -3,11 +3,11 @@ import { createORPCClient } from "@orpc/client"
 import { RPCLink } from "@orpc/client/fetch"
 import type { RouterClient } from "@orpc/server"
 import { DEESSE_RPC_PATH } from "./paths.js"
-import type { DeesseClientAuth, DeesseClientOptions, DeesseClientRouter, DeesseServer, DeesseServerReference } from "./react-types.js"
+import type { DeesseClientAuth, DeesseClientOptions, DeesseClientRouter, DeesseServer, DeesseServerReference, DeesseServerSource } from "./react-types.js"
 
 export type { DeesseClientOptions, DeesseServer } from "./react-types.js"
 
-export function deesseServer<TServer extends DeesseServer>(): DeesseServerReference<DeesseServer<TServer>> {
+export function deesseServer<TServer extends DeesseServerSource>(): DeesseServerReference<DeesseServer<TServer>> {
   return {} as DeesseServerReference<DeesseServer<TServer>>
 }
 
