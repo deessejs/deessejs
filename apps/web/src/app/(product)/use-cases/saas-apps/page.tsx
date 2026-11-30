@@ -272,8 +272,8 @@ export default async function SaasAppsPage() {
           href: "/templates",
         }}
         secondaryCta={{
-          label: "Talk to delivery",
-          href: "/delivery",
+          label: "Discuss a project",
+          href: "/enterprise",
         }}
       />
 

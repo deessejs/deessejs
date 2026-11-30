@@ -25,7 +25,7 @@ export const metadata: Metadata = {
  *   `noBorderB` boolean removes its closing border-b).
  *
  * This hybrid layout keeps the hero full-width (which matches
- * `/delivery`, `/enterprise`, `/pricing`) and the body boxed
+ * `/enterprise`, `/enterprise`, `/pricing`) and the body boxed
  * at 1024px (which is the user's preferred reading width).
  */
 export default function AboutPage() {

@@ -133,8 +133,8 @@ export default async function InternalToolsPage() {
           href: "/templates",
         }}
         secondaryCta={{
-          label: "Talk to delivery",
-          href: "/delivery",
+          label: "Discuss a project",
+          href: "/enterprise",
         }}
       />
 

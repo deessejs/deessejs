@@ -102,6 +102,10 @@ export const serverInputShape = {
   RESEND_API_KEY: z.string().optional(),
   RESEND_FROM_EMAIL: z.string().email().default("onboarding@resend.dev"),
   RESEND_FROM_NAME: z.string().min(1).default("DeesseJS"),
+  PROJECT_INQUIRY_SUPPORT_EMAIL: z
+    .string()
+    .email()
+    .default("support@deessejs.com"),
 
   // Mailer: transport selector
   //   "console" (default) → logs to stdout, zero infrastructure
@@ -116,10 +120,7 @@ export const serverInputShape = {
   // warning); required in production. The signup handler treats
   // the Resend call as best-effort: a Resend failure does NOT
   // block the PDF email, only the topic subscription.
-  RESEND_PLAYBOOK_TOPIC_ID: z
-    .string()
-    .min(1)
-    .optional(),
+  RESEND_PLAYBOOK_TOPIC_ID: z.string().min(1).optional(),
 
   // Per-IP rate limit on /api/v1/templates and /api/v1/version.
   // In-memory fixed window per Vercel instance; see the rate-limit
@@ -148,7 +149,10 @@ export const serverInputShape = {
   // the dedicated 32-byte key below.
   GITHUB_APP_CLIENT_ID: z.string().min(1).optional(),
   GITHUB_APP_CLIENT_SECRET: z.string().min(1).optional(),
-  GITHUB_APP_SLUG: z.string().regex(/^[a-z0-9-]+$/).optional(),
+  GITHUB_APP_SLUG: z
+    .string()
+    .regex(/^[a-z0-9-]+$/)
+    .optional(),
   GITHUB_APP_TOKEN_ENCRYPTION_KEY: z
     .string()
     .regex(/^[A-Za-z0-9+/]{43}=$/)
@@ -259,7 +263,8 @@ function validateReleaseStorageConfiguration(
   }
   if (
     data.R2_TEMPLATE_RELEASES_BUCKET &&
-    data.R2_TEMPLATE_RELEASES_BUCKET === data.R2_TEMPLATE_RELEASES_STAGING_BUCKET
+    data.R2_TEMPLATE_RELEASES_BUCKET ===
+      data.R2_TEMPLATE_RELEASES_STAGING_BUCKET
   ) {
     ctx.addIssue({
       code: "custom",
@@ -269,8 +274,9 @@ function validateReleaseStorageConfiguration(
   }
 }
 
-export const serverSchema = z.object(serverInputShape).superRefine(
-  (data, ctx) => {
+export const serverSchema = z
+  .object(serverInputShape)
+  .superRefine((data, ctx) => {
     validateR2AvatarConfiguration(data, ctx)
     validateReleaseStorageConfiguration(data, ctx)
 
@@ -369,8 +375,7 @@ export const serverSchema = z.object(serverInputShape).superRefine(
         path: ["RESEND_PLAYBOOK_TOPIC_ID"],
       })
     }
-  }
-)
+  })
 
 function validateMcpResourceUrl(
   resourceUrl: string,

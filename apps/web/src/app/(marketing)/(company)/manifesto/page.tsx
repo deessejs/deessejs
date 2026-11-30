@@ -30,7 +30,7 @@ export const metadata: Metadata = {
  * Each section (hero, intro+beliefs block, RelatedLinks
  * block) carries its own `border-b border-border` for the
  * shared-border rhythm established on the enterprise /
- * delivery / pricing / homepage pages.
+ * enterprise / pricing / homepage pages.
  */
 export default function ManifestoPage() {
   return (

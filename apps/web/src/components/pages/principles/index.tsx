@@ -3,7 +3,7 @@
  * section.
  *
  * Mirrors the pattern established by `@/components/pages/enterprise`
- * and `@/components/pages/delivery`: the route file imports
+ * and `@/components/pages/enterprise`: the route file imports
  * `Principles` and renders each section as `<Principles.X />`.
  *
  * Sections, top to bottom:

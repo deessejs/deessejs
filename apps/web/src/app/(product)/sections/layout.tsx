@@ -36,8 +36,8 @@ export default function SectionsLayout({
           </h2>
           <p className="max-w-xl text-copy-16 leading-7 text-pretty text-muted-foreground [&:not(:first-child)]:mt-0">
             Sections are still being carved out of the marketing pages. Until
-            they land in the registry, talk to our delivery team if you need a
-            hand porting a layout into your project. Same templates, same
+            they land in the registry, talk to our engineering team if you need
+            a hand porting a layout into your project. Same templates, same
             contracts, same guarantees.
           </p>
         </div>

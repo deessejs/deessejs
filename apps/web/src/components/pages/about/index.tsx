@@ -2,7 +2,7 @@
  * /about page namespace — single import surface for every section.
  *
  * Mirrors the pattern established by `@/components/pages/enterprise`
- * and `@/components/pages/delivery`: the route file imports
+ * and `@/components/pages/enterprise`: the route file imports
  * `About` and renders each section as `<About.X />`, becoming a
  * literal table of contents.
  *

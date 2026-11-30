@@ -4,7 +4,7 @@ import { FinalCta as FinalCtaShell } from "../_shared/final-cta"
  * /principles Final CTA.
  *
  * Two actions that pair with the page's operational rules:
- * - Primary "Talk to delivery" → /delivery. If the principles
+ * - Primary "Discuss a project" → /enterprise. If the principles
  *   resonated, the next step for a team is an engagement.
  * - Outline "Read the manifesto" → /manifesto. Closes the loop
  *   with the philosophical counterpart (manifesto = why,
@@ -23,8 +23,8 @@ export function FinalCta() {
       body="A senior engineer can scaffold your first template, wire your auth and DB, and ship a production-ready codebase on your own infrastructure."
       actions={[
         {
-          label: "Talk to delivery",
-          href: "/delivery",
+          label: "Discuss a project",
+          href: "/enterprise",
           withArrow: true,
         },
         {

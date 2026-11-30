@@ -6,7 +6,11 @@ import {
   ProjectInquirySubmissionV1,
   PROJECT_INQUIRY_PROJECT_TYPES,
 } from "@workspace/contracts/v1"
-import { db, projectInquiries } from "@workspace/database"
+import {
+  db,
+  projectInquiryEmailOutbox,
+  projectInquiries,
+} from "@workspace/database"
 import { z } from "zod"
 import { adminProcedure } from "../admin-middleware.js"
 import { base } from "../base.js"
@@ -100,11 +104,20 @@ export const submit = base
     const requestFingerprint = fingerprint(normalized)
     const values = { ...normalized, requestFingerprint }
 
-    const [created] = await db
-      .insert(projectInquiries)
-      .values(values)
-      .onConflictDoNothing({ target: projectInquiries.idempotencyKey })
-      .returning({ id: projectInquiries.id })
+    const created = await db.transaction(async (tx) => {
+      const [inquiry] = await tx
+        .insert(projectInquiries)
+        .values(values)
+        .onConflictDoNothing({ target: projectInquiries.idempotencyKey })
+        .returning({ id: projectInquiries.id })
+      if (inquiry) {
+        await tx.insert(projectInquiryEmailOutbox).values([
+          { inquiryId: inquiry.id, kind: "acknowledgement" },
+          { inquiryId: inquiry.id, kind: "support_notification" },
+        ])
+      }
+      return inquiry
+    })
     if (created) return { accepted: true, inquiryId: created.id }
 
     const [existing] = await db
