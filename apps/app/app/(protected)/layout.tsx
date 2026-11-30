@@ -1,4 +1,5 @@
 import type { ReactNode } from "react"
+import { AdminBubble } from "@/components/admin/admin-bubble"
 
 /**
  * Passthrough for the `(protected)` route group.
@@ -20,5 +21,10 @@ export default async function ProtectedLayout({
 }: {
   children: ReactNode
 }) {
-  return <>{children}</>
+  return (
+    <>
+      {children}
+      <AdminBubble />
+    </>
+  )
 }
