@@ -180,6 +180,11 @@ describe("managed release resolution", () => {
       setManagedReleaseStorageForTests({ staging: fakeStore, sealed: fakeStore })
       try {
         const input = { kind: "template" as const, slug, organizationSlug: orgSlug }
+        const publicContext = { headers: new Headers(), user: null, session: null, requestId: "managed-private-public-catalog-test" } as never
+        const publicCatalog = await call(appRouter.templates.list, undefined, { context: publicContext })
+        expect(publicCatalog.templates.some((template) => template.slug === slug)).toBe(false)
+        await expect(call(appRouter.templates.detail, { slug }, { context: publicContext })).resolves.toBeNull()
+        await expect(call(appRouter.templates.resolve, { slug }, { context: publicContext })).resolves.toBeNull()
         await expect(call(appRouter.managedReleases.resolve, input, { context: contextFor(outsiderId) })).rejects.toMatchObject({ code: "NOT_FOUND" })
         await expect(call(appRouter.managedReleases.resolve, input, { context: contextFor(noSeatUserId) })).rejects.toMatchObject({ code: "FORBIDDEN" })
         const result = await call(appRouter.managedReleases.resolve, input, { context: contextFor(memberId) })

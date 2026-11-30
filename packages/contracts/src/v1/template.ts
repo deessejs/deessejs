@@ -34,6 +34,8 @@ export const TemplateV1 = z.object({
   license: z.string(),
   category: z.string().min(1),
   labels: z.array(z.string()),
+  /** Platform catalog access tier. Community templates do not have this field. */
+  access: z.enum(["free", "paid"]).optional(),
   image: z.string().optional(),
   /** Short-lived signed URL for the latest managed release's validated preview image. */
   previewImageUrl: z.string().url().optional(),
