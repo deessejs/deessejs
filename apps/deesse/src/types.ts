@@ -1,7 +1,7 @@
 import { betterAuth, type BetterAuthOptions } from "better-auth"
 import type { BetterAuthPlugin } from "better-auth"
 import type { BetterAuthClientPlugin } from "better-auth/client"
-import type { AnyRouter } from "@orpc/server"
+import type { AnyRouter, RouterClient } from "@orpc/server"
 import type { ErrorInstance } from "@deessejs/errors"
 import type { Result } from "@deessejs/fp"
 import type { input as ZodInput, infer as ZodOutput, ZodType } from "zod"
@@ -210,6 +210,31 @@ export type ComposedBetterAuthOptions<TAuth extends BetterAuthOptions, TPlugins 
 
 export type DeesseApiOptions = { router?: AnyRouter; [key: string]: unknown }
 
+export type DeesseDirectApiContext = {
+  readonly headers: HeadersInit
+  readonly request?: Request
+}
+
+type DirectApiClient<TClient> = TClient extends (...args: infer TArgs) => infer TResult
+  ? (options: {
+      input: TArgs[0]
+      headers: HeadersInit
+      request?: Request
+    }) => TResult
+  : TClient extends object
+    ? { [TKey in keyof TClient]: DirectApiClient<TClient[TKey]> }
+    : never
+
+declare const deesseApiRouterType: unique symbol
+
+export type DeesseServerApi<TRouter extends AnyRouter> = DirectApiClient<RouterClient<TRouter, DeesseDirectApiContext>> & {
+  readonly [deesseApiRouterType]: TRouter
+}
+
+export type DeesseServerApiRouter<TApi> = TApi extends { readonly [deesseApiRouterType]: infer TRouter extends AnyRouter }
+  ? TRouter
+  : never
+
 export type DeesseConfig<
   TDatabaseAdapter extends DeesseDatabaseAdapterContract,
   TAuthOptions extends DeesseBetterAuthOptions,
@@ -249,7 +274,7 @@ export type DeesseFetchHandler = (request: Request) => Promise<Response>
 export type DeesseRequestUser = { readonly id: string; readonly email: string; readonly [key: string]: unknown }
 export type DeesseRequestContext<TSchema extends DeesseDatabaseSchema = never, TCapabilities extends object = DeesseDatabaseCapabilities, TUser = DeesseRequestUser | null, TSession = object | null> = {
   readonly database: DeesseDatabaseService<TSchema, TCapabilities>
-  readonly request: Request
+  readonly request: Request | undefined
   readonly headers: Headers
   readonly user: TUser
   readonly session: TSession
@@ -263,7 +288,7 @@ export type DeesseInstance<
 > = {
   readonly database: DeesseDatabaseService<ComposedDatabaseSchema<TAdapter, TPlugins>, CapabilitiesOf<TAdapter>>
   readonly auth: TAuth
-  readonly api: { readonly router: TApiRouter }
+  readonly api: DeesseServerApi<TApiRouter extends AnyRouter ? TApiRouter : never>
   readonly plugins: PluginOutputRegistry<TPlugins>
   readonly handler: DeesseFetchHandler
 }

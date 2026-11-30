@@ -1,10 +1,10 @@
 import { betterAuth, type BetterAuthOptions } from "better-auth"
 import { createAuthClient, type ReactAuthClient } from "better-auth/react"
-import { os, type InferRouterInputs, type InferRouterOutputs, type RouterClient } from "@orpc/server"
+import { os, type InferRouterOutputs, type RouterClient } from "@orpc/server"
 import { organization, username } from "better-auth/plugins"
 import { inferAdditionalFields, organizationClient, usernameClient } from "better-auth/client/plugins"
 import { z } from "zod"
-import { createDeesse, createPluginApi, plugin, type CapabilitiesOf, type ComposedBetterAuthOptions, type ComposedDatabaseSchema, type DatabaseAdapter, type DeesseAuthAdapter, type DeesseConfig, type DeesseDatabaseAdapter, type DeesseDatabaseResult, type DeesseDatabaseSchema, type DeesseDatabaseService, type DeesseFieldDefinition, type DeesseInstance, type DeesseJsonValue, type DeesseModelResult, type DeesseModelRow, type DeessePluginContributionRegistry, type DeesseRequestContext, type PluginExtension } from "deesse"
+import { createDeesse, createPluginApi, plugin, type CapabilitiesOf, type ComposedBetterAuthOptions, type ComposedDatabaseSchema, type DatabaseAdapter, type DeesseAuthAdapter, type DeesseConfig, type DeesseDatabaseAdapter, type DeesseDatabaseResult, type DeesseDatabaseSchema, type DeesseDatabaseService, type DeesseFieldDefinition, type DeesseInstance, type DeesseJsonValue, type DeesseModelResult, type DeesseModelRow, type DeessePluginContributionRegistry, type DeesseRequestContext, type DeesseServerApiRouter, type PluginExtension } from "deesse"
 import { createClient, deesseServer, type DeesseServer } from "deesse/react"
 
 type Equal<T, U> = (<V>() => V extends T ? 1 : 2) extends (<V>() => V extends U ? 1 : 2) ? true : false
@@ -87,7 +87,7 @@ const inferredPluginRouter = inferredPluginOs.router({
 const contextualRouter = contextualOs.router({
   articleById: contextualOs.handler(({ context }) => {
     const service: DeesseDatabaseService<typeof adapterSchema> = context.database
-    const request: Request = context.request
+    const request: Request | undefined = context.request
     const contextContract: DeesseRequestContext<typeof adapterSchema> = context
     void [request, contextContract]
     return service.findById("article", "article-1")
@@ -134,9 +134,9 @@ type ConfigApiExact = Assert<Equal<typeof config.api.router, typeof appRouter>>
 type ConfigPluginsExact = Assert<Equal<typeof config.plugins, readonly [ReturnType<typeof feature>, ReturnType<typeof usernameFeature>, ReturnType<typeof auditFeature>]>>
 type DatabaseExact = Assert<Equal<typeof app.database, DeesseDatabaseService<ComposedDatabaseSchema<typeof database, typeof config.plugins>, CapabilitiesOf<typeof database>>>>
 type AuthExact = Assert<Equal<typeof app.auth, ExpectedAuthInstance>>
-type RouterExact = Assert<Equal<typeof app.api.router, ExpectedRouter>>
+type RouterExact = Assert<Equal<DeesseServerApiRouter<typeof app.api>, ExpectedRouter>>
 type InstanceExact = Assert<Equal<typeof app, ExpectedDeesseInstance>>
-type DirectRouterExact = Assert<Equal<typeof directApp.api.router, ExpectedRouter>>
+type DirectRouterExact = Assert<Equal<DeesseServerApiRouter<typeof directApp.api>, ExpectedRouter>>
 type DirectAuthExact = Assert<Equal<typeof directApp.auth, ExpectedAuthInstance>>
 type ComposedDatabaseKeysExact = Assert<Equal<keyof ComposedDatabaseSchema<typeof database, typeof config.plugins>, "article" | "usernames" | "auditEvents">>
 type InstanceDatabaseSchema = typeof app.database extends DeesseDatabaseService<infer TSchema, object> ? TSchema : never
@@ -145,7 +145,7 @@ type AuthAdapterExact = Assert<Equal<typeof database.authAdapter, DeesseAuthAdap
 type DatabaseAdapterShapeExact = Assert<Equal<keyof DeesseDatabaseAdapter<typeof adapterSchema>, "database" | "authAdapter" | "initializeSchema">>
 type ContextDatabaseExact = Assert<Equal<DeesseRequestContext<typeof adapterSchema>["database"], DeesseDatabaseService<typeof adapterSchema>>>
 type InferredPluginRouterOutputExact = Assert<Equal<InferRouterOutputs<typeof inferredPluginRouter>["articleContext"], { email: string | undefined; service: true }>>
-type ContextualRouterKeysExact = Assert<Equal<keyof typeof contextualApp.api.router, "articleById">>
+type ContextualRouterKeysExact = Assert<Equal<keyof DeesseServerApiRouter<typeof contextualApp.api>, "articleById">>
 type ConfiguredPluginOutputExact = Assert<Equal<NonNullable<typeof configuredOutput>["amount"], number>>
 type NoConfigArgsOmitted = Assert<Equal<keyof typeof noConfigRegistration, "id" | "definition">>
 type NoConfigContributionExact = Assert<Equal<keyof ReturnType<typeof noConfigRegistration.definition.handler>["database"]["schema"], "noConfig">>
@@ -168,9 +168,9 @@ type ArticleSummaryExact = Assert<Equal<DeesseModelRow<typeof adapterSchema.arti
 type ArticlePublishedAtExact = Assert<Equal<DeesseModelRow<typeof adapterSchema.article>["publishedAt"], Date>>
 type ArticleJsonExact = Assert<Equal<DeesseModelRow<typeof adapterSchema.article>["metadata"], DeesseJsonValue | null>>
 type RequestContextDatabaseExact = Assert<Equal<DeesseRequestContext<typeof adapterSchema>["database"], DeesseDatabaseService<typeof adapterSchema>>>
-type ApiInputExact = Assert<Equal<InferRouterInputs<typeof app.api.router>["ping"], { count: number }>>
-type ApiOutputExact = Assert<Equal<InferRouterOutputs<typeof app.api.router>["feature"]["get"], { title: string }>>
-type EmptyRouterExact = Assert<Equal<keyof typeof minimalApp.api.router, never>>
+type ApiInputExact = Assert<Equal<Parameters<typeof app.api.ping>[0]["input"], { count: number }>>
+type ApiOutputExact = Assert<Equal<Awaited<ReturnType<typeof app.api.feature.get>>, { title: string }>>
+type EmptyRouterExact = Assert<Equal<keyof DeesseServerApiRouter<typeof minimalApp.api>, never>>
 void app.auth.api.createOrganization
 const registration = feature({})
 type RegistrationArgsExact = Assert<Equal<typeof registration.args, Parameters<typeof feature>[0]>>
@@ -245,11 +245,12 @@ app.database.transaction(async (transaction) => {
 void app.database.authAdapter
 // @ts-expect-error the portable service does not expose a provider client
 void app.database.client
+// @ts-expect-error the composed router is internal to the framework
 void minimalApp.api.router
 // @ts-expect-error empty router exposes no procedure keys
-void minimalApp.api.router.missing
+void minimalApp.api.missing
 // @ts-expect-error a plugin without an API contribution is absent from the composed router
-void app.api.router.audit
+void app.api.audit
 // @ts-expect-error no-args plugin factories reject registration arguments
 noConfigPlugin({})
 
@@ -268,13 +269,13 @@ void isolatedUsernameClient.isUsernameAvailable
 void isolatedContributedUsernameClient.isUsernameAvailable
 void isolatedAuthClient.isUsernameAvailable
 const isolatedTeamCode: string = isolatedAuthClient.$Infer.Session.user.teamCode
-type ClientApiExact = Assert<Equal<typeof client.api, RouterClient<typeof app.api.router>>>
-type LinkedClientApiExact = Assert<Equal<typeof linkedClient.api, RouterClient<typeof app.api.router>>>
-type MinimalClientApiExact = Assert<Equal<typeof minimalClient.api, RouterClient<typeof minimalApp.api.router>>>
+type ClientApiExact = Assert<Equal<typeof client.api, RouterClient<ExpectedRouter>>>
+type LinkedClientApiExact = Assert<Equal<typeof linkedClient.api, RouterClient<ExpectedRouter>>>
+type MinimalClientApiExact = Assert<Equal<typeof minimalClient.api, RouterClient<Record<never, never>>>>
 type ClientAuthExact = Assert<Equal<typeof client.auth, ReactAuthClient<typeof clientOptions.auth>>>
 type BuiltInAuthExact = Assert<Equal<typeof minimalClient.auth, typeof builtInAuthReference>>
 type DeesseServerKeysExact = Assert<Equal<keyof DeesseServer<typeof app>, "api">>
-type DeesseServerRouterExact = Assert<Equal<DeesseServer<typeof app>["api"]["router"], typeof app.api.router>>
+type DeesseServerRouterExact = Assert<Equal<DeesseServer<typeof app>["api"]["router"], ExpectedRouter>>
 const minimalSessionUserId: string = minimalClient.auth.$Infer.Session.user.id
 // @ts-expect-error the linked empty application router has no client procedures
 void minimalClient.api.missing
@@ -282,6 +283,8 @@ void app.auth.api.isUsernameAvailable
 const serverTeamCode: string = app.auth.$Infer.Session.user.teamCode
 const pluginResult: Promise<{ title: string }> = client.api.feature.get({ id: "article-1" })
 const appResult: Promise<string> = client.api.ping({ count: 4 })
+const directPluginResult: Promise<{ title: string }> = app.api.feature.get({ input: { id: "article-1" }, headers: new Headers() })
+const directAppResult: Promise<string> = app.api.ping({ input: { count: 4 }, headers: new Headers() })
 // @ts-expect-error procedure input must match the router schema
 client.api.feature.get({ id: 123 })
 // @ts-expect-error application procedure input must match its schema
@@ -292,6 +295,10 @@ const wrongOutput: Promise<number> = client.api.feature.get({ id: "article-1" })
 void client.api.feature.missing
 // @ts-expect-error a plugin without an API contribution has no client namespace
 void client.api.audit
+// @ts-expect-error direct server API calls retain the plugin procedure input type
+app.api.feature.get({ input: { id: 123 }, headers: new Headers() })
+// @ts-expect-error direct server API calls require headers for request context
+app.api.ping({ input: { count: 4 } })
 type UsernameClientInput = Omit<Parameters<typeof client.auth.isUsernameAvailable>[0], "fetchOptions">
 type UsernameClientInputExact = Assert<Equal<UsernameClientInput, Omit<Parameters<typeof isolatedAuthClient.isUsernameAvailable>[0], "fetchOptions">>>
 const usernameArgs: Parameters<typeof client.auth.isUsernameAvailable>[0] = { username: "ada" }
@@ -305,7 +312,7 @@ const clientUsername: ReturnType<typeof client.auth.useSession> = client.auth.us
 const organizationPermission: boolean = client.auth.organization.checkRolePermission({ permissions: { organization: ["update"] }, role: "member" })
 // @ts-expect-error the organization client rejects roles outside the configured plugin
 client.auth.organization.checkRolePermission({ permissions: { organization: ["update"] }, role: "unknown" })
-void [parsedCount, missing, invalidFieldDefault, portableTransactions, insertedArticle, updatedArticle, deletedArticle, pluginResult, appResult, wrongOutput, serverTeamCode, usernameAvailable, availability, clientTeamCode, clientUsername, isolatedTeamCode, minimalSessionUserId, organizationPermission, incompatibleDashboardMetric]
+void [parsedCount, missing, invalidFieldDefault, portableTransactions, insertedArticle, updatedArticle, deletedArticle, pluginResult, appResult, directPluginResult, directAppResult, wrongOutput, serverTeamCode, usernameAvailable, availability, clientTeamCode, clientUsername, isolatedTeamCode, minimalSessionUserId, organizationPermission, incompatibleDashboardMetric]
 void (null as unknown as [ConfigDatabaseExact, ConfigAuthExact, ConfigApiExact, ConfigPluginsExact, DatabaseExact, AuthExact, RouterExact, InstanceExact, DirectRouterExact, DirectAuthExact, ComposedDatabaseKeysExact, ComposedInstanceDatabaseKeysExact, AuthAdapterExact, DatabaseAdapterShapeExact, ContextDatabaseExact, InferredPluginRouterOutputExact, ContextualRouterKeysExact, NoConfigArgsOmitted, NoConfigContributionExact, NoConfigRequiresExact, NoConfigExtensionKeysExact, HandlerExact, PluginTupleExact, PluginRouterRegistryKeysExact, PluginDatabaseRegistryKeysExact, PluginExtensionRegistryKeysExact, RegistryUsernameSchemaExact, RegistryAuditSchemaExact, RegistryWidgetExact, RegistryMetricExact, PluginServerRegistryExact, PluginClientRegistryExact, PluginAuthSchemaExact, ArticleIdExact, ArticleSummaryExact, ArticlePublishedAtExact, ArticleJsonExact, RequestContextDatabaseExact, ArticleResultExact, ArticleNotFoundFieldsExact, ArticleInsertExact, ArticleUpdateExact, ArticleDeleteExact, UsernameModelRowKeysExact, UsernameModelRowFieldsExact, AuditModelRowKeysExact, AuditModelRowFieldsExact, UsernameRowExact, AuditRowsExact, ArticlePageExact, TransactionResultExact, ApiInputExact, ApiOutputExact, ClientApiExact, LinkedClientApiExact, MinimalClientApiExact, ClientAuthExact, BuiltInAuthExact, DeesseServerKeysExact, DeesseServerRouterExact, EmptyRouterExact, RegistrationArgsExact, RawArgsExact, ParsedHandlerArgsExact, HandlerContributionExact, RequiresExact, AuditRequiresExact, UsernameSchemaKeysExact, UsernameFieldTypeExact, UsernameApiContributionExact, UsernameServerPluginExact, UsernameClientPluginExact, ExtensionContributionExact, UsernameClientInputExact])
 void [configuredOutput, configuredOutputAmount, invalidConfiguredOutputAmount]
 void (null as unknown as ConfiguredPluginOutputExact)
