@@ -4,4 +4,4 @@
 "@workspace/database": minor
 ---
 
-Add the Enterprise inquiry submission, administration API, and persistence schema.
+Add unified project inquiry intake, administration API, and persistence schema.

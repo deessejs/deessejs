@@ -16,18 +16,18 @@ import { adminBlocksRouter } from "./admin-blocks.js"
 import { blocksRouter } from "./blocks.js"
 import { managedReleasesRouter } from "./managed-releases.js"
 import {
-  adminEnterpriseInquiriesRouter,
-  enterpriseInquiriesRouter,
-} from "./enterprise-inquiries.js"
+  adminProjectInquiriesRouter,
+  projectInquiriesRouter,
+} from "./project-inquiries.js"
 
 export const appRouter = {
   blocks: blocksRouter,
   managedReleases: managedReleasesRouter,
-  enterpriseInquiries: enterpriseInquiriesRouter,
+  projectInquiries: projectInquiriesRouter,
   templates: templatesRouter,
   admin: {
     blocks: adminBlocksRouter,
-    enterpriseInquiries: adminEnterpriseInquiriesRouter,
+    projectInquiries: adminProjectInquiriesRouter,
     templates: {
       ...adminTemplatesRouter,
       publications: adminTemplatePublicationsRouter,

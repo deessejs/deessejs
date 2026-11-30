@@ -1,5 +1,5 @@
 {
-  "id": "2cebda18-d6d6-4ae8-ad85-03ae0f8e08be",
+  "id": "ffddffbf-b97e-498d-8aa5-3d72a3b06e09",
   "prevId": "c565d859-c4ed-4f60-b959-5bf95e40a772",
   "version": "7",
   "dialect": "postgresql",
@@ -4908,8 +4908,8 @@
       },
       "isRLSEnabled": false
     },
-    "public.enterprise_inquiries": {
-      "name": "enterprise_inquiries",
+    "public.project_inquiries": {
+      "name": "project_inquiries",
       "schema": "",
       "columns": {
         "id": {
@@ -4919,16 +4919,9 @@
           "notNull": true,
           "default": "gen_random_uuid()"
         },
-        "request_type": {
-          "name": "request_type",
-          "type": "enterprise_inquiry_request_type",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true
-        },
         "status": {
           "name": "status",
-          "type": "enterprise_inquiry_status",
+          "type": "project_inquiry_status",
           "typeSchema": "public",
           "primaryKey": false,
           "notNull": true,
@@ -4946,14 +4939,21 @@
           "primaryKey": false,
           "notNull": true
         },
-        "company_name": {
-          "name": "company_name",
-          "type": "text",
+        "project_types": {
+          "name": "project_types",
+          "type": "project_inquiry_project_type[]",
+          "typeSchema": "public",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true
         },
         "message": {
           "name": "message",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "company_name": {
+          "name": "company_name",
           "type": "text",
           "primaryKey": false,
           "notNull": false
@@ -4966,42 +4966,6 @@
         },
         "company_website": {
           "name": "company_website",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "country_code": {
-          "name": "country_code",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "region": {
-          "name": "region",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "repository_url": {
-          "name": "repository_url",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "architecture": {
-          "name": "architecture",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "target_database_cloud": {
-          "name": "target_database_cloud",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "deadline": {
-          "name": "deadline",
           "type": "text",
           "primaryKey": false,
           "notNull": false
@@ -5047,8 +5011,8 @@
         }
       },
       "indexes": {
-        "enterprise_inquiries_idempotency_key_uidx": {
-          "name": "enterprise_inquiries_idempotency_key_uidx",
+        "project_inquiries_idempotency_key_uidx": {
+          "name": "project_inquiries_idempotency_key_uidx",
           "columns": [
             {
               "expression": "idempotency_key",
@@ -5062,8 +5026,8 @@
           "method": "btree",
           "with": {}
         },
-        "enterprise_inquiries_created_at_id_idx": {
-          "name": "enterprise_inquiries_created_at_id_idx",
+        "project_inquiries_created_at_id_idx": {
+          "name": "project_inquiries_created_at_id_idx",
           "columns": [
             {
               "expression": "created_at",
@@ -5083,35 +5047,8 @@
           "method": "btree",
           "with": {}
         },
-        "enterprise_inquiries_request_type_created_at_id_idx": {
-          "name": "enterprise_inquiries_request_type_created_at_id_idx",
-          "columns": [
-            {
-              "expression": "request_type",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": false,
-              "nulls": "last"
-            },
-            {
-              "expression": "id",
-              "isExpression": false,
-              "asc": false,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "enterprise_inquiries_status_created_at_id_idx": {
-          "name": "enterprise_inquiries_status_created_at_id_idx",
+        "project_inquiries_status_created_at_id_idx": {
+          "name": "project_inquiries_status_created_at_id_idx",
           "columns": [
             {
               "expression": "status",
@@ -5136,12 +5073,27 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "project_inquiries_project_types_gin_idx": {
+          "name": "project_inquiries_project_types_gin_idx",
+          "columns": [
+            {
+              "expression": "project_types",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "gin",
+          "with": {}
         }
       },
       "foreignKeys": {
-        "enterprise_inquiries_status_updated_by_user_id_fk": {
-          "name": "enterprise_inquiries_status_updated_by_user_id_fk",
-          "tableFrom": "enterprise_inquiries",
+        "project_inquiries_status_updated_by_user_id_fk": {
+          "name": "project_inquiries_status_updated_by_user_id_fk",
+          "tableFrom": "project_inquiries",
           "tableTo": "user",
           "columnsFrom": [
             "status_updated_by"
@@ -5157,13 +5109,17 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {
-        "enterprise_inquiries_request_fields_check": {
-          "name": "enterprise_inquiries_request_fields_check",
-          "value": "(\n    (length(trim(\"enterprise_inquiries\".\"full_name\")) > 0 AND length(trim(\"enterprise_inquiries\".\"work_email\")) > 0 AND (\n      (\"enterprise_inquiries\".\"request_type\" = 'enterprise' AND \"enterprise_inquiries\".\"company_name\" IS NOT NULL AND length(trim(\"enterprise_inquiries\".\"company_name\")) > 0 AND \"enterprise_inquiries\".\"message\" IS NOT NULL AND length(trim(\"enterprise_inquiries\".\"message\")) >= 20 AND \"enterprise_inquiries\".\"repository_url\" IS NULL AND \"enterprise_inquiries\".\"architecture\" IS NULL AND \"enterprise_inquiries\".\"target_database_cloud\" IS NULL AND \"enterprise_inquiries\".\"deadline\" IS NULL)\n    OR\n      (\"enterprise_inquiries\".\"request_type\" = 'delivery' AND \"enterprise_inquiries\".\"message\" IS NULL AND \"enterprise_inquiries\".\"company_size\" IS NULL AND \"enterprise_inquiries\".\"company_website\" IS NULL AND \"enterprise_inquiries\".\"country_code\" IS NULL AND \"enterprise_inquiries\".\"region\" IS NULL AND \"enterprise_inquiries\".\"repository_url\" IS NOT NULL AND \"enterprise_inquiries\".\"architecture\" IS NOT NULL AND \"enterprise_inquiries\".\"architecture\" IN ('saas-multi-tenant', 'e-commerce', 'internal-portal', 'top-of-funnel') AND \"enterprise_inquiries\".\"target_database_cloud\" IS NOT NULL AND length(trim(\"enterprise_inquiries\".\"target_database_cloud\")) > 0 AND \"enterprise_inquiries\".\"deadline\" IS NOT NULL AND \"enterprise_inquiries\".\"deadline\" IN ('under-2-weeks', '1-month', 'flexible'))\n    ))\n  )"
+        "project_inquiries_required_fields_check": {
+          "name": "project_inquiries_required_fields_check",
+          "value": "length(trim(\"project_inquiries\".\"full_name\")) > 0 AND length(trim(\"project_inquiries\".\"work_email\")) > 0 AND length(trim(\"project_inquiries\".\"message\")) >= 20 AND length(trim(\"project_inquiries\".\"message\")) <= 2000 AND (\"project_inquiries\".\"company_name\" IS NULL OR (length(trim(\"project_inquiries\".\"company_name\")) > 0 AND length(\"project_inquiries\".\"company_name\") <= 200)) AND (\"project_inquiries\".\"company_size\" IS NULL OR (length(trim(\"project_inquiries\".\"company_size\")) > 0 AND length(\"project_inquiries\".\"company_size\") <= 100)) AND (\"project_inquiries\".\"company_website\" IS NULL OR (length(trim(\"project_inquiries\".\"company_website\")) > 0 AND length(\"project_inquiries\".\"company_website\") <= 2048))"
         },
-        "enterprise_inquiries_fingerprint_check": {
-          "name": "enterprise_inquiries_fingerprint_check",
-          "value": "\"enterprise_inquiries\".\"request_fingerprint\" ~ '^[a-f0-9]{64}$'"
+        "project_inquiries_project_types_check": {
+          "name": "project_inquiries_project_types_check",
+          "value": "cardinality(\"project_inquiries\".\"project_types\") > 0 AND array_position(\"project_inquiries\".\"project_types\", NULL) IS NULL"
+        },
+        "project_inquiries_fingerprint_check": {
+          "name": "project_inquiries_fingerprint_check",
+          "value": "\"project_inquiries\".\"request_fingerprint\" ~ '^[a-f0-9]{64}$'"
         }
       },
       "isRLSEnabled": false
@@ -5296,16 +5252,20 @@
         "expired"
       ]
     },
-    "public.enterprise_inquiry_request_type": {
-      "name": "enterprise_inquiry_request_type",
+    "public.project_inquiry_project_type": {
+      "name": "project_inquiry_project_type",
       "schema": "public",
       "values": [
-        "enterprise",
-        "delivery"
+        "mobile_app",
+        "saas",
+        "api",
+        "package_sdk",
+        "mcp_integration",
+        "other"
       ]
     },
-    "public.enterprise_inquiry_status": {
-      "name": "enterprise_inquiry_status",
+    "public.project_inquiry_status": {
+      "name": "project_inquiry_status",
       "schema": "public",
       "values": [
         "new",
