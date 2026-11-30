@@ -1,5 +1,14 @@
 # app
 
+## 0.1.4
+
+### Patch Changes
+
+- Updated dependencies [ea48001]
+- Updated dependencies [7fc3907]
+  - @workspace/api@0.2.0
+  - @workspace/contracts@0.1.1
+
 ## 0.1.3
 
 ### Patch Changes

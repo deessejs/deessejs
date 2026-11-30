@@ -1,5 +1,11 @@
 # @workspace/contracts
 
+## 0.1.1
+
+### Patch Changes
+
+- ea48001: Expose paid platform template metadata and its access tier through the public API contract while keeping managed archive resolution entitlement-gated.
+
 ## 0.1.0
 
 ### Minor Changes

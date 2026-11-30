@@ -1,5 +1,11 @@
 # @deessejs/cli
 
+## 3.4.1
+
+### Patch Changes
+
+- f0a4d82: Use the signed-in session to discover and initialize paid platform templates, with authenticated responses excluded from the shared catalog cache.
+
 ## 3.4.0
 
 ### Minor Changes
