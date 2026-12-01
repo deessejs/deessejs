@@ -1,4 +1,4 @@
-import { outputCommand, type OutputOptions } from "../../lib/output-command.js"
+import { command, type OutputOptions } from "../../lib/command.js"
 import ora from "ora"
 
 import {
@@ -17,7 +17,7 @@ import {
 
 type OrganizationSummary = Organization & { role: string }
 
-export const organizationInfoCommand = outputCommand("info")
+export const organizationInfoCommand = command("info")
   .description("Show details for one of your organizations")
   .argument("<slug>", "organization slug")
   .action(async (slug: string, options: OutputOptions) => {

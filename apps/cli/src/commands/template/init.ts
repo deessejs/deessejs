@@ -1,5 +1,5 @@
 import { relative, resolve } from "node:path"
-import { outputCommand, type OutputOptions } from "../../lib/output-command.js"
+import { command, type OutputOptions } from "../../lib/command.js"
 import ora from "ora"
 import pc from "picocolors"
 import {
@@ -253,7 +253,7 @@ async function createTemplateProject(
   }
 }
 
-export const initCommand = outputCommand("init")
+export const initCommand = command("init")
   .description("Create a project from a template and install dependencies")
   .argument(
     "<slug-or-github-url>",

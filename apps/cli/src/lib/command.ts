@@ -9,7 +9,7 @@ import {
 export type OutputOptions = { selection: OutputSelection }
 
 /** Tie help and validation to the same formats before the action starts. */
-export function outputCommand(
+export function command(
   name: string,
   supported: readonly OutputFormat[] = JSON_AND_TEXT
 ) {

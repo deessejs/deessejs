@@ -1,4 +1,4 @@
-import { outputCommand, type OutputOptions } from "../../lib/output-command.js"
+import { command, type OutputOptions } from "../../lib/command.js"
 import ora from "ora"
 
 import {
@@ -16,7 +16,7 @@ import {
   signedInToken,
 } from "./shared.js"
 
-export const organizationUseCommand = outputCommand("use")
+export const organizationUseCommand = command("use")
   .description("Set the active organization for this session")
   .argument("<slug>", "organization slug")
   .action(async (slug: string, options: OutputOptions) => {

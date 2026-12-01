@@ -1,4 +1,4 @@
-import { outputCommand, type OutputOptions } from "../../lib/output-command.js"
+import { command, type OutputOptions } from "../../lib/command.js"
 import ora from "ora"
 
 import { getActiveOrganizationId, listOrganizations } from "../../api/organizations.js"
@@ -11,7 +11,7 @@ import {
   signedInToken,
 } from "./shared.js"
 
-export const organizationListCommand = outputCommand("list")
+export const organizationListCommand = command("list")
   .description("List your organizations")
   .action(async (options: OutputOptions) => {
     const json = options.selection.format === "json"

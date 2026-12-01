@@ -1,8 +1,8 @@
-import { outputCommand, type OutputOptions } from "../lib/output-command.js"
+import { command, type OutputOptions } from "../lib/command.js"
 import type { AddOptions } from "../utils/add-types.js"
 import { runAddBlock } from "../utils/add-block.js"
 
-export const addCommand = outputCommand("add")
+export const addCommand = command("add")
   .description(
     "Add a published, GitHub, or local block to a selected project package"
   )

@@ -1,4 +1,4 @@
-import { outputCommand, type OutputOptions } from "../../lib/output-command.js"
+import { command, type OutputOptions } from "../../lib/command.js"
 import ora from "ora"
 
 import { createAuthenticatedORPCClient, type ORPCClient } from "../../api/client.js"
@@ -11,7 +11,7 @@ import {
   signedInToken,
 } from "./shared.js"
 
-export const organizationCreateCommand = outputCommand("create")
+export const organizationCreateCommand = command("create")
   .description("Create an organization")
   .argument("<name>", "organization display name")
   .action(async (name: string, options: OutputOptions) => {

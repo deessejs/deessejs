@@ -1,10 +1,10 @@
-import { outputCommand, type OutputOptions } from "../../../lib/output-command.js"
+import { command, type OutputOptions } from "../../../lib/command.js"
 import { printJson } from "../../../output/index.js"
 import { printOrganizationTemplatesTable } from "../../../output/table.js"
 import { completeBeforePrint } from "../shared.js"
 import { runOrganizationTemplateAction } from "./shared.js"
 
-export const organizationTemplateListCommand = outputCommand("list")
+export const organizationTemplateListCommand = command("list")
   .description("List templates owned by an organization")
   .argument("<organization-slug>", "organization slug")
   .action(async (organizationSlug: string, options: OutputOptions) => {

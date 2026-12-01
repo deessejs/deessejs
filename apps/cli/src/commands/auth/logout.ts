@@ -1,4 +1,4 @@
-import { outputCommand, type OutputOptions } from "../../lib/output-command.js"
+import { command, type OutputOptions } from "../../lib/command.js"
 import ora from "ora"
 import pc from "picocolors"
 
@@ -50,7 +50,7 @@ function reportLogoutOutcome(
  *   there is no session to revoke.
  */
 
-export const logoutCommand = outputCommand("logout")
+export const logoutCommand = command("logout")
   .description("Sign out this machine and remove the stored token")
   .action(async (opts: OutputOptions) => {
     const json = opts.selection.format === "json"

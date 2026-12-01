@@ -1,4 +1,4 @@
-import { outputCommand, type OutputOptions } from "../lib/output-command.js"
+import { command, type OutputOptions } from "../lib/command.js"
 import { executeUpdateCommand } from "./update/command.js"
 
 /**
@@ -6,7 +6,7 @@ import { executeUpdateCommand } from "./update/command.js"
  * delegates all lookup, policy, side effects, and output orchestration to the
  * update command module so this registration file remains a thin CLI adapter.
  */
-export const updateCommand = outputCommand("update")
+export const updateCommand = command("update")
   .alias("upgrade")
   .description("Check for updates and update a recognized global install")
   .action(async (options: OutputOptions) => {

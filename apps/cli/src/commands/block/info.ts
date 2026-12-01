@@ -1,11 +1,11 @@
-import { outputCommand, type OutputOptions } from "../../lib/output-command.js"
+import { command, type OutputOptions } from "../../lib/command.js"
 import ora from "ora"
 
 import { CliError, internal } from "../../errors/index.js"
 import { printBlockInfo, printError, printJson } from "../../output/index.js"
 import { resolveBlockDescriptorInfo } from "../../utils/resolve-block-info.js"
 
-export const blockInfoCommand = outputCommand("info")
+export const blockInfoCommand = command("info")
   .description("Show details for one block")
   .argument(
     "<directory-or-github-url>",

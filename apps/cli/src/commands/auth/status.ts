@@ -1,4 +1,4 @@
-import { outputCommand, type OutputOptions } from "../../lib/output-command.js"
+import { command, type OutputOptions } from "../../lib/command.js"
 import ora from "ora"
 import pc from "picocolors"
 
@@ -63,7 +63,7 @@ const validateSession = async (
   }
 }
 
-export const statusCommand = outputCommand("status")
+export const statusCommand = command("status")
   .description("Show the current CLI auth session")
   .action(async (opts: OutputOptions) => {
     const json = opts.selection.format === "json"

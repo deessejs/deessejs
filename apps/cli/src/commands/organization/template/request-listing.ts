@@ -1,10 +1,10 @@
-import { outputCommand, type OutputOptions } from "../../../lib/output-command.js"
+import { command, type OutputOptions } from "../../../lib/command.js"
 import { CliError } from "../../../errors/index.js"
 import { printJson } from "../../../output/index.js"
 import { completeBeforePrint } from "../shared.js"
 import { runOrganizationTemplateAction } from "./shared.js"
 
-export const organizationTemplateRequestListingCommand = outputCommand(
+export const organizationTemplateRequestListingCommand = command(
   "request-listing"
 )
   .description(

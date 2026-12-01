@@ -1,4 +1,4 @@
-import { outputCommand, type OutputOptions } from "../../../lib/output-command.js"
+import { command, type OutputOptions } from "../../../lib/command.js"
 import { CliError } from "../../../errors/index.js"
 import type { OrganizationTemplateCategoryV1Type } from "@workspace/contracts/v1"
 import { printJson } from "../../../output/index.js"
@@ -11,7 +11,7 @@ import { runOrganizationTemplateAction } from "./shared.js"
 
 type OrganizationTemplateCategory = OrganizationTemplateCategoryV1Type
 
-export const organizationTemplateAddCommand = outputCommand("add")
+export const organizationTemplateAddCommand = command("add")
   .description("Add a template to an organization")
   .argument("<organization-slug>", "organization slug")
   .requiredOption("--slug <slug>", "template slug")

@@ -1,4 +1,4 @@
-import { outputCommand, type OutputOptions } from "../../lib/output-command.js"
+import { command, type OutputOptions } from "../../lib/command.js"
 import ora from "ora"
 import pc from "picocolors"
 
@@ -103,7 +103,7 @@ async function waitForApproval(
  *      in production after the device-flow launch).
  *   5. writeAuth: persist ~/.deessejs/auth.json with mode 0600
  */
-export const loginCommand = outputCommand("login")
+export const loginCommand = command("login")
   .description("Authorize this machine against the DeesseJS server")
   .option("--no-open", "print the verification URL without opening a system browser")
   .action(async (opts: OutputOptions & { open?: boolean }) => {

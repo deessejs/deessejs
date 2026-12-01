@@ -1,11 +1,11 @@
-import { outputCommand, type OutputOptions } from "../../lib/output-command.js"
+import { command, type OutputOptions } from "../../lib/command.js"
 import ora from "ora"
 
 import { CliError, internal } from "../../errors/index.js"
 import { printBlockCheck, printError, printJson } from "../../output/index.js"
 import { checkBlockSource } from "../../utils/resolve-block-info.js"
 
-export const blockCheckCommand = outputCommand("check")
+export const blockCheckCommand = command("check")
   .description("Validate a block descriptor and all referenced source files")
   .argument(
     "[directory-or-github-url]",

@@ -1,4 +1,4 @@
-import { outputCommand, type OutputOptions } from "../../../lib/output-command.js"
+import { command, type OutputOptions } from "../../../lib/command.js"
 import { CliError } from "../../../errors/index.js"
 import { printJson } from "../../../output/index.js"
 import { completeBeforePrint } from "../shared.js"
@@ -7,7 +7,7 @@ import {
   runOrganizationTemplateAction,
 } from "./shared.js"
 
-export const organizationTemplateInfoCommand = outputCommand("info")
+export const organizationTemplateInfoCommand = command("info")
   .description("Show an organization-owned template")
   .argument("<organization-slug>", "organization slug")
   .argument("<template-slug>", "template slug")

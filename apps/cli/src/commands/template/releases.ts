@@ -1,10 +1,10 @@
-import { outputCommand, type OutputOptions } from "../../lib/output-command.js"
+import { command, type OutputOptions } from "../../lib/command.js"
 import pc from "picocolors"
 import { createAuthenticatedORPCClient, orpc } from "../../api/client.js"
 import { printJson } from "../../output/index.js"
 import { readAuth } from "../../lib/auth/store/store.js"
 
-export const releasesCommand = outputCommand("releases")
+export const releasesCommand = command("releases")
   .description("List ready managed template and block releases")
   .argument("[slug]", "filter to one template or block slug")
   .option("--organization <slug>", "list releases owned by an organization")

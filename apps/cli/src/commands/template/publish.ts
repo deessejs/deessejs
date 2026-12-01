@@ -1,10 +1,10 @@
-import { outputCommand, type OutputOptions } from "../../lib/output-command.js"
+import { command, type OutputOptions } from "../../lib/command.js"
 import { CliError } from "../../errors/index.js"
 import { printError, printJson } from "../../output/index.js"
 import { publishManagedRelease } from "../../utils/publish-release.js"
 
 export function createPublishCommand(kind: "template" | "block") {
-  return outputCommand("publish")
+  return command("publish")
     .description(`Publish this local ${kind} as an immutable managed release`)
     .requiredOption("--slug <slug>", `${kind} registry slug`)
     .requiredOption(

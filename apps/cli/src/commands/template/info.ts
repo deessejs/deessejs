@@ -1,4 +1,4 @@
-import { outputCommand, type OutputOptions } from "../../lib/output-command.js"
+import { command, type OutputOptions } from "../../lib/command.js"
 import ora from "ora"
 import { CliError, internal, templateInvalid } from "../../errors/index.js"
 import { printError, printJson, printTemplateInfo } from "../../output/index.js"
@@ -92,7 +92,7 @@ function reportInfoError(error: unknown, json: boolean): never {
   throw internal(error instanceof Error ? error.message : String(error))
 }
 
-export const infoCommand = outputCommand("info")
+export const infoCommand = command("info")
   .description("Show details for one template")
   .argument(
     "<slug-or-github-url>",

@@ -1,11 +1,11 @@
-import { outputCommand, type OutputOptions } from "../../lib/output-command.js"
+import { command, type OutputOptions } from "../../lib/command.js"
 import ora from "ora"
 import pc from "picocolors"
 import { fetchTemplates } from "../../api/index.js"
 import { CliError, internal } from "../../errors/index.js"
 import { printError, printJson, printTemplatesTable } from "../../output/index.js"
 
-export const listCommand = outputCommand("list")
+export const listCommand = command("list")
   .description("List available templates")
   .option("--category <name>", "filter to a single category")
   .option("--refresh", "Bypass and refresh the local catalog cache")
