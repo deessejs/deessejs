@@ -1,24 +1,18 @@
-import { createHash } from "node:crypto"
+import { hashIdentifier } from "@workspace/cache"
+import { apiRateLimiter, getApiCacheOperations } from "../../core/cache.js"
+import type { RateLimitCheck } from "../../core/cache.js"
+import type { CacheOperations } from "@workspace/cache"
+import { logger } from "../../constants/logger.js"
+import { serverEnv } from "@workspace/env/server"
 
 /**
  * Per-IP and per-email rate-limit primitives for oRPC procedures.
  *
- * Mirrors the Hono middleware at
- * `packages/api/src/http/middleware/rate-limit.ts`: same fixed-window,
- * same in-memory `Map`, same opportunistic cleanup, but shaped for
- * the oRPC handler signature (`Headers` in, `{ allowed }` verdict out,
- * never throws).
+ * Uses the shared API rate-limit service while retaining the oRPC
+ * handler shape (`Headers` in, `{ allowed }` verdict out, never throws).
  *
  * V1 trade-offs (intentional, documented):
  *
- *   - In-memory store: counts are per Vercel instance. Effective
- *     limit is N_instances * limit. Acceptable at playbook signup
- *     volume (a few per day). Migrate to `@upstash/ratelimit`
- *     (sliding window on Upstash Redis / Vercel KV) when volume
- *     justifies the extra dependency, secret, and one-network-hop
- *     latency. Same TODO that already lives on
- *     `packages/api/src/http/middleware/rate-limit.ts`, both
- *     locations upgrade in one follow-up PR.
  *   - Fixed window: a client can burst at the boundary (e.g. 2 * limit
  *     in 2 seconds if they straddle a window). Sliding windows are
  *     more accurate but costlier and not necessary at this volume.
@@ -30,12 +24,6 @@ import { createHash } from "node:crypto"
  *
  * Never throws: returns a `{ allowed, ... }` discriminant.
  */
-
-type Bucket = { count: number; resetAt: number }
-
-const ipBuckets = new Map<string, Bucket>()
-const emailBuckets = new Map<string, number>()
-let totalRequests = 0
 
 /**
  * Extract the first client IP from `X-Forwarded-For` (set by Vercel
@@ -55,15 +43,6 @@ export const clientIp = (headers: Headers): string => {
   return "unknown"
 }
 
-/**
- * Hash a normalized email for use as an infra key. Never store raw
- * PII in the bucket map. SHA-256 is overkill for collision avoidance
- * at this volume but it is free, keeps the key fixed-length, and
- * lets us honestly claim "no PII in the in-memory store".
- */
-const hashEmail = (email: string): string =>
-  createHash("sha256").update(email.trim().toLowerCase()).digest("hex")
-
 export interface LimitVerdict {
   allowed: boolean
   remaining: number
@@ -77,40 +56,23 @@ export interface DedupVerdict {
 }
 
 /**
- * Per-IP fixed-window rate limit. Mirrors the Hono middleware shape.
+ * Per-IP fixed-window rate limit for the named API route scope.
  */
-export const checkIpLimit = (
+export const checkIpLimit = async (
   ip: string,
   limit = 5,
   windowMs = 60_000,
-): LimitVerdict => {
-  const now = Date.now()
-  const windowStart = Math.floor(now / windowMs) * windowMs
-
-  let bucket = ipBuckets.get(ip)
-  if (!bucket || bucket.resetAt <= now) {
-    bucket = { count: 0, resetAt: windowStart + windowMs }
-    ipBuckets.set(ip, bucket)
-  }
-  bucket.count += 1
-  totalRequests += 1
-
-  const remaining = Math.max(0, limit - bucket.count)
-  const resetSeconds = Math.max(0, Math.ceil((bucket.resetAt - now) / 1000))
-
-  // Same opportunistic cleanup cadence as the Hono middleware,
-  // every 256 requests, evict expired buckets so the map stays
-  // bounded under sustained traffic.
-  if (totalRequests % 256 === 0) {
-    for (const [key, b] of ipBuckets) {
-      if (b.resetAt <= now) ipBuckets.delete(key)
-    }
-  }
-
+  scope = "orpc:ip",
+  check: RateLimitCheck = apiRateLimiter,
+): Promise<LimitVerdict> => {
+  const result = await check(
+    { scope, limit, windowSeconds: Math.ceil(windowMs / 1_000) },
+    ip,
+  )
   return {
-    allowed: bucket.count <= limit,
-    remaining,
-    resetSeconds,
+    allowed: result.allowed,
+    remaining: result.remaining,
+    resetSeconds: Math.max(0, Math.ceil((result.resetAt - Date.now()) / 1_000)),
   }
 }
 
@@ -120,32 +82,43 @@ export const checkIpLimit = (
  * to absorb accidental double-clicks and impatient retries without
  * blocking legitimate use.
  */
-export const checkEmailDedup = (
+export const checkEmailDedup = async (
   email: string,
   windowMs = 60_000,
-): DedupVerdict => {
-  const key = hashEmail(email)
+  cache: Pick<CacheOperations, "get" | "setIfAbsent"> | undefined =
+    getApiCacheOperations(),
+  hmacSecret: string | undefined = serverEnv.BETTER_AUTH_SECRET,
+): Promise<DedupVerdict> => {
   const now = Date.now()
-  const lastSeenAt = emailBuckets.get(key)
-
-  if (lastSeenAt && now - lastSeenAt < windowMs) {
-    return {
-      allowed: false,
-      sinceLastMs: now - lastSeenAt,
-    }
+  if (!cache || !hmacSecret) {
+    return { allowed: true, sinceLastMs: -1 }
   }
 
-  emailBuckets.set(key, now)
+  const purpose = "playbook-email-dedup"
+  const key = hashIdentifier(
+    hmacSecret,
+    purpose,
+    email.trim().toLowerCase(),
+  )
+  const ttlSeconds = Math.ceil(windowMs / 1_000)
 
-  if (totalRequests % 256 === 0) {
-    const cutoff = now - windowMs
-    for (const [k, seenAt] of emailBuckets) {
-      if (seenAt <= cutoff) emailBuckets.delete(k)
-    }
-  }
+  try {
+    const inserted = await cache.setIfAbsent(
+      purpose,
+      key,
+      String(now),
+      ttlSeconds,
+    )
+    if (inserted) return { allowed: true, sinceLastMs: -1 }
 
-  return {
-    allowed: true,
-    sinceLastMs: lastSeenAt ? now - lastSeenAt : -1,
+    const firstSeen = await cache.get<string>(purpose, key)
+    const firstSeenAt = firstSeen ? Number(firstSeen) : now
+    return { allowed: false, sinceLastMs: Math.max(0, now - firstSeenAt) }
+  } catch {
+    logger.warn("rate_limit_degraded", {
+      scope: purpose,
+      reason: "provider-error",
+    })
+    return { allowed: true, sinceLastMs: -1 }
   }
 }

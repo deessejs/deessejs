@@ -23,6 +23,7 @@ export type OrganizationRow = {
   name: string
   slug: string
   logo: string | null
+  active?: boolean
 }
 
 export type OrganizationInfo = OrganizationRow & { role: string }
@@ -37,8 +38,9 @@ export const printOrganizationsTable = (
   const rows = organizations.map((organization) => [
     organization.name,
     organization.slug,
+    organization.active ? "yes" : "",
   ])
-  printAlignedTable([["name", "slug"], ...rows])
+  printAlignedTable([["name", "slug", "active"], ...rows])
 }
 
 export const printOrganizationTemplatesTable = (

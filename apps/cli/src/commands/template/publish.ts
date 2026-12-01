@@ -1,9 +1,9 @@
 import { Command } from "commander"
-import { CliError } from "../errors/index.js"
-import { printError, printJson } from "../output/index.js"
-import { publishManagedRelease } from "../utils/publish-release.js"
+import { CliError } from "../../errors/index.js"
+import { printError, printJson } from "../../output/index.js"
+import { publishManagedRelease } from "../../utils/publish-release.js"
 
-function publishCommand(kind: "template" | "block") {
+export function createPublishCommand(kind: "template" | "block") {
   return new Command("publish")
     .description(`Publish this local ${kind} as an immutable managed release`)
     .requiredOption("--slug <slug>", `${kind} registry slug`)
@@ -53,5 +53,4 @@ function publishCommand(kind: "template" | "block") {
     )
 }
 
-export const templatePublishCommand = publishCommand("template")
-export const blockPublishCommand = publishCommand("block")
+export const templatePublishCommand = createPublishCommand("template")

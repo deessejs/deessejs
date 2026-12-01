@@ -265,17 +265,25 @@ Organization commands require a session created with `deessejs auth login`.
 
 ```bash
 deessejs organization list
+deessejs organization use acme
+deessejs organization current
 deessejs organization info acme
 deessejs organization create "Acme Studio"
 ```
 
 | Command | Effect |
 | --- | --- |
-| `organization list` | List organizations the signed-in user belongs to. |
+| `organization list` | List memberships and mark the organization selected on the server session. |
+| `organization use <slug>` | Select one of your organizations for the current server session. |
+| `organization current` | Show the active organization, or report an unset or stale selection. |
 | `organization info <slug>` | Show an organization the signed-in user belongs to. |
 | `organization create <name>` | Create an organization through the authenticated provisioning API. |
 
 These commands emit JSON by default. Use `--verbose` for human-readable output. If you pass both flags, `--json` keeps the JSON response. See the [CLI package reference](https://github.com/deessejs/deessejs/blob/staging/apps/cli/README.md) for details.
+
+`organization list --json` returns `{ organizations, activeOrganizationStatus }`. Each organization has an `active` boolean. `activeOrganizationStatus` reports `active`, `unset`, or `stale`. `organization current --json` returns `{ status: "active", organization }`, `{ status: "unset" }`, or `{ status: "stale" }`. After server confirmation, `organization use <slug> --json` returns `{ status: "active", organization }`. Unknown slugs and organizations outside your memberships share one error message.
+
+Better Auth stores the active organization on the CLI's server session. The CLI doesn't save another selection in `auth.json`. Selecting an organization doesn't assign or consume a Pro seat. The server checks Pro entitlement and seat assignment for protected managed releases.
 
 ## Error codes reference
 

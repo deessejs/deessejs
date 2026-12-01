@@ -47,7 +47,7 @@ vi.mock("ora", () => ({
   }),
 }))
 
-import { initCommand } from "../../src/commands/init.js"
+import { initCommand } from "../../src/commands/template/init.js"
 
 describe("organization template init output", () => {
   let stdout: string[]

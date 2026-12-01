@@ -80,7 +80,7 @@ export const submit = base
   })
   .handler(async ({ input, context }) => {
     const ip = clientIp(context.headers)
-    const limit = checkIpLimit(ip)
+    const limit = await checkIpLimit(ip, 5, 60_000, "orpc:project-inquiries")
     if (!limit.allowed) {
       throw new ORPCError("RATE_LIMITED", {
         status: 429,

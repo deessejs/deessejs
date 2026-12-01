@@ -74,6 +74,9 @@ export const serverInputShape = {
   NODE_ENV: z
     .enum(["development", "test", "production"])
     .default("development"),
+  // Vercel distinguishes preview and production deployments even though
+  // both run with NODE_ENV=production. Cache keys use this to isolate them.
+  VERCEL_ENV: z.enum(["development", "preview", "production"]).optional(),
   DATABASE_URL: z.string().url().optional(),
   TEST_DATABASE_URL: z.string().url().optional(),
   BETTER_AUTH_URL: z.string().url().default("http://localhost:3000"),
@@ -96,6 +99,16 @@ export const serverInputShape = {
   // present; the resolution happens in the consumer (server.ts) and in
   // scripts/env-check.ts, both of which treat either name as the secret.
   AUTH_SECRET: z.string().min(32).optional(),
+  // Upstash is optional for services that do not compose the cache. The API
+  // requires both values in production. These server-only values are never
+  // part of clientSchema.
+  UPSTASH_REDIS_REST_URL: z
+    .url()
+    .refine((value) => value.startsWith("https://"), {
+      message: "Upstash Redis REST URL must use HTTPS",
+    })
+    .optional(),
+  UPSTASH_REDIS_REST_TOKEN: z.string().min(1).optional(),
   ALLOWED_ORIGINS: csv.default([]),
 
   // Mailer: Resend (prod)
@@ -122,11 +135,10 @@ export const serverInputShape = {
   // block the PDF email, only the topic subscription.
   RESEND_PLAYBOOK_TOPIC_ID: z.string().min(1).optional(),
 
-  // Per-IP rate limit on /api/v1/templates and /api/v1/version.
-  // In-memory fixed window per Vercel instance; see the rate-limit
-  // middleware comment for the trade-off analysis. 100/min is enough
-  // for a CLI that polls once per session and a marketing site that
-  // revalidates every 10 minutes.
+  // Per-IP fixed-window limit on /api/v1/templates and /api/v1/version.
+  // The API shares counters through Upstash across runtime instances.
+  // 100/min is enough for a CLI that polls once per session and a
+  // marketing site that revalidates every 10 minutes.
   RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(100),
 
   // GitHub API token (optional). When unset, the templates enricher
@@ -316,6 +328,18 @@ export const serverSchema = z
     }
 
     validateMcpResourceUrl(data.MCP_RESOURCE_URL, data.NODE_ENV, ctx)
+
+    if (
+      Boolean(data.UPSTASH_REDIS_REST_URL) !==
+      Boolean(data.UPSTASH_REDIS_REST_TOKEN)
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        message:
+          "UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN must be configured together.",
+        path: ["UPSTASH_REDIS_REST_URL"],
+      })
+    }
 
     // Production-only invariants. Skipped in dev/test so contributors don't
     // need a full .env to start the app. Enforced in prod because each of these

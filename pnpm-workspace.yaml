@@ -51,6 +51,8 @@ catalog:
   # Next.js
   "@orpc/client": ^1.14.7
   "@orpc/server": ^1.14.7
+  "@upstash/ratelimit": ^2.2.4
+  "@upstash/redis": ^1.41.1
   "@playwright/test": ^1.51.1
   "@react-email/components": ^1.0.12
   "@react-email/render": ^2.0.6

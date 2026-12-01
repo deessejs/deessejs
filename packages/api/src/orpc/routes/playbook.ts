@@ -74,7 +74,7 @@ export const signup = base
     const ip = clientIp(context.headers)
 
     // 2. IP rate limit
-    const ipVerdict = checkIpLimit(ip)
+    const ipVerdict = await checkIpLimit(ip, 5, 60_000, "orpc:playbook-signup")
     if (!ipVerdict.allowed) {
       logger.warn("playbook_rate_limited", {
         requestId,
@@ -88,7 +88,7 @@ export const signup = base
     }
 
     // 3. Email dedup
-    const dedupVerdict = checkEmailDedup(input.email)
+    const dedupVerdict = await checkEmailDedup(input.email)
     if (!dedupVerdict.allowed) {
       logger.info("playbook_duplicate_signup", {
         requestId,
