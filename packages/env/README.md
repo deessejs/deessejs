@@ -51,6 +51,7 @@ Prefer the explicit subpaths. The root export pulls both halves in, which defeat
 | `MAIL_TRANSPORT` | `console` (default) or `resend` |
 | `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, `RESEND_FROM_NAME` | Required when the transport is `resend` |
 | `RATE_LIMIT_PER_MINUTE` | A positive integer, 100 by default |
+| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Server-only Upstash credentials, optional locally and required together when configured; the API requires them in production |
 | `GITHUB_TOKEN` | Optional. Without it, the registry enrichment hits GitHub anonymously |
 | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | Optional. The GitHub sign-in stays hidden without them |
 | `PARENT_DOMAIN` | Required in production, for the cross-subdomain cookies |
