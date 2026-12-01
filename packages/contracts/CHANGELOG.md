@@ -1,5 +1,11 @@
 # @workspace/contracts
 
+## 0.2.0
+
+### Minor Changes
+
+- c5bc4d3: Add unified project inquiry intake, administration API, and persistence schema.
+
 ## 0.1.1
 
 ### Patch Changes

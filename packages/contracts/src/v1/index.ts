@@ -52,3 +52,4 @@ export {
   type AvatarUploadRequestV1 as AvatarUploadRequestV1Type,
   type AvatarUploadResponseV1 as AvatarUploadResponseV1Type,
 } from "./avatar.js"
+export * from "./project-inquiry.js"

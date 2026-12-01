@@ -1,5 +1,12 @@
 # @workspace/auth
 
+## 0.1.1
+
+### Patch Changes
+
+- Updated dependencies [c5bc4d3]
+  - @workspace/database@0.2.0
+
 ## 0.1.0
 
 ### Minor Changes
