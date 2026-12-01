@@ -14,7 +14,7 @@ import {
 import { z } from "zod"
 import { adminProcedure } from "../admin-middleware.js"
 import { base } from "../base.js"
-import { checkIpLimit, clientIp } from "../middleware/rate-limit.js"
+import { checkIdentifierLimit } from "../middleware/rate-limit.js"
 
 const projectTypeSchema = z.enum(PROJECT_INQUIRY_PROJECT_TYPES)
 const inquiryFields = {
@@ -78,16 +78,7 @@ export const submit = base
       message: "Too many submissions. Please wait and try again.",
     },
   })
-  .handler(async ({ input, context }) => {
-    const ip = clientIp(context.headers)
-    const limit = await checkIpLimit(ip, 5, 60_000, "orpc:project-inquiries")
-    if (!limit.allowed) {
-      throw new ORPCError("RATE_LIMITED", {
-        status: 429,
-        data: { retryAfterSeconds: limit.resetSeconds },
-      })
-    }
-
+  .handler(async ({ input }) => {
     const projectTypes = [...input.projectTypes].sort(
       (left, right) =>
         PROJECT_INQUIRY_PROJECT_TYPES.indexOf(left) -
@@ -101,6 +92,22 @@ export const submit = base
       companySize: input.companySize ?? null,
       companyWebsite: input.companyWebsite ?? null,
     }
+
+    // This RPC path has no trusted-proxy client IP helper. Use the
+    // normalized contact address as the anonymous request identifier.
+    const limit = await checkIdentifierLimit(
+      normalized.workEmail,
+      5,
+      60 * 60_000,
+      "orpc:project-inquiries:email",
+    )
+    if (!limit.allowed) {
+      throw new ORPCError("RATE_LIMITED", {
+        status: 429,
+        data: { retryAfterSeconds: limit.resetSeconds },
+      })
+    }
+
     const requestFingerprint = fingerprint(normalized)
     const values = { ...normalized, requestFingerprint }
 

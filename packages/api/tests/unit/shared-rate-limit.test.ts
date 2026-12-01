@@ -4,6 +4,7 @@ import { createApiRateLimiter } from "../../src/core/cache.js"
 import { rateLimit } from "../../src/http/middleware/rate-limit.js"
 import {
   checkEmailDedup,
+  checkIdentifierLimit,
   checkIpLimit,
 } from "../../src/orpc/middleware/rate-limit.js"
 
@@ -32,6 +33,33 @@ describe("shared rate limiting", () => {
     await expect(
       productionCheck({ scope: "orpc:test", limit: 5, windowSeconds: 60 }, "client"),
     ).rejects.toThrow("production cache configuration is required")
+  })
+
+  it("uses the shared limiter with the supplied inquiry identifier and policy", async () => {
+    const rateLimit = vi.fn().mockResolvedValue({
+      allowed: true,
+      limit: 5,
+      remaining: 4,
+      resetAt: Date.now() + 60 * 60_000,
+    })
+
+    await expect(
+      checkIdentifierLimit(
+        "person@example.com",
+        5,
+        60 * 60_000,
+        "orpc:project-inquiries:email",
+        rateLimit,
+      ),
+    ).resolves.toMatchObject({ allowed: true, remaining: 4 })
+    expect(rateLimit).toHaveBeenCalledWith(
+      {
+        scope: "orpc:project-inquiries:email",
+        limit: 5,
+        windowSeconds: 3_600,
+      },
+      "person@example.com",
+    )
   })
 
   let counts: Map<string, { count: number; resetAt: number }>

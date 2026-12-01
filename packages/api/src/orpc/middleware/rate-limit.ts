@@ -64,10 +64,21 @@ export const checkIpLimit = async (
   windowMs = 60_000,
   scope = "orpc:ip",
   check: RateLimitCheck = apiRateLimiter,
+): Promise<LimitVerdict> => checkIdentifierLimit(ip, limit, windowMs, scope, check)
+
+/**
+ * Fixed-window rate limit for a stable, server-derived identifier.
+ */
+export const checkIdentifierLimit = async (
+  identifier: string,
+  limit: number,
+  windowMs: number,
+  scope: string,
+  check: RateLimitCheck = apiRateLimiter,
 ): Promise<LimitVerdict> => {
   const result = await check(
     { scope, limit, windowSeconds: Math.ceil(windowMs / 1_000) },
-    ip,
+    identifier,
   )
   return {
     allowed: result.allowed,
