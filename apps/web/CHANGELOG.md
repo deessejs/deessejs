@@ -1,5 +1,13 @@
 # web
 
+## 0.1.3
+
+### Patch Changes
+
+- Updated dependencies [c5bc4d3]
+  - @workspace/api@0.3.0
+  - @workspace/contracts@0.2.0
+
 ## 0.1.2
 
 ### Patch Changes

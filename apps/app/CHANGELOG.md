@@ -1,5 +1,14 @@
 # app
 
+## 0.1.5
+
+### Patch Changes
+
+- Updated dependencies [c5bc4d3]
+  - @workspace/api@0.3.0
+  - @workspace/contracts@0.2.0
+  - @workspace/auth@0.1.1
+
 ## 0.1.4
 
 ### Patch Changes

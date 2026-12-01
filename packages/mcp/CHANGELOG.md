@@ -1,5 +1,12 @@
 # @workspace/mcp
 
+## 0.1.2
+
+### Patch Changes
+
+- Updated dependencies [c5bc4d3]
+  - @workspace/contracts@0.2.0
+
 ## 0.1.1
 
 ### Patch Changes
