@@ -6,17 +6,17 @@ This directory contains the implementation of the `deessejs` command line. For i
 
 | Directory | Purpose |
 | --- | --- |
-| `api/` | Typed API client and functions for reading registry data and calling DeesseJS endpoints. |
-| `cache/` | Local response cache files and their location under `~/.deessejs/`. |
-| `commands/` | Command definitions and command handlers. `commands/auth/` contains login, logout, and status commands. `commands/update/` contains the self-update workflow. |
-| `constants/` | Shared CLI constants, including process exit codes. |
-| `errors/` | Typed CLI errors, error codes, and error factories. |
-| `lib/` | Lower-level authentication support. `lib/auth/flow/` implements the browser-based device login flow, while `lib/auth/store/` stores the session and provides authenticated requests. |
-| `output/` | JSON, error, and human-readable output helpers, including tables. |
-| `utils/` | Shared operations used by commands, such as resolving template and block sources, preparing installation plans, handling files, and detecting package managers. |
-| `version/` | Best-effort checks that warn when the installed CLI is below the server's minimum supported version. |
+| `api/` | This is the CLI's connection to the DeesseJS server. It fetches template lists and details, provides organization operations, and turns server responses into typed data the command handlers can use. |
+| `cache/` | Keeps recent API responses on disk so the CLI can reuse them instead of requesting the same data again. It contains the helpers for locating, reading, writing, and clearing those response files. Authentication data is stored separately. |
+| `commands/` | Defines the commands people run and connects their arguments to the work each command performs. `commands/auth/` contains login, logout, and status commands. `commands/update/` contains the self-update workflow. |
+| `constants/` | Holds small values shared across the CLI. It currently defines the process exit codes used to signal success or failure to the operating system and scripts. |
+| `errors/` | Defines the CLI's error type, error codes, and helpers for creating common failures. Commands use these errors to report a useful message and a consistent code when something goes wrong. |
+| `lib/` | Holds lower-level support code used by the commands. In this CLI, it contains authentication: `lib/auth/flow/` handles browser-approved device login, and `lib/auth/store/` saves the session token and supports authenticated requests. |
+| `output/` | Formats command results for people and scripts. It provides JSON and error output, plus tables for templates, blocks, and organizations. |
+| `utils/` | Holds reusable operations that support commands but are not commands themselves. These include resolving local or remote sources, preparing and applying template or block installation plans, reading project configuration, detecting package managers, and running subprocesses. |
+| `version/` | Checks the server's minimum supported CLI version and warns if the installed version is too old. The check is best-effort, so a network or server failure does not prevent the command from running. |
 
 ## Entry points
 
-- `index.ts` creates the Commander program and registers the CLI commands.
-- `template-command-args.ts` normalizes the `template` command namespace and its `templates` alias before dispatching to command handlers.
+- `index.ts` creates the Commander program and registers the CLI commands. It is the place to see how the command tree is wired together.
+- `template-command-args.ts` handles the `template` namespace and its `templates` alias. It normalizes those arguments before passing them to the existing command handlers.
