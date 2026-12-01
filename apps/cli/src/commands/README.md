@@ -1,6 +1,6 @@
 # CLI commands
 
-The root command tree is registered in `src/index.ts`. Template, block, and organization handlers are grouped in dedicated subdirectories. Each organization command has its own file; the `index.ts` files assemble each command group, while `shared.ts` files contain reusable helpers.
+The root command tree is registered in `src/index.ts`. Every command group lives in its own directory, and each command has a dedicated file. A group's `index.ts` imports and registers its command files; `shared.ts` files hold helpers used by more than one command.
 
 ## Template commands
 
@@ -10,11 +10,12 @@ The root command tree is registered in `src/index.ts`. Template, block, and orga
 | `template/list.ts` | `deessejs template list`: list available templates. |
 | `template/info.ts` | `deessejs template info`: show details for one template. |
 | `template/init.ts` | `deessejs template init`: create a project from a template and optionally install dependencies. |
-| `template/version.ts` | `deessejs template version`: bump the local template descriptor version. |
+| `template/version/index.ts` | Registers the `deessejs template version` group. |
+| `template/version/patch.ts`, `minor.ts`, `major.ts` | `deessejs template version <patch\|minor\|major>`: bump the local template descriptor version. |
 | `template/releases.ts` | `deessejs template releases`: list managed releases. |
 | `template/publish.ts` | Defines the shared publish action and registers `deessejs template publish`. The block publish command reuses this action. |
 
-The three handlers for `list`, `info`, and `init` are registered by `template/index.ts`. That file also adds the command objects exported by `version.ts`, `releases.ts`, and `publish.ts`.
+The `template/index.ts` file registers the command objects from its sibling files and the nested `version/` group.
 
 ## Other commands
 
@@ -25,7 +26,10 @@ The three handlers for `list`, `info`, and `init` are registered by `template/in
 | `block/info.ts` | `deessejs block info`: show details for a block. |
 | `block/check.ts` | `deessejs block check`: validate a block descriptor and referenced files. |
 | `block/publish.ts` | `deessejs block publish`: publish a local block release. |
-| `cache.ts` | `deessejs cache clear`: remove cached API responses while preserving authentication state. |
+| `cache/index.ts` | Registers the `cache` namespace and its subcommands. |
+| `cache/clear.ts` | `deessejs cache clear`: remove cached API responses while preserving authentication state. |
+| `auth/index.ts` | Registers the `auth` namespace and its subcommands. |
+| `auth/login.ts`, `auth/status.ts`, `auth/logout.ts` | `deessejs auth login`, `status`, and `logout`: manage the stored device-login session. |
 | `organization/index.ts` | Registers the `organization` command and its subcommands. |
 | `organization/list.ts` | `deessejs organization list`: list memberships and show the selected organization. |
 | `organization/use.ts` | `deessejs organization use`: select the active organization. |
@@ -40,7 +44,6 @@ The three handlers for `list`, `info`, and `init` are registered by `template/in
 | `organization/template/add.ts` | `deessejs organization template add`: add a template to an organization. |
 | `organization/template/shared.ts` | Shared setup and output helpers for organization template commands. |
 | `update.ts`, `update/` | `deessejs update` and `upgrade`: start the CLI self-update workflow. |
-| `auth/` | `deessejs auth login`, `status`, and `logout`: manage the stored device-login session. |
 
 ## Workflow locations
 

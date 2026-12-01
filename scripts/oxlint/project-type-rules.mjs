@@ -138,6 +138,45 @@ function memberName(expression) {
   return null
 }
 
+function cliCommandModulePath(filename) {
+  const normalized = filename.replaceAll("\\", "/")
+  const marker = "/apps/cli/src/commands/"
+  const markerIndex = normalized.lastIndexOf(marker)
+  if (markerIndex === -1) return null
+  return normalized.slice(markerIndex + marker.length)
+}
+
+function commandName(node) {
+  const argument = node.arguments?.[0]
+  return argument?.type === "Literal" && typeof argument.value === "string"
+    ? argument.value
+    : null
+}
+
+function exportedCommandBindings(program) {
+  const bindings = []
+  for (const statement of program.body ?? []) {
+    if (statement.type !== "ExportNamedDeclaration") continue
+    const declaration = statement.declaration
+    if (declaration?.type !== "VariableDeclaration") continue
+    for (const declarator of declaration.declarations) {
+      if (
+        declarator.id.type === "Identifier" &&
+        /Command$/.test(declarator.id.name) &&
+        declarator.init &&
+        ["NewExpression", "CallExpression"].includes(declarator.init.type)
+      ) {
+        bindings.push(declarator)
+      }
+    }
+  }
+  return bindings
+}
+
+function reportCommandStructure(context, node, message) {
+  context.report({ node, message })
+}
+
 function isReactNamespaceVariable(variable, scope, visited) {
   if (!variable || visited.has(variable)) return false
   visited.add(variable)
@@ -259,6 +298,139 @@ const plugin = {
           TSMethodSignature: (node) => checkNamedParameterTypes(context, node),
           TSFunctionType: (node) => checkNamedParameterTypes(context, node),
           TSConstructorType: (node) => checkNamedParameterTypes(context, node),
+        }
+      },
+    },
+    "cli-command-structure": {
+      meta: {
+        type: "problem",
+        schema: [],
+        docs: {
+          description:
+            "Keep each CLI command in its own file and register command groups from their index.ts files.",
+        },
+      },
+      create(context) {
+        const relativePath = cliCommandModulePath(
+          context.filename ?? context.getFilename?.() ?? ""
+        )
+        if (!relativePath) return {}
+
+        const segments = relativePath.split("/")
+        const basename = segments.at(-1)?.replace(/\.ts$/, "")
+        const isIndex = basename === "index"
+        const isSharedModule = basename === "shared"
+        const parentDirectory = segments.at(-2)
+        const commandNodes = []
+        const nestedRegistrations = []
+        const inlineRegistrations = []
+        const importedBindings = new Set()
+
+        return {
+          ImportDeclaration(node) {
+            for (const specifier of node.specifiers) {
+              importedBindings.add(specifier.local.name)
+            }
+          },
+          NewExpression(node) {
+            if (
+              node.callee.type === "Identifier" &&
+              node.callee.name === "Command"
+            )
+              commandNodes.push(node)
+          },
+          CallExpression(node) {
+            if (node.callee.type !== "MemberExpression") return
+            const method = memberName(node.callee)
+            if (method === "addCommand") nestedRegistrations.push(node)
+            if (method === "command") inlineRegistrations.push(node)
+          },
+          "Program:exit"(program) {
+            if (isSharedModule) return
+
+            const exportedCommands = exportedCommandBindings(program)
+            const isCommandModule =
+              isIndex || commandNodes.length > 0 || exportedCommands.length > 0
+
+            for (const registration of inlineRegistrations) {
+              reportCommandStructure(
+                context,
+                registration,
+                "Declare each CLI command in its own module and register it from the group's index.ts."
+              )
+            }
+
+            if (nestedRegistrations.length > 0 && !isIndex) {
+              reportCommandStructure(
+                context,
+                nestedRegistrations[0],
+                "Only a command group's index.ts may register child commands."
+              )
+            }
+
+            if (!isCommandModule) return
+
+            if (exportedCommands.length !== 1) {
+              reportCommandStructure(
+                context,
+                exportedCommands[1] ?? program,
+                "A command module must export exactly one command object."
+              )
+            }
+
+            if (commandNodes.length > 1) {
+              for (const command of commandNodes.slice(1)) {
+                reportCommandStructure(
+                  context,
+                  command,
+                  "A command module may define only one Commander command."
+                )
+              }
+            }
+
+            if (isIndex) {
+              if (!parentDirectory || commandNodes.length !== 1) {
+                reportCommandStructure(
+                  context,
+                  program,
+                  "A command group's index.ts must define exactly one parent command."
+                )
+              } else if (commandName(commandNodes[0]) !== parentDirectory) {
+                reportCommandStructure(
+                  context,
+                  commandNodes[0],
+                  `The parent command in this index.ts must be named '${parentDirectory}'.`
+                )
+              }
+
+              for (const registration of nestedRegistrations) {
+                const child = registration.arguments[0]
+                if (
+                  child?.type !== "Identifier" ||
+                  !importedBindings.has(child.name)
+                ) {
+                  reportCommandStructure(
+                    context,
+                    registration,
+                    "Group indexes must add imported command objects, not define commands inline."
+                  )
+                }
+              }
+              return
+            }
+
+            if (nestedRegistrations.length > 0) return
+            for (const command of commandNodes) {
+              const actualName = commandName(command)
+              if (actualName && actualName !== basename) {
+                reportCommandStructure(
+                  context,
+                  command,
+                  `The command in this file must be named '${basename}'.`
+                )
+              }
+            }
+          },
         }
       },
     },

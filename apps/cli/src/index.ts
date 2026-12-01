@@ -1,17 +1,13 @@
 import { Command } from "commander"
 import pc from "picocolors"
 import { readPackageVersion } from "./api/self-version.js"
-import {
-  loginCommand,
-  logoutCommand,
-  statusCommand,
-} from "./commands/auth/index.js"
+import { authCommand } from "./commands/auth/index.js"
 import { blockCommand } from "./commands/block/index.js"
 import { templateCommand } from "./commands/template/index.js"
 import { organizationCommand } from "./commands/organization/index.js"
 import { updateCommand } from "./commands/update.js"
 import { addCommand } from "./commands/add.js"
-import { cacheCommand } from "./commands/cache.js"
+import { cacheCommand } from "./commands/cache/index.js"
 import { printError } from "./output/index.js"
 import { CliError } from "./errors/index.js"
 
@@ -39,16 +35,6 @@ program.addCommand(cacheCommand)
 program.addCommand(organizationCommand)
 program.addCommand(updateCommand)
 
-// auth subcommand (the device-authorization flow). Three children: login (request
-// device code, open browser, poll), status (print stored
-// user identity), logout (sign out + clear local token).
-const authCommand = new Command("auth").description(
-  "Authenticate this machine against the DeesseJS server"
-)
-authCommand.configureHelp({ sortSubcommands: true })
-authCommand.addCommand(loginCommand)
-authCommand.addCommand(statusCommand)
-authCommand.addCommand(logoutCommand)
 program.addCommand(authCommand)
 
 program.parseAsync(process.argv).catch((err: unknown) => {

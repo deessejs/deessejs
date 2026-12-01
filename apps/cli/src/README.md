@@ -19,7 +19,6 @@ This directory contains the implementation of the `deessejs` command line. For i
 ## Entry points
 
 - `index.ts` registers the root command tree and provides the final `CliError` handler. `commands/template/index.ts`, `commands/block/index.ts`, and `commands/organization/index.ts` register their namespaces with their subcommands.
-- `template-command-args.ts` normalizes the `template` namespace and its `templates` alias before dispatching to command handlers.
 
 ## Tracing a feature
 
