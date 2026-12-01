@@ -6,7 +6,6 @@
 
 - Updated dependencies [69245ab]
   - deesse@1.1.0
-  - @deessejs/drizzle-adapter@3.0.0
 
 ## 0.0.2
 

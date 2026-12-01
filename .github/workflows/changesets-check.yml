@@ -309,6 +309,12 @@ jobs:
             const changelog = show(process.env.HEAD_SHA, `${dir}/CHANGELOG.md`)
             for (const entry of entries) if (!changelog.includes(entry)) throw new Error(`Missing ${entry} in ${dir}/CHANGELOG.md`)
           }
+          for (const path of ["examples/next-shadcn-admin/apps/web/CHANGELOG.md", "examples/next-shadcn-monorepo/apps/web/CHANGELOG.md"]) {
+            const changelog = show(process.env.HEAD_SHA, path)
+            const section = changelog.split("## 0.0.3")[1]?.split("\n## ")[0]
+            if (!section || !section.includes("deesse@1.1.0")) throw new Error(`Missing framework dependency update in ${path}`)
+            if (section.includes("@deessejs/drizzle-adapter") || section.includes("adapter@3.0.0")) throw new Error(`Unchanged adapter is incorrectly listed as updated in ${path}`)
+          }
           const adapter = JSON.parse(show(process.env.HEAD_SHA, "apps/deesse-drizzle-adapter/package.json"))
           const sourceAdapter = JSON.parse(show(process.env.RELEASE_SOURCE_COMMIT, "apps/deesse-drizzle-adapter/package.json"))
           if (JSON.stringify(adapter) !== JSON.stringify(sourceAdapter) || show(process.env.HEAD_SHA, "apps/deesse-drizzle-adapter/CHANGELOG.md") !== show(process.env.RELEASE_SOURCE_COMMIT, "apps/deesse-drizzle-adapter/CHANGELOG.md")) throw new Error("Adapter must remain unchanged at 2.0.0 with peer range ^1.0.0")
