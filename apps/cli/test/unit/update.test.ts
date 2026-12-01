@@ -77,16 +77,15 @@ describe("update plan", () => {
     const detectInstallation = vi.fn(async (): Promise<CliInstallation> => ({
       kind: "unknown",
     }))
-    const writeJson = vi.fn()
-    const exitCode = await executeUpdateCommand(
-      "json",
-      dependencies({ latest: "3.0.0", detectInstallation, writeJson })
+    const outcome = await executeUpdateCommand(
+      dependencies({ latest: "3.0.0", detectInstallation })
     )
-    expect(exitCode).toBe(0)
+    expect(outcome).toMatchObject({
+      status: "success",
+      exitCode: 0,
+      result: { status: "up-to-date", updated: false },
+    })
     expect(detectInstallation).not.toHaveBeenCalled()
-    expect(writeJson).toHaveBeenCalledWith(
-      expect.objectContaining({ status: "up-to-date", updated: false })
-    )
   })
 
   it.each([
@@ -112,13 +111,11 @@ describe("update plan", () => {
   )
 
   it("prints a distinct useful verbose failure and returns nonzero", async () => {
-    const writeHuman = vi.fn()
     const runUpdate = vi.fn(
       async (plan: Parameters<typeof runGlobalUpdate>[0]) =>
         runGlobalUpdate(plan, async () => ({ code: 7, signal: null }))
     )
-    const exitCode = await executeUpdateCommand(
-      "text",
+    const outcome = await executeUpdateCommand(
       dependencies({
         latest: "3.1.0",
         detectInstallation: async () => ({
@@ -127,22 +124,21 @@ describe("update plan", () => {
           globalRoot: "/global",
         }),
         runUpdate,
-        writeHuman,
       })
     )
-    expect(exitCode).toBe(1)
-    expect(writeHuman).toHaveBeenCalledWith(
-      expect.stringContaining("Update to 3.1.0 failed")
-    )
-    expect(writeHuman).toHaveBeenCalledWith(
-      expect.stringContaining("npm install -g @deessejs/cli@latest")
-    )
+    expect(outcome).toMatchObject({
+      status: "failure",
+      exitCode: 1,
+      result: {
+        status: "update-failed",
+        message: expect.any(String),
+        manualCommand: "npm install -g @deessejs/cli@latest",
+      },
+    })
   })
 
   it("emits a structured JSON failure and nonzero result for a failed installer", async () => {
-    const writeJson = vi.fn()
-    const exitCode = await executeUpdateCommand(
-      "json",
+    const outcome = await executeUpdateCommand(
       dependencies({
         latest: "3.1.0",
         detectInstallation: async () => ({
@@ -152,18 +148,18 @@ describe("update plan", () => {
         }),
         runUpdate: async (plan) =>
           runGlobalUpdate(plan, async () => ({ code: 2, signal: null })),
-        writeJson,
       })
     )
-    expect(exitCode).toBe(1)
-    expect(writeJson).toHaveBeenCalledWith(
-      expect.objectContaining({
+    expect(outcome).toMatchObject({
+      status: "failure",
+      exitCode: 1,
+      result: {
         status: "update-failed",
         ok: false,
         code: "update_failed",
         manualCommand: "pnpm add -g @deessejs/cli@latest",
-      })
-    )
+      },
+    })
   })
 
   it.each([
@@ -177,20 +173,15 @@ describe("update plan", () => {
     "returns manual guidance for %s without spawning an installer",
     async (installation, manualCommand) => {
       const runUpdate = vi.fn()
-      const writeJson = vi.fn()
-      await executeUpdateCommand(
-        "json",
+      const outcome = await executeUpdateCommand(
         dependencies({
           latest: "3.1.0",
           detectInstallation: async () => installation,
           runUpdate,
-          writeJson,
         })
       )
+      expect(outcome).toMatchObject({ status: "success", result: { manualCommand } })
       expect(runUpdate).not.toHaveBeenCalled()
-      expect(writeJson).toHaveBeenCalledWith(
-        expect.objectContaining({ manualCommand })
-      )
     }
   )
 })
@@ -261,9 +252,6 @@ function dependencies(
       kind: "unknown",
     }),
     runUpdate: runGlobalUpdate,
-    writeJson: vi.fn(),
-    writeHuman: vi.fn(),
-    writeError: vi.fn(),
     ...rest,
   }
 }
