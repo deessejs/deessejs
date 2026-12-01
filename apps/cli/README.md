@@ -30,6 +30,8 @@ Other release channels:
 | `deessejs block check [source]`               | Validate a block descriptor and its referenced assets           |
 | `deessejs add <source> --target <id>`         | Preview and add a published, GitHub, or local block             |
 | `deessejs organization list`                  | List organizations the signed-in user belongs to                |
+| `deessejs organization use <slug>`             | Select the active organization for the server session           |
+| `deessejs organization current`                | Show the active, unset, or stale organization selection          |
 | `deessejs organization info <slug>`           | Show one of the signed-in user's organizations                  |
 | `deessejs organization create <name>`         | Create an organization                                          |
 | `deessejs update` / `deessejs upgrade`        | Check for and install a CLI update                              |
@@ -61,6 +63,8 @@ deessejs template version minor
 deessejs template version major
 deessejs auth login
 deessejs organization list
+deessejs organization use acme
+deessejs organization current
 deessejs organization info acme
 deessejs organization create "Acme Studio"
 deessejs organization list --json
@@ -86,7 +90,9 @@ Catalog list and targeted template detail responses used by `list` and `info` ar
 
 `block check` accepts the same local and GitHub sources and defaults to the current directory when no source is given. It validates the descriptor and reads every file declared in `install.files`, including package manifests. It reports all unreadable assets without writing to the project, installing dependencies or executing package scripts. It does not yet plan changes against a receiving project. Use `--json` for stable diagnostic codes and source paths.
 
-Organization commands require an active session from `deessejs auth login`. `list` and `info` use Better Auth's authenticated organization endpoints and only show organizations the caller belongs to. `create` proposes a slug from the name, then sends the name and slug through DeesseJS's authenticated provisioning API. The server validates the slug, resolves collisions and returns the stored slug. Creating an organization does not change the active organization. Each command accepts `--json` for scripting.
+Organization commands require an active session from `deessejs auth login`. `list` and `info` use Better Auth's authenticated organization endpoints and only show organizations the caller belongs to. `list` marks the organization selected on the server session and returns `active: true|false` for each organization in JSON. `use <slug>` selects a membership on the Better Auth server session, then confirms the selection. `current` reports whether that session selection is active, unset, or stale. These commands never store a duplicate selection in `auth.json`. `create` proposes a slug from the name, then sends the name and slug through DeesseJS's authenticated provisioning API. The server validates the slug, resolves collisions and returns the stored slug. Creating an organization does not change the active organization. Each command accepts `--json` for scripting.
+
+Selecting an organization does not assign a Pro seat. Protected managed template info and initialization still require an active organization with a Pro subscription and a seat assigned to your membership. The server checks access for every protected release request.
 
 `organization template list <organization-slug>` lists all templates owned by that organization that the signed-in user can access, including templates that have not been submitted for publication. `info <organization-slug> <template-slug>` shows one owned template. Both expose review and publication state independently from organization ownership. `add <organization-slug>` requires `--slug`, `--name`, `--repository` and `--category`; optional metadata uses `--description`, repeatable `--label` (repeat the option for each label) and `--license`. The API validates the public GitHub repository and requires an organization owner or admin. Adding a template creates an organization-owned entry; it does not publish it. Use `--json` for scripting.
 

@@ -93,6 +93,12 @@ The file shape:
 
 Treat the token as opaque. Keep the entire file secret.
 
+## Organization selection
+
+The CLI uses its bearer token to read memberships and the active organization from its Better Auth session. Run `deessejs organization use <slug>` to select an organization, then run `deessejs organization current` or `deessejs organization list` to check the CLI selection. The CLI doesn't store a separate active organization in `auth.json`. Its device-flow token identifies its own session, so a selection made in a separate browser session might not appear in the CLI.
+
+`organization current` reports an active organization, an unset selection, or a stale selection that no longer matches a membership. A stale selection points to an organization outside your memberships. Read commands leave it unchanged. To choose another organization, run `deessejs organization use <slug>` with a slug from `deessejs organization list`.
+
 ## Troubleshooting
 
 ### "The stored token no longer matches an active session on the server."

@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process"
-import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises"
+import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 import { serve } from "@hono/node-server"
@@ -122,6 +122,46 @@ describe("organization CLI against the real API", () => {
       if (key === "organizations") expect(output.organizations).toEqual(expect.arrayContaining([expect.objectContaining({ id: org.id, slug: org.slug })]))
       else expect(output.organization).toEqual(expect.objectContaining({ id: org.id, slug: org.slug, role: "owner" }))
     }
+
+    const secondCreated = await runCli([
+      "organization",
+      "create",
+      `CLI E2E Secondary ${actor.id}`,
+      "--json",
+    ])
+    expect(secondCreated.code, secondCreated.stderr).toBe(0)
+    const secondOrg = (
+      JSON.parse(secondCreated.stdout) as {
+        organization: { id: string; slug: string }
+      }
+    ).organization
+    organizations.push(secondOrg.id)
+
+    const selected = await runCli(["organization", "use", org.slug, "--json"])
+    expect(selected.code, selected.stderr).toBe(0)
+    expect(JSON.parse(selected.stdout)).toMatchObject({
+      status: "active",
+      organization: { id: org.id, slug: org.slug },
+    })
+
+    const activeSession = await db
+      .select({ activeOrganizationId: session.activeOrganizationId })
+      .from(session)
+      .where(eq(session.userId, actor.id))
+      .limit(1)
+    expect(activeSession[0]?.activeOrganizationId).toBe(org.id)
+
+    const current = await runCli(["organization", "current", "--json"])
+    expect(current.code, current.stderr).toBe(0)
+    expect(JSON.parse(current.stdout)).toMatchObject({
+      status: "active",
+      organization: { id: org.id, slug: org.slug },
+    })
+    const storedAuth = JSON.parse(
+      await readFile(join(home, ".deessejs/auth.json"), "utf8")
+    ) as Record<string, unknown>
+    expect(storedAuth).not.toHaveProperty("activeOrganization")
+    expect(storedAuth).not.toHaveProperty("activeOrganizationSlug")
 
     const stranger = await createActor()
     const strangerHome = await mkdtemp(join(tmpdir(), "deessejs-org-stranger-"))

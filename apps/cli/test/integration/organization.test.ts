@@ -1,4 +1,4 @@
-import { mkdirSync, rmSync, writeFileSync } from "node:fs"
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
@@ -53,6 +53,8 @@ const originalApiUrl = process.env.DEESSEJS_API_URL
 let home: string
 let stdoutWrites: string[]
 let stdoutSpy: ReturnType<typeof vi.spyOn>
+type ActiveOrganizationId = string | null
+type FetchInput = string | URL | Request
 
 function seedAuth(): void {
   const directory = join(home, ".deessejs")
@@ -118,29 +120,274 @@ describe("organization commands", () => {
     const requests: Array<{ url: URL; authorization: string | null }> = []
     vi.stubGlobal(
       "fetch",
-      vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
+      vi.fn(async (input: FetchInput, init?: RequestInit) => {
         const url = new URL(input.toString())
         requests.push({
           url,
           authorization: new Headers(init?.headers).get("authorization"),
         })
-        return response([])
+        return url.pathname.endsWith("/organization/list")
+          ? response([])
+          : response({ session: { activeOrganizationId: null } })
       })
     )
 
     await runCommand(["list"])
 
-    expect(JSON.parse(stdoutWrites.join(""))).toEqual({ organizations: [] })
-    expect(requests).toHaveLength(1)
-    expect(requests[0]?.url.pathname).toBe("/api/v1/auth/organization/list")
-    expect(requests[0]?.authorization).toBe("Bearer tok_org_test")
+    expect(JSON.parse(stdoutWrites.join(""))).toEqual({
+      organizations: [],
+      activeOrganizationStatus: "unset",
+    })
+    expect(requests).toHaveLength(2)
+    expect(requests.map((request) => request.url.pathname)).toEqual(
+      expect.arrayContaining([
+        "/api/v1/auth/organization/list",
+        "/api/v1/auth/get-session",
+      ])
+    )
+    expect(
+      requests.every(
+        (request) => request.authorization === "Bearer tok_org_test"
+      )
+    ).toBe(true)
+  })
+
+  it("marks the server-selected membership in list JSON and human output", async () => {
+    const organizations = [
+      { id: "org_1", name: "Acme Studio", slug: "acme", logo: null },
+      { id: "org_2", name: "Other Studio", slug: "other", logo: null },
+    ]
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: FetchInput) => {
+        const url = new URL(input.toString())
+        return url.pathname.endsWith("/organization/list")
+          ? response(organizations)
+          : response({ session: { activeOrganizationId: "org_2" } })
+      })
+    )
+
+    await runCommand(["list", "--json"])
+
+    expect(JSON.parse(stdoutWrites.join(""))).toEqual({
+      organizations: [
+        { ...organizations[0], active: false },
+        { ...organizations[1], active: true },
+      ],
+      activeOrganizationStatus: "active",
+    })
+
+    stdoutWrites = []
+    await runCommand(["list", "--verbose"])
+    expect(stdoutWrites.join("")).toContain("Other Studio")
+    expect(stdoutWrites.join("")).toContain("active")
+    expect(stdoutWrites.join("")).toContain("yes")
+  })
+
+  it("selects an accessible organization on the server and does not persist a local slug", async () => {
+    let activeOrganizationId: ActiveOrganizationId = null
+    const requests: Array<{
+      path: string
+      method: string
+      body: string | null
+      authorization: string | null
+    }> = []
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: FetchInput, init?: RequestInit) => {
+        const url = new URL(input.toString())
+        const method = init?.method ?? "GET"
+        requests.push({
+          path: url.pathname,
+          method,
+          body: typeof init?.body === "string" ? init.body : null,
+          authorization: new Headers(init?.headers).get("authorization"),
+        })
+        if (url.pathname.endsWith("/organization/list")) {
+          return response([
+            { id: "org_1", name: "Acme Studio", slug: "acme", logo: null },
+          ])
+        }
+        if (url.pathname.endsWith("/organization/set-active")) {
+          activeOrganizationId = JSON.parse(String(init?.body)).organizationId
+          return response({ success: true })
+        }
+        if (url.pathname.endsWith("/get-session")) {
+          return response({ session: { activeOrganizationId } })
+        }
+        return response({}, 404)
+      })
+    )
+
+    await runCommand(["use", "acme", "--json"])
+
+    expect(JSON.parse(stdoutWrites.join(""))).toEqual({
+      status: "active",
+      organization: {
+        id: "org_1",
+        name: "Acme Studio",
+        slug: "acme",
+        logo: null,
+      },
+    })
+    expect(requests).toEqual([
+      {
+        path: "/api/v1/auth/organization/list",
+        method: "GET",
+        body: null,
+        authorization: "Bearer tok_org_test",
+      },
+      {
+        path: "/api/v1/auth/organization/set-active",
+        method: "POST",
+        body: JSON.stringify({ organizationId: "org_1" }),
+        authorization: "Bearer tok_org_test",
+      },
+      {
+        path: "/api/v1/auth/get-session",
+        method: "GET",
+        body: null,
+        authorization: "Bearer tok_org_test",
+      },
+    ])
+    const stored = JSON.parse(
+      readFileSync(join(home, ".deessejs", "auth.json"), "utf8")
+    )
+    expect(stored).not.toHaveProperty("activeOrganization")
+    expect(stored).not.toHaveProperty("activeOrganizationSlug")
+  })
+
+  it("keeps unknown and non-member slugs indistinguishable and never sets them active", async () => {
+    const fetchMock = vi.fn(async () => response([]))
+    vi.stubGlobal("fetch", fetchMock)
+    const exit = vi.spyOn(process, "exit").mockImplementation(((
+      code?: number
+    ) => {
+      throw Object.assign(new Error("exit"), { exitCode: code })
+    }) as never)
+    try {
+      await expect(
+        runCommand(["use", "secret-org", "--json"])
+      ).rejects.toMatchObject({
+        exitCode: 1,
+      })
+      expect(JSON.parse(stdoutWrites.join(""))).toMatchObject({
+        ok: false,
+        code: "organization_not_found",
+        message: "Organization not found or you are not a member.",
+      })
+      expect(fetchMock).toHaveBeenCalledTimes(1)
+    } finally {
+      exit.mockRestore()
+    }
+  })
+
+  it("rejects unauthenticated organization selection before making a request", async () => {
+    rmSync(join(home, ".deessejs", "auth.json"))
+    const fetchMock = vi.fn()
+    vi.stubGlobal("fetch", fetchMock)
+    const exit = vi.spyOn(process, "exit").mockImplementation(((
+      code?: number
+    ) => {
+      throw Object.assign(new Error("exit"), { exitCode: code })
+    }) as never)
+    try {
+      await expect(runCommand(["use", "acme", "--json"])).rejects.toMatchObject(
+        {
+          exitCode: 1,
+        }
+      )
+      expect(JSON.parse(stdoutWrites.join(""))).toMatchObject({
+        ok: false,
+        code: "auth_required",
+      })
+      expect(fetchMock).not.toHaveBeenCalled()
+    } finally {
+      exit.mockRestore()
+    }
+  })
+
+  it("reports a Better Auth set-active refusal without disclosing hidden membership", async () => {
+    const fetchMock = vi.fn(async (input: FetchInput) => {
+      const url = new URL(input.toString())
+      if (url.pathname.endsWith("/organization/list")) {
+        return response([
+          { id: "org_1", name: "Acme Studio", slug: "acme", logo: null },
+        ])
+      }
+      return response({ code: "USER_IS_NOT_A_MEMBER_OF_THE_ORGANIZATION" }, 403)
+    })
+    vi.stubGlobal("fetch", fetchMock)
+    const exit = vi.spyOn(process, "exit").mockImplementation(((
+      code?: number
+    ) => {
+      throw Object.assign(new Error("exit"), { exitCode: code })
+    }) as never)
+    try {
+      await expect(runCommand(["use", "acme", "--json"])).rejects.toMatchObject(
+        {
+          exitCode: 1,
+        }
+      )
+      expect(JSON.parse(stdoutWrites.join(""))).toMatchObject({
+        code: "organization_not_found",
+        message: "Organization not found or you are not a member.",
+      })
+    } finally {
+      exit.mockRestore()
+    }
+  })
+
+  it.each([
+    [null, "unset"],
+    ["org_1", "active"],
+    ["org_stale", "stale"],
+  ])("reports current selection state %s as %s", async (activeId, status) => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: FetchInput) => {
+        const url = new URL(input.toString())
+        if (url.pathname.endsWith("/organization/list")) {
+          return response([
+            { id: "org_1", name: "Acme Studio", slug: "acme", logo: null },
+          ])
+        }
+        if (url.pathname.endsWith("/get-session")) {
+          return response({ session: { activeOrganizationId: activeId } })
+        }
+        return response({ role: "owner" })
+      })
+    )
+
+    await runCommand(["current", "--json"])
+
+    const result = JSON.parse(stdoutWrites.join(""))
+    expect(result.status).toBe(status)
+    if (status === "active") {
+      expect(result.organization).toMatchObject({
+        id: "org_1",
+        slug: "acme",
+        role: "owner",
+      })
+      const log = vi.spyOn(console, "log").mockImplementation(() => undefined)
+      try {
+        await runCommand(["current", "--verbose"])
+        expect(log.mock.calls.flat().join(" ")).toContain(
+          "Active organization:"
+        )
+      } finally {
+        log.mockRestore()
+      }
+    } else {
+      expect(result).toEqual({ status })
+    }
   })
 
   it("resolves info only through the caller's memberships and gets its role", async () => {
     const requests: URL[] = []
     vi.stubGlobal(
       "fetch",
-      vi.fn(async (input: string | URL | Request) => {
+      vi.fn(async (input: FetchInput) => {
         const url = new URL(input.toString())
         requests.push(url)
         if (url.pathname.endsWith("/organization/list")) {
