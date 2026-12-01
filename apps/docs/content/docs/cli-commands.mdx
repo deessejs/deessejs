@@ -281,7 +281,7 @@ deessejs organization create "Acme Studio"
 
 These commands emit JSON by default. Use `--verbose` for human-readable output. If you pass both flags, `--json` keeps the JSON response. See the [CLI package reference](https://github.com/deessejs/deessejs/blob/staging/apps/cli/README.md) for details.
 
-`organization list --json` returns `{ organizations, activeOrganizationStatus }`. Each organization has an `active` boolean. The status uses `active`, `unset`, or `stale`. `organization current --json` returns `{ status: "active", organization }`, `{ status: "unset" }`, or `{ status: "stale" }`. After server confirmation, `organization use <slug> --json` returns `{ status: "active", organization }`. Unknown slugs and organizations outside your memberships share one error message.
+`organization list --json` returns `{ organizations, activeOrganizationStatus }`. Each organization has an `active` boolean. `activeOrganizationStatus` reports `active`, `unset`, or `stale`. `organization current --json` returns `{ status: "active", organization }`, `{ status: "unset" }`, or `{ status: "stale" }`. After server confirmation, `organization use <slug> --json` returns `{ status: "active", organization }`. Unknown slugs and organizations outside your memberships share one error message.
 
 Better Auth stores the active organization on the CLI's server session. The CLI doesn't save another selection in `auth.json`. Selecting an organization doesn't assign or consume a Pro seat. The server checks Pro entitlement and seat assignment for protected managed releases.
 
