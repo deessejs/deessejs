@@ -1,5 +1,11 @@
 # @deessejs/cli
 
+## 3.5.0
+
+### Minor Changes
+
+- ebdbf97: Add commands to select and inspect the active organization for the server session.
+
 ## 3.4.1
 
 ### Patch Changes
