@@ -6,7 +6,7 @@ This directory contains the implementation of the `deessejs` command line. For i
 
 | Directory | Purpose |
 | --- | --- |
-| `api/` | This is the CLI's connection to the DeesseJS server. It fetches template lists and details, provides organization operations, and turns server responses into typed data the command handlers can use. |
+| `api/` | The API is the server interface the CLI calls to get or change information. The code here sends requests for template data and organization actions, then shapes the answers into typed data that command handlers can use. |
 | `cache/` | Keeps recent API responses on disk so the CLI can reuse them instead of requesting the same data again. It contains the helpers for locating, reading, writing, and clearing those response files. Authentication data is stored separately. |
 | `commands/` | Defines the commands people run and connects their arguments to the work each command performs. `commands/auth/` contains login, logout, and status commands. `commands/update/` contains the self-update workflow. |
 | `constants/` | Holds small values shared across the CLI. It currently defines the process exit codes used to signal success or failure to the operating system and scripts. |
