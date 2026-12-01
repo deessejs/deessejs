@@ -1,6 +1,6 @@
 # CLI commands
 
-The root command tree is registered in `src/index.ts`. Template handlers and their namespace registration live in `template/`. The `block/` directory contains the block command group and its publish subcommand; auth and self-update handlers have their own subdirectories.
+The root command tree is registered in `src/index.ts`. Template, block, and organization handlers are grouped in dedicated subdirectories. Each organization command has its own file; the `index.ts` files assemble each command group, while `shared.ts` files contain reusable helpers.
 
 ## Template commands
 
@@ -24,7 +24,19 @@ The three handlers for `list`, `info`, and `init` are registered by `template/in
 | `block/index.ts` | Registers `deessejs block info`, `block check`, and the block publish subcommand. |
 | `block/publish.ts` | `deessejs block publish`: publish a local block release. |
 | `cache.ts` | `deessejs cache clear`: remove cached API responses while preserving authentication state. |
-| `organization.ts` | `deessejs organization ...`: select and inspect the active organization and manage organization-owned templates. |
+| `organization/index.ts` | Registers the `organization` command and its subcommands. |
+| `organization/list.ts` | `deessejs organization list`: list memberships and show the selected organization. |
+| `organization/use.ts` | `deessejs organization use`: select the active organization. |
+| `organization/current.ts` | `deessejs organization current`: show the active organization. |
+| `organization/info.ts` | `deessejs organization info`: show membership details and role. |
+| `organization/create.ts` | `deessejs organization create`: create an organization. |
+| `organization/shared.ts` | Shared authentication, error mapping, and output helpers for organization commands. |
+| `organization/template/index.ts` | Registers the organization template subcommands. |
+| `organization/template/list.ts` | `deessejs organization template list`: list templates owned by an organization. |
+| `organization/template/info.ts` | `deessejs organization template info`: show one organization-owned template. |
+| `organization/template/request-listing.ts` | `deessejs organization template request-listing`: submit a template for catalog review. |
+| `organization/template/add.ts` | `deessejs organization template add`: add a template to an organization. |
+| `organization/template/shared.ts` | Shared setup and output helpers for organization template commands. |
 | `update.ts`, `update/` | `deessejs update` and `upgrade`: start the CLI self-update workflow. |
 | `auth/` | `deessejs auth login`, `status`, and `logout`: manage the stored device-login session. |
 

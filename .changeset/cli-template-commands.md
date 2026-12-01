@@ -2,4 +2,4 @@
 "@deessejs/cli": patch
 ---
 
-Group template command handlers under `commands/template/` and keep template and block publish commands in separate command modules.
+Group template, block, and organization command handlers under dedicated directories, with one file per command and shared helpers where needed.

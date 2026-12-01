@@ -8,7 +8,7 @@ import {
 } from "./commands/auth/index.js"
 import { blockCommand } from "./commands/block/index.js"
 import { templateCommand } from "./commands/template/index.js"
-import { organizationCommand } from "./commands/organization.js"
+import { organizationCommand } from "./commands/organization/index.js"
 import { updateCommand } from "./commands/update.js"
 import { addCommand } from "./commands/add.js"
 import { cacheCommand } from "./commands/cache.js"

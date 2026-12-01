@@ -41,11 +41,11 @@ vi.mock("../../src/api/client.js", () => ({
   })),
 }))
 
+import { organizationCommand } from "../../src/commands/organization/index.js"
 import {
-  organizationCommand,
   organizationErrorFromCode,
   completeBeforePrint,
-} from "../../src/commands/organization.js"
+} from "../../src/commands/organization/shared.js"
 
 const originalHome = process.env.HOME
 const originalUserProfile = process.env.USERPROFILE
