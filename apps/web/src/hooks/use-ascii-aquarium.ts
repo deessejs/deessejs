@@ -1,8 +1,6 @@
 import { useEffect, useRef } from "react"
-
 import { FISH, SHOALS } from "@/components/aquarium/ascii-aquarium-data"
 import type { AsciiAquariumProps } from "@/components/aquarium/ascii-aquarium"
-
 const WAKE_TILES = 2
 const WAKE_TILE_ALPHA = 0.35
 const WAKE_DOT_ALPHA = 0.75
@@ -24,7 +22,6 @@ const WORLD_HEIGHT = 683
 const WAKE_HISTORY = 16
 const GLYPHS = ["S", "t", "%", "X", "$", "S", "t", "%", "X", ";", "c", "S"]
 const HIGHLIGHT_GLYPHS = ["@", "8", "@", "8", "%"]
-
 function tileBrightness(random: number) {
   if (random < 0.1) return 0.55 + random * 0.6
   if (random < 0.25) return 0.61 + (random - 0.1) * 1.2
@@ -32,7 +29,6 @@ function tileBrightness(random: number) {
   if (random < 0.75) return 1 + (random - 0.5) * 0.5
   return 1.12 + (random - 0.75) * 0.8
 }
-
 type RGB = [number, number, number]
 type Decoded = {
   poses: Float32Array[]
@@ -70,9 +66,13 @@ type SceneOptions = Required<
     | "paused"
   >
 >
-
 let decodedData: Decoded | null = null
-
+function readArrayValue<T>(values: ArrayLike<T>, index: number): T {
+  const value = values[index]
+  if (value === undefined)
+    throw new RangeError("Aquarium animation data index is out of bounds")
+  return value
+}
 function finiteInRange(
   value: number,
   fallback: number,
@@ -81,7 +81,6 @@ function finiteInRange(
 ) {
   return Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback
 }
-
 function decodeInt16(value: string) {
   const bytes = atob(value)
   const result = new Int16Array(bytes.length >> 1)
@@ -92,7 +91,6 @@ function decodeInt16(value: string) {
   }
   return result
 }
-
 function hash(a: number, b: number, c: number) {
   let value =
     Math.imul(a | 0, 374761393) ^
@@ -102,7 +100,6 @@ function hash(a: number, b: number, c: number) {
   value ^= value >>> 16
   return (value >>> 0) / 4294967296
 }
-
 function parseColor(color: string): RGB {
   const value = color.trim()
   if (value.startsWith("#")) {
@@ -122,34 +119,40 @@ function parseColor(color: string): RGB {
   }
   const channels = value.match(/[\d.]+/g)
   return channels && channels.length >= 3
-    ? [+channels[0], +channels[1], +channels[2]]
+    ? [
+        +readArrayValue(channels, 0),
+        +readArrayValue(channels, 1),
+        +readArrayValue(channels, 2),
+      ]
     : [128, 128, 128]
 }
-
 function rgbString(red: number, green: number, blue: number, alpha = 1) {
   return alpha >= 1
     ? `rgb(${red | 0},${green | 0},${blue | 0})`
     : `rgba(${red | 0},${green | 0},${blue | 0},${alpha.toFixed(3)})`
 }
-
 function tone(base: RGB, brightness: number, highlight: RGB): RGB {
   const exponent = 1 / Math.pow(Math.max(0.05, Math.min(brightness, 1.6)), 0.7)
   const output: RGB = [0, 0, 0]
   for (let channel = 0; channel < 3; channel++) {
     output[channel] = Math.min(
       255,
-      255 * Math.min(brightness, 1.25) * Math.pow(base[channel] / 255, exponent)
+      255 *
+        Math.min(brightness, 1.25) *
+        Math.pow(readArrayValue(base, channel) / 255, exponent)
     )
   }
   if (brightness > 1.3) {
     const mix = Math.min(1, (brightness - 1.3) / 0.5)
     for (let channel = 0; channel < 3; channel++) {
-      output[channel] += (highlight[channel] - output[channel]) * mix
+      output[channel] =
+        readArrayValue(output, channel) +
+        (readArrayValue(highlight, channel) - readArrayValue(output, channel)) *
+          mix
     }
   }
   return output
 }
-
 function decodeAnimationData(): Decoded {
   if (decodedData) return decodedData
   const poses: Float32Array[] = []
@@ -161,25 +164,28 @@ function decodeAnimationData(): Decoded {
     const rawPose = decodeInt16(fish.pose)
     const pose = new Float32Array(rawPose.length)
     for (let index = 0; index < rawPose.length / 5; index++) {
-      pose[index * 5] = rawPose[index * 5] / 2
-      pose[index * 5 + 1] = rawPose[index * 5 + 1] / 2
-      pose[index * 5 + 2] = rawPose[index * 5 + 2] / 2000
-      pose[index * 5 + 3] = rawPose[index * 5 + 3] / 1e5
-      pose[index * 5 + 4] = rawPose[index * 5 + 4] / 1e5
+      pose[index * 5] = readArrayValue(rawPose, index * 5) / 2
+      pose[index * 5 + 1] = readArrayValue(rawPose, index * 5 + 1) / 2
+      pose[index * 5 + 2] = readArrayValue(rawPose, index * 5 + 2) / 2000
+      pose[index * 5 + 3] = readArrayValue(rawPose, index * 5 + 3) / 1e5
+      pose[index * 5 + 4] = readArrayValue(rawPose, index * 5 + 4) / 1e5
     }
     poses.push(pose)
-
     const rawShape = decodeInt16(fish.shape)
     const shapeBottom = new Float32Array(SPINE_SAMPLES)
     const shapeTop = new Float32Array(SPINE_SAMPLES)
     const shapeShade = new Float32Array(SPINE_SAMPLES)
     for (let index = 0; index < SPINE_SAMPLES; index++) {
-      shapeBottom[index] = rawShape[index] === -999 ? 999 : rawShape[index]
+      shapeBottom[index] =
+        readArrayValue(rawShape, index) === -999
+          ? 999
+          : readArrayValue(rawShape, index)
       shapeTop[index] =
-        rawShape[SPINE_SAMPLES + index] === -999
+        readArrayValue(rawShape, SPINE_SAMPLES + index) === -999
           ? -999
-          : rawShape[SPINE_SAMPLES + index]
-      shapeShade[index] = rawShape[2 * SPINE_SAMPLES + index] / 100
+          : readArrayValue(rawShape, SPINE_SAMPLES + index)
+      shapeShade[index] =
+        readArrayValue(rawShape, 2 * SPINE_SAMPLES + index) / 100
     }
     bottom.push(shapeBottom)
     top.push(shapeTop)
@@ -197,7 +203,6 @@ function decodeAnimationData(): Decoded {
   decodedData = { poses, bottom, top, shade, strokes, shoals }
   return decodedData
 }
-
 function sampleLoop(
   values: Float32Array,
   stride: number,
@@ -215,10 +220,10 @@ function sampleLoop(
   const fractionSquared = fraction * fraction
   const fractionCubed = fractionSquared * fraction
   for (let channel = 0; channel < stride; channel++) {
-    let p0 = values[key0 * stride + channel]
-    const p1 = values[key1 * stride + channel]
-    let p2 = values[key2 * stride + channel]
-    let p3 = values[key3 * stride + channel]
+    let p0 = readArrayValue(values, key0 * stride + channel)
+    const p1 = readArrayValue(values, key1 * stride + channel)
+    let p2 = readArrayValue(values, key2 * stride + channel)
+    let p3 = readArrayValue(values, key3 * stride + channel)
     if (channel === unwrap) {
       const unwrapAngle = (angle: number, reference: number) =>
         angle - Math.round((angle - reference) / (2 * Math.PI)) * 2 * Math.PI
@@ -234,18 +239,15 @@ function sampleLoop(
         (-p0 + 3 * p1 - 3 * p2 + p3) * fractionCubed)
   }
 }
-
 function useAsciiAquarium(options: SceneOptions) {
   const rootRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const clockRef = useRef(0)
-
   useEffect(() => {
     const root = rootRef.current
     const canvas = canvasRef.current
     const context = canvas?.getContext("2d")
     if (!root || !canvas || !context) return
-
     const animation = decodeAnimationData()
     const fishCount = animation.poses.length
     const poseKeyCounts = animation.poses.map((pose) => pose.length / 5)
@@ -262,7 +264,6 @@ function useAsciiAquarium(options: SceneOptions) {
     let spineDepth = new Float32Array(0)
     let wakeRing: Int8Array[] = []
     let wakeTicks: number[] = []
-
     const resize = () => {
       const bounds = root.getBoundingClientRect()
       width = Math.max(1, bounds.width)
@@ -287,7 +288,6 @@ function useAsciiAquarium(options: SceneOptions) {
       wakeTicks = Array(WAKE_HISTORY).fill(-1e9)
       lastWakeKey = -1
     }
-
     const spineX = new Float32Array(SPINE_SAMPLES)
     const spineY = new Float32Array(SPINE_SAMPLES)
     const spineCos = new Float32Array(SPINE_SAMPLES)
@@ -297,7 +297,11 @@ function useAsciiAquarium(options: SceneOptions) {
     const strokeEnd = new Float32Array(2)
     const flinch = new Float32Array(fishCount * 2)
     const pointer = { x: -1e4, y: -1e4, in: false, strength: 0 }
-    const bursts: Array<{ x: number; y: number; time: number }> = []
+    const bursts: Array<{
+      x: number
+      y: number
+      time: number
+    }> = []
     let lastWakeKey = -1
     let drawnTick = -1
     let time = clockRef.current
@@ -307,7 +311,6 @@ function useAsciiAquarium(options: SceneOptions) {
     let onScreen = true
     const reducedMotion =
       window.matchMedia?.("(prefers-reduced-motion: reduce)") ?? null
-
     // The original measured spine rasterization is intentionally one local pass.
     // oxlint-disable sonarjs/cognitive-complexity
     const rasterize = (
@@ -318,16 +321,20 @@ function useAsciiAquarium(options: SceneOptions) {
       target.fill(-1)
       for (let fishIndex = 0; fishIndex < fishCount; fishIndex++) {
         sampleLoop(
-          animation.poses[fishIndex],
+          readArrayValue(animation.poses, fishIndex),
           5,
-          poseKeyCounts[fishIndex],
+          readArrayValue(poseKeyCounts, fishIndex),
           frameTime / KEYFRAME_STEP,
           pose,
           2
         )
-        const [headX, headY, heading, bend1, bend2] = pose
-        const shiftX = flinch[fishIndex * 2]
-        const shiftY = flinch[fishIndex * 2 + 1]
+        const headX = readArrayValue(pose, 0)
+        const headY = readArrayValue(pose, 1)
+        const heading = readArrayValue(pose, 2)
+        const bend1 = readArrayValue(pose, 3)
+        const bend2 = readArrayValue(pose, 4)
+        const shiftX = readArrayValue(flinch, fishIndex * 2)
+        const shiftY = readArrayValue(flinch, fishIndex * 2 + 1)
         let centerX = 0
         let centerY = 0
         let minX = 1e9
@@ -344,31 +351,33 @@ function useAsciiAquarium(options: SceneOptions) {
             (bend2 * positiveAlong * positiveAlong) / 300
           spineCos[index] = Math.cos(angle)
           spineSin[index] = Math.sin(angle)
-          centerX -= spineCos[index] * SPINE_STEP
-          centerY -= spineSin[index] * SPINE_STEP
+          centerX -= readArrayValue(spineCos, index) * SPINE_STEP
+          centerY -= readArrayValue(spineSin, index) * SPINE_STEP
           spineX[index] = centerX
           spineY[index] = centerY
         }
-        const baseX = spineX[headSample]
-        const baseY = spineY[headSample]
-        const fishBottom = animation.bottom[fishIndex]
-        const fishTop = animation.top[fishIndex]
+        const baseX = readArrayValue(spineX, headSample)
+        const baseY = readArrayValue(spineY, headSample)
+        const fishBottom = readArrayValue(animation.bottom, fishIndex)
+        const fishTop = readArrayValue(animation.top, fishIndex)
         let reach = 0
         for (let index = 0; index < SPINE_SAMPLES; index++) {
           spineX[index] =
-            offsetX + (headX + spineX[index] - baseX + shiftX) * scale
+            offsetX +
+            (headX + readArrayValue(spineX, index) - baseX + shiftX) * scale
           spineY[index] =
-            offsetY + (headY + spineY[index] - baseY + shiftY) * scale
-          if (fishBottom[index] < 900) {
+            offsetY +
+            (headY + readArrayValue(spineY, index) - baseY + shiftY) * scale
+          if (readArrayValue(fishBottom, index) < 900) {
             reach = Math.max(
               reach,
-              Math.abs(fishBottom[index]),
-              Math.abs(fishTop[index])
+              Math.abs(readArrayValue(fishBottom, index)),
+              Math.abs(readArrayValue(fishTop, index))
             )
-            minX = Math.min(minX, spineX[index])
-            maxX = Math.max(maxX, spineX[index])
-            minY = Math.min(minY, spineY[index])
-            maxY = Math.max(maxY, spineY[index])
+            minX = Math.min(minX, readArrayValue(spineX, index))
+            maxX = Math.max(maxX, readArrayValue(spineX, index))
+            minY = Math.min(minY, readArrayValue(spineY, index))
+            maxY = Math.max(maxY, readArrayValue(spineY, index))
           }
         }
         const padding = (reach + 4) * scale
@@ -395,8 +404,8 @@ function useAsciiAquarium(options: SceneOptions) {
             let nearest = 0
             let nearestDistance = 1e18
             for (let index = 0; index < SPINE_SAMPLES; index += 4) {
-              const dx = sampleX - spineX[index]
-              const dy = sampleY - spineY[index]
+              const dx = sampleX - readArrayValue(spineX, index)
+              const dy = sampleY - readArrayValue(spineY, index)
               const distance = dx * dx + dy * dy
               if (distance < nearestDistance) {
                 nearestDistance = distance
@@ -406,8 +415,8 @@ function useAsciiAquarium(options: SceneOptions) {
             const firstSample = Math.max(0, nearest - 4)
             const lastSample = Math.min(SPINE_SAMPLES - 1, nearest + 4)
             for (let index = firstSample; index <= lastSample; index++) {
-              const dx = sampleX - spineX[index]
-              const dy = sampleY - spineY[index]
+              const dx = sampleX - readArrayValue(spineX, index)
+              const dy = sampleY - readArrayValue(spineY, index)
               const distance = dx * dx + dy * dy
               if (distance < nearestDistance) {
                 nearestDistance = distance
@@ -415,20 +424,22 @@ function useAsciiAquarium(options: SceneOptions) {
               }
             }
             if (nearest === 0 || nearest === SPINE_SAMPLES - 1) continue
-            const localX = (sampleX - spineX[nearest]) / scale
-            const localY = (sampleY - spineY[nearest]) / scale
+            const localX = (sampleX - readArrayValue(spineX, nearest)) / scale
+            const localY = (sampleY - readArrayValue(spineY, nearest)) / scale
             const depth =
-              -localX * spineSin[nearest] + localY * spineCos[nearest]
+              -localX * readArrayValue(spineSin, nearest) +
+              localY * readArrayValue(spineCos, nearest)
             const along =
               SPINE_START +
               nearest * SPINE_STEP -
-              (localX * spineCos[nearest] + localY * spineSin[nearest])
+              (localX * readArrayValue(spineCos, nearest) +
+                localY * readArrayValue(spineSin, nearest))
             const shapeIndex = Math.round((along - SPINE_START) / SPINE_STEP)
             if (
               shapeIndex < 0 ||
               shapeIndex >= SPINE_SAMPLES ||
-              depth < fishBottom[shapeIndex] ||
-              depth > fishTop[shapeIndex]
+              depth < readArrayValue(fishBottom, shapeIndex) ||
+              depth > readArrayValue(fishTop, shapeIndex)
             ) {
               continue
             }
@@ -437,12 +448,16 @@ function useAsciiAquarium(options: SceneOptions) {
             if (withDepth) {
               spinePosition[cell] = along
               spineDepth[cell] =
-                (depth - fishBottom[shapeIndex]) /
-                Math.max(1, fishTop[shapeIndex] - fishBottom[shapeIndex])
+                (depth - readArrayValue(fishBottom, shapeIndex)) /
+                Math.max(
+                  1,
+                  readArrayValue(fishTop, shapeIndex) -
+                    readArrayValue(fishBottom, shapeIndex)
+                )
             }
           }
         }
-        const strokes = animation.strokes[fishIndex]
+        const strokes = readArrayValue(animation.strokes, fishIndex)
         const markStrokeCell = (x: number, y: number, along: number) => {
           const column = Math.floor(x)
           const row = Math.floor(y)
@@ -466,25 +481,35 @@ function useAsciiAquarium(options: SceneOptions) {
           )
           const fraction = Math.max(0, Math.min(1, position - index))
           const cosine =
-            spineCos[index] + (spineCos[index + 1] - spineCos[index]) * fraction
+            readArrayValue(spineCos, index) +
+            (readArrayValue(spineCos, index + 1) -
+              readArrayValue(spineCos, index)) *
+              fraction
           const sine =
-            spineSin[index] + (spineSin[index + 1] - spineSin[index]) * fraction
+            readArrayValue(spineSin, index) +
+            (readArrayValue(spineSin, index + 1) -
+              readArrayValue(spineSin, index)) *
+              fraction
           output[0] =
-            (spineX[index] +
-              (spineX[index + 1] - spineX[index]) * fraction -
+            (readArrayValue(spineX, index) +
+              (readArrayValue(spineX, index + 1) -
+                readArrayValue(spineX, index)) *
+                fraction -
               sine * depth * scale) /
             options.cellWidth
           output[1] =
-            (spineY[index] +
-              (spineY[index + 1] - spineY[index]) * fraction +
+            (readArrayValue(spineY, index) +
+              (readArrayValue(spineY, index + 1) -
+                readArrayValue(spineY, index)) *
+                fraction +
               cosine * depth * scale) /
             options.cellHeight
         }
         for (let index = 0; index + 3 < strokes.length; index += 4) {
-          const startAlong = strokes[index]
-          const startDepth = strokes[index + 1]
-          const endAlong = strokes[index + 2]
-          const endDepth = strokes[index + 3]
+          const startAlong = readArrayValue(strokes, index)
+          const startDepth = readArrayValue(strokes, index + 1)
+          const endAlong = readArrayValue(strokes, index + 2)
+          const endDepth = readArrayValue(strokes, index + 3)
           const steps = Math.max(
             2,
             Math.ceil(
@@ -492,16 +517,30 @@ function useAsciiAquarium(options: SceneOptions) {
             )
           )
           pointOnSpine(startAlong, startDepth, strokeStart)
-          markStrokeCell(strokeStart[0], strokeStart[1], startAlong)
+          markStrokeCell(
+            readArrayValue(strokeStart, 0),
+            readArrayValue(strokeStart, 1),
+            startAlong
+          )
           for (let step = 1; step <= steps; step++) {
             const along = startAlong + ((endAlong - startAlong) * step) / steps
             const depth = startDepth + ((endDepth - startDepth) * step) / steps
             pointOnSpine(along, depth, strokeEnd)
-            const dx = strokeEnd[0] - strokeStart[0]
-            const dy = strokeEnd[1] - strokeStart[1]
+            const dx =
+              readArrayValue(strokeEnd, 0) - readArrayValue(strokeStart, 0)
+            const dy =
+              readArrayValue(strokeEnd, 1) - readArrayValue(strokeStart, 1)
             if (Math.abs(dx) >= Math.abs(dy)) {
-              const first = Math.min(strokeStart[0], strokeEnd[0]) - 0.5
-              const last = Math.max(strokeStart[0], strokeEnd[0]) - 0.5
+              const first =
+                Math.min(
+                  readArrayValue(strokeStart, 0),
+                  readArrayValue(strokeEnd, 0)
+                ) - 0.5
+              const last =
+                Math.max(
+                  readArrayValue(strokeStart, 0),
+                  readArrayValue(strokeEnd, 0)
+                ) - 0.5
               for (
                 let column = Math.floor(first) + 1;
                 column <= Math.floor(last);
@@ -509,34 +548,47 @@ function useAsciiAquarium(options: SceneOptions) {
               ) {
                 markStrokeCell(
                   column + 0.5,
-                  strokeStart[1] + (dy * (column + 0.5 - strokeStart[0])) / dx,
+                  readArrayValue(strokeStart, 1) +
+                    (dy * (column + 0.5 - readArrayValue(strokeStart, 0))) / dx,
                   along
                 )
               }
             } else {
-              const first = Math.min(strokeStart[1], strokeEnd[1]) - 0.5
-              const last = Math.max(strokeStart[1], strokeEnd[1]) - 0.5
+              const first =
+                Math.min(
+                  readArrayValue(strokeStart, 1),
+                  readArrayValue(strokeEnd, 1)
+                ) - 0.5
+              const last =
+                Math.max(
+                  readArrayValue(strokeStart, 1),
+                  readArrayValue(strokeEnd, 1)
+                ) - 0.5
               for (
                 let row = Math.floor(first) + 1;
                 row <= Math.floor(last);
                 row++
               ) {
                 markStrokeCell(
-                  strokeStart[0] + (dx * (row + 0.5 - strokeStart[1])) / dy,
+                  readArrayValue(strokeStart, 0) +
+                    (dx * (row + 0.5 - readArrayValue(strokeStart, 1))) / dy,
                   row + 0.5,
                   along
                 )
               }
             }
-            strokeStart[0] = strokeEnd[0]
-            strokeStart[1] = strokeEnd[1]
+            strokeStart[0] = readArrayValue(strokeEnd, 0)
+            strokeStart[1] = readArrayValue(strokeEnd, 1)
           }
-          markStrokeCell(strokeStart[0], strokeStart[1], endAlong)
+          markStrokeCell(
+            readArrayValue(strokeStart, 0),
+            readArrayValue(strokeStart, 1),
+            endAlong
+          )
         }
       }
     }
     // oxlint-enable sonarjs/cognitive-complexity
-
     // The renderer preserves the supplied per-cell lighting, wake, shoal, and bubble passes.
     // oxlint-disable-next-line sonarjs/cognitive-complexity
     const draw = (elapsed: number) => {
@@ -551,9 +603,9 @@ function useAsciiAquarium(options: SceneOptions) {
       if (options.interactive) {
         for (let fishIndex = 0; fishIndex < fishCount; fishIndex++) {
           sampleLoop(
-            animation.poses[fishIndex],
+            readArrayValue(animation.poses, fishIndex),
             5,
-            poseKeyCounts[fishIndex],
+            readArrayValue(poseKeyCounts, fishIndex),
             referenceFrame / KEYFRAME_STEP,
             pose,
             2
@@ -563,8 +615,14 @@ function useAsciiAquarium(options: SceneOptions) {
           if (pointer.in) {
             const worldX = (pointer.x - offsetX) / scale
             const worldY = (pointer.y - offsetY) / scale
-            const dx = pose[0] - 60 * Math.cos(pose[2]) - worldX
-            const dy = pose[1] - 60 * Math.sin(pose[2]) - worldY
+            const dx =
+              readArrayValue(pose, 0) -
+              60 * Math.cos(readArrayValue(pose, 2)) -
+              worldX
+            const dy =
+              readArrayValue(pose, 1) -
+              60 * Math.sin(readArrayValue(pose, 2)) -
+              worldY
             const distance = Math.hypot(dx, dy)
             if (distance < 160 && distance > 0.01) {
               const push = (1 - distance / 160) * 46
@@ -572,9 +630,12 @@ function useAsciiAquarium(options: SceneOptions) {
               targetY = (dy / distance) * push
             }
           }
-          flinch[fishIndex * 2] += (targetX - flinch[fishIndex * 2]) * 0.12
-          flinch[fishIndex * 2 + 1] +=
-            (targetY - flinch[fishIndex * 2 + 1]) * 0.12
+          flinch[fishIndex * 2] =
+            readArrayValue(flinch, fishIndex * 2) +
+            (targetX - readArrayValue(flinch, fishIndex * 2)) * 0.12
+          flinch[fishIndex * 2 + 1] =
+            readArrayValue(flinch, fishIndex * 2 + 1) +
+            (targetY - readArrayValue(flinch, fishIndex * 2 + 1)) * 0.12
         }
       }
       if (tick !== lastWakeKey) {
@@ -587,8 +648,12 @@ function useAsciiAquarium(options: SceneOptions) {
         for (let frameOffset = freshFrames; frameOffset >= 1; frameOffset--) {
           const wakeKey = tick - frameOffset
           const slot = ((wakeKey % WAKE_HISTORY) + WAKE_HISTORY) % WAKE_HISTORY
-          if (wakeTicks[slot] === wakeKey) continue
-          rasterize((wakeKey * 30) / options.fps, wakeRing[slot], false)
+          if (readArrayValue(wakeTicks, slot) === wakeKey) continue
+          rasterize(
+            (wakeKey * 30) / options.fps,
+            readArrayValue(wakeRing, slot),
+            false
+          )
           wakeTicks[slot] = wakeKey
         }
         lastWakeKey = tick
@@ -622,15 +687,18 @@ function useAsciiAquarium(options: SceneOptions) {
       for (let row = 0; row < rows; row++) {
         for (let column = 0; column < columns; column++) {
           const cell = row * columns + column
-          if (owner[cell] >= 0) continue
+          if (readArrayValue(owner, cell) >= 0) continue
           let age = 0
           let fishIndex = -1
           for (let historyAge = 1; historyAge <= WAKE_HISTORY; historyAge++) {
             const slot =
               (((tick - historyAge) % WAKE_HISTORY) + WAKE_HISTORY) %
               WAKE_HISTORY
-            if (wakeTicks[slot] !== tick - historyAge) break
-            const occupant = wakeRing[slot][cell]
+            if (readArrayValue(wakeTicks, slot) !== tick - historyAge) break
+            const occupant = readArrayValue(
+              readArrayValue(wakeRing, slot),
+              cell
+            )
             if (occupant >= 0) {
               age = historyAge
               fishIndex = occupant
@@ -641,7 +709,7 @@ function useAsciiAquarium(options: SceneOptions) {
           const x = column * options.cellWidth
           const y = row * options.cellHeight
           if (age <= WAKE_TILES) {
-            const [red, green, blue] = fishColors[fishIndex]
+            const [red, green, blue] = readArrayValue(fishColors, fishIndex)
             const alpha = WAKE_TILE_ALPHA * (1 - (age - 1) / WAKE_TILES)
             context.fillStyle = rgbString(red, green, blue, alpha)
             context.fillRect(
@@ -665,7 +733,6 @@ function useAsciiAquarium(options: SceneOptions) {
           }
         }
       }
-
       const shoalColor = parseColor(options.shoalColor)
       const minnowColor = parseColor(options.minnowColor)
       const driftColor = parseColor(options.driftColor)
@@ -679,7 +746,7 @@ function useAsciiAquarium(options: SceneOptions) {
         shoalIndex < animation.shoals.length;
         shoalIndex++
       ) {
-        const shoal = animation.shoals[shoalIndex]
+        const shoal = readArrayValue(animation.shoals, shoalIndex)
         const keys = shoal.path.length / 3
         sampleLoop(
           shoal.path,
@@ -688,8 +755,8 @@ function useAsciiAquarium(options: SceneOptions) {
           (loopFrame / LOOP_FRAMES) * keys,
           shoalCenter
         )
-        const centerX = offsetX + shoalCenter[0] * scale
-        const centerY = offsetY + shoalCenter[1] * scale
+        const centerX = offsetX + readArrayValue(shoalCenter, 0) * scale
+        const centerY = offsetY + readArrayValue(shoalCenter, 1) * scale
         const color =
           shoal.kind === 0
             ? shoalColor
@@ -700,7 +767,7 @@ function useAsciiAquarium(options: SceneOptions) {
           context.font = `600 ${Math.round(options.cellHeight * 0.64)}px ${options.font}`
         for (
           let minnow = 0;
-          minnow < Math.min(shoal.count, shoalCenter[2]);
+          minnow < Math.min(shoal.count, readArrayValue(shoalCenter, 2));
           minnow++
         ) {
           const normalA = hash(shoal.seed, minnow, 1)
@@ -741,7 +808,7 @@ function useAsciiAquarium(options: SceneOptions) {
           const row = Math.floor(y / options.cellHeight)
           if (column < 0 || row < 0 || column >= columns || row >= rows)
             continue
-          if (owner[row * columns + column] >= 0) continue
+          if (readArrayValue(owner, row * columns + column) >= 0) continue
           const flicker = hash(shoalIndex * 131 + minnow, flickerTick, 7)
           if (flicker < (shoal.kind === 0 ? 0.16 : 0.1)) continue
           const alpha =
@@ -766,15 +833,14 @@ function useAsciiAquarium(options: SceneOptions) {
           }
         }
       }
-
       context.font = `500 ${Math.round(options.cellHeight * 0.7)}px ${options.font}`
       for (let row = 0; row < rows; row++) {
         for (let column = 0; column < columns; column++) {
           const cell = row * columns + column
-          const fishIndex = owner[cell]
+          const fishIndex = readArrayValue(owner, cell)
           if (fishIndex < 0) continue
-          const along = spinePosition[cell]
-          const depth = spineDepth[cell]
+          const along = readArrayValue(spinePosition, cell)
+          const depth = readArrayValue(spineDepth, cell)
           const shapeIndex = Math.max(
             0,
             Math.min(
@@ -792,23 +858,28 @@ function useAsciiAquarium(options: SceneOptions) {
           )
           let brightness = tileBrightness(random)
           brightness *=
-            animation.shade[fishIndex][shapeIndex] *
+            readArrayValue(
+              readArrayValue(animation.shade, fishIndex),
+              shapeIndex
+            ) *
             (EDGE_LIGHT + (1 - EDGE_LIGHT) * Math.min(1, edge * 3.2))
           const highlightProbability =
-            HIGHLIGHT_POSITION[fishIndex] *
+            readArrayValue(HIGHLIGHT_POSITION, fishIndex) *
             Math.max(
               0,
-              1 - Math.abs(depth - HIGHLIGHT_DEPTH[fishIndex]) * 2.2
+              1 -
+                Math.abs(depth - readArrayValue(HIGHLIGHT_DEPTH, fishIndex)) *
+                  2.2
             ) *
-            (along > HIGHLIGHT_START[fishIndex] &&
-            along < HIGHLIGHT_END[fishIndex]
+            (along > readArrayValue(HIGHLIGHT_START, fishIndex) &&
+            along < readArrayValue(HIGHLIGHT_END, fishIndex)
               ? 1
               : 0.2)
           const isHighlight =
             hash(column, row, (flickerTick / 2) | 0) < highlightProbability
           if (isHighlight)
             brightness = 1.45 + 0.35 * hash(column, row, flickerTick + 5)
-          const color = fishColors[fishIndex]
+          const color = readArrayValue(fishColors, fishIndex)
           const x = column * options.cellWidth
           const y = row * options.cellHeight
           const tileWidth = options.cellWidth - 1
@@ -825,9 +896,15 @@ function useAsciiAquarium(options: SceneOptions) {
             (flickerTick / 3) | 0
           )
           const glyphs = isHighlight ? HIGHLIGHT_GLYPHS : GLYPHS
-          const glyph = glyphs[Math.floor(glyphRandom * glyphs.length)]
+          const glyph = readArrayValue(
+            glyphs,
+            Math.floor(glyphRandom * glyphs.length)
+          )
           const baseBrightness =
-            (0.299 * color[0] + 0.587 * color[1] + 0.114 * color[2]) / 255
+            (0.299 * readArrayValue(color, 0) +
+              0.587 * readArrayValue(color, 1) +
+              0.114 * readArrayValue(color, 2)) /
+            255
           const ink =
             baseBrightness > 0.3 || brightness > 0.72
               ? tone(color, brightness * 0.3, highlight)
@@ -840,13 +917,12 @@ function useAsciiAquarium(options: SceneOptions) {
           )
         }
       }
-
       const bubbleColor = parseColor(options.bubbleColor)
       context.strokeStyle = rgbString(...bubbleColor, 0.9)
       context.lineWidth = 1.2
       const drawBubble = (column: number, row: number) => {
         if (column < 0 || row < 0 || column >= columns || row >= rows) return
-        if (owner[row * columns + column] >= 0) return
+        if (readArrayValue(owner, row * columns + column) >= 0) return
         context.beginPath()
         context.arc(
           column * options.cellWidth + options.cellWidth / 2,
@@ -859,9 +935,9 @@ function useAsciiAquarium(options: SceneOptions) {
       }
       for (let fishIndex = 0; fishIndex < fishCount; fishIndex++) {
         sampleLoop(
-          animation.poses[fishIndex],
+          readArrayValue(animation.poses, fishIndex),
           5,
-          poseKeyCounts[fishIndex],
+          readArrayValue(poseKeyCounts, fishIndex),
           referenceFrame / KEYFRAME_STEP,
           pose,
           2
@@ -877,17 +953,17 @@ function useAsciiAquarium(options: SceneOptions) {
           const side =
             (hash(fishIndex, flickerTick, 40 + bubble) - 0.5) *
             2 *
-            BUBBLE_SIDES[fishIndex]
+            readArrayValue(BUBBLE_SIDES, fishIndex)
           const x =
-            pose[0] -
-            Math.cos(pose[2]) * along -
-            Math.sin(pose[2]) * side +
-            flinch[fishIndex * 2]
+            readArrayValue(pose, 0) -
+            Math.cos(readArrayValue(pose, 2)) * along -
+            Math.sin(readArrayValue(pose, 2)) * side +
+            readArrayValue(flinch, fishIndex * 2)
           const y =
-            pose[1] -
-            Math.sin(pose[2]) * along +
-            Math.cos(pose[2]) * side +
-            flinch[fishIndex * 2 + 1]
+            readArrayValue(pose, 1) -
+            Math.sin(readArrayValue(pose, 2)) * along +
+            Math.cos(readArrayValue(pose, 2)) * side +
+            readArrayValue(flinch, fishIndex * 2 + 1)
           drawBubble(
             Math.floor((offsetX + x * scale) / options.cellWidth),
             Math.floor((offsetY + y * scale) / options.cellHeight)
@@ -895,7 +971,7 @@ function useAsciiAquarium(options: SceneOptions) {
         }
       }
       for (let index = bursts.length - 1; index >= 0; index--) {
-        const burst = bursts[index]
+        const burst = readArrayValue(bursts, index)
         const age = elapsed - burst.time
         if (age > 1.6 || age < 0) {
           bursts.splice(index, 1)
@@ -912,7 +988,6 @@ function useAsciiAquarium(options: SceneOptions) {
         }
       }
     }
-
     const frame = (timestamp: number) => {
       animationFrame = 0
       if (previousFrame === null) previousFrame = timestamp
@@ -946,7 +1021,6 @@ function useAsciiAquarium(options: SceneOptions) {
         draw(time)
       }
     }
-
     resize()
     if (reducedMotion?.matches) drawStill()
     else {
@@ -960,7 +1034,7 @@ function useAsciiAquarium(options: SceneOptions) {
     })
     resizeObserver.observe(root)
     const intersectionObserver = new IntersectionObserver((entries) => {
-      onScreen = entries[0]?.isIntersecting ?? true
+      onScreen = readArrayValue(entries, 0)?.isIntersecting ?? true
       previousFrame = null
       schedule()
     })
@@ -1018,8 +1092,6 @@ function useAsciiAquarium(options: SceneOptions) {
       root.removeEventListener("pointerdown", onPointerDown)
     }
   }, [options])
-
   return { rootRef, canvasRef }
 }
-
 export { useAsciiAquarium, finiteInRange }
