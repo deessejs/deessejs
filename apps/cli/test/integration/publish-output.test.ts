@@ -5,7 +5,7 @@ const { publishManagedRelease } = vi.hoisted(() => ({
 }))
 vi.mock("../../src/utils/publish-release.js", () => ({ publishManagedRelease }))
 
-import { blockPublishCommand } from "../../src/commands/block-publish.js"
+import { blockPublishCommand } from "../../src/commands/block/publish.js"
 import { templatePublishCommand } from "../../src/commands/template/publish.js"
 
 const release = {

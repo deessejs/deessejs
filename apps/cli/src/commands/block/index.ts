@@ -1,17 +1,19 @@
 import { Command } from "commander"
 import ora from "ora"
 
-import { CliError, internal } from "../errors/index.js"
+import { blockPublishCommand } from "./publish.js"
+
+import { CliError, internal } from "../../errors/index.js"
 import {
   printBlockInfo,
   printBlockCheck,
   printError,
   printJson,
-} from "../output/index.js"
+} from "../../output/index.js"
 import {
   checkBlockSource,
   resolveBlockDescriptorInfo,
-} from "../utils/resolve-block-info.js"
+} from "../../utils/resolve-block-info.js"
 
 export const blockCommand = new Command("block").description(
   "Inspect DeesseJS blocks"
@@ -89,6 +91,7 @@ const blockCheckCommand = new Command("check")
 
 blockCommand.addCommand(blockInfoCommand)
 blockCommand.addCommand(blockCheckCommand)
+blockCommand.addCommand(blockPublishCommand)
 
 type BlockCommandOptions = { ref?: string; json?: boolean; verbose?: boolean }
 type BlockSpinner = ReturnType<typeof ora> | null

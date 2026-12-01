@@ -1,6 +1,6 @@
 # CLI commands
 
-The root command tree is registered in `src/index.ts`. Template handlers and their namespace registration live in `template/`; auth and self-update handlers have their own subdirectories.
+The root command tree is registered in `src/index.ts`. Template handlers and their namespace registration live in `template/`. The `block/` directory contains the block command group and its publish subcommand; auth and self-update handlers have their own subdirectories.
 
 ## Template commands
 
@@ -21,8 +21,8 @@ The three handlers for `list`, `info`, and `init` are registered by `template/in
 | File | Command or responsibility |
 | --- | --- |
 | `add.ts` | `deessejs add`: add a published, GitHub, or local block to a configured project package. |
-| `block.ts` | `deessejs block info` and `block check`: inspect block details and validate its descriptor and assets. |
-| `block-publish.ts` | `deessejs block publish`: publish a local block release. |
+| `block/index.ts` | Registers `deessejs block info`, `block check`, and the block publish subcommand. |
+| `block/publish.ts` | `deessejs block publish`: publish a local block release. |
 | `cache.ts` | `deessejs cache clear`: remove cached API responses while preserving authentication state. |
 | `organization.ts` | `deessejs organization ...`: select and inspect the active organization and manage organization-owned templates. |
 | `update.ts`, `update/` | `deessejs update` and `upgrade`: start the CLI self-update workflow. |
@@ -32,5 +32,6 @@ The three handlers for `list`, `info`, and `init` are registered by `template/in
 ## Workflow locations
 
 - Template project creation: `template/init.ts` calls `../../utils/resolve-template.ts`, `../../utils/template-plan.ts`, `../../utils/project-config.ts`, and `../../utils/materialize.ts`.
+- Block inspection: `block/index.ts` calls `../../utils/resolve-block-info.ts` for `info` and `check` behavior. `block/publish.ts` uses the shared `publish-command.ts` action.
 - Block addition: `add.ts` calls `../utils/add-block.ts`, which resolves the source, builds a change plan, and applies it after confirmation.
 - Server requests: follow calls into `../api/`. Terminal formatting and failures go through `../output/` and `../errors/`.
