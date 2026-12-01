@@ -21,7 +21,9 @@ The three handlers for `list`, `info`, and `init` are registered by `template/in
 | File | Command or responsibility |
 | --- | --- |
 | `add.ts` | `deessejs add`: add a published, GitHub, or local block to a configured project package. |
-| `block/index.ts` | Registers `deessejs block info`, `block check`, and the block publish subcommand. |
+| `block/index.ts` | Registers the `block` namespace and assembles its subcommands. |
+| `block/info.ts` | `deessejs block info`: show details for a block. |
+| `block/check.ts` | `deessejs block check`: validate a block descriptor and referenced files. |
 | `block/publish.ts` | `deessejs block publish`: publish a local block release. |
 | `cache.ts` | `deessejs cache clear`: remove cached API responses while preserving authentication state. |
 | `organization/index.ts` | Registers the `organization` command and its subcommands. |
@@ -43,6 +45,6 @@ The three handlers for `list`, `info`, and `init` are registered by `template/in
 ## Workflow locations
 
 - Template project creation: `template/init.ts` calls `../../utils/resolve-template.ts`, `../../utils/template-plan.ts`, `../../utils/project-config.ts`, and `../../utils/materialize.ts`.
-- Block inspection: `block/index.ts` calls `../../utils/resolve-block-info.ts` for `info` and `check` behavior. `block/publish.ts` reuses the publish action exported by `template/publish.ts`.
+- Block inspection: `block/info.ts` and `block/check.ts` call `../../utils/resolve-block-info.ts` for block details and validation. `block/publish.ts` reuses the publish action exported by `template/publish.ts`.
 - Block addition: `add.ts` calls `../utils/add-block.ts`, which resolves the source, builds a change plan, and applies it after confirmation.
 - Server requests: follow calls into `../api/`. Terminal formatting and failures go through `../output/` and `../errors/`.
