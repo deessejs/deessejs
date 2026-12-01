@@ -12,7 +12,7 @@ The root command tree is registered in `src/index.ts`. Template handlers and the
 | `template/init.ts` | `deessejs template init`: create a project from a template and optionally install dependencies. |
 | `template/version.ts` | `deessejs template version`: bump the local template descriptor version. |
 | `template/releases.ts` | `deessejs template releases`: list managed releases. |
-| `template/publish.ts` | `deessejs template publish`: publish a local template release. |
+| `template/publish.ts` | Defines the shared publish action and registers `deessejs template publish`. The block publish command reuses this action. |
 
 The three handlers for `list`, `info`, and `init` are registered by `template/index.ts`. That file also adds the command objects exported by `version.ts`, `releases.ts`, and `publish.ts`.
 
@@ -27,11 +27,10 @@ The three handlers for `list`, `info`, and `init` are registered by `template/in
 | `organization.ts` | `deessejs organization ...`: select and inspect the active organization and manage organization-owned templates. |
 | `update.ts`, `update/` | `deessejs update` and `upgrade`: start the CLI self-update workflow. |
 | `auth/` | `deessejs auth login`, `status`, and `logout`: manage the stored device-login session. |
-| `publish-command.ts` | Shared Commander action and output handling used by template and block publish commands. |
 
 ## Workflow locations
 
 - Template project creation: `template/init.ts` calls `../../utils/resolve-template.ts`, `../../utils/template-plan.ts`, `../../utils/project-config.ts`, and `../../utils/materialize.ts`.
-- Block inspection: `block/index.ts` calls `../../utils/resolve-block-info.ts` for `info` and `check` behavior. `block/publish.ts` uses the shared `publish-command.ts` action.
+- Block inspection: `block/index.ts` calls `../../utils/resolve-block-info.ts` for `info` and `check` behavior. `block/publish.ts` reuses the publish action exported by `template/publish.ts`.
 - Block addition: `add.ts` calls `../utils/add-block.ts`, which resolves the source, builds a change plan, and applies it after confirmation.
 - Server requests: follow calls into `../api/`. Terminal formatting and failures go through `../output/` and `../errors/`.

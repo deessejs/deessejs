@@ -1,3 +1,3 @@
-import { createPublishCommand } from "../publish-command.js"
+import { createPublishCommand } from "../template/publish.js"
 
 export const blockPublishCommand = createPublishCommand("block")
