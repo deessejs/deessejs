@@ -1,5 +1,11 @@
 # deesse
 
+## 1.1.0
+
+### Minor Changes
+
+- 69245ab: Expose typed server procedures directly under `deesse.api` with per-call headers and Better Auth session resolution.
+
 ## 1.0.0
 
 ### Major Changes

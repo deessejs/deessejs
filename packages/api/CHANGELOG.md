@@ -1,5 +1,19 @@
 # @workspace/api
 
+## 0.3.0
+
+### Minor Changes
+
+- c5bc4d3: Add unified project inquiry intake, administration API, and persistence schema.
+
+### Patch Changes
+
+- Updated dependencies [c5bc4d3]
+  - @workspace/contracts@0.2.0
+  - @workspace/database@0.2.0
+  - @workspace/mcp@0.1.2
+  - @workspace/auth@0.1.1
+
 ## 0.2.0
 
 ### Minor Changes
