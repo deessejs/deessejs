@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 const { fetchTemplates } = vi.hoisted(() => ({ fetchTemplates: vi.fn() }))
 vi.mock("../../src/api/index.js", () => ({ fetchTemplates }))
 
-import { listCommand } from "../../src/commands/list.js"
+import { listCommand } from "../../src/commands/template/list.js"
 
 describe("list output modes", () => {
   let stdout: string[] = []

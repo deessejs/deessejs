@@ -1,15 +1,15 @@
 import { Command } from "commander"
 import ora from "ora"
-import { CliError, internal, templateInvalid } from "../errors/index.js"
-import { printError, printJson, printTemplateInfo } from "../output/index.js"
-import { resolveTemplateSource } from "../utils/resolve-template.js"
+import { CliError, internal, templateInvalid } from "../../errors/index.js"
+import { printError, printJson, printTemplateInfo } from "../../output/index.js"
+import { resolveTemplateSource } from "../../utils/resolve-template.js"
 import {
   resolveManagedTemplateInstallationPlan,
   resolveTemplateDescriptorInfo,
-} from "../utils/template-plan.js"
-import type { TemplateSource } from "../utils/resolve-template.js"
-import { readAuth } from "../lib/auth/store/store.js"
-import { ensurePaidPlatformTemplateAccess } from "../utils/paid-template-access.js"
+} from "../../utils/template-plan.js"
+import type { TemplateSource } from "../../utils/resolve-template.js"
+import { readAuth } from "../../lib/auth/store/store.js"
+import { ensurePaidPlatformTemplateAccess } from "../../utils/paid-template-access.js"
 
 type ResolvedTemplate = Awaited<ReturnType<typeof resolveTemplateSource>>
 

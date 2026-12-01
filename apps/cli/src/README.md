@@ -8,7 +8,7 @@ This directory contains the implementation of the `deessejs` command line. For i
 | --- | --- |
 | `api/` | Contains the CLI's calls to DeesseJS for template lookup and organization operations. It validates server responses and uses the local response cache where configured. See the [API guide](api/README.md). |
 | `cache/` | Stores recent API responses under `~/.deessejs/` so template catalog and detail reads can be reused. Authentication state is stored in a separate file. |
-| `commands/` | Implements the command handlers registered in `index.ts`. Handlers coordinate work in `api/` or `utils/`, then print results or surface errors. See the [command guide](commands/README.md). |
+| `commands/` | Implements the handlers registered in `index.ts`. Template handlers are grouped in `commands/template/`; auth and update handlers also have dedicated subfolders. See the [command guide](commands/README.md). |
 | `constants/` | Defines the CLI process exit values. `EXIT_ERROR` is used when a `CliError` reaches the central handler; see the [constants guide](constants/README.md). |
 | `errors/` | Defines `CliError`, the stable error codes, and helpers for common failures such as missing templates, network errors, and invalid sources. |
 | `lib/` | Contains the authentication implementation used by login and protected organization operations. The [authentication guide](lib/auth/README.md) follows the device flow and stored session. |
@@ -18,7 +18,7 @@ This directory contains the implementation of the `deessejs` command line. For i
 
 ## Entry points
 
-- `index.ts` registers the root command tree, handles the `template` namespace, and provides the final `CliError` handler.
+- `index.ts` registers the root command tree and provides the final `CliError` handler. `commands/template/index.ts` registers the `template` namespace and its subcommands.
 - `template-command-args.ts` normalizes the `template` namespace and its `templates` alias before dispatching to command handlers.
 
 ## Tracing a feature

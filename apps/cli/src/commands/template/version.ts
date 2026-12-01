@@ -1,7 +1,7 @@
 import { Command } from "commander"
-import { CliError } from "../errors/index.js"
-import { printError } from "../output/index.js"
-import { bumpLocalTemplateVersion } from "../utils/template-version.js"
+import { CliError } from "../../errors/index.js"
+import { printError } from "../../output/index.js"
+import { bumpLocalTemplateVersion } from "../../utils/template-version.js"
 
 async function runVersionBump(release: "major" | "minor" | "patch") {
   try {

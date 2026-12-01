@@ -12,7 +12,7 @@ vi.mock("../../src/api/client.js", () => ({
 }))
 vi.mock("../../src/lib/auth/store/store.js", () => ({ readAuth }))
 
-import { releasesCommand } from "../../src/commands/releases.js"
+import { releasesCommand } from "../../src/commands/template/releases.js"
 
 function stripAnsi(value: string): string {
   let output = ""

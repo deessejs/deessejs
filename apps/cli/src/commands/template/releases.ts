@@ -1,8 +1,8 @@
 import { Command } from "commander"
 import pc from "picocolors"
-import { createAuthenticatedORPCClient, orpc } from "../api/client.js"
-import { printJson } from "../output/index.js"
-import { readAuth } from "../lib/auth/store/store.js"
+import { createAuthenticatedORPCClient, orpc } from "../../api/client.js"
+import { printJson } from "../../output/index.js"
+import { readAuth } from "../../lib/auth/store/store.js"
 
 export const releasesCommand = new Command("releases")
   .description("List ready managed template and block releases")
