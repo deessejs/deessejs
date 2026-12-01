@@ -89,7 +89,7 @@ jobs:
             [ "$BASE_REF" = "main" ]; then
             PREPARATION=cli-3-4-promotion
           elif [ "$PR_NUMBER" = "619" ] && \
-            [ "$PR_HEAD_REF" = "release/cli-3-4-1-promotion" ] && \
+            [ "$PR_HEAD_REF" = "release/cli-3.4.1-promotion" ] && \
             [ "$BASE_REF" = "main" ]; then
             PREPARATION=cli-3-4-1-promotion
           elif [ "$PR_NUMBER" = "615" ] && \
