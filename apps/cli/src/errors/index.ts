@@ -22,6 +22,7 @@ export type InternalCliErrorCode =
   | "target_exists"
   | "target_not_empty"
   | "invalid_target"
+  | "invalid_arguments"
   | "template_invalid"
   | "block_invalid"
   | "auth_required"

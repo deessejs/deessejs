@@ -1,4 +1,4 @@
-import { Command } from "commander"
+import { outputCommand, type OutputOptions } from "../../lib/output-command.js"
 import ora from "ora"
 
 import { getActiveOrganizationId, listOrganizations } from "../../api/organizations.js"
@@ -6,26 +6,23 @@ import { printJson } from "../../output/index.js"
 import { printOrganizationsTable } from "../../output/table.js"
 import {
   activeOrganizationState,
-  isJsonOutput,
   reportAction,
   reportError,
   signedInToken,
-  type JsonOption,
 } from "./shared.js"
 
-export const organizationListCommand = new Command("list")
+export const organizationListCommand = outputCommand("list")
   .description("List your organizations")
-  .option("--json", "JSON output for scripting")
-  .option("--verbose", "show human-readable output")
-  .action(async (options: JsonOption) => {
+  .action(async (options: OutputOptions) => {
+    const json = options.selection.format === "json"
     let token: string
     try {
       token = signedInToken()
     } catch (error) {
-      reportError(error, isJsonOutput(options))
+      reportError(error, json)
     }
 
-    const spinner = isJsonOutput(options)
+    const spinner = json
       ? null
       : ora("Fetching organizations...").start()
     const result = await reportAction(
@@ -48,10 +45,10 @@ export const organizationListCommand = new Command("list")
           activeOrganizationStatus: state.status,
         }
       },
-      isJsonOutput(options),
+      json,
       spinner
     )
-    if (isJsonOutput(options)) {
+    if (json) {
       printJson(result)
     } else {
       printOrganizationsTable(result.organizations)

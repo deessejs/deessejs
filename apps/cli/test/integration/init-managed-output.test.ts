@@ -70,6 +70,7 @@ describe("organization template init output", () => {
     log = vi.spyOn(console, "log").mockImplementation((...values) => {
       stdout.push(`${values.join(" ")}\n`)
     })
+    initCommand.setOptionValue("output", undefined)
     initCommand.setOptionValue("json", undefined)
     initCommand.setOptionValue("verbose", undefined)
     initCommand.setOptionValue("organization", undefined)
@@ -138,6 +139,12 @@ describe("organization template init output", () => {
       slug: "starter",
     })
     expect(log).not.toHaveBeenCalled()
+    expect(stderr.join("")).toContain("Template source")
+  })
+
+  it("keeps explicit JSON on stdout and verbose progress on stderr", async () => {
+    await run(["--output", "json", "--verbose"])
+    expect(JSON.parse(stdout.join(""))).toMatchObject({ ok: true, installed: false })
     expect(stderr.join("")).toContain("Template source")
   })
 

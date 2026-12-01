@@ -1,3 +1,4 @@
+import type { OutputSelection } from "../output/selection.js"
 import { readFile } from "node:fs/promises"
 import { join, relative } from "node:path"
 import { fromAsyncThrowable } from "@deessejs/fp"
@@ -76,11 +77,12 @@ export function confirmPlan(
 
 export async function runAddBlock(
   input: string,
-  options: AddOptions
+  options: AddOptions,
+  selection: OutputSelection
 ): Promise<void> {
-  const json = options.json ?? (!options.verbose || !!options.json)
+  const json = selection.format === "json"
   try {
-    await executeAdd(input, options, json)
+    await executeAdd(input, options, selection)
   } catch (error) {
     reportAddError(error, json)
   }
@@ -89,11 +91,12 @@ export async function runAddBlock(
 async function executeAdd(
   input: string,
   options: AddOptions,
-  json: boolean
+  selection: OutputSelection
 ): Promise<void> {
+  const json = selection.format === "json"
   const prepared = await resolveAddPlan(input, options)
   if (reportAlreadyInstalled(prepared, options, json)) return
-  showAddPlan(prepared, options, json)
+  if (selection.verbose && !json) printAddPlan(prepared, options.target)
   if (reportDryRun(prepared, options, json)) return
   if (!(await confirmAdd(prepared, options, json))) return
   await applyAddPlan(prepared.cwd, prepared.plan.writes)
@@ -117,14 +120,6 @@ function reportAlreadyInstalled(
     })
   else console.log("Already installed for this target and source revision.")
   return true
-}
-
-function showAddPlan(
-  prepared: PreparedAdd,
-  options: AddOptions,
-  json: boolean
-): void {
-  if (options.verbose && !json) printAddPlan(prepared, options.target)
 }
 
 function reportDryRun(

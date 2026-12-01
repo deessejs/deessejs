@@ -78,6 +78,7 @@ function response(body: unknown, status = 200): Response {
 
 async function runCommand(args: string[]) {
   const resetOptions = (command: typeof organizationCommand): void => {
+    command.setOptionValue("output", undefined)
     command.setOptionValue("json", undefined)
     command.setOptionValue("verbose", undefined)
     for (const child of command.commands)
@@ -88,6 +89,16 @@ async function runCommand(args: string[]) {
 }
 
 describe("organization commands", () => {
+  it("rejects conflicting formats before opening an authenticated client", async () => {
+    const { createAuthenticatedORPCClient } = await import("../../src/api/client.js")
+    vi.mocked(createAuthenticatedORPCClient).mockClear()
+    await expect(runCommand(["template", "list", "acme", "--json", "--output", "text"]))
+      .rejects.toThrow("Conflicting output formats")
+    expect(createAuthenticatedORPCClient).not.toHaveBeenCalled()
+    expect(stdoutWrites).toEqual([])
+    expect(spinnerEvents).toEqual([])
+  })
+
   beforeEach(() => {
     home = join(tmpdir(), `cli-organization-${Date.now()}-${Math.random()}`)
     process.env.HOME = home

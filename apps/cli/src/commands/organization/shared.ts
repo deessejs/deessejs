@@ -5,10 +5,6 @@ import { CliError, internal } from "../../errors/index.js"
 import { printError, printJson } from "../../output/index.js"
 import { readAuth } from "../../lib/auth/store/store.js"
 
-export type JsonOption = { json?: boolean; verbose?: boolean }
-export const isJsonOutput = (options: JsonOption): boolean =>
-  !options.verbose || !!options.json
-
 type ActiveOrganizationState =
   | { status: "active"; organization: Organization }
   | { status: "unset" }

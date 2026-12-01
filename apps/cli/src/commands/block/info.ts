@@ -1,11 +1,11 @@
-import { Command } from "commander"
+import { outputCommand, type OutputOptions } from "../../lib/output-command.js"
 import ora from "ora"
 
 import { CliError, internal } from "../../errors/index.js"
 import { printBlockInfo, printError, printJson } from "../../output/index.js"
 import { resolveBlockDescriptorInfo } from "../../utils/resolve-block-info.js"
 
-export const blockInfoCommand = new Command("info")
+export const blockInfoCommand = outputCommand("info")
   .description("Show details for one block")
   .argument(
     "<directory-or-github-url>",
@@ -15,14 +15,12 @@ export const blockInfoCommand = new Command("info")
     "--ref <git-ref>",
     "Git ref to inspect (defaults to the URL ref or repository default branch)"
   )
-  .option("--json", "JSON output for scripting")
-  .option("--verbose", "show human-readable output")
   .action(
     async (
       source: string,
-      options: { ref?: string; json?: boolean; verbose?: boolean }
+      options: OutputOptions & { ref?: string }
     ) => {
-      const json = !options.verbose || !!options.json
+      const json = options.selection.format === "json"
       const spinner = json
         ? null
         : ora("Reading block details...").start()

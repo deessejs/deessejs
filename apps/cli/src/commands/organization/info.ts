@@ -1,4 +1,4 @@
-import { Command } from "commander"
+import { outputCommand, type OutputOptions } from "../../lib/output-command.js"
 import ora from "ora"
 
 import {
@@ -10,29 +10,26 @@ import { printJson } from "../../output/index.js"
 import { printOrganizationInfo } from "../../output/table.js"
 import {
   inaccessibleOrganization,
-  isJsonOutput,
   reportAction,
   reportError,
   signedInToken,
-  type JsonOption,
 } from "./shared.js"
 
 type OrganizationSummary = Organization & { role: string }
 
-export const organizationInfoCommand = new Command("info")
+export const organizationInfoCommand = outputCommand("info")
   .description("Show details for one of your organizations")
   .argument("<slug>", "organization slug")
-  .option("--json", "JSON output for scripting")
-  .option("--verbose", "show human-readable output")
-  .action(async (slug: string, options: JsonOption) => {
+  .action(async (slug: string, options: OutputOptions) => {
+    const json = options.selection.format === "json"
     let token: string
     try {
       token = signedInToken()
     } catch (error) {
-      reportError(error, isJsonOutput(options))
+      reportError(error, json)
     }
 
-    const spinner = isJsonOutput(options)
+    const spinner = json
       ? null
       : ora("Fetching organization...").start()
     const organization = await reportAction<OrganizationSummary>(
@@ -45,11 +42,11 @@ export const organizationInfoCommand = new Command("info")
         const role = await getOrganizationRole(memberOrganization.id, token)
         return { ...memberOrganization, role } satisfies OrganizationSummary
       },
-      isJsonOutput(options),
+      json,
       spinner
     )
 
-    if (isJsonOutput(options)) {
+    if (json) {
       printJson({ organization })
     } else {
       printOrganizationInfo(organization)

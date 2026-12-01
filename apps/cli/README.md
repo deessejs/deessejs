@@ -103,18 +103,29 @@ npx @deessejs/cli@latest update
 pnpm dlx @deessejs/cli@latest update
 ```
 
-The command emits one JSON result by default. Pass `--verbose` for human-readable output. Registry/network failures produce a structured JSON error and nonzero exit status (or a readable error in verbose mode). Package-manager failures produce `status: "update-failed"`, include a recovery command, and return nonzero; child-process diagnostics are written to stderr so they do not corrupt JSON stdout.
+The command emits one JSON result by default. Pass `--output text` or `--verbose` for human-readable output. Registry/network failures produce a structured JSON error and nonzero exit status (or a readable error in text mode). Package-manager failures produce `status: "update-failed"`, include a recovery command, and return nonzero; child-process diagnostics are written to stderr so they do not corrupt JSON stdout.
 
-By default, `init` hides package manager logs and shows a concise progress summary. Pass `--verbose` to print the resolved template source, ref, destination, commit, and selected file count, as well as the full package manager output when installation runs. Verbose details go to stderr so `--json` keeps stdout machine-readable. The details are also shown with `--no-install`.
+By default, `init` hides package manager logs and writes its JSON result to stdout. Pass `--verbose` to print the resolved template source, ref, destination, commit, and selected file count, as well as the full package manager output when installation runs. Verbose details go to stderr so `--json` keeps stdout machine-readable. The details are also shown with `--no-install`.
 
-## Global flags
+## Adding blocks
 
-`add` accepts an official published block slug (for example `upstash-redis`), a supported HTTPS GitHub repository/directory URL, or a local block directory. Remote Git refs resolve to immutable commits. Every invocation requires `--target <id>` from `deesse.json` `packageTargets`; the configured root must contain an existing package manifest. The command previews planned files, dependencies, `.env.example` declarations, and installation state, then asks for confirmation. Non-interactive use must pass `--dry-run`; applying without an interactive confirmation is unsupported. `--install` runs the detected package manager after application. Existing files and compatible dependency declarations are preserved; incompatible dependency ranges block the plan. Re-adding the same source revision to the same target is a no-op. A newer revision requires a future explicit update command.
+`add` accepts an official published block slug (for example `upstash-redis`), a supported HTTPS GitHub repository/directory URL, or a local block directory. Remote Git refs resolve to immutable commits. Every invocation requires `--target <id>` from `deesse.json` `packageTargets`; the configured root must contain an existing package manifest. The command previews planned files, dependencies, `.env.example` declarations, and installation state, then asks for confirmation. Use `--dry-run` to preview without writing, or `--yes` to apply the plan non-interactively. `--install` runs the detected package manager after application. Existing files and compatible dependency declarations are preserved; incompatible dependency ranges block the plan. Re-adding the same source revision to the same target is a no-op. A newer revision requires a future explicit update command.
 
 For `upstash-redis`, the selected consumer target (for example `web` at `apps/web`) is distinct from the block output package at `packages/cache`. The planner checks declared workspace packages and pnpm catalog entries before writes, links the output package to the selected consumer, and adds missing `UPSTASH_REDIS_REST_URL=` and `UPSTASH_REDIS_REST_TOKEN=` declarations to `.env.example`. Configure real credentials yourself. The CLI never reads or modifies `.env`, stores secret values, or provisions an Upstash account.
 
-- `--api-url <url>`: override the templates endpoint (default: `https://deessejs.com/api/templates`)
-- `--json`: JSON output for scripting
+## Output formats
+
+Commands that list `--output` in their help emit JSON by default. Use `--output json` or the compatible
+`--json` flag for machine-readable output, and `--output text` for the command's
+human-readable presentation. Legacy `--verbose` alone continues to select
+text. `--json --verbose` keeps JSON on stdout and enables supported verbose
+diagnostics on stderr. If `--output` and `--json` conflict, the command reports
+a usage error. JSON and text are the only supported formats currently.
+
+```sh
+deessejs organization template list acme --output text
+deessejs template init saas-starter --output json --verbose > result.json
+```
 
 ## License
 

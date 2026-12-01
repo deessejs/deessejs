@@ -1,4 +1,4 @@
-import { Command } from "commander"
+import { outputCommand, type OutputOptions } from "../../lib/output-command.js"
 import ora from "ora"
 import pc from "picocolors"
 
@@ -63,12 +63,10 @@ const validateSession = async (
   }
 }
 
-export const statusCommand = new Command("status")
+export const statusCommand = outputCommand("status")
   .description("Show the current CLI auth session")
-  .option("--json", "JSON output for scripting")
-  .option("--verbose", "show human-readable output")
-  .action(async (opts: { json?: boolean; verbose?: boolean }) => {
-    const json = !opts.verbose || !!opts.json
+  .action(async (opts: OutputOptions) => {
+    const json = opts.selection.format === "json"
     const stored = readAuth()
     if (!stored) {
       if (json) {

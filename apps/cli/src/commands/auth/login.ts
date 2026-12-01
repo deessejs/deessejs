@@ -1,4 +1,4 @@
-import { Command } from "commander"
+import { outputCommand, type OutputOptions } from "../../lib/output-command.js"
 import ora from "ora"
 import pc from "picocolors"
 
@@ -103,13 +103,11 @@ async function waitForApproval(
  *      in production after the device-flow launch).
  *   5. writeAuth: persist ~/.deessejs/auth.json with mode 0600
  */
-export const loginCommand = new Command("login")
+export const loginCommand = outputCommand("login")
   .description("Authorize this machine against the DeesseJS server")
-  .option("--json", "JSON output for scripting")
   .option("--no-open", "print the verification URL without opening a system browser")
-  .option("--verbose", "show human-readable output")
-  .action(async (opts: { json?: boolean; open?: boolean; verbose?: boolean }) => {
-    const json = !opts.verbose || !!opts.json
+  .action(async (opts: OutputOptions & { open?: boolean }) => {
+    const json = opts.selection.format === "json"
     const spinner = json ? null : ora("Requesting device code...").start()
     try {
       const issued = await requestDeviceCode()

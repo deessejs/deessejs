@@ -1,11 +1,11 @@
-import { Command } from "commander"
+import { outputCommand, type OutputOptions } from "../../lib/output-command.js"
 import ora from "ora"
 
 import { CliError, internal } from "../../errors/index.js"
 import { printBlockCheck, printError, printJson } from "../../output/index.js"
 import { checkBlockSource } from "../../utils/resolve-block-info.js"
 
-export const blockCheckCommand = new Command("check")
+export const blockCheckCommand = outputCommand("check")
   .description("Validate a block descriptor and all referenced source files")
   .argument(
     "[directory-or-github-url]",
@@ -16,20 +16,18 @@ export const blockCheckCommand = new Command("check")
     "--ref <git-ref>",
     "Git ref to check (defaults to the URL ref or repository default branch)"
   )
-  .option("--json", "JSON output for scripting")
-  .option("--verbose", "show human-readable output")
   .action((source: string, options: BlockCommandOptions) =>
     runBlockCheck(source, options)
   )
 
-type BlockCommandOptions = { ref?: string; json?: boolean; verbose?: boolean }
+type BlockCommandOptions = OutputOptions & { ref?: string }
 type BlockSpinner = ReturnType<typeof ora> | null
 
 async function runBlockCheck(
   source: string,
   options: BlockCommandOptions
 ): Promise<void> {
-  const json = !options.verbose || !!options.json
+  const json = options.selection.format === "json"
   const spinner = json ? null : ora("Checking block source...").start()
   try {
     const result = await checkBlockSource(source, {

@@ -6,17 +6,15 @@ import {
 } from "../../../api/client.js"
 import type { OrganizationTemplateV1Type } from "@workspace/contracts/v1"
 import {
-  isJsonOutput,
   reportAction,
   reportError,
   signedInToken,
-  type JsonOption,
 } from "../shared.js"
 
 type OrganizationTemplate = OrganizationTemplateV1Type
 
 export async function runOrganizationTemplateAction(
-  options: JsonOption,
+  json: boolean,
   message: string,
   action: (client: ORPCClient, complete: () => void) => Promise<void>
 ): Promise<void> {
@@ -24,12 +22,12 @@ export async function runOrganizationTemplateAction(
   try {
     client = createAuthenticatedORPCClient(signedInToken())
   } catch (error) {
-    reportError(error, isJsonOutput(options))
+    reportError(error, json)
   }
-  const spinner = isJsonOutput(options) ? null : ora(message).start()
+  const spinner = json ? null : ora(message).start()
   await reportAction(
     () => action(client, () => spinner?.succeed()),
-    isJsonOutput(options),
+    json,
     null
   )
 }

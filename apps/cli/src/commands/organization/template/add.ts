@@ -1,19 +1,17 @@
-import { Command } from "commander"
+import { outputCommand, type OutputOptions } from "../../../lib/output-command.js"
 import { CliError } from "../../../errors/index.js"
 import type { OrganizationTemplateCategoryV1Type } from "@workspace/contracts/v1"
 import { printJson } from "../../../output/index.js"
 import {
   collectLabel,
   completeBeforePrint,
-  isJsonOutput,
   isRecordWithCode,
-  type JsonOption,
 } from "../shared.js"
 import { runOrganizationTemplateAction } from "./shared.js"
 
 type OrganizationTemplateCategory = OrganizationTemplateCategoryV1Type
 
-export const organizationTemplateAddCommand = new Command("add")
+export const organizationTemplateAddCommand = outputCommand("add")
   .description("Add a template to an organization")
   .argument("<organization-slug>", "organization slug")
   .requiredOption("--slug <slug>", "template slug")
@@ -29,12 +27,10 @@ export const organizationTemplateAddCommand = new Command("add")
     []
   )
   .option("--license <license>", "license fallback")
-  .option("--json", "JSON output for scripting")
-  .option("--verbose", "show human-readable output")
   .action(
     async (
       organizationSlug: string,
-      options: JsonOption & {
+      options: OutputOptions & {
         slug: string
         name: string
         repository?: string
@@ -45,8 +41,9 @@ export const organizationTemplateAddCommand = new Command("add")
         license?: string
       }
     ) => {
+      const json = options.selection.format === "json"
       await runOrganizationTemplateAction(
-        options,
+        json,
         "Adding organization template...",
         async (client, complete) => {
           let template: Awaited<
@@ -84,7 +81,7 @@ export const organizationTemplateAddCommand = new Command("add")
             throw error
           }
           completeBeforePrint(complete, () => {
-            if (isJsonOutput(options))
+            if (json)
               printJson({
                 template,
                 ownership: "organization",

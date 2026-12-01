@@ -1,4 +1,4 @@
-import { Command } from "commander"
+import { outputCommand, type OutputOptions } from "../../lib/output-command.js"
 import ora from "ora"
 import pc from "picocolors"
 
@@ -50,12 +50,10 @@ function reportLogoutOutcome(
  *   there is no session to revoke.
  */
 
-export const logoutCommand = new Command("logout")
+export const logoutCommand = outputCommand("logout")
   .description("Sign out this machine and remove the stored token")
-  .option("--json", "JSON output for scripting")
-  .option("--verbose", "show human-readable output")
-  .action(async (opts: { json?: boolean; verbose?: boolean }) => {
-    const json = !opts.verbose || !!opts.json
+  .action(async (opts: OutputOptions) => {
+    const json = opts.selection.format === "json"
     const stored = readAuth()
     if (!stored) {
       if (json) {

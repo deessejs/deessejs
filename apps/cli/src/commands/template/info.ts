@@ -1,4 +1,4 @@
-import { Command } from "commander"
+import { outputCommand, type OutputOptions } from "../../lib/output-command.js"
 import ora from "ora"
 import { CliError, internal, templateInvalid } from "../../errors/index.js"
 import { printError, printJson, printTemplateInfo } from "../../output/index.js"
@@ -92,7 +92,7 @@ function reportInfoError(error: unknown, json: boolean): never {
   throw internal(error instanceof Error ? error.message : String(error))
 }
 
-export const infoCommand = new Command("info")
+export const infoCommand = outputCommand("info")
   .description("Show details for one template")
   .argument(
     "<slug-or-github-url>",
@@ -102,20 +102,16 @@ export const infoCommand = new Command("info")
     "--ref <branch>",
     "Git ref to inspect (default: the repository's default branch)"
   )
-  .option("--json", "JSON output for scripting")
   .option("--refresh", "Bypass and refresh the local catalog cache")
-  .option("--verbose", "show human-readable output")
   .action(
     async (
       slugOrUrl: string,
-      opts: {
+      opts: OutputOptions & {
         ref?: string
-        json?: boolean
-        verbose?: boolean
         refresh?: boolean
       }
     ) => {
-      const json = !opts.verbose || !!opts.json
+      const json = opts.selection.format === "json"
       const spinner = json ? null : ora("Fetching template details...").start()
 
       try {

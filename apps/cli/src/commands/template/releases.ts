@@ -1,21 +1,19 @@
-import { Command } from "commander"
+import { outputCommand, type OutputOptions } from "../../lib/output-command.js"
 import pc from "picocolors"
 import { createAuthenticatedORPCClient, orpc } from "../../api/client.js"
 import { printJson } from "../../output/index.js"
 import { readAuth } from "../../lib/auth/store/store.js"
 
-export const releasesCommand = new Command("releases")
+export const releasesCommand = outputCommand("releases")
   .description("List ready managed template and block releases")
   .argument("[slug]", "filter to one template or block slug")
   .option("--organization <slug>", "list releases owned by an organization")
-  .option("--json", "JSON output for scripting")
-  .option("--verbose", "show human-readable output")
   .action(
     async (
       slug: string | undefined,
-      options: { json?: boolean; verbose?: boolean; organization?: string }
+      options: OutputOptions & { organization?: string }
     ) => {
-      const json = !options.verbose || !!options.json
+      const json = options.selection.format === "json"
       try {
         await listManagedReleases(slug, options, json)
       } catch (error) {
@@ -26,7 +24,7 @@ export const releasesCommand = new Command("releases")
 
 async function listManagedReleases(
   slug: string | undefined,
-  options: { organization?: string; verbose?: boolean; json?: boolean },
+  options: { organization?: string },
   json: boolean
 ): Promise<void> {
   const auth = options.organization ? readAuth() : undefined

@@ -1,7 +1,8 @@
-import { Command } from "commander"
+import { outputCommand, type OutputOptions } from "../lib/output-command.js"
+import type { AddOptions } from "../utils/add-types.js"
 import { runAddBlock } from "../utils/add-block.js"
 
-export const addCommand = new Command("add")
+export const addCommand = outputCommand("add")
   .description(
     "Add a published, GitHub, or local block to a selected project package"
   )
@@ -21,25 +22,6 @@ export const addCommand = new Command("add")
     "optionally install dependencies after applying the plan"
   )
   .option("--yes", "confirm and apply the plan without an interactive prompt")
-  .option("--json", "JSON output for scripting")
-  .option("--verbose", "show the file plan and human-readable output")
-  .action(
-    async (
-      input: string,
-      options: {
-        target: string
-        ref?: string
-        organization?: string
-        dryRun?: boolean
-        install?: boolean
-        yes?: boolean
-        json?: boolean
-        verbose?: boolean
-      }
-    ) => {
-      await runAddBlock(input, {
-        ...options,
-        json: !options.verbose || !!options.json,
-      })
-    }
-  )
+  .action(async (input: string, { selection, ...options }: OutputOptions & AddOptions) => {
+    await runAddBlock(input, options, selection)
+  })

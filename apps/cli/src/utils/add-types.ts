@@ -11,8 +11,6 @@ type AddSourceOptions = {
 }
 type AddExecutionOptions = {
   yes?: boolean
-  json?: boolean
-  verbose?: boolean
 }
 export type AddOptions = AddSourceOptions & AddExecutionOptions
 export type PackageManifest = {

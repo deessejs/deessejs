@@ -1,26 +1,22 @@
-import { Command } from "commander"
+import { outputCommand, type OutputOptions } from "../../lib/output-command.js"
 import { CliError } from "../../errors/index.js"
 import { printError, printJson } from "../../output/index.js"
 import { publishManagedRelease } from "../../utils/publish-release.js"
 
 export function createPublishCommand(kind: "template" | "block") {
-  return new Command("publish")
+  return outputCommand("publish")
     .description(`Publish this local ${kind} as an immutable managed release`)
     .requiredOption("--slug <slug>", `${kind} registry slug`)
     .requiredOption(
       "--destination <destination>",
       "deessejs or an organization slug"
     )
-    .option("--json", "JSON output for scripting")
-    .option("--verbose", "show human-readable output")
     .action(
-      async (options: {
+      async (options: OutputOptions & {
         slug: string
         destination: string
-        json?: boolean
-        verbose?: boolean
       }) => {
-        const json = !options.verbose || !!options.json
+        const json = options.selection.format === "json"
         try {
           const release = await publishManagedRelease({
             kind,

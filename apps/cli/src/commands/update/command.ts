@@ -1,3 +1,4 @@
+import type { OutputFormat } from "../../output/selection.js"
 import pc from "picocolors"
 import { printJson } from "../../output/index.js"
 import { createUpdatePlan, runGlobalUpdate } from "./action.js"
@@ -33,13 +34,13 @@ const defaultDependencies: UpdateCommandDependencies = {
  * skipped when no update exists. The injected dependencies make network,
  * process, and output behavior testable without touching the host environment.
  *
- * @param verbose - Selects human output; false writes one JSON result to stdout.
+ * @param format - Selected result format.
  * @param dependencies - Production services or deterministic test substitutes.
  * @returns CLI exit code: `0` for current, updated, or guidance-only outcomes;
  * `1` for lookup or installer failure.
  */
 export const executeUpdateCommand = async (
-  verbose: boolean,
+  format: OutputFormat,
   dependencies: UpdateCommandDependencies = defaultDependencies
 ): Promise<number> => {
   const currentVersion = dependencies.readCurrentVersion()
@@ -49,7 +50,7 @@ export const executeUpdateCommand = async (
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
     const code = isUpdateCheckError(error) ? error.code : "registry_error"
-    if (verbose)
+    if (format === "text")
       dependencies.writeError(`${pc.red("Update check failed")}: ${message}`)
     else dependencies.writeJson({ ok: false, code, message })
     return 1
@@ -59,7 +60,7 @@ export const executeUpdateCommand = async (
     compareStableCliVersions(latestVersion, currentVersion) > 0
   if (!updateAvailable) {
     const result = createUpToDateResult(currentVersion, latestVersion)
-    writeResult(result, verbose, dependencies)
+    writeResult(result, format, dependencies)
     return 0
   }
 
@@ -74,7 +75,7 @@ export const executeUpdateCommand = async (
           latestVersion,
           plan.manualCommand
         )
-  writeResult(result, verbose, dependencies)
+  writeResult(result, format, dependencies)
   return result.ok ? 0 : 1
 }
 
@@ -135,19 +136,19 @@ const isUpdateCheckError = (error: unknown): error is UpdateCheckError =>
 
 /**
  * Sends a completed update result through exactly one output path. JSON mode
- * writes the machine result only; verbose mode renders the equivalent state as
+ * writes the machine result only; text mode renders the equivalent state as
  * prose. Child-process diagnostics are emitted separately by the spawn helper.
  *
  * @param result - Completed up-to-date, updated, guidance, or failure state.
- * @param verbose - Human-readable output selector.
+ * @param format - Selected result format.
  * @param dependencies - Output writers supplied by the command boundary.
  */
 const writeResult = (
   result: UpdateResult,
-  verbose: boolean,
+  format: OutputFormat,
   dependencies: UpdateCommandDependencies
 ): void => {
-  if (!verbose) {
+  if (format === "json") {
     dependencies.writeJson(result)
     return
   }

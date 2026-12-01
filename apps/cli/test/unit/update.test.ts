@@ -79,7 +79,7 @@ describe("update plan", () => {
     }))
     const writeJson = vi.fn()
     const exitCode = await executeUpdateCommand(
-      false,
+      "json",
       dependencies({ latest: "3.0.0", detectInstallation, writeJson })
     )
     expect(exitCode).toBe(0)
@@ -118,7 +118,7 @@ describe("update plan", () => {
         runGlobalUpdate(plan, async () => ({ code: 7, signal: null }))
     )
     const exitCode = await executeUpdateCommand(
-      true,
+      "text",
       dependencies({
         latest: "3.1.0",
         detectInstallation: async () => ({
@@ -142,7 +142,7 @@ describe("update plan", () => {
   it("emits a structured JSON failure and nonzero result for a failed installer", async () => {
     const writeJson = vi.fn()
     const exitCode = await executeUpdateCommand(
-      false,
+      "json",
       dependencies({
         latest: "3.1.0",
         detectInstallation: async () => ({
@@ -179,7 +179,7 @@ describe("update plan", () => {
       const runUpdate = vi.fn()
       const writeJson = vi.fn()
       await executeUpdateCommand(
-        false,
+        "json",
         dependencies({
           latest: "3.1.0",
           detectInstallation: async () => installation,

@@ -1,28 +1,24 @@
-import { Command } from "commander"
+import { outputCommand, type OutputOptions } from "../../lib/output-command.js"
 import ora from "ora"
 import pc from "picocolors"
 import { fetchTemplates } from "../../api/index.js"
 import { CliError, internal } from "../../errors/index.js"
 import { printError, printJson, printTemplatesTable } from "../../output/index.js"
 
-export const listCommand = new Command("list")
+export const listCommand = outputCommand("list")
   .description("List available templates")
   .option("--category <name>", "filter to a single category")
-  .option("--json", "JSON output for scripting")
   .option("--refresh", "Bypass and refresh the local catalog cache")
-  .option("--verbose", "show human-readable output")
   .action((options: ListCommandOptions) => runListCommand(options))
 
-type ListCommandOptions = {
+type ListCommandOptions = OutputOptions & {
   category?: string
-  json?: boolean
-  verbose?: boolean
   refresh?: boolean
 }
 type ListSpinner = ReturnType<typeof ora> | null
 
 async function runListCommand(options: ListCommandOptions): Promise<void> {
-  const json = !options.verbose || !!options.json
+  const json = options.selection.format === "json"
   const spinner = json ? null : ora("Fetching templates...").start()
   try {
     const all = await fetchTemplates({
@@ -33,7 +29,7 @@ async function runListCommand(options: ListCommandOptions): Promise<void> {
       ? all.filter((template) => template.category === options.category)
       : all
     spinner?.stop()
-    renderTemplates(filtered, { ...options, json }, spinner)
+    renderTemplates(filtered, options)
   } catch (error) {
     reportListError(error, json, spinner)
   }
@@ -41,10 +37,9 @@ async function runListCommand(options: ListCommandOptions): Promise<void> {
 
 function renderTemplates(
   templates: Awaited<ReturnType<typeof fetchTemplates>>,
-  options: ListCommandOptions,
-  _spinner: ListSpinner
+  options: ListCommandOptions
 ): void {
-  if (options.json) {
+  if (options.selection.format === "json") {
     printJson({ templates })
     return
   }

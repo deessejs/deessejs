@@ -1,4 +1,4 @@
-import { Command } from "commander"
+import { outputCommand, type OutputOptions } from "../../lib/output-command.js"
 import ora from "ora"
 
 import {
@@ -11,27 +11,24 @@ import { printJson } from "../../output/index.js"
 import {
   cannotSelectOrganization,
   inaccessibleOrganization,
-  isJsonOutput,
   reportAction,
   reportError,
   signedInToken,
-  type JsonOption,
 } from "./shared.js"
 
-export const organizationUseCommand = new Command("use")
+export const organizationUseCommand = outputCommand("use")
   .description("Set the active organization for this session")
   .argument("<slug>", "organization slug")
-  .option("--json", "JSON output for scripting")
-  .option("--verbose", "show human-readable output")
-  .action(async (slug: string, options: JsonOption) => {
+  .action(async (slug: string, options: OutputOptions) => {
+    const json = options.selection.format === "json"
     let token: string
     try {
       token = signedInToken()
     } catch (error) {
-      reportError(error, isJsonOutput(options))
+      reportError(error, json)
     }
 
-    const spinner = isJsonOutput(options)
+    const spinner = json
       ? null
       : ora("Selecting organization...").start()
     const organization = await reportAction<Organization>(
@@ -45,11 +42,11 @@ export const organizationUseCommand = new Command("use")
         }
         return organization
       },
-      isJsonOutput(options),
+      json,
       spinner
     )
 
-    if (isJsonOutput(options)) {
+    if (json) {
       printJson({ status: "active", organization })
     } else {
       console.log(

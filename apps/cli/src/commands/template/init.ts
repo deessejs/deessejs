@@ -1,5 +1,5 @@
 import { relative, resolve } from "node:path"
-import { Command } from "commander"
+import { outputCommand, type OutputOptions } from "../../lib/output-command.js"
 import ora from "ora"
 import pc from "picocolors"
 import {
@@ -253,7 +253,7 @@ async function createTemplateProject(
   }
 }
 
-export const initCommand = new Command("init")
+export const initCommand = outputCommand("init")
   .description("Create a project from a template and install dependencies")
   .argument(
     "<slug-or-github-url>",
@@ -274,33 +274,28 @@ export const initCommand = new Command("init")
   )
   .option("--no-install", "skip the install step")
   .option("--force", "allow an existing empty target directory")
-  .option("--verbose", "show initialization details and package manager output")
-  .option("--json", "JSON output for scripting")
   .action((slugOrUrl: string, options: InitCommandOptions) =>
     runInitCommand(slugOrUrl, options)
   )
 
-type InitCommandOptions = {
+type InitCommandOptions = OutputOptions & {
   pm?: string
   dir?: string
   ref?: string
   organization?: string
   install: boolean
   force?: boolean
-  verbose?: boolean
-  json?: boolean
 }
 
 async function runInitCommand(
   slugOrUrl: string,
   options: InitCommandOptions
 ): Promise<void> {
-  options = { ...options, json: !options.verbose || !!options.json }
   try {
     const state = await loadTemplateState(slugOrUrl, options)
     await installAndReport(state, options)
   } catch (error) {
-    reportInitError(error, options.json ?? false)
+    reportInitError(error, options.selection.format === "json")
   }
 }
 
@@ -337,13 +332,13 @@ async function loadTemplateState(
   const projectName =
     directRepository?.repo ?? template.templateSlug ?? template.slug
   const dir = resolve(process.cwd(), options.dir ?? `./${projectName}`)
-  if (!options.json) {
+  if (options.selection.format === "text") {
     console.log()
     console.log(pc.bold(`Initializing ${projectName}`))
     console.log()
   }
   logVerbose(
-    options.verbose ?? false,
+    options.selection.verbose,
     `Template source: ${directRepository ? "GitHub URL" : "catalog slug"}`
   )
   const revision = await createTemplateProject(
@@ -354,8 +349,8 @@ async function loadTemplateState(
     dir,
     options.ref,
     options.force ?? false,
-    !options.json,
-    options.verbose ?? false
+    options.selection.format === "text",
+    options.selection.verbose
   )
   return { template, dir, revision }
 }
@@ -369,10 +364,10 @@ async function installAndReport(
 
   if (!options.install) {
     logVerbose(
-      options.verbose ?? false,
+      options.selection.verbose,
       "Dependency installation skipped (--no-install)"
     )
-    if (options.json) {
+    if (options.selection.format === "json") {
       printJson({
         ok: true,
         slug: template.slug,
@@ -386,17 +381,17 @@ async function installAndReport(
     return
   }
 
-  if (!packageManager && !options.json) printMissingPackageManagerNotice()
+  if (!packageManager && options.selection.format === "text") printMissingPackageManagerNotice()
   if (packageManager) {
     await installDependencies(
       packageManager,
       dir,
-      options.verbose ?? false,
-      !!options.json
+      options.selection.verbose,
+      options.selection.format === "json"
     )
   }
 
-  if (options.json) {
+  if (options.selection.format === "json") {
     printJson({
       ok: true,
       slug: template.slug,

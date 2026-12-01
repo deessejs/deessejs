@@ -1,26 +1,21 @@
-import { Command } from "commander"
+import { outputCommand, type OutputOptions } from "../../../lib/output-command.js"
 import { CliError } from "../../../errors/index.js"
 import { printJson } from "../../../output/index.js"
-import {
-  completeBeforePrint,
-  isJsonOutput,
-  type JsonOption,
-} from "../shared.js"
+import { completeBeforePrint } from "../shared.js"
 import {
   printOrganizationTemplateInfo,
   runOrganizationTemplateAction,
 } from "./shared.js"
 
-export const organizationTemplateInfoCommand = new Command("info")
+export const organizationTemplateInfoCommand = outputCommand("info")
   .description("Show an organization-owned template")
   .argument("<organization-slug>", "organization slug")
   .argument("<template-slug>", "template slug")
-  .option("--json", "JSON output for scripting")
-  .option("--verbose", "show human-readable output")
   .action(
-    async (organizationSlug: string, slug: string, options: JsonOption) => {
+    async (organizationSlug: string, slug: string, options: OutputOptions) => {
+      const json = options.selection.format === "json"
       await runOrganizationTemplateAction(
-        options,
+        json,
         "Fetching organization template...",
         async (client, complete) => {
           const { templates } = await client.organization.templates.list({
@@ -33,7 +28,7 @@ export const organizationTemplateInfoCommand = new Command("info")
               `Template "${slug}" not found in organization "${organizationSlug}".`
             )
           completeBeforePrint(complete, () => {
-            if (isJsonOutput(options)) printJson({ template })
+            if (json) printJson({ template })
             else printOrganizationTemplateInfo(template)
           })
         }
