@@ -1,24 +1,25 @@
 # CLI authentication
 
-This folder implements the authentication machinery used by commands that need a signed-in user. The user approves a device login in a browser. The CLI then stores the resulting session token locally and attaches it to protected requests.
+`commands/auth/login.ts` starts the device authorization flow implemented here. After browser approval, this code saves the session used by organization commands and other protected API requests.
 
-## Device login
+## Login and session use
 
-The user runs `deessejs auth login`. The flow requests a one-time device code and verification URL, displays them, and polls the server while the user approves the request. Approval returns a session token and user identity; denial or expiration becomes a clear CLI error.
+1. `flow/device-flow.ts` requests a device code and polls until the user approves, denies, or the code expires.
+2. `flow/open-verification-url.ts` opens the verification page when requested by the login command.
+3. The approved token and user identity are saved to `~/.deessejs/auth.json` by `store/store.ts`.
+4. `store/bearer-fetch.ts` attaches the saved token to authenticated requests.
 
-The login command that presents this flow is in `src/commands/auth/login.ts`. The code here handles the device protocol and session mechanics.
+`commands/auth/status.ts` validates and displays the saved session. `commands/auth/logout.ts` asks the server to sign out and clears the local token, including when server sign-out cannot be confirmed.
 
-## Session and authenticated requests
-
-The session is stored in `~/.deessejs/auth.json`. Commands can read the stored user and token, remove the session during logout, and make authenticated requests without passing the token as ordinary command data.
+## Files
 
 | File | Role |
 | --- | --- |
-| `flow/device-flow.ts` | Requests the device code and polls until approval, denial, or expiration. |
-| `flow/open-verification-url.ts` | Tries to open the verification page in the user's browser. |
-| `flow/polling-errors.ts` | Converts server polling responses into the CLI's authentication errors. |
-| `store/store.ts` | Reads, writes, and removes the local session. |
-| `store/bearer-fetch.ts` | Adds the saved session token to authenticated HTTP requests. |
-| `store/better-auth-client.ts` | Creates the Better Auth client configured for the DeesseJS server. |
+| `flow/device-flow.ts` | Requests the device code, polls for approval, and returns the session identity. |
+| `flow/open-verification-url.ts` | Opens the verification page in the user's browser. |
+| `flow/polling-errors.ts` | Maps device-flow responses to the CLI's denied and expired errors. |
+| `store/store.ts` | Reads, writes, validates, and removes the local session. |
+| `store/bearer-fetch.ts` | Adds the session token to protected HTTP requests. |
+| `store/better-auth-client.ts` | Configures the Better Auth client for the DeesseJS server. |
 
-Organization selection is handled separately by `src/api/organizations.ts`. A valid login provides the identity used for protected requests; the selected organization is its own piece of CLI context.
+The selected organization is stored separately from this login session. Its read and update operations are in `../../api/organizations.ts`.

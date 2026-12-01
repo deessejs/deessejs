@@ -1,36 +1,36 @@
-# Command utilities
+# CLI workflow utilities
 
-This folder contains the operations that command handlers call to do the actual work. Some helpers only resolve or validate data. Others read or write project files, download archives, or start package-manager processes, so check the specific helper before changing its side effects.
+The command handlers in `../commands/` delegate workflow steps to this folder. These helpers implement the template and block operations that make changes to a project, along with package-manager and release tasks.
 
-## Follow a template workflow
+## Template initialization
 
-For `deessejs template init`, the command handler delegates several steps here:
+For `deessejs template init`, the path through these helpers is:
 
-1. `resolve-template.ts` identifies the requested catalog template or GitHub repository.
-2. `template-plan.ts` reads the descriptor and builds the list of project files to create.
-3. `project-config.ts` validates an included `deesse.json` or prepares a default one.
-4. `materialize.ts` writes the planned files safely into the target directory.
+1. `resolve-template.ts` finds a catalog template or parses a direct GitHub repository URL.
+2. `template-plan.ts` reads the template descriptor and builds the selected file plan.
+3. `project-config.ts` validates an included `deesse.json` or creates a default one.
+4. `materialize.ts` writes the planned files into the target directory.
 5. `detect-pm.ts` and `spawn.ts` support optional dependency installation.
 
-Managed template downloads, paid-template access, and descriptor version updates are handled by `download-managed-archive.ts`, `paid-template-access.ts`, and `template-version.ts`.
+`download-managed-archive.ts` retrieves managed template releases. `paid-template-access.ts` checks access for paid managed templates. `template-version.ts` updates the version in `deesse-template.json`.
 
-## Follow a block workflow
+## Block addition
 
-`add-block.ts` coordinates `deessejs add`. The related helpers split the task into smaller responsibilities:
+`add-block.ts` coordinates `deessejs add`. It uses these helpers to handle each part:
 
-- `add-source.ts` resolves and loads a local, GitHub, or published block.
-- `add-target.ts` resolves the receiving package from the project's `deesse.json`.
+- `add-source.ts` loads a local, GitHub, or published block.
+- `add-target.ts` resolves the receiving package from `deesse.json`.
 - `add-plan.ts` calculates file and dependency changes.
 - `add-executor.ts` applies a confirmed plan.
-- `add-types.ts` defines the data structures shared by those steps.
-- `resolve-block-info.ts` reads and validates block descriptors and their referenced assets for inspection and source resolution.
+- `add-types.ts` defines the data passed between those steps.
+- `resolve-block-info.ts` reads block descriptors and referenced assets for `block info`, `block check`, and source resolution.
 
-## Other helpers
+## Other operations
 
 - `github-repository.ts` parses GitHub repository URLs used by template and block commands.
-- `organization-slug.ts` derives a slug from an organization name.
+- `organization-slug.ts` derives an organization slug from its name.
 - `publish-release.ts` packages and publishes a local managed release.
-- `sleep.ts` supports timed polling.
-- `cross-spawn.d.ts` and `semver.d.ts` provide TypeScript declarations for external modules.
+- `sleep.ts` supports the polling loop used during device login.
+- `cross-spawn.d.ts` and `semver.d.ts` define TypeScript types for external modules.
 
-When a helper depends on server data or performs an API operation, follow its imports into `src/api/`. The shared command-level map is in `src/README.md`.
+The command-level map is in `../README.md`. API calls used by helpers are in `../api/`.
