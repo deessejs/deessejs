@@ -27,14 +27,14 @@ import { buildStackItemListJsonLd } from "@/lib/seo/stack-jsonld"
 export const metadata: Metadata = {
   title: "Stack",
   description:
-    "The hosting, database, auth, queue, billing, observability, email, and ORM providers that ship with every DeesseJS app.",
+    "The hosting, database, cache, auth, queue, billing, observability, email, and ORM providers used across DeesseJS apps.",
   alternates: {
     canonical: "/stack",
   },
   openGraph: {
     title: "Stack",
     description:
-      "The hosting, database, auth, queue, billing, observability, email, and ORM providers that ship with every DeesseJS app.",
+      "The hosting, database, cache, auth, queue, billing, observability, email, and ORM providers used across DeesseJS apps.",
     siteName: APP_CONFIG.name,
     locale: "en_US",
     url: "/stack",
@@ -43,7 +43,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Stack",
     description:
-      "The hosting, database, auth, queue, billing, observability, email, and ORM providers that ship with every DeesseJS app.",
+      "The hosting, database, cache, auth, queue, billing, observability, email, and ORM providers used across DeesseJS apps.",
   },
 }
 
@@ -108,12 +108,11 @@ export default function StackPage() {
           <p className="text-label-13 tracking-wider text-muted-foreground uppercase">
             Stack
           </p>
-          <H1>The providers that ship with every DeesseJS app.</H1>
+          <H1>The providers DeesseJS apps are built with.</H1>
           <p className="max-w-3xl text-copy-20 leading-7 text-muted-foreground [&:not(:first-child)]:mt-0">
-            Hosting, database, auth, queue, billing, observability, email, and
-            ORM. Every template wires these in. None of them are locked in: each
-            contract ships with a typed layer, so the same app runs against a
-            different provider if you bring your own.
+            Hosting, database, cache, auth, queue, billing, observability,
+            email, and ORM. Each template uses the providers it needs, with
+            typed contracts that keep replacements straightforward.
           </p>
         </header>
 

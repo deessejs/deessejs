@@ -2,6 +2,6 @@
   "relatedProjects": ["prj_EDu0GMa3fKaInW6f3MBiLCiewi6O"],
   "crons": [
     { "path": "/api/internal/avatars/cleanup", "schedule": "13 2 * * *" },
-    { "path": "/api/v1/internal/project-inquiries/email-outbox", "schedule": "43 2 * * *" }
+    { "path": "/api/v1/internal/project-inquiries/email-outbox", "schedule": "* * * * *" }
   ]
 }

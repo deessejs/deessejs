@@ -7,10 +7,12 @@ import {
 } from "@workspace/database"
 import { mailer, templates } from "@workspace/email"
 import { serverEnv } from "@workspace/env/server"
-
-const BATCH_SIZE = 10
-const MAX_ATTEMPTS = 8
-const LEASE_MS = 15 * 60 * 1000
+import {
+  PROJECT_INQUIRY_EMAIL_OUTBOX_BATCH_SIZE,
+  PROJECT_INQUIRY_EMAIL_OUTBOX_LEASE_MS,
+  PROJECT_INQUIRY_EMAIL_OUTBOX_MAX_ATTEMPTS,
+  projectInquiryEmailRetryAt,
+} from "./project-inquiry-email-outbox-policy.js"
 
 type ClaimedEmail = { id: string; claimToken: string }
 
@@ -32,7 +34,7 @@ async function claimBatch(now: Date): Promise<ClaimedEmail[]> {
         )
       )
       .orderBy(asc(projectInquiryEmailOutbox.nextAttemptAt))
-      .limit(BATCH_SIZE)
+      .limit(PROJECT_INQUIRY_EMAIL_OUTBOX_BATCH_SIZE)
       .for("update")
 
     const claimed: ClaimedEmail[] = []
@@ -44,7 +46,9 @@ async function claimBatch(now: Date): Promise<ClaimedEmail[]> {
           state: "processing",
           attempts: sql`${projectInquiryEmailOutbox.attempts} + 1`,
           claimToken,
-          lockedUntil: new Date(now.getTime() + LEASE_MS),
+          lockedUntil: new Date(
+            now.getTime() + PROJECT_INQUIRY_EMAIL_OUTBOX_LEASE_MS,
+          ),
         })
         .where(eq(projectInquiryEmailOutbox.id, row.id))
         .returning({ id: projectInquiryEmailOutbox.id })
@@ -52,11 +56,6 @@ async function claimBatch(now: Date): Promise<ClaimedEmail[]> {
     }
     return claimed
   })
-}
-
-function retryAt(now: Date, attempt: number) {
-  const delayMs = Math.min(5 * 60_000 * 2 ** (attempt - 1), 12 * 60 * 60_000)
-  return new Date(now.getTime() + delayMs)
 }
 
 async function deliver({ id, claimToken }: ClaimedEmail, now: Date) {
@@ -133,12 +132,13 @@ async function deliver({ id, claimToken }: ClaimedEmail, now: Date) {
     return "sent"
   }
 
-  const permanentlyFailed = job.attempts >= MAX_ATTEMPTS
+  const permanentlyFailed =
+    job.attempts >= PROJECT_INQUIRY_EMAIL_OUTBOX_MAX_ATTEMPTS
   await db
     .update(projectInquiryEmailOutbox)
     .set({
       state: permanentlyFailed ? "failed" : "pending",
-      nextAttemptAt: retryAt(now, job.attempts),
+      nextAttemptAt: projectInquiryEmailRetryAt(now, job.attempts),
       claimToken: null,
       lockedUntil: null,
       lastError: failure.slice(0, 2_000),

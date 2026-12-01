@@ -55,7 +55,7 @@ export function buildStackItemListJsonLd(): StackItemListNode {
     "@type": "ItemList",
     "@id": `${APP_CONFIG.url}/stack#itemlist`,
     name: `${APP_CONFIG.name} provider stack`,
-    description: `The hosting, database, auth, queue, billing, observability, email, and ORM providers that ship with DeesseJS apps.`,
+    description: `The hosting, database, cache, auth, queue, billing, observability, email, and ORM providers used across DeesseJS apps.`,
     url: `${APP_CONFIG.url}/stack`,
     numberOfItems: STACK_PROVIDERS.length,
     itemListOrder: "https://schema.org/ItemListOrderAscending",

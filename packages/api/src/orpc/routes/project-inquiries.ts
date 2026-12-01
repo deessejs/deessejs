@@ -14,7 +14,7 @@ import {
 import { z } from "zod"
 import { adminProcedure } from "../admin-middleware.js"
 import { base } from "../base.js"
-import { checkIdentifierLimit } from "../middleware/rate-limit.js"
+import { checkProjectInquirySubmissionLimit } from "../middleware/rate-limit.js"
 
 const projectTypeSchema = z.enum(PROJECT_INQUIRY_PROJECT_TYPES)
 const inquiryFields = {
@@ -78,7 +78,7 @@ export const submit = base
       message: "Too many submissions. Please wait and try again.",
     },
   })
-  .handler(async ({ input }) => {
+  .handler(async ({ input, context }) => {
     const projectTypes = [...input.projectTypes].sort(
       (left, right) =>
         PROJECT_INQUIRY_PROJECT_TYPES.indexOf(left) -
@@ -93,13 +93,9 @@ export const submit = base
       companyWebsite: input.companyWebsite ?? null,
     }
 
-    // This RPC path has no trusted-proxy client IP helper. Use the
-    // normalized contact address as the anonymous request identifier.
-    const limit = await checkIdentifierLimit(
+    const limit = await checkProjectInquirySubmissionLimit(
       normalized.workEmail,
-      5,
-      60 * 60_000,
-      "orpc:project-inquiries:email",
+      context.headers,
     )
     if (!limit.allowed) {
       throw new ORPCError("RATE_LIMITED", {
