@@ -1,3 +1,6 @@
+import { readdirSync } from "node:fs"
+import { dirname, resolve } from "node:path"
+
 function countMembers(node) {
   if (node.type === "TSTypeLiteral") return node.members.length
   if (node.type === "TSInterfaceDeclaration") return node.body.body.length
@@ -177,6 +180,31 @@ function reportCommandStructure(context, node, message) {
   context.report({ node, message })
 }
 
+function resolveCommandModuleImport(filename, source) {
+  if (!source.startsWith(".")) return null
+  return resolve(dirname(filename), source.replace(/\.(?:[cm]?js)$/, ".ts"))
+}
+
+function siblingCommandModules(filename) {
+  const directory = dirname(filename)
+  const modules = new Set()
+  for (const entry of readdirSync(directory, { withFileTypes: true })) {
+    if (entry.isFile() && entry.name.endsWith(".ts")) {
+      if (entry.name !== "index.ts" && entry.name !== "shared.ts") {
+        modules.add(resolve(directory, entry.name))
+      }
+      continue
+    }
+    if (
+      entry.isDirectory() &&
+      readdirSync(resolve(directory, entry.name)).includes("index.ts")
+    ) {
+      modules.add(resolve(directory, entry.name, "index.ts"))
+    }
+  }
+  return modules
+}
+
 function isReactNamespaceVariable(variable, scope, visited) {
   if (!variable || visited.has(variable)) return false
   visited.add(variable)
@@ -307,13 +335,12 @@ const plugin = {
         schema: [],
         docs: {
           description:
-            "Keep each CLI command in its own file and register command groups from their index.ts files.",
+            "Keep each CLI command in its own file and register every command file from its group index.ts.",
         },
       },
       create(context) {
-        const relativePath = cliCommandModulePath(
-          context.filename ?? context.getFilename?.() ?? ""
-        )
+        const filename = context.filename ?? context.getFilename?.() ?? ""
+        const relativePath = cliCommandModulePath(filename)
         if (!relativePath) return {}
 
         const segments = relativePath.split("/")
@@ -324,12 +351,16 @@ const plugin = {
         const commandNodes = []
         const nestedRegistrations = []
         const inlineRegistrations = []
-        const importedBindings = new Set()
+        const importedBindings = new Map()
+        const registeredModules = new Set()
 
         return {
           ImportDeclaration(node) {
             for (const specifier of node.specifiers) {
-              importedBindings.add(specifier.local.name)
+              importedBindings.set(
+                specifier.local.name,
+                resolveCommandModuleImport(filename, node.source.value)
+              )
             }
           },
           NewExpression(node) {
@@ -413,6 +444,20 @@ const plugin = {
                     context,
                     registration,
                     "Group indexes must add imported command objects, not define commands inline."
+                  )
+                } else {
+                  const modulePath = importedBindings.get(child.name)
+                  if (modulePath) registeredModules.add(modulePath)
+                }
+              }
+
+              const expectedModules = siblingCommandModules(filename)
+              for (const modulePath of expectedModules) {
+                if (!registeredModules.has(modulePath)) {
+                  reportCommandStructure(
+                    context,
+                    program,
+                    `Import and register '${modulePath.replaceAll("\\", "/").split("/").at(-1)}' from this command group index.`
                   )
                 }
               }
