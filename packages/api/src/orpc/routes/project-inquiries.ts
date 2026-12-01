@@ -8,13 +8,13 @@ import {
 } from "@workspace/contracts/v1"
 import {
   db,
-  projectInquiryEmailOutbox,
   projectInquiries,
 } from "@workspace/database"
 import { z } from "zod"
 import { adminProcedure } from "../admin-middleware.js"
 import { base } from "../base.js"
 import { checkProjectInquirySubmissionLimit } from "../middleware/rate-limit.js"
+import { sendProjectInquiryEmails } from "../../core/project-inquiry-email.js"
 
 const projectTypeSchema = z.enum(PROJECT_INQUIRY_PROJECT_TYPES)
 const inquiryFields = {
@@ -113,15 +113,24 @@ export const submit = base
         .values(values)
         .onConflictDoNothing({ target: projectInquiries.idempotencyKey })
         .returning({ id: projectInquiries.id })
-      if (inquiry) {
-        await tx.insert(projectInquiryEmailOutbox).values([
-          { inquiryId: inquiry.id, kind: "acknowledgement" },
-          { inquiryId: inquiry.id, kind: "support_notification" },
-        ])
-      }
       return inquiry
     })
-    if (created) return { accepted: true, inquiryId: created.id }
+    if (created) {
+      await sendProjectInquiryEmails(
+        {
+          fullName: normalized.fullName,
+          workEmail: normalized.workEmail,
+          projectTypes: normalized.projectTypes,
+          message: normalized.message,
+          companyName: normalized.companyName,
+          companySize: normalized.companySize,
+          companyWebsite: normalized.companyWebsite,
+        },
+        created.id,
+        context.requestId,
+      )
+      return { accepted: true, inquiryId: created.id }
+    }
 
     const [existing] = await db
       .select({
