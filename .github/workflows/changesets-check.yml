@@ -295,7 +295,7 @@ jobs:
             ["apps/cli", ["3.5.0", ["## 3.5.0", "Add commands to select and inspect the active organization"]]],
             ["apps/deesse", ["1.1.0", ["## 1.1.0", "Expose typed server procedures"]]],
             ["apps/web", ["0.1.3", ["## 0.1.3", "@workspace/api@0.3.0"]]],
-            ["examples/next-shadcn-admin/apps/web", ["0.0.3", ["## 0.0.3", "@workspace/api@0.3.0"]]],
+            ["examples/next-shadcn-admin/apps/web", ["0.0.3", ["## 0.0.3", "deesse@1.1.0"]]],
             ["examples/next-shadcn-monorepo/apps/web", ["0.0.3", ["## 0.0.3", "deesse@1.1.0"]]],
             ["packages/api", ["0.3.0", ["## 0.3.0", "Add unified project inquiry"]]],
             ["packages/auth", ["0.1.1", ["## 0.1.1"]]],
