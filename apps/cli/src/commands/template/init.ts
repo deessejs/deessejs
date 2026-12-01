@@ -7,27 +7,27 @@ import {
   installFailed,
   internal,
   templateInvalid,
-} from "../errors/index.js"
-import { printError, printJson } from "../output/index.js"
+} from "../../errors/index.js"
+import { printError, printJson } from "../../output/index.js"
 import {
   detectPackageManager,
   getInstallCommand,
   type PackageManagerInfo,
-} from "../utils/detect-pm.js"
-import { spawn } from "../utils/spawn.js"
-import { materializeTemplatePlan } from "../utils/materialize.js"
-import { resolveProjectConfig } from "../utils/project-config.js"
+} from "../../utils/detect-pm.js"
+import { spawn } from "../../utils/spawn.js"
+import { materializeTemplatePlan } from "../../utils/materialize.js"
+import { resolveProjectConfig } from "../../utils/project-config.js"
 import {
   resolveTemplateSource,
   type TemplateSource,
   type ResolvedTemplateSource,
-} from "../utils/resolve-template.js"
+} from "../../utils/resolve-template.js"
 import {
   resolveManagedTemplateInstallationPlan,
   resolveTemplateInstallationPlan,
-} from "../utils/template-plan.js"
-import { readAuth } from "../lib/auth/store/store.js"
-import { ensurePaidPlatformTemplateAccess } from "../utils/paid-template-access.js"
+} from "../../utils/template-plan.js"
+import { readAuth } from "../../lib/auth/store/store.js"
+import { ensurePaidPlatformTemplateAccess } from "../../utils/paid-template-access.js"
 
 const VALID_PACKAGE_MANAGERS = ["pnpm", "npm", "yarn", "bun"] as const
 type ValidPackageManager = (typeof VALID_PACKAGE_MANAGERS)[number]
