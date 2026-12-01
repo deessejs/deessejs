@@ -1,5 +1,5 @@
 import { hashIdentifier } from "@workspace/cache"
-import { apiCache, apiRateLimiter } from "../../core/cache.js"
+import { apiRateLimiter, getApiCacheOperations } from "../../core/cache.js"
 import type { RateLimitCheck } from "../../core/cache.js"
 import type { CacheOperations } from "@workspace/cache"
 import { logger } from "../../constants/logger.js"
@@ -86,7 +86,7 @@ export const checkEmailDedup = async (
   email: string,
   windowMs = 60_000,
   cache: Pick<CacheOperations, "get" | "setIfAbsent"> | undefined =
-    apiCache?.cache,
+    getApiCacheOperations(),
   hmacSecret: string | undefined = serverEnv.BETTER_AUTH_SECRET,
 ): Promise<DedupVerdict> => {
   const now = Date.now()

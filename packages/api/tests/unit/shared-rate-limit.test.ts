@@ -8,6 +8,32 @@ import {
 } from "../../src/orpc/middleware/rate-limit.js"
 
 describe("shared rate limiting", () => {
+  it("resolves the cache lazily when a request is checked", async () => {
+    const rateLimit = vi.fn().mockResolvedValue({
+      allowed: true,
+      limit: 5,
+      remaining: 4,
+      resetAt: Date.now() + 60_000,
+    })
+    const resolveService = vi.fn(() => ({ rateLimit }))
+    const lazyCheck = createApiRateLimiter(resolveService)
+
+    expect(resolveService).not.toHaveBeenCalled()
+    await lazyCheck({ scope: "orpc:test", limit: 5, windowSeconds: 60 }, "client")
+    expect(resolveService).toHaveBeenCalledOnce()
+    expect(rateLimit).toHaveBeenCalledOnce()
+  })
+
+  it("surfaces production configuration errors when a request resolves cache", async () => {
+    const productionCheck = createApiRateLimiter(() => {
+      throw new Error("production cache configuration is required")
+    })
+
+    await expect(
+      productionCheck({ scope: "orpc:test", limit: 5, windowSeconds: 60 }, "client"),
+    ).rejects.toThrow("production cache configuration is required")
+  })
+
   let counts: Map<string, { count: number; resetAt: number }>
   let check: ReturnType<typeof createApiRateLimiter>
 

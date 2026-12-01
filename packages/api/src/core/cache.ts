@@ -42,10 +42,15 @@ export type RateLimitCheck = (
 ) => Promise<RateLimitResult>
 
 export function createApiRateLimiter(
-  service: Pick<CacheService, "rateLimit"> | undefined,
+  service:
+    | Pick<CacheService, "rateLimit">
+    | undefined
+    | (() => Pick<CacheService, "rateLimit"> | undefined),
 ): RateLimitCheck {
   return async (policy, identifier) => {
-    if (!service) {
+    const resolvedService =
+      typeof service === "function" ? service() : service
+    if (!resolvedService) {
       return {
         allowed: true,
         limit: policy.limit,
@@ -56,7 +61,7 @@ export function createApiRateLimiter(
 
     let result: RateLimitResult
     try {
-      result = await service.rateLimit(policy, identifier)
+      result = await resolvedService.rateLimit(policy, identifier)
     } catch {
       logger.warn("rate_limit_degraded", {
         scope: policy.scope,
@@ -79,7 +84,14 @@ export function createApiRateLimiter(
   }
 }
 
-const apiRateLimiter = createApiRateLimiter(getCacheService())
-const apiCache = getCacheService()
+// Resolve the provider on the first API operation, not while the module is
+// imported. Next imports the API route during `next build`, when production
+// credentials may not be available. A real request still resolves the
+// service here and fails fast in production if its configuration is missing.
+const apiRateLimiter = createApiRateLimiter(getCacheService)
 
-export { apiCache, apiRateLimiter }
+export function getApiCacheOperations(): CacheService["cache"] | undefined {
+  return getCacheService()?.cache
+}
+
+export { apiRateLimiter }

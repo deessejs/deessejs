@@ -134,11 +134,10 @@ export const serverInputShape = {
     .min(1)
     .optional(),
 
-  // Per-IP rate limit on /api/v1/templates and /api/v1/version.
-  // In-memory fixed window per Vercel instance; see the rate-limit
-  // middleware comment for the trade-off analysis. 100/min is enough
-  // for a CLI that polls once per session and a marketing site that
-  // revalidates every 10 minutes.
+  // Per-IP fixed-window limit on /api/v1/templates and /api/v1/version.
+  // The API shares counters through Upstash across runtime instances.
+  // 100/min is enough for a CLI that polls once per session and a
+  // marketing site that revalidates every 10 minutes.
   RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(100),
 
   // GitHub API token (optional). When unset, the templates enricher
