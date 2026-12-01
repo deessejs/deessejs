@@ -1,4 +1,4 @@
-import type { OutputSelection } from "../output/selection.js"
+import { success, cancelled, type Invocation } from "../output/lifecycle.js"
 import { readFile } from "node:fs/promises"
 import { join, relative } from "node:path"
 import { fromAsyncThrowable } from "@deessejs/fp"
@@ -16,7 +16,6 @@ import {
 } from "./add-types.js"
 import { getInstallCommand } from "./detect-pm.js"
 import { spawn } from "./spawn.js"
-import { printJson } from "../output/index.js"
 
 type AddInputs = {
   cwd: string
@@ -75,100 +74,50 @@ export function confirmPlan(
   )
 }
 
+type PlanSummary = ReturnType<typeof summarizePlan>
+export type AddProgress =
+  | { kind: "plan"; plan: PlanSummary; packageName: string }
+  | { kind: "confirm"; count: number; target: string }
+
 export async function runAddBlock(
+  ctx: Invocation<AddProgress>,
   input: string,
-  options: AddOptions,
-  selection: OutputSelection
-): Promise<void> {
-  const json = selection.format === "json"
-  try {
-    await executeAdd(input, options, selection)
-  } catch (error) {
-    reportAddError(error, json)
-  }
-}
-
-async function executeAdd(
-  input: string,
-  options: AddOptions,
-  selection: OutputSelection
-): Promise<void> {
-  const json = selection.format === "json"
+  options: AddOptions
+) {
   const prepared = await resolveAddPlan(input, options)
-  if (reportAlreadyInstalled(prepared, options, json)) return
-  if (selection.verbose && !json) printAddPlan(prepared, options.target)
-  if (reportDryRun(prepared, options, json)) return
-  if (!(await confirmAdd(prepared, options, json))) return
+  const base = { ok: true, command: "add", applied: false } as const
+  if (!prepared.plan.writes.length)
+    return success({ ...base, alreadyInstalled: true, target: options.target })
+  const plan = previewPlan(ctx, prepared, options.target)
+  if (options.dryRun) return success({ ...base, dryRun: true, plan })
+  if (!options.yes && !(await confirmChanges(ctx, plan)))
+    return cancelled({ ...base, cancelled: true })
   await applyAddPlan(prepared.cwd, prepared.plan.writes)
-  await installDependencies(prepared, options.install, json)
-  reportAddSuccess(prepared, options, json)
+  await installDependencies(prepared, options.install)
+  return success(addSuccessPayload(prepared, options))
 }
-
-function reportAlreadyInstalled(
+function previewPlan(
+  ctx: Invocation<AddProgress>,
   prepared: PreparedAdd,
-  options: AddOptions,
-  json: boolean
-): boolean {
-  if (prepared.plan.writes.length) return false
-  if (json)
-    printJson({
-      ok: true,
-      command: "add",
-      applied: false,
-      alreadyInstalled: true,
-      target: options.target,
-    })
-  else console.log("Already installed for this target and source revision.")
-  return true
+  target: string
+) {
+  const plan = summarizePlan(prepared, target)
+  ctx.progress({
+    kind: "plan",
+    plan,
+    packageName: prepared.target.manifest.name,
+  })
+  return plan
 }
 
-function reportDryRun(
-  prepared: PreparedAdd,
-  options: AddOptions,
-  json: boolean
-): boolean {
-  if (!options.dryRun) return false
-  if (json)
-    printJson({
-      ok: true,
-      command: "add",
-      applied: false,
-      dryRun: true,
-      plan: summarizePlan(prepared, options.target),
-    })
-  else console.log("Dry run complete. No files were changed.")
-  return true
+async function confirmChanges(ctx: Invocation<AddProgress>, plan: PlanSummary) {
+  ctx.progress({
+    kind: "confirm",
+    count: plan.writes.length,
+    target: plan.target,
+  })
+  return confirmPlan()
 }
-
-async function confirmAdd(
-  prepared: PreparedAdd,
-  options: AddOptions,
-  json: boolean
-): Promise<boolean> {
-  if (options.yes) return true
-  if (json)
-    process.stderr.write(
-      `Plan: ${prepared.plan.writes.length} file change${prepared.plan.writes.length === 1 ? "" : "s"} for target ${options.target}.\n`
-    )
-  const confirmed = await confirmPlan()
-  if (confirmed) return true
-  if (json)
-    printJson({ ok: true, command: "add", applied: false, cancelled: true })
-  else console.log("Cancelled. No files were changed.")
-  return false
-}
-
-function reportAddSuccess(
-  prepared: PreparedAdd,
-  options: AddOptions,
-  json: boolean
-): void {
-  if (json) return void printJson(addSuccessPayload(prepared, options))
-  console.log(
-    `Added ${prepared.source.descriptor.name} to target ${options.target}.`
-  )
-}
-
 function addSuccessPayload(prepared: PreparedAdd, options: AddOptions) {
   return {
     ok: true,
@@ -182,14 +131,6 @@ function addSuccessPayload(prepared: PreparedAdd, options: AddOptions) {
     writes: summarizePlan(prepared, options.target).writes,
     dependenciesInstalled: !!options.install,
   }
-}
-
-function reportAddError(error: unknown, json: boolean): void {
-  const message = error instanceof Error ? error.message : String(error)
-  if (json)
-    printJson({ ok: false, command: "add", code: "add_failed", message })
-  else process.stderr.write(`Error: ${message}\n`)
-  process.exitCode = 1
 }
 
 function summarizePlan(prepared: PreparedAdd, targetId: string) {
@@ -256,26 +197,9 @@ async function resolveAddInputs(
   return { cwd, source, target, packageManager }
 }
 
-function printAddPlan(prepared: PreparedAdd, targetId: string): void {
-  const { cwd, source, target, plan } = prepared
-  console.log(
-    `Plan ${source.descriptor.name} ${source.descriptor.version} -> ${targetId} (${target.manifest.name})`
-  )
-  for (const write of plan.writes)
-    console.log(
-      `  ${write.previous ? "update" : "create"} ${relative(cwd, write.path)}`
-    )
-  for (const step of plan.manualSteps) console.log(`  manual step: ${step}`)
-  if (source.descriptor.name === "upstash-redis")
-    console.log(
-      "  manual step: Create an Upstash Redis database and set UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN in your local environment. This command never handles credential values or provisions an account."
-    )
-}
-
 async function installDependencies(
   prepared: PreparedAdd,
-  shouldInstall = false,
-  json = false
+  shouldInstall = false
 ): Promise<void> {
   if (!shouldInstall) return
   const [command, ...args] = getInstallCommand(prepared.packageManager).split(
@@ -284,7 +208,6 @@ async function installDependencies(
   if (!command) throw new Error("Package manager install command is empty.")
   await spawn(command, args, {
     cwd: prepared.cwd,
-    stdio: json ? "pipe" : "inherit",
+    stdio: "pipe",
   })
-  if (!json) console.log("Dependencies installed.")
 }

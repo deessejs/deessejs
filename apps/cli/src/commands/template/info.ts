@@ -1,7 +1,13 @@
-import { command, type OutputOptions } from "../../lib/command.js"
-import ora from "ora"
-import { CliError, internal, templateInvalid } from "../../errors/index.js"
-import { printError, printJson, printTemplateInfo } from "../../output/index.js"
+import { command } from "../../lib/command.js"
+import {
+  commandOutput,
+  json,
+  text,
+  success,
+  type OutcomeOf,
+} from "../../output/lifecycle.js"
+import { templateInvalid } from "../../errors/index.js"
+import { formatTemplateInfo } from "../../output/table.js"
 import { resolveTemplateSource } from "../../utils/resolve-template.js"
 import {
   resolveManagedTemplateInstallationPlan,
@@ -75,24 +81,48 @@ async function resolveInfoForTemplate(
   }
 }
 
-function reportInfoError(error: unknown, json: boolean): never {
-  if (error instanceof CliError) {
-    if (json) {
-      printJson({
-        ok: false,
-        code: error.code,
-        message: error.message,
-        hint: error.hint,
-      })
-    } else {
-      printError(error)
-    }
-    process.exit(error.exitCode())
-  }
-  throw internal(error instanceof Error ? error.message : String(error))
-}
+async function run(
+  _: unknown,
+  slugOrUrl: string,
+  opts: { ref?: string; refresh?: boolean }
+) {
+  const resolved = await resolveTemplateSource(slugOrUrl, {
+    skipVersionCheck: true,
+    fastCatalogLookup: true,
+    useLocalCache: true,
+    refresh: opts.refresh ?? false,
+  })
+  const info = await resolveInfoForTemplate(resolved, opts.ref)
 
-export const infoCommand = command("info")
+  const installSource = resolved.directRepository
+    ? `https://github.com/${resolved.directRepository.fullName}`
+    : resolved.template.slug
+  const refOption =
+    opts.ref && !resolved.template.community ? ` --ref ${opts.ref}` : ""
+  const installCommand = `deessejs templates init ${installSource}${refOption}`
+
+  return success({ info, installCommand })
+}
+const output = commandOutput<OutcomeOf<typeof run>>({
+  start: "Fetching template details...",
+  success: {
+    json: ({ info }) =>
+      json({
+        descriptor: info.descriptor,
+        source: info.source,
+        ...(info.preview ? { previewImageUrl: info.preview } : {}),
+      }),
+    text: ({ info, installCommand }) =>
+      text(
+        formatTemplateInfo(info.descriptor, info.source) +
+          (info.preview ? `Preview: ${info.preview}\n` : "") +
+          "\nInstall: " +
+          installCommand
+      ),
+  },
+})
+
+export const infoCommand = command("info", run, output)
   .description("Show details for one template")
   .argument(
     "<slug-or-github-url>",
@@ -103,49 +133,3 @@ export const infoCommand = command("info")
     "Git ref to inspect (default: the repository's default branch)"
   )
   .option("--refresh", "Bypass and refresh the local catalog cache")
-  .action(
-    async (
-      slugOrUrl: string,
-      opts: OutputOptions & {
-        ref?: string
-        refresh?: boolean
-      }
-    ) => {
-      const json = opts.selection.format === "json"
-      const spinner = json ? null : ora("Fetching template details...").start()
-
-      try {
-        const resolved = await resolveTemplateSource(slugOrUrl, {
-          skipVersionCheck: true,
-          fastCatalogLookup: true,
-          useLocalCache: true,
-          refresh: opts.refresh ?? false,
-        })
-        const info = await resolveInfoForTemplate(resolved, opts.ref)
-        spinner?.succeed("Template details loaded")
-
-        const installSource = resolved.directRepository
-          ? `https://github.com/${resolved.directRepository.fullName}`
-          : resolved.template.slug
-        const refOption =
-          opts.ref && !resolved.template.community ? ` --ref ${opts.ref}` : ""
-        const installCommand = `deessejs templates init ${installSource}${refOption}`
-
-        if (json) {
-          printJson({
-            descriptor: info.descriptor,
-            source: info.source,
-            ...(info.preview ? { previewImageUrl: info.preview } : {}),
-          })
-        } else {
-          printTemplateInfo(info.descriptor, info.source)
-          if (info.preview) console.log(`Preview: ${info.preview}`)
-          console.log()
-          console.log(`Install: ${installCommand}`)
-        }
-      } catch (err) {
-        spinner?.fail("Failed to fetch template details")
-        reportInfoError(err, json)
-      }
-    }
-  )

@@ -1,15 +1,18 @@
 import { CliError } from "../../../errors/index.js"
-import { printError } from "../../../output/index.js"
+import {
+  textOnly,
+  commandOutput,
+  success,
+  text,
+  json,
+  type OutcomeOf,
+} from "../../../output/lifecycle.js"
 import { bumpLocalTemplateVersion } from "../../../utils/template-version.js"
 
-export async function runVersionBump(
-  release: "major" | "minor" | "patch"
-): Promise<void> {
+export async function runVersionBump(release: "major" | "minor" | "patch") {
   try {
     const result = await bumpLocalTemplateVersion(process.cwd(), release)
-    console.log(
-      `Updated deesse-template.json: ${result.previousVersion} -> ${result.version}`
-    )
+    return success(result)
   } catch (error) {
     const cliError =
       error instanceof CliError
@@ -20,7 +23,18 @@ export async function runVersionBump(
             error instanceof Error ? error.message : String(error),
             error instanceof Error ? error : undefined
           )
-    printError(cliError)
-    process.exitCode = cliError.exitCode()
+    throw cliError
   }
 }
+
+export const versionOutput = textOnly(
+  commandOutput<OutcomeOf<typeof runVersionBump>>({
+    success: {
+      json,
+      text: (r) =>
+        text(
+          `Updated deesse-template.json: ${r.previousVersion} -> ${r.version}`
+        ),
+    },
+  })
+)

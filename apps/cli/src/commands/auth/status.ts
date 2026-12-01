@@ -1,11 +1,20 @@
-import { command, type OutputOptions } from "../../lib/command.js"
-import ora from "ora"
+import { formatError } from "../../output/index.js"
+import { command } from "../../lib/command.js"
+import {
+  commandOutput,
+  json,
+  text,
+  success,
+  type OutcomeOf,
+  diagnostic,
+  messageOf,
+  cliError,
+} from "../../output/lifecycle.js"
 import pc from "picocolors"
 
 import { bearerFetch } from "../../lib/auth/store/bearer-fetch.js"
 import { readAuth, type StoredAuth } from "../../lib/auth/store/store.js"
 import { internal } from "../../errors/index.js"
-import { printJson } from "../../output/index.js"
 
 /**
  * deesse auth status.
@@ -30,14 +39,16 @@ import { printJson } from "../../output/index.js"
 
 type StoredUser = StoredAuth["user"]
 
-const formatStored = (stored: StoredAuth): string => {
+const formatStored = (
+  stored: Pick<StoredAuth, "user" | "fetchedAt">
+): string => {
   const userBits: string[] = []
   if (stored.user.email) userBits.push(stored.user.email)
   if (stored.user.name) userBits.push(stored.user.name)
   if (stored.user.id) userBits.push(`(${stored.user.id})`)
   const who = userBits.length > 0 ? userBits.join(" ") : "unknown user"
   const when = new Date(stored.fetchedAt).toLocaleString()
-  return `${who} — token fetched ${when}`
+  return `${who}, token fetched ${when}`
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -63,59 +74,52 @@ const validateSession = async (
   }
 }
 
-export const statusCommand = command("status")
-  .description("Show the current CLI auth session")
-  .action(async (opts: OutputOptions) => {
-    const json = opts.selection.format === "json"
-    const stored = readAuth()
-    if (!stored) {
-      if (json) {
-        printJson({ ok: false, reason: "no_session" })
-      } else {
-        console.error(
+async function run() {
+  const stored = readAuth()
+  if (!stored) return success({ ok: false, reason: "no_session" })
+  try {
+    const user = await validateSession(stored.access_token)
+    if (!user)
+      return success({
+        ok: false,
+        reason: "session_invalid",
+        stored: { user: stored.user, fetchedAt: stored.fetchedAt },
+      })
+    return success({ ok: true, user, fetchedAt: stored.fetchedAt })
+  } catch (error) {
+    throw internal(messageOf(error))
+  }
+}
+const output = commandOutput<OutcomeOf<typeof run>>({
+  start: "Checking session...",
+  success: {
+    json,
+    text: (r) => {
+      if (r.ok)
+        return text(
+          pc.green("✓ active session") + "\n" + pc.dim(formatStored(r))
+        )
+      if (r.reason === "no_session")
+        return diagnostic(
           pc.yellow(
             "no active session. Run `deesse auth login` to authorise this machine."
           )
         )
-      }
-      return
-    }
+      return text(
+        pc.yellow(
+          "The stored token no longer matches an active session on the server. Run `deesse auth login` again."
+        ) +
+          "\n" +
+          pc.dim(formatStored(r.stored))
+      )
+    },
+  },
+  rejection: {
+    json: (e) => diagnostic(formatError(cliError(e))),
+    text: (e) => diagnostic(formatError(cliError(e))),
+  },
+})
 
-    const spinner = json ? null : ora("Checking session...").start()
-    try {
-      const user = await validateSession(stored.access_token)
-      if (!user) {
-        spinner?.stop()
-        if (json) {
-          printJson({
-            ok: false,
-            reason: "session_invalid",
-            stored: {
-              user: stored.user,
-              fetchedAt: stored.fetchedAt,
-            },
-          })
-        } else {
-          console.log()
-          console.log(
-            pc.yellow(
-              "The stored token no longer matches an active session on the server. Run `deesse auth login` again."
-            )
-          )
-          console.log(pc.dim(formatStored(stored)))
-        }
-        return
-      }
-      spinner?.stop()
-      if (json) {
-        printJson({ ok: true, user, fetchedAt: stored.fetchedAt })
-      } else {
-        console.log()
-        console.log(pc.green("✓ active session"))
-        console.log(pc.dim(formatStored({ ...stored, user })))
-      }
-    } catch (e) {
-      spinner?.stop()
-      throw internal(e instanceof Error ? e.message : String(e))
-    }
-  })
+export const statusCommand = command("status", run, output).description(
+  "Show the current CLI auth session"
+)

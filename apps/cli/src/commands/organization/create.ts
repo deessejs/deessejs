@@ -1,43 +1,31 @@
-import { command, type OutputOptions } from "../../lib/command.js"
-import ora from "ora"
-
-import { createAuthenticatedORPCClient, type ORPCClient } from "../../api/client.js"
-import type { Organization } from "../../api/organizations.js"
-import { printJson } from "../../output/index.js"
-import { organizationSlugFromName } from "../../utils/organization-slug.js"
+import { command } from "../../lib/command.js"
 import {
-  reportAction,
-  reportError,
-  signedInToken,
-} from "./shared.js"
+  commandOutput,
+  json,
+  text,
+  success,
+  type OutcomeOf,
+} from "../../output/lifecycle.js"
+import { createAuthenticatedORPCClient } from "../../api/client.js"
 
-export const organizationCreateCommand = command("create")
+import { organizationSlugFromName } from "../../utils/organization-slug.js"
+import { organizationRejection, signedInToken } from "./shared.js"
+
+async function run(_: unknown, name: string) {
+  const organization = await createAuthenticatedORPCClient(
+    signedInToken()
+  ).organization.create({ name, slug: organizationSlugFromName(name) })
+  return success({ organization })
+}
+const output = commandOutput<OutcomeOf<typeof run>>({
+  rejection: organizationRejection,
+  start: "Creating organization...",
+  success: {
+    json,
+    text: ({ organization: o }) => text(`Created ${o.name} (${o.slug}).`),
+  },
+})
+
+export const organizationCreateCommand = command("create", run, output)
   .description("Create an organization")
   .argument("<name>", "organization display name")
-  .action(async (name: string, options: OutputOptions) => {
-    const json = options.selection.format === "json"
-    let client: ORPCClient
-    try {
-      client = createAuthenticatedORPCClient(signedInToken())
-    } catch (error) {
-      reportError(error, json)
-    }
-
-    const spinner = json
-      ? null
-      : ora("Creating organization...").start()
-    const organization = await reportAction<Organization>(
-      () =>
-        client.organization.create({
-          name,
-          slug: organizationSlugFromName(name),
-        }),
-      json,
-      spinner
-    )
-    if (json) {
-      printJson({ organization })
-    } else {
-      console.log(`Created ${organization.name} (${organization.slug}).`)
-    }
-  })

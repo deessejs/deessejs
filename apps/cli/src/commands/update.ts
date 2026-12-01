@@ -1,15 +1,26 @@
-import { command, type OutputOptions } from "../lib/command.js"
-import { executeUpdateCommand } from "./update/command.js"
-
-/**
- * Commander entry point for the explicit self-update operation. The command
- * delegates all lookup, policy, side effects, and output orchestration to the
- * update command module so this registration file remains a thin CLI adapter.
- */
-export const updateCommand = command("update")
+import { command } from "../lib/command.js"
+import {
+  commandOutput,
+  json,
+  text,
+  diagnostic,
+  type OutcomeOf,
+} from "../output/lifecycle.js"
+import { executeUpdateCommand, formatHumanResult } from "./update/command.js"
+const output = commandOutput<OutcomeOf<typeof executeUpdateCommand>>({
+  success: { json, text: (r) => text(formatHumanResult(r)) },
+  failure: {
+    json,
+    text: (r) =>
+      "status" in r
+        ? text(formatHumanResult(r))
+        : diagnostic("Update check failed: " + r.message),
+  },
+})
+export const updateCommand = command(
+  "update",
+  () => executeUpdateCommand(),
+  output
+)
   .alias("upgrade")
   .description("Check for updates and update a recognized global install")
-  .action(async (options: OutputOptions) => {
-    const exitCode = await executeUpdateCommand(options.selection.format)
-    if (exitCode !== 0) process.exitCode = exitCode
-  })

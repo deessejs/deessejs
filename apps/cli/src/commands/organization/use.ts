@@ -1,56 +1,45 @@
-import { command, type OutputOptions } from "../../lib/command.js"
-import ora from "ora"
-
+import { command } from "../../lib/command.js"
+import {
+  commandOutput,
+  json,
+  text,
+  success,
+  type OutcomeOf,
+} from "../../output/lifecycle.js"
 import {
   getActiveOrganizationId,
   listOrganizations,
   setActiveOrganization,
-  type Organization,
 } from "../../api/organizations.js"
-import { printJson } from "../../output/index.js"
 import {
   cannotSelectOrganization,
   inaccessibleOrganization,
-  reportAction,
-  reportError,
+  organizationRejection,
   signedInToken,
 } from "./shared.js"
 
-export const organizationUseCommand = command("use")
+async function run(_: unknown, slug: string) {
+  const token = signedInToken()
+
+  const organizations = await listOrganizations(token)
+  const organization = organizations.find((item) => item.slug === slug)
+  if (!organization) throw inaccessibleOrganization()
+  await setActiveOrganization(organization.id, token)
+  if ((await getActiveOrganizationId(token)) !== organization.id) {
+    throw cannotSelectOrganization()
+  }
+  return success({ status: "active", organization })
+}
+const output = commandOutput<OutcomeOf<typeof run>>({
+  rejection: organizationRejection,
+  start: "Selecting organization...",
+  success: {
+    json,
+    text: ({ organization: o }) =>
+      text(`Active organization: ${o.name} (${o.slug}).`),
+  },
+})
+
+export const organizationUseCommand = command("use", run, output)
   .description("Set the active organization for this session")
   .argument("<slug>", "organization slug")
-  .action(async (slug: string, options: OutputOptions) => {
-    const json = options.selection.format === "json"
-    let token: string
-    try {
-      token = signedInToken()
-    } catch (error) {
-      reportError(error, json)
-    }
-
-    const spinner = json
-      ? null
-      : ora("Selecting organization...").start()
-    const organization = await reportAction<Organization>(
-      async () => {
-        const organizations = await listOrganizations(token)
-        const organization = organizations.find((item) => item.slug === slug)
-        if (!organization) throw inaccessibleOrganization()
-        await setActiveOrganization(organization.id, token)
-        if ((await getActiveOrganizationId(token)) !== organization.id) {
-          throw cannotSelectOrganization()
-        }
-        return organization
-      },
-      json,
-      spinner
-    )
-
-    if (json) {
-      printJson({ status: "active", organization })
-    } else {
-      console.log(
-        `Active organization: ${organization.name} (${organization.slug}).`
-      )
-    }
-  })

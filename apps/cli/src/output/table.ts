@@ -8,14 +8,13 @@ import type {
   BlockDescriptorInfo,
 } from "../utils/resolve-block-info.js"
 
-export const printTemplatesTable = (templates: Template[]): void => {
+export const formatTemplatesTable = (templates: Template[]): string => {
   if (templates.length === 0) {
-    process.stdout.write(pc.dim("No templates available.\n"))
-    return
+    return pc.dim("No templates available.\n")
   }
   const headers = ["slug", "name", "category", "license"]
   const rows = templates.map((t) => [t.slug, t.name, t.category, t.license])
-  printAlignedTable([headers, ...rows])
+  return formatAlignedTable([headers, ...rows])
 }
 
 export type OrganizationRow = {
@@ -28,27 +27,25 @@ export type OrganizationRow = {
 
 export type OrganizationInfo = OrganizationRow & { role: string }
 
-export const printOrganizationsTable = (
+export const formatOrganizationsTable = (
   organizations: OrganizationRow[]
-): void => {
+): string => {
   if (organizations.length === 0) {
-    process.stdout.write(pc.dim("No organizations found.\n"))
-    return
+    return pc.dim("No organizations found.\n")
   }
   const rows = organizations.map((organization) => [
     organization.name,
     organization.slug,
     organization.active ? "yes" : "",
   ])
-  printAlignedTable([["name", "slug", "active"], ...rows])
+  return formatAlignedTable([["name", "slug", "active"], ...rows])
 }
 
-export const printOrganizationTemplatesTable = (
+export const formatOrganizationTemplatesTable = (
   templates: OrganizationTemplateV1Type[]
-): void => {
+): string => {
   if (templates.length === 0) {
-    process.stdout.write(pc.dim("No organization templates found.\n"))
-    return
+    return pc.dim("No organization templates found.\n")
   }
   const headers = ["slug", "name", "source", "release", "publication", "review"]
   const rows = templates.map((template) => [
@@ -61,11 +58,13 @@ export const printOrganizationTemplatesTable = (
       : (template.publication?.publicationState ?? "unpublished"),
     template.publication?.reviewStatus ?? "not submitted",
   ])
-  printAlignedTable([headers, ...rows])
+  return formatAlignedTable([headers, ...rows])
 }
 
-export const printOrganizationInfo = (organization: OrganizationInfo): void => {
-  printKeyValueSection("Organization", [
+export const formatOrganizationInfo = (
+  organization: OrganizationInfo
+): string => {
+  return formatKeyValueSection("Organization", [
     ["name", organization.name],
     ["slug", organization.slug],
     ["role", organization.role],
@@ -74,10 +73,10 @@ export const printOrganizationInfo = (organization: OrganizationInfo): void => {
   ])
 }
 
-export const printTemplateInfo = (
+export const formatTemplateInfo = (
   descriptor: NormalizedTemplateDescriptorV1,
   source: { repository: string }
-): void => {
+): string => {
   const descriptorLines: Array<[string, string]> = [
     ["name", descriptor.name],
     ["title", descriptor.title],
@@ -96,10 +95,10 @@ export const printTemplateInfo = (
   if (descriptor.source?.ref) {
     descriptorLines.push(["manifest ref", descriptor.source.ref])
   }
-  printKeyValueSection("Template descriptor", descriptorLines)
+  return formatKeyValueSection("Template descriptor", descriptorLines)
 }
 
-export const printBlockInfo = (info: BlockDescriptorInfo): void => {
+export const formatBlockInfo = (info: BlockDescriptorInfo): string => {
   const source =
     info.source.type === "local"
       ? info.source.path
@@ -111,68 +110,73 @@ export const printBlockInfo = (info: BlockDescriptorInfo): void => {
     ["format version", String(info.descriptor.formatVersion)],
     ["source", source],
   ]
-  printKeyValueSection("Block descriptor", descriptorLines)
+  const sections = [formatKeyValueSection("Block descriptor", descriptorLines)]
 
-  console.log()
-  printKeyValueSection(
-    "Capabilities",
-    info.descriptor.provides.map((item) => [
-      item.capability,
-      `${item.provider} -> package ${item.package}`,
-    ])
+  sections.push(
+    formatKeyValueSection(
+      "Capabilities",
+      info.descriptor.provides.map((item) => [
+        item.capability,
+        `${item.provider} -> package ${item.package}`,
+      ])
+    )
   )
 
-  console.log()
-  for (const [index, output] of info.packages.entries()) {
-    if (index > 0) console.log()
-    printKeyValueSection(`Package ${output.id}`, [
-      ["name", output.name],
-      ["path", output.path],
-      ["version", output.version ?? "(not set)"],
-      ["dependencies", formatDependencies(output.dependencies)],
-      ["devDependencies", formatDependencies(output.devDependencies)],
-    ])
+  for (const output of info.packages) {
+    sections.push(
+      formatKeyValueSection(`Package ${output.id}`, [
+        ["name", output.name],
+        ["path", output.path],
+        ["version", output.version ?? "(not set)"],
+        ["dependencies", formatDependencies(output.dependencies)],
+        ["devDependencies", formatDependencies(output.devDependencies)],
+      ])
+    )
   }
 
   if (info.descriptor.install.files.length > 0) {
-    console.log()
-    printKeyValueSection(
-      "Files",
-      info.descriptor.install.files.map((file, index) => {
-        const target = info.descriptor.install.packages.find(
-          (output) => output.id === file.to.package
-        )
-        return [
-          index === 0 ? "copy" : "",
-          `${file.from} -> ${target?.path ?? file.to.package}/${file.to.path}`,
-        ]
-      })
+    sections.push(
+      formatKeyValueSection(
+        "Files",
+        info.descriptor.install.files.map((file, index) => {
+          const target = info.descriptor.install.packages.find(
+            (output) => output.id === file.to.package
+          )
+          return [
+            index === 0 ? "copy" : "",
+            `${file.from} -> ${target?.path ?? file.to.package}/${file.to.path}`,
+          ]
+        })
+      )
     )
   }
 
   const environment = info.descriptor.install.environment ?? []
   if (environment.length > 0) {
-    console.log()
-    printKeyValueSection(
-      "Environment",
-      environment.map((variable, index) => [
-        index === 0 ? "variables" : "",
-        `${variable.name} (${variable.required ? "required" : "optional"}${variable.secret ? ", secret" : ""})`,
-      ])
+    sections.push(
+      formatKeyValueSection(
+        "Environment",
+        environment.map((variable, index) => [
+          index === 0 ? "variables" : "",
+          `${variable.name} (${variable.required ? "required" : "optional"}${variable.secret ? ", secret" : ""})`,
+        ])
+      )
     )
   }
 
   const manualSteps = info.descriptor.install.manualSteps ?? []
   if (manualSteps.length > 0) {
-    console.log()
-    printKeyValueSection(
-      "Manual steps",
-      manualSteps.map((step, index) => [index === 0 ? "step" : "", step])
+    sections.push(
+      formatKeyValueSection(
+        "Manual steps",
+        manualSteps.map((step, index) => [index === 0 ? "step" : "", step])
+      )
     )
   }
+  return sections.join("\n")
 }
 
-export const printBlockCheck = (result: BlockCheckResult): void => {
+export const formatBlockCheck = (result: BlockCheckResult): string => {
   const source =
     result.source.type === "local"
       ? result.source.path
@@ -186,19 +190,21 @@ export const printBlockCheck = (result: BlockCheckResult): void => {
   if (result.descriptor) {
     summary.unshift(["name", result.descriptor.name])
   }
-  printKeyValueSection("Block source check", summary)
+  const sections = [formatKeyValueSection("Block source check", summary)]
 
   if (result.diagnostics.length > 0) {
-    console.log()
-    printKeyValueSection(
-      "Diagnostics",
-      result.diagnostics.map((diagnostic, index) => [
-        String(index + 1) + ". " + diagnostic.code,
-        (diagnostic.path.length > 0 ? diagnostic.path.join(".") + ": " : "") +
-          diagnostic.message,
-      ])
+    sections.push(
+      formatKeyValueSection(
+        "Diagnostics",
+        result.diagnostics.map((diagnostic, index) => [
+          String(index + 1) + ". " + diagnostic.code,
+          (diagnostic.path.length > 0 ? diagnostic.path.join(".") + ": " : "") +
+            diagnostic.message,
+        ])
+      )
     )
   }
+  return sections.join("\n")
 }
 
 function formatDependencies(dependencies: Record<string, string>): string {
@@ -208,26 +214,28 @@ function formatDependencies(dependencies: Record<string, string>): string {
     : "(none)"
 }
 
-const printKeyValueSection = (
+const formatKeyValueSection = (
   title: string,
   lines: Array<[string, string]>
-): void => {
-  process.stdout.write(`${pc.bold(title)}\n`)
+): string => {
+  let result = `${pc.bold(title)}\n`
   const labelWidth = Math.max(...lines.map(([label]) => label.length))
   for (const [label, value] of lines) {
-    process.stdout.write(`${pc.dim(label.padEnd(labelWidth))}  ${value}\n`)
+    result += `${pc.dim(label.padEnd(labelWidth))}  ${value}\n`
   }
+  return result
 }
 
-const printAlignedTable = (rows: string[][]): void => {
+const formatAlignedTable = (rows: string[][]): string => {
   const firstRow = rows[0]
-  if (!firstRow) return
+  if (!firstRow) return ""
   const widths = firstRow.map((_, col) =>
     Math.max(...rows.map((row) => row[col]?.length ?? 0))
   )
-  for (const row of rows) {
-    process.stdout.write(
-      row.map((cell, i) => cell.padEnd(widths[i] ?? 0)).join("  ") + "\n"
+  return rows
+    .map(
+      (row) =>
+        row.map((cell, i) => cell.padEnd(widths[i] ?? 0)).join("  ") + "\n"
     )
-  }
+    .join("")
 }

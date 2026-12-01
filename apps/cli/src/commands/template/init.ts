@@ -1,14 +1,15 @@
 import { relative, resolve } from "node:path"
-import { command, type OutputOptions } from "../../lib/command.js"
-import ora from "ora"
-import pc from "picocolors"
+import { command } from "../../lib/command.js"
 import {
-  CliError,
-  installFailed,
-  internal,
-  templateInvalid,
-} from "../../errors/index.js"
-import { printError, printJson } from "../../output/index.js"
+  commandOutput,
+  success,
+  json,
+  text,
+  type Invocation,
+  type OutcomeOf,
+} from "../../output/lifecycle.js"
+import pc from "picocolors"
+import { installFailed, templateInvalid } from "../../errors/index.js"
 import {
   detectPackageManager,
   getInstallCommand,
@@ -36,10 +37,6 @@ function isValidPackageManager(value: string): value is ValidPackageManager {
   return VALID_PACKAGE_MANAGERS.some((pm) => pm === value)
 }
 
-function logVerbose(enabled: boolean, message: string): void {
-  if (enabled) process.stderr.write(`[verbose] ${message}\n`)
-}
-
 function resolvePackageManager(
   requestedPm: string | undefined,
   dir: string
@@ -50,78 +47,38 @@ function resolvePackageManager(
   return detectPackageManager(dir)
 }
 
-function printNextSteps(
+function nextSteps(
   dir: string,
-  packageManager: PackageManagerInfo | null,
+  pm: PackageManagerInfo | null,
   needsInstall: boolean
-): void {
+) {
   const nextDir = relative(process.cwd(), dir) || "."
-  console.log(`\n${pc.bold("Next steps")}`)
-  console.log(pc.dim(`  cd ${nextDir}`))
-  if (!packageManager) {
-    console.log(pc.dim("  Install dependencies, then run the dev script.\n"))
-    return
-  }
-  if (needsInstall)
-    console.log(pc.dim(`  ${getInstallCommand(packageManager)}`))
-  console.log(pc.dim(`  ${packageManager.pm} run dev\n`))
+  return [
+    pc.bold("Next steps"),
+    pc.dim(`  cd ${nextDir}`),
+    ...(!pm
+      ? [pc.dim("  Install dependencies, then run the dev script.")]
+      : [
+          ...(needsInstall ? [pc.dim("  " + getInstallCommand(pm))] : []),
+          pc.dim(`  ${pm.pm} run dev`),
+        ]),
+  ].join("\n")
 }
-
-function printMissingPackageManagerNotice(): void {
-  console.log(
-    pc.yellow(
-      "\nNo package manager detected (no packageManager field or lockfile)."
-    )
-  )
-  console.log(
-    pc.dim(
-      "Skipping install. Install dependencies manually inside the project directory.\n"
-    )
-  )
-}
-
 async function installDependencies(
-  packageManager: PackageManagerInfo,
-  dir: string,
-  verbose: boolean,
-  json: boolean
-): Promise<void> {
-  const command = getInstallCommand(packageManager)
-  const [bin = "npm", ...args] = command.split(" ")
-  const spinner =
-    verbose || json
-      ? undefined
-      : ora(
-          `Installing dependencies with ${pc.cyan(packageManager.pm)}…`
-        ).start()
-
-  if (verbose && !json) {
-    console.log(
-      `\nInstalling dependencies with ${pc.cyan(packageManager.pm)} (verbose)…`
-    )
-    console.log(pc.dim(`  ${command}`))
-  }
-
-  const startedAt = Date.now()
+  ctx: Invocation,
+  pm: PackageManagerInfo,
+  dir: string
+) {
+  const install = getInstallCommand(pm)
+  const [bin = "npm", ...args] = install.split(" ")
+  ctx.progress({ message: `Installing dependencies with ${pm.pm}…` })
   const code = await spawn(bin, args, {
     cwd: dir,
-    stdio: verbose ? (json ? "pipe" : "inherit") : "ignore",
+    stdio: ctx.verbose ? "pipe" : "ignore",
     reject: false,
   })
-  if (code !== 0) {
-    spinner?.fail("Dependency installation failed")
-    if (!spinner && !json) {
-      console.error(pc.red("✖ Dependency installation failed"))
-    }
-    throw installFailed(packageManager.pm, code, dir)
-  }
-
-  const duration = `${Math.round((Date.now() - startedAt) / 1000)}s`
-  if (spinner) spinner.succeed(`Dependencies installed · ${duration}`)
-  else if (!json)
-    console.log(pc.green(`✔ Dependencies installed · ${duration}`))
+  if (code !== 0) throw installFailed(pm.pm, code, dir)
 }
-
 async function resolveTemplatePlan(input: {
   template: TemplateSource
   useCatalog: boolean
@@ -179,8 +136,7 @@ async function createTemplateProject(
   dir: string,
   ref: string | undefined,
   force: boolean,
-  showProgress: boolean,
-  verbose: boolean
+  ctx: Invocation
 ): Promise<string> {
   const repository =
     template.owner && template.repo
@@ -194,27 +150,18 @@ async function createTemplateProject(
   }
   const resolvedRef = template.community ? template.sourceCommit : ref
   if (template.owner && template.repo)
-    logVerbose(verbose, `Source repository: https://github.com/${repository}`)
-  else logVerbose(verbose, "Source: managed release archive")
-  logVerbose(verbose, `Requested ref: ${resolvedRef ?? "default branch"}`)
-  logVerbose(verbose, `Target directory: ${dir}`)
-  const downloadSpinner = showProgress
-    ? ora(`Downloading template from ${pc.cyan(repository)}…`).start()
-    : undefined
-  let plan
-  try {
-    plan = await resolveTemplatePlan({
-      template,
-      useCatalog,
-      organizationSlug,
-      accessToken,
-      ref: resolvedRef,
-    })
-  } catch (error) {
-    downloadSpinner?.fail("Template download failed")
-    throw error
-  }
-
+    detail(ctx, `Source repository: https://github.com/${repository}`)
+  else detail(ctx, "Source: managed release archive")
+  detail(ctx, `Requested ref: ${resolvedRef ?? "default branch"}`)
+  detail(ctx, `Target directory: ${dir}`)
+  ctx.progress({ message: `Downloading template from ${repository}…` })
+  const plan = await resolveTemplatePlan({
+    template,
+    useCatalog,
+    organizationSlug,
+    accessToken,
+    ref: resolvedRef,
+  })
   const projectConfig = resolveProjectConfig(plan).match({
     ok: (value) => value,
     err: (error) => {
@@ -222,63 +169,21 @@ async function createTemplateProject(
     },
   })
   const projectPlan = projectConfig.plan
-  logVerbose(
-    verbose,
+  detail(
+    ctx,
     projectConfig.generated
       ? 'Generated a default "deesse.json"'
       : 'Using the template\'s validated "deesse.json"'
   )
 
-  downloadSpinner?.succeed("Template downloaded")
-  logVerbose(verbose, `Resolved commit: ${plan.source.revision}`)
-  logVerbose(
-    verbose,
-    `Files selected by deesse-template.json: ${plan.files.length}`
-  )
-  if (showProgress) {
-    console.log(pc.dim(`  ${repository} · ${plan.source.revision.slice(0, 7)}`))
-  }
-
-  const createSpinner = showProgress
-    ? ora("Creating project files…").start()
-    : undefined
-  try {
-    await materializeTemplatePlan(projectPlan, dir, { force })
-    const revision = plan.source.revision
-    createSpinner?.succeed("Project files created")
-    return revision
-  } catch (error) {
-    createSpinner?.fail("Project file creation failed")
-    throw error
-  }
+  detail(ctx, `Resolved commit: ${plan.source.revision}`)
+  detail(ctx, `Files selected by deesse-template.json: ${plan.files.length}`)
+  ctx.progress({ message: "Creating project files…" })
+  await materializeTemplatePlan(projectPlan, dir, { force })
+  return plan.source.revision
 }
 
-export const initCommand = command("init")
-  .description("Create a project from a template and install dependencies")
-  .argument(
-    "<slug-or-github-url>",
-    "template slug or HTTPS URL to a GitHub repository"
-  )
-  .option(
-    "--pm <name>",
-    "override detected package manager (pnpm|npm|yarn|bun)"
-  )
-  .option("--dir <path>", "target directory (default: ./<template-name>)")
-  .option(
-    "--ref <branch>",
-    "git ref to use (default: the repository's default branch)"
-  )
-  .option(
-    "--organization <slug>",
-    "initialize an organization-owned managed template"
-  )
-  .option("--no-install", "skip the install step")
-  .option("--force", "allow an existing empty target directory")
-  .action((slugOrUrl: string, options: InitCommandOptions) =>
-    runInitCommand(slugOrUrl, options)
-  )
-
-type InitCommandOptions = OutputOptions & {
+type InitCommandOptions = {
   pm?: string
   dir?: string
   ref?: string
@@ -287,19 +192,38 @@ type InitCommandOptions = OutputOptions & {
   force?: boolean
 }
 
-async function runInitCommand(
+async function run(
+  ctx: Invocation,
   slugOrUrl: string,
   options: InitCommandOptions
-): Promise<void> {
-  try {
-    const state = await loadTemplateState(slugOrUrl, options)
-    await installAndReport(state, options)
-  } catch (error) {
-    reportInitError(error, options.selection.format === "json")
-  }
+) {
+  const { template, dir, revision } = await loadTemplateState(
+    ctx,
+    slugOrUrl,
+    options
+  )
+  const pm = resolvePackageManager(options.pm, dir)
+  if (options.install && pm) await installDependencies(ctx, pm, dir)
+  if (!options.install)
+    ctx.progress({
+      detail: true,
+      message: "Dependency installation skipped (--no-install)",
+    })
+  return success({
+    payload: {
+      ok: true,
+      slug: template.slug,
+      dir,
+      ref: revision,
+      installed: !!(options.install && pm),
+      ...(options.install ? { packageManager: pm?.pm ?? null } : {}),
+    },
+    pm,
+    needsInstall: !options.install,
+  })
 }
-
 async function loadTemplateState(
+  ctx: Invocation,
   slugOrUrl: string,
   options: InitCommandOptions
 ) {
@@ -332,15 +256,11 @@ async function loadTemplateState(
   const projectName =
     directRepository?.repo ?? template.templateSlug ?? template.slug
   const dir = resolve(process.cwd(), options.dir ?? `./${projectName}`)
-  if (options.selection.format === "text") {
-    console.log()
-    console.log(pc.bold(`Initializing ${projectName}`))
-    console.log()
-  }
-  logVerbose(
-    options.selection.verbose,
-    `Template source: ${directRepository ? "GitHub URL" : "catalog slug"}`
-  )
+  ctx.progress({ message: `Initializing ${projectName}` })
+  ctx.progress({
+    detail: true,
+    message: `Template source: ${directRepository ? "GitHub URL" : "catalog slug"}`,
+  })
   const revision = await createTemplateProject(
     template,
     !directRepository,
@@ -349,76 +269,43 @@ async function loadTemplateState(
     dir,
     options.ref,
     options.force ?? false,
-    options.selection.format === "text",
-    options.selection.verbose
+    ctx
   )
   return { template, dir, revision }
 }
 
-async function installAndReport(
-  state: Awaited<ReturnType<typeof loadTemplateState>>,
-  options: InitCommandOptions
-): Promise<void> {
-  const { template, dir, revision } = state
-  const packageManager = resolvePackageManager(options.pm, dir)
-
-  if (!options.install) {
-    logVerbose(
-      options.selection.verbose,
-      "Dependency installation skipped (--no-install)"
-    )
-    if (options.selection.format === "json") {
-      printJson({
-        ok: true,
-        slug: template.slug,
-        dir,
-        ref: revision,
-        installed: false,
-      })
-    } else {
-      printNextSteps(dir, packageManager, true)
-    }
-    return
-  }
-
-  if (!packageManager && options.selection.format === "text") printMissingPackageManagerNotice()
-  if (packageManager) {
-    await installDependencies(
-      packageManager,
-      dir,
-      options.selection.verbose,
-      options.selection.format === "json"
-    )
-  }
-
-  if (options.selection.format === "json") {
-    printJson({
-      ok: true,
-      slug: template.slug,
-      dir,
-      ref: revision,
-      installed: packageManager !== null,
-      packageManager: packageManager?.pm ?? null,
-    })
-  } else {
-    printNextSteps(dir, packageManager, false)
-  }
+function detail(ctx: Invocation, message: string) {
+  ctx.progress({ detail: true, message })
 }
-
-function reportInitError(error: unknown, json: boolean): never {
-  const cliError =
-    error instanceof CliError
-      ? error
-      : internal(error instanceof Error ? error.message : String(error))
-  if (json) {
-    printJson({
-      ok: false,
-      code: cliError.code,
-      message: cliError.message,
-      hint: cliError.hint,
-    })
-  } else {
-    printError(cliError)
-  }
-  process.exit(cliError.exitCode())
-}
+const output = commandOutput<OutcomeOf<typeof run>>({
+  success: {
+    json: (r) => json(r.payload),
+    text: ({ pm, payload, needsInstall }) =>
+      text(
+        (!pm && !needsInstall
+          ? "No package manager detected (no packageManager field or lockfile).\nSkipping install. Install dependencies manually inside the project directory.\n"
+          : "") + nextSteps(payload.dir, pm, needsInstall)
+      ),
+  },
+})
+export const initCommand = command("init", run, output)
+  .description("Create a project from a template and install dependencies")
+  .argument(
+    "<slug-or-github-url>",
+    "template slug or HTTPS URL to a GitHub repository"
+  )
+  .option(
+    "--pm <name>",
+    "override detected package manager (pnpm|npm|yarn|bun)"
+  )
+  .option("--dir <path>", "target directory (default: ./<template-name>)")
+  .option(
+    "--ref <branch>",
+    "git ref to use (default: the repository's default branch)"
+  )
+  .option(
+    "--organization <slug>",
+    "initialize an organization-owned managed template"
+  )
+  .option("--no-install", "skip the install step")
+  .option("--force", "allow an existing empty target directory")

@@ -1,52 +1,60 @@
-import { command, type OutputOptions } from "../../lib/command.js"
+import { command } from "../../lib/command.js"
+import {
+  commandOutput,
+  json,
+  text,
+  diagnostic,
+  success,
+  type OutcomeOf,
+  messageOf,
+} from "../../output/lifecycle.js"
 import { CliError } from "../../errors/index.js"
-import { printError, printJson } from "../../output/index.js"
+import { formatError } from "../../output/index.js"
 import { publishManagedRelease } from "../../utils/publish-release.js"
 
 export function createPublishCommand(kind: "template" | "block") {
-  return command("publish")
+  async function run(
+    _: unknown,
+    options: { slug: string; destination: string }
+  ) {
+    const release = await publishManagedRelease({
+      kind,
+      slug: options.slug,
+      destination: options.destination,
+    })
+    return success({
+      slug: options.slug,
+      result: { ok: true, kind, ...release },
+    })
+  }
+  const output = commandOutput<OutcomeOf<typeof run>>({
+    success: {
+      json: (r) => json(r.result),
+      text: ({ slug, result }) =>
+        text(
+          `${result.alreadyPublished ? "Already published" : "Published"} ${slug}@${result.version}`
+        ),
+    },
+    rejection: {
+      json: (e) =>
+        json({
+          ok: false,
+          command: `${kind} publish`,
+          code: "publish_failed",
+          message: messageOf(e),
+        }),
+      text: (e) =>
+        diagnostic(
+          e instanceof CliError ? formatError(e) : "Error: " + messageOf(e)
+        ),
+    },
+  })
+  return command("publish", run, output)
     .description(`Publish this local ${kind} as an immutable managed release`)
     .requiredOption("--slug <slug>", `${kind} registry slug`)
     .requiredOption(
       "--destination <destination>",
       "deessejs or an organization slug"
     )
-    .action(
-      async (options: OutputOptions & {
-        slug: string
-        destination: string
-      }) => {
-        const json = options.selection.format === "json"
-        try {
-          const release = await publishManagedRelease({
-            kind,
-            slug: options.slug,
-            destination: options.destination,
-          })
-          const output = { ok: true, kind, ...release }
-          if (json) printJson(output)
-          else
-            process.stdout.write(
-              `${release.alreadyPublished ? "Already published" : "Published"} ${options.slug}@${release.version}\n`
-            )
-        } catch (error) {
-          const message = error instanceof Error ? error.message : String(error)
-          if (json) {
-            printJson({
-              ok: false,
-              command: `${kind} publish`,
-              code: "publish_failed",
-              message,
-            })
-          } else if (error instanceof CliError) {
-            printError(error)
-          } else {
-            process.stderr.write(`Error: ${message}\n`)
-          }
-          process.exitCode = 1
-        }
-      }
-    )
 }
-
 export const templatePublishCommand = createPublishCommand("template")

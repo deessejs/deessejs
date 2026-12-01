@@ -1,11 +1,34 @@
-import { command, type OutputOptions } from "../../lib/command.js"
-import ora from "ora"
-
-import { CliError, internal } from "../../errors/index.js"
-import { printBlockInfo, printError, printJson } from "../../output/index.js"
+import { formatError } from "../../output/index.js"
+import { command } from "../../lib/command.js"
+import {
+  commandOutput,
+  json,
+  text,
+  success,
+  type OutcomeOf,
+  cliError,
+  errorFields,
+  diagnostic,
+} from "../../output/lifecycle.js"
 import { resolveBlockDescriptorInfo } from "../../utils/resolve-block-info.js"
+import { formatBlockInfo } from "../../output/table.js"
+async function run(_: unknown, source: string, options: { ref?: string }) {
+  const data = await resolveBlockDescriptorInfo(
+    source,
+    options.ref ? { ref: options.ref } : {}
+  )
+  return success({ ok: true, command: "block info", ...data })
+}
+const output = commandOutput<OutcomeOf<typeof run>>({
+  start: "Reading block details...",
+  success: { json, text: (r) => text(formatBlockInfo(r)) },
+  rejection: {
+    json: (e) => json({ ...errorFields(cliError(e)), command: "block info" }),
+    text: (e) => diagnostic(formatError(cliError(e))),
+  },
+})
 
-export const blockInfoCommand = command("info")
+export const blockInfoCommand = command("info", run, output)
   .description("Show details for one block")
   .argument(
     "<directory-or-github-url>",
@@ -14,48 +37,4 @@ export const blockInfoCommand = command("info")
   .option(
     "--ref <git-ref>",
     "Git ref to inspect (defaults to the URL ref or repository default branch)"
-  )
-  .action(
-    async (
-      source: string,
-      options: OutputOptions & { ref?: string }
-    ) => {
-      const json = options.selection.format === "json"
-      const spinner = json
-        ? null
-        : ora("Reading block details...").start()
-
-      try {
-        const info = await resolveBlockDescriptorInfo(source, {
-          ...(options.ref ? { ref: options.ref } : {}),
-        })
-        spinner?.succeed("Block details loaded")
-
-        if (json) {
-          printJson({
-            ok: true,
-            command: "block info",
-            ...info,
-          })
-        } else {
-          printBlockInfo(info)
-        }
-      } catch (error) {
-        spinner?.fail("Failed to read block details")
-        if (error instanceof CliError) {
-          if (json) {
-            printJson({
-              ok: false,
-              code: error.code,
-              message: error.message,
-              hint: error.hint,
-            })
-          } else {
-            printError(error)
-          }
-          process.exit(error.exitCode())
-        }
-        throw internal(error instanceof Error ? error.message : String(error))
-      }
-    }
   )

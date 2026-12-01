@@ -115,17 +115,36 @@ For `upstash-redis`, the selected consumer target (for example `web` at `apps/we
 
 ## Output formats
 
-Commands that list `--output` in their help emit JSON by default. Use `--output json` or the compatible
-`--json` flag for machine-readable output, and `--output text` for the command's
-human-readable presentation. Legacy `--verbose` alone continues to select
-text. `--json --verbose` keeps JSON on stdout and enables supported verbose
-diagnostics on stderr. If `--output` and `--json` conflict, the command reports
-a usage error. JSON and text are the only supported formats currently.
+Run a command with `--help` to see its supported formats. Auth, block, organization (including organization templates), template catalog, add, and update commands default to JSON. Cache clear and template version bumps produce text and accept `--output text`.
+
+| Flags on a command supporting JSON and text | Result | Diagnostics |
+| --- | --- | --- |
+| No flags, `--json`, or `--output json` | JSON | Normal |
+| `--output text` | Text | Normal |
+| `--verbose` or `--output text --verbose` | Text | Verbose |
+| `--json --verbose` or `--output json --verbose` | JSON | Verbose |
+
+An unsupported format or a conflict such as `--json --output text` fails before the operation starts.
 
 ```sh
 deessejs organization template list acme --output text
 deessejs template init saas-starter --output json --verbose > result.json
 ```
+
+### Lifecycle and streams
+
+Each executable command returns a success, failure, or cancellation outcome with an exit code. The shared runtime starts one invocation, accepts progress while it is running, and dispatches one terminal outcome. A rejected operation enters failure. A second start or an event after completion is invalid.
+
+`commandOutput()` defines pure renderers for each supported format. The runtime selects a renderer from the event row, handles serialization, and stops its spinner before writing a terminal result.
+
+| Event | JSON | Text |
+| --- | --- | --- |
+| Start and progress | Normally silent on stdout. Supported diagnostics use stderr. | Interactive phases can show a delayed spinner on stderr. Prompts and progress also use stderr. |
+| Success | Command result on stdout, including a normal no-session result from `auth status` (exit 0). | Command-specific table, summary, or notice. |
+| Failure | Command-specific error or validation report. An invalid `block check` returns the validation report on stdout and exits 1. | Error diagnostic on stderr or a completed validation report on stdout. |
+| Cancellation | Declining the `add` prompt writes a result with `cancelled: true` and exits 0. | Cancellation message on stdout, exit 0. |
+
+**Device authorization is a streaming exception.** With JSON output and `auth login --no-open`, the CLI writes a `device_authorization_pending` object to stdout as soon as it has the verification URL and user code. The consumer can display those values while login is still polling. A terminal result follows when the flow finishes. Consumers must read successive JSON values: each is pretty-printed and newline-terminated, so a line is not a record boundary. With browser opening enabled, login omits the pending JSON event.
 
 ## License
 

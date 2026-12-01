@@ -109,7 +109,4 @@ export type UpdateCommandDependencies = {
   fetchLatestVersion: () => Promise<string>
   detectInstallation: () => Promise<CliInstallation>
   runUpdate: (plan: RunGlobalUpdatePlan) => Promise<UpdateResult>
-  writeJson: (value: unknown) => void
-  writeHuman: (message: string) => void
-  writeError: (message: string) => void
 }

@@ -1,54 +1,40 @@
-import { command, type OutputOptions } from "../../lib/command.js"
-import ora from "ora"
-
+import { command } from "../../lib/command.js"
+import {
+  commandOutput,
+  json,
+  text,
+  success,
+  type OutcomeOf,
+} from "../../output/lifecycle.js"
 import {
   getOrganizationRole,
   listOrganizations,
-  type Organization,
 } from "../../api/organizations.js"
-import { printJson } from "../../output/index.js"
-import { printOrganizationInfo } from "../../output/table.js"
+import { formatOrganizationInfo } from "../../output/table.js"
 import {
   inaccessibleOrganization,
-  reportAction,
-  reportError,
+  organizationRejection,
   signedInToken,
 } from "./shared.js"
 
-type OrganizationSummary = Organization & { role: string }
+async function run(_: unknown, slug: string) {
+  const token = signedInToken()
 
-export const organizationInfoCommand = command("info")
+  const memberships = await listOrganizations(token)
+  const memberOrganization = memberships.find((item) => item.slug === slug)
+  if (!memberOrganization) throw inaccessibleOrganization()
+  const role = await getOrganizationRole(memberOrganization.id, token)
+  return success({ organization: { ...memberOrganization, role } })
+}
+const output = commandOutput<OutcomeOf<typeof run>>({
+  rejection: organizationRejection,
+  start: "Fetching organization...",
+  success: {
+    json,
+    text: ({ organization: o }) => text(formatOrganizationInfo(o)),
+  },
+})
+
+export const organizationInfoCommand = command("info", run, output)
   .description("Show details for one of your organizations")
   .argument("<slug>", "organization slug")
-  .action(async (slug: string, options: OutputOptions) => {
-    const json = options.selection.format === "json"
-    let token: string
-    try {
-      token = signedInToken()
-    } catch (error) {
-      reportError(error, json)
-    }
-
-    const spinner = json
-      ? null
-      : ora("Fetching organization...").start()
-    const organization = await reportAction<OrganizationSummary>(
-      async () => {
-        const memberships = await listOrganizations(token)
-        const memberOrganization = memberships.find(
-          (item) => item.slug === slug
-        )
-        if (!memberOrganization) throw inaccessibleOrganization()
-        const role = await getOrganizationRole(memberOrganization.id, token)
-        return { ...memberOrganization, role } satisfies OrganizationSummary
-      },
-      json,
-      spinner
-    )
-
-    if (json) {
-      printJson({ organization })
-    } else {
-      printOrganizationInfo(organization)
-    }
-  })

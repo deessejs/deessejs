@@ -1,37 +1,40 @@
-import { command, type OutputOptions } from "../../../lib/command.js"
-import { CliError } from "../../../errors/index.js"
-import { printJson } from "../../../output/index.js"
-import { completeBeforePrint } from "../shared.js"
+import { command } from "../../../lib/command.js"
 import {
-  printOrganizationTemplateInfo,
-  runOrganizationTemplateAction,
-} from "./shared.js"
+  commandOutput,
+  json,
+  text,
+  success,
+  type OutcomeOf,
+} from "../../../output/lifecycle.js"
+import { CliError } from "../../../errors/index.js"
+import { formatOrganizationTemplateInfo, organizationClient } from "./shared.js"
 
-export const organizationTemplateInfoCommand = command("info")
+import { organizationRejection } from "../shared.js"
+
+async function run(_: unknown, organizationSlug: string, slug: string) {
+  const client = organizationClient()
+
+  const { templates } = await client.organization.templates.list({
+    organizationSlug,
+  })
+  const template = templates.find((item) => item.slug === slug)
+  if (!template)
+    throw new CliError(
+      "organization_api_error",
+      `Template "${slug}" not found in organization "${organizationSlug}".`
+    )
+  return success({ template })
+}
+const output = commandOutput<OutcomeOf<typeof run>>({
+  rejection: organizationRejection,
+  start: "Fetching organization template...",
+  success: {
+    json,
+    text: ({ template }) => text(formatOrganizationTemplateInfo(template)),
+  },
+})
+
+export const organizationTemplateInfoCommand = command("info", run, output)
   .description("Show an organization-owned template")
   .argument("<organization-slug>", "organization slug")
   .argument("<template-slug>", "template slug")
-  .action(
-    async (organizationSlug: string, slug: string, options: OutputOptions) => {
-      const json = options.selection.format === "json"
-      await runOrganizationTemplateAction(
-        json,
-        "Fetching organization template...",
-        async (client, complete) => {
-          const { templates } = await client.organization.templates.list({
-            organizationSlug,
-          })
-          const template = templates.find((item) => item.slug === slug)
-          if (!template)
-            throw new CliError(
-              "organization_api_error",
-              `Template "${slug}" not found in organization "${organizationSlug}".`
-            )
-          completeBeforePrint(complete, () => {
-            if (json) printJson({ template })
-            else printOrganizationTemplateInfo(template)
-          })
-        }
-      )
-    }
-  )

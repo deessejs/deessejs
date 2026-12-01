@@ -1,6 +1,4 @@
-import type { OutputFormat } from "../../output/selection.js"
-import pc from "picocolors"
-import { printJson } from "../../output/index.js"
+import { success, failure } from "../../output/lifecycle.js"
 import { createUpdatePlan, runGlobalUpdate } from "./action.js"
 import { detectCliInstallation } from "./installation.js"
 import {
@@ -22,27 +20,11 @@ const defaultDependencies: UpdateCommandDependencies = {
   fetchLatestVersion: fetchLatestStableCliVersion,
   detectInstallation: detectCliInstallation,
   runUpdate: runGlobalUpdate,
-  writeJson: printJson,
-  writeHuman: (message) => console.log(message),
-  writeError: (message) => process.stderr.write(`${message}\n`),
 }
 
-/**
- * Orchestrates one explicit update check: read the bundled version, fetch the
- * stable npm version, short-circuit when current, then detect installation and
- * execute or report the selected plan. Installation probing is intentionally
- * skipped when no update exists. The injected dependencies make network,
- * process, and output behavior testable without touching the host environment.
- *
- * @param format - Selected result format.
- * @param dependencies - Production services or deterministic test substitutes.
- * @returns CLI exit code: `0` for current, updated, or guidance-only outcomes;
- * `1` for lookup or installer failure.
- */
-export const executeUpdateCommand = async (
-  format: OutputFormat,
+export async function executeUpdateCommand(
   dependencies: UpdateCommandDependencies = defaultDependencies
-): Promise<number> => {
+) {
   const currentVersion = dependencies.readCurrentVersion()
   let latestVersion: string
   try {
@@ -50,18 +32,14 @@ export const executeUpdateCommand = async (
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
     const code = isUpdateCheckError(error) ? error.code : "registry_error"
-    if (format === "text")
-      dependencies.writeError(`${pc.red("Update check failed")}: ${message}`)
-    else dependencies.writeJson({ ok: false, code, message })
-    return 1
+    return failure({ ok: false, code, message })
   }
 
   const updateAvailable =
     compareStableCliVersions(latestVersion, currentVersion) > 0
   if (!updateAvailable) {
     const result = createUpToDateResult(currentVersion, latestVersion)
-    writeResult(result, format, dependencies)
-    return 0
+    return success(result)
   }
 
   const installation = await dependencies.detectInstallation()
@@ -75,8 +53,7 @@ export const executeUpdateCommand = async (
           latestVersion,
           plan.manualCommand
         )
-  writeResult(result, format, dependencies)
-  return result.ok ? 0 : 1
+  return result.ok ? success(result) : failure(result)
 }
 
 /**
@@ -135,34 +112,13 @@ const isUpdateCheckError = (error: unknown): error is UpdateCheckError =>
   typeof error === "object" && error !== null && "code" in error
 
 /**
- * Sends a completed update result through exactly one output path. JSON mode
- * writes the machine result only; text mode renders the equivalent state as
- * prose. Child-process diagnostics are emitted separately by the spawn helper.
- *
- * @param result - Completed up-to-date, updated, guidance, or failure state.
- * @param format - Selected result format.
- * @param dependencies - Output writers supplied by the command boundary.
- */
-const writeResult = (
-  result: UpdateResult,
-  format: OutputFormat,
-  dependencies: UpdateCommandDependencies
-): void => {
-  if (format === "json") {
-    dependencies.writeJson(result)
-    return
-  }
-  dependencies.writeHuman(formatHumanResult(result))
-}
-
-/**
  * Formats a result for `--verbose`, preserving actionable recovery guidance for
  * failures and ephemeral/unknown installs instead of implying an update ran.
  *
  * @param result - Explicit result state to present.
  * @returns Human-readable message; callers decide which stream receives errors.
  */
-const formatHumanResult = (result: UpdateResult): string => {
+export const formatHumanResult = (result: UpdateResult): string => {
   if (result.status === "up-to-date") {
     return `${CLI_PACKAGE_NAME} is up to date (${result.currentVersion}).`
   }

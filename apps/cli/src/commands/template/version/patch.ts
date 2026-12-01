@@ -1,6 +1,8 @@
-import { Command } from "commander"
-import { runVersionBump } from "./shared.js"
+import { command } from "../../../lib/command.js"
+import { runVersionBump, versionOutput } from "./shared.js"
 
-export const templateVersionPatchCommand = new Command("patch")
-  .description("Bump the local template version by one patch release")
-  .action(() => runVersionBump("patch"))
+export const templateVersionPatchCommand = command(
+  "patch",
+  () => runVersionBump("patch"),
+  versionOutput
+).description("Bump the local template version by one patch release")

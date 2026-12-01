@@ -1,8 +1,7 @@
-import ora from "ora"
-
 import type { Organization } from "../../api/organizations.js"
 import { CliError, internal } from "../../errors/index.js"
-import { printError, printJson } from "../../output/index.js"
+import { formatError } from "../../output/index.js"
+import { errorFields, json, diagnostic } from "../../output/lifecycle.js"
 import { readAuth } from "../../lib/auth/store/store.js"
 
 type ActiveOrganizationState =
@@ -123,19 +122,9 @@ const organizationError = (error: unknown): CliError => {
   return internal("The organization request failed unexpectedly.")
 }
 
-export function reportError(error: unknown, json: boolean): never {
-  const cliError = organizationError(error)
-  if (json) {
-    printJson({
-      ok: false,
-      code: cliError.code,
-      message: cliError.message,
-      hint: cliError.hint,
-    })
-  } else {
-    printError(cliError)
-  }
-  process.exit(cliError.exitCode())
+export const organizationRejection = {
+  json: (error: unknown) => json(errorFields(organizationError(error))),
+  text: (error: unknown) => diagnostic(formatError(organizationError(error))),
 }
 
 export const signedInToken = () => {
@@ -144,30 +133,7 @@ export const signedInToken = () => {
   return stored.access_token
 }
 
-export async function reportAction<T>(
-  action: () => Promise<T>,
-  json: boolean,
-  spinner: ReturnType<typeof ora> | null
-): Promise<T> {
-  try {
-    const result = await action()
-    spinner?.succeed()
-    return result
-  } catch (error) {
-    spinner?.fail()
-    reportError(error, json)
-  }
-}
-
-export const collectLabel = (value: string, previous: string[] = []): string[] => [
-  ...previous,
-  value,
-]
-
-export const completeBeforePrint = (
-  complete: () => void,
-  print: () => void
-): void => {
-  complete()
-  print()
-}
+export const collectLabel = (
+  value: string,
+  previous: string[] = []
+): string[] => [...previous, value]

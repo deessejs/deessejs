@@ -1,11 +1,41 @@
-import { command, type OutputOptions } from "../../lib/command.js"
-import ora from "ora"
-
-import { CliError, internal } from "../../errors/index.js"
-import { printBlockCheck, printError, printJson } from "../../output/index.js"
+import { formatError } from "../../output/index.js"
+import { command } from "../../lib/command.js"
+import {
+  commandOutput,
+  json,
+  text,
+  success,
+  type OutcomeOf,
+  cliError,
+  errorFields,
+  diagnostic,
+  failure,
+} from "../../output/lifecycle.js"
 import { checkBlockSource } from "../../utils/resolve-block-info.js"
+import { formatBlockCheck } from "../../output/table.js"
+async function run(_: unknown, source: string, options: { ref?: string }) {
+  const data = await checkBlockSource(
+    source,
+    options.ref ? { ref: options.ref } : {}
+  )
+  const result = {
+    ok: data.diagnostics.length === 0,
+    command: "block check",
+    ...data,
+  }
+  return result.ok ? success(result) : failure(result)
+}
+const output = commandOutput<OutcomeOf<typeof run>>({
+  start: "Checking block source...",
+  success: { json, text: (r) => text(formatBlockCheck(r)) },
+  failure: { json, text: (r) => text(formatBlockCheck(r)) },
+  rejection: {
+    json: (e) => json({ ...errorFields(cliError(e)), command: "block check" }),
+    text: (e) => diagnostic(formatError(cliError(e))),
+  },
+})
 
-export const blockCheckCommand = command("check")
+export const blockCheckCommand = command("check", run, output)
   .description("Validate a block descriptor and all referenced source files")
   .argument(
     "[directory-or-github-url]",
@@ -16,64 +46,3 @@ export const blockCheckCommand = command("check")
     "--ref <git-ref>",
     "Git ref to check (defaults to the URL ref or repository default branch)"
   )
-  .action((source: string, options: BlockCommandOptions) =>
-    runBlockCheck(source, options)
-  )
-
-type BlockCommandOptions = OutputOptions & { ref?: string }
-type BlockSpinner = ReturnType<typeof ora> | null
-
-async function runBlockCheck(
-  source: string,
-  options: BlockCommandOptions
-): Promise<void> {
-  const json = options.selection.format === "json"
-  const spinner = json ? null : ora("Checking block source...").start()
-  try {
-    const result = await checkBlockSource(source, {
-      ...(options.ref ? { ref: options.ref } : {}),
-    })
-    reportBlockCheck(result, json, spinner)
-  } catch (error) {
-    handleBlockCheckError(error, json, spinner)
-  }
-}
-
-function reportBlockCheck(
-  result: Awaited<ReturnType<typeof checkBlockSource>>,
-  json: boolean,
-  spinner: BlockSpinner
-): void {
-  const valid = result.diagnostics.length === 0
-  if (json) {
-    printJson({ ok: valid, command: "block check", ...result })
-  } else {
-    if (valid) spinner?.succeed("Block source is valid")
-    else spinner?.fail("Block source validation failed")
-    printBlockCheck(result)
-  }
-  if (!valid) process.exitCode = 1
-}
-
-function handleBlockCheckError(
-  error: unknown,
-  json: boolean,
-  spinner: BlockSpinner
-): never {
-  spinner?.fail("Failed to check block source")
-  if (!(error instanceof CliError)) {
-    throw internal(error instanceof Error ? error.message : String(error))
-  }
-  if (json) {
-    printJson({
-      ok: false,
-      command: "block check",
-      code: error.code,
-      message: error.message,
-      hint: error.hint,
-    })
-  } else {
-    printError(error)
-  }
-  process.exit(error.exitCode())
-}

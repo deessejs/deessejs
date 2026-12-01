@@ -1,79 +1,46 @@
-import { command, type OutputOptions } from "../../lib/command.js"
-import ora from "ora"
-import pc from "picocolors"
+import { command } from "../../lib/command.js"
+import {
+  commandOutput,
+  json,
+  text,
+  success,
+  type OutcomeOf,
+} from "../../output/lifecycle.js"
 import { fetchTemplates } from "../../api/index.js"
-import { CliError, internal } from "../../errors/index.js"
-import { printError, printJson, printTemplatesTable } from "../../output/index.js"
+import { formatTemplatesTable } from "../../output/table.js"
+import pc from "picocolors"
+async function run(
+  _: unknown,
+  options: { category?: string; refresh?: boolean }
+) {
+  const all = await fetchTemplates({
+    useLocalCache: true,
+    ...(options.refresh ? { refresh: true } : {}),
+  })
+  return success({
+    templates: options.category
+      ? all.filter((t) => t.category === options.category)
+      : all,
+    category: options.category,
+  })
+}
+const output = commandOutput<OutcomeOf<typeof run>>({
+  start: "Fetching templates...",
+  success: {
+    json: ({ templates }) => json({ templates }),
+    text: ({ templates, category }) =>
+      text(
+        (category ? pc.dim(`Category: ${category}\n`) : "") +
+          formatTemplatesTable(templates) +
+          "\n" +
+          pc.dim(
+            `${templates.length} template${templates.length === 1 ? "" : "s"}.${category ? "" : " Use --category <name> to filter, --json for scripting."}`
+          )
+      ),
+  },
+})
 
-export const listCommand = command("list")
+export const listCommand = command("list", run, output)
   .description("List available templates")
   .option("--category <name>", "filter to a single category")
   .option("--refresh", "Bypass and refresh the local catalog cache")
-  .action((options: ListCommandOptions) => runListCommand(options))
-
-type ListCommandOptions = OutputOptions & {
-  category?: string
-  refresh?: boolean
-}
-type ListSpinner = ReturnType<typeof ora> | null
-
-async function runListCommand(options: ListCommandOptions): Promise<void> {
-  const json = options.selection.format === "json"
-  const spinner = json ? null : ora("Fetching templates...").start()
-  try {
-    const all = await fetchTemplates({
-      useLocalCache: true,
-      ...(options.refresh ? { refresh: true } : {}),
-    })
-    const filtered = options.category
-      ? all.filter((template) => template.category === options.category)
-      : all
-    spinner?.stop()
-    renderTemplates(filtered, options)
-  } catch (error) {
-    reportListError(error, json, spinner)
-  }
-}
-
-function renderTemplates(
-  templates: Awaited<ReturnType<typeof fetchTemplates>>,
-  options: ListCommandOptions
-): void {
-  if (options.selection.format === "json") {
-    printJson({ templates })
-    return
-  }
-  if (options.category) console.log(pc.dim(`Category: ${options.category}`))
-  printTemplatesTable(templates)
-  console.log()
-  const hint = options.category
-    ? ""
-    : " Use --category <name> to filter, --json for scripting."
-  console.log(
-    pc.dim(
-      `${templates.length} template${templates.length === 1 ? "" : "s"}.${hint}`
-    )
-  )
-}
-
-function reportListError(
-  error: unknown,
-  json: boolean,
-  spinner: ListSpinner
-): never {
-  spinner?.fail("Failed to fetch templates")
-  if (!(error instanceof CliError)) {
-    throw internal(error instanceof Error ? error.message : String(error))
-  }
-  if (json) {
-    printJson({
-      ok: false,
-      code: error.code,
-      message: error.message,
-      hint: error.hint,
-    })
-  } else {
-    printError(error)
-  }
-  process.exit(1)
-}

@@ -1,65 +1,56 @@
-import { command, type OutputOptions } from "../../lib/command.js"
-import ora from "ora"
-
-import { getActiveOrganizationId, listOrganizations } from "../../api/organizations.js"
-import { printJson } from "../../output/index.js"
-import { printOrganizationsTable } from "../../output/table.js"
+import { command } from "../../lib/command.js"
+import {
+  commandOutput,
+  json,
+  text,
+  success,
+  type OutcomeOf,
+} from "../../output/lifecycle.js"
+import {
+  getActiveOrganizationId,
+  listOrganizations,
+} from "../../api/organizations.js"
+import { formatOrganizationsTable } from "../../output/table.js"
 import {
   activeOrganizationState,
-  reportAction,
-  reportError,
+  organizationRejection,
   signedInToken,
 } from "./shared.js"
 
-export const organizationListCommand = command("list")
-  .description("List your organizations")
-  .action(async (options: OutputOptions) => {
-    const json = options.selection.format === "json"
-    let token: string
-    try {
-      token = signedInToken()
-    } catch (error) {
-      reportError(error, json)
-    }
+async function run() {
+  const token = signedInToken()
 
-    const spinner = json
-      ? null
-      : ora("Fetching organizations...").start()
-    const result = await reportAction(
-      async () => {
-        const [organizations, activeOrganizationId] = await Promise.all([
-          listOrganizations(token),
-          getActiveOrganizationId(token),
-        ])
-        const state = activeOrganizationState(
-          activeOrganizationId,
-          organizations
-        )
-        return {
-          organizations: organizations.map((organization) => ({
-            ...organization,
-            active:
-              state.status === "active" &&
-              state.organization.id === organization.id,
-          })),
-          activeOrganizationStatus: state.status,
-        }
-      },
-      json,
-      spinner
-    )
-    if (json) {
-      printJson(result)
-    } else {
-      printOrganizationsTable(result.organizations)
-      if (result.activeOrganizationStatus === "unset") {
-        console.log(
-          "No active organization is selected. Run `deessejs organization use <slug>`."
-        )
-      } else if (result.activeOrganizationStatus === "stale") {
-        console.log(
-          "The active organization is no longer available. Select one with `deessejs organization use <slug>`."
-        )
-      }
-    }
+  const [organizations, activeOrganizationId] = await Promise.all([
+    listOrganizations(token),
+    getActiveOrganizationId(token),
+  ])
+  const state = activeOrganizationState(activeOrganizationId, organizations)
+  return success({
+    organizations: organizations.map((organization) => ({
+      ...organization,
+      active:
+        state.status === "active" && state.organization.id === organization.id,
+    })),
+    activeOrganizationStatus: state.status,
   })
+}
+const output = commandOutput<OutcomeOf<typeof run>>({
+  rejection: organizationRejection,
+  start: "Fetching organizations...",
+  success: {
+    json,
+    text: (r) =>
+      text(
+        formatOrganizationsTable(r.organizations) +
+          (r.activeOrganizationStatus === "unset"
+            ? "No active organization is selected. Run `deessejs organization use <slug>`."
+            : r.activeOrganizationStatus === "stale"
+              ? "The active organization is no longer available. Select one with `deessejs organization use <slug>`."
+              : "")
+      ),
+  },
+})
+
+export const organizationListCommand = command("list", run, output).description(
+  "List your organizations"
+)
