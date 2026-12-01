@@ -1,15 +1,10 @@
 import { CliError } from "../../../errors/index.js"
-import {
-  textOnly,
-  commandOutput,
-  success,
-  text,
-  json,
-  type OutcomeOf,
-} from "../../../output/lifecycle.js"
+import { success } from "../../../output/lifecycle.js"
 import { bumpLocalTemplateVersion } from "../../../utils/template-version.js"
 
-export async function runVersionBump(release: "major" | "minor" | "patch") {
+export async function executeTemplateVersionBump(
+  release: "major" | "minor" | "patch"
+) {
   try {
     const result = await bumpLocalTemplateVersion(process.cwd(), release)
     return success(result)
@@ -27,14 +22,9 @@ export async function runVersionBump(release: "major" | "minor" | "patch") {
   }
 }
 
-export const versionOutput = textOnly(
-  commandOutput<OutcomeOf<typeof runVersionBump>>({
-    success: {
-      json,
-      text: (r) =>
-        text(
-          `Updated deesse-template.json: ${r.previousVersion} -> ${r.version}`
-        ),
-    },
-  })
-)
+export const executeTemplateVersionMajor = () =>
+  executeTemplateVersionBump("major")
+export const executeTemplateVersionMinor = () =>
+  executeTemplateVersionBump("minor")
+export const executeTemplateVersionPatch = () =>
+  executeTemplateVersionBump("patch")

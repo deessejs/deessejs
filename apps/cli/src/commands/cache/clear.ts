@@ -1,17 +1,13 @@
 import { command } from "../../lib/command.js"
+import { executeCacheClear } from "./clear.action.js"
 import {
   commandOutput,
   json,
   text,
-  success,
   type OutcomeOf,
   textOnly,
 } from "../../output/lifecycle.js"
-import { clearResponseCache } from "../../cache/index.js"
-function run() {
-  return success(clearResponseCache())
-}
-const output = commandOutput<OutcomeOf<typeof run>>({
+const output = commandOutput<OutcomeOf<typeof executeCacheClear>>({
   success: {
     json,
     text: (n) =>
@@ -25,7 +21,7 @@ const output = commandOutput<OutcomeOf<typeof run>>({
 
 export const cacheClearCommand = command(
   "clear",
-  run,
+  executeCacheClear,
   textOnly(output)
 ).description(
   "Clear cached template catalog responses (authentication is preserved)"

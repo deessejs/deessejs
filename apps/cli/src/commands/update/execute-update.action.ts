@@ -56,6 +56,8 @@ export async function executeUpdateCommand(
   return result.ok ? success(result) : failure(result)
 }
 
+export const executeUpdateAction = () => executeUpdateCommand()
+
 /**
  * Builds the no-update result without installation probing or subprocess work.
  *

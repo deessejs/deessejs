@@ -1,39 +1,14 @@
 import { command } from "../../lib/command.js"
+import { executeOrganizationCurrent } from "./current.action.js"
 import {
   commandOutput,
   json,
   text,
-  success,
   type OutcomeOf,
 } from "../../output/lifecycle.js"
-import {
-  getActiveOrganizationId,
-  getOrganizationRole,
-  listOrganizations,
-} from "../../api/organizations.js"
 import { formatOrganizationInfo } from "../../output/table.js"
-import {
-  activeOrganizationState,
-  organizationRejection,
-  signedInToken,
-} from "./shared.js"
-
-async function run() {
-  const token = signedInToken()
-
-  const [activeOrganizationId, organizations] = await Promise.all([
-    getActiveOrganizationId(token),
-    listOrganizations(token),
-  ])
-  const state = activeOrganizationState(activeOrganizationId, organizations)
-  if (state.status !== "active") return success(state)
-  const role = await getOrganizationRole(state.organization.id, token)
-  return success({
-    status: "active" as const,
-    organization: { ...state.organization, role },
-  })
-}
-const output = commandOutput<OutcomeOf<typeof run>>({
+import { organizationRejection } from "./shared.js"
+const output = commandOutput<OutcomeOf<typeof executeOrganizationCurrent>>({
   rejection: organizationRejection,
   start: "Checking active organization...",
   success: {
@@ -51,6 +26,6 @@ const output = commandOutput<OutcomeOf<typeof run>>({
 
 export const organizationCurrentCommand = command(
   "current",
-  run,
+  executeOrganizationCurrent,
   output
 ).description("Show the active organization for this session")

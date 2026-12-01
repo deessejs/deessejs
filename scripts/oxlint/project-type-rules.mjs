@@ -190,7 +190,11 @@ function siblingCommandModules(filename) {
   const modules = new Set()
   for (const entry of readdirSync(directory, { withFileTypes: true })) {
     if (entry.isFile() && entry.name.endsWith(".ts")) {
-      if (entry.name !== "index.ts" && entry.name !== "shared.ts") {
+      if (
+        entry.name !== "index.ts" &&
+        entry.name !== "shared.ts" &&
+        !entry.name.endsWith(".action.ts")
+      ) {
         modules.add(resolve(directory, entry.name))
       }
       continue

@@ -6,8 +6,11 @@ import {
   diagnostic,
   type OutcomeOf,
 } from "../output/lifecycle.js"
-import { executeUpdateCommand, formatHumanResult } from "./update/command.js"
-const output = commandOutput<OutcomeOf<typeof executeUpdateCommand>>({
+import {
+  executeUpdateAction,
+  formatHumanResult,
+} from "./update/execute-update.action.js"
+const output = commandOutput<OutcomeOf<typeof executeUpdateAction>>({
   success: { json, text: (r) => text(formatHumanResult(r)) },
   failure: {
     json,
@@ -19,7 +22,7 @@ const output = commandOutput<OutcomeOf<typeof executeUpdateCommand>>({
 })
 export const updateCommand = command(
   "update",
-  () => executeUpdateCommand(),
+  executeUpdateAction,
   output
 )
   .alias("upgrade")
