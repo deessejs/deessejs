@@ -6,8 +6,10 @@ import {
   type ORPCClient,
 } from "../api/client.js"
 import {
+  getActiveOrganizationId,
   getOrganizationRole,
   listOrganizations,
+  setActiveOrganization,
   type Organization,
 } from "../api/organizations.js"
 import { CliError, internal } from "../errors/index.js"
@@ -29,6 +31,28 @@ const isJsonOutput = (options: JsonOption): boolean =>
   !options.verbose || !!options.json
 
 type OrganizationSummary = Organization & { role: string }
+type ActiveOrganizationState =
+  | { status: "active"; organization: Organization }
+  | { status: "unset" }
+  | { status: "stale" }
+
+const activeOrganizationState = (
+  activeOrganizationId: string | null,
+  organizations: Organization[]
+): ActiveOrganizationState => {
+  if (!activeOrganizationId) return { status: "unset" }
+  const organization = organizations.find(
+    (item) => item.id === activeOrganizationId
+  )
+  return organization ? { status: "active", organization } : { status: "stale" }
+}
+
+const cannotSelectOrganization = (): CliError =>
+  new CliError(
+    "organization_api_error",
+    "The organization could not be selected.",
+    "Retry the command, then run `deessejs organization current` to check the server session."
+  )
 
 const authRequired = (): CliError =>
   new CliError(
@@ -189,15 +213,134 @@ export const organizationListCommand = new Command("list")
     const spinner = isJsonOutput(options)
       ? null
       : ora("Fetching organizations...").start()
-    const organizations = await reportAction(
-      () => listOrganizations(token),
+    const result = await reportAction(
+      async () => {
+        const [organizations, activeOrganizationId] = await Promise.all([
+          listOrganizations(token),
+          getActiveOrganizationId(token),
+        ])
+        const state = activeOrganizationState(
+          activeOrganizationId,
+          organizations
+        )
+        return {
+          organizations: organizations.map((organization) => ({
+            ...organization,
+            active:
+              state.status === "active" &&
+              state.organization.id === organization.id,
+          })),
+          activeOrganizationStatus: state.status,
+        }
+      },
       isJsonOutput(options),
       spinner
     )
     if (isJsonOutput(options)) {
-      printJson({ organizations })
+      printJson(result)
     } else {
-      printOrganizationsTable(organizations)
+      printOrganizationsTable(result.organizations)
+      if (result.activeOrganizationStatus === "unset") {
+        console.log(
+          "No active organization is selected. Run `deessejs organization use <slug>`."
+        )
+      } else if (result.activeOrganizationStatus === "stale") {
+        console.log(
+          "The active organization is no longer available. Select one with `deessejs organization use <slug>`."
+        )
+      }
+    }
+  })
+
+export const organizationUseCommand = new Command("use")
+  .description("Set the active organization for this session")
+  .argument("<slug>", "organization slug")
+  .option("--json", "JSON output for scripting")
+  .option("--verbose", "show human-readable output")
+  .action(async (slug: string, options: JsonOption) => {
+    let token: string
+    try {
+      token = signedInToken()
+    } catch (error) {
+      reportError(error, isJsonOutput(options))
+    }
+
+    const spinner = isJsonOutput(options)
+      ? null
+      : ora("Selecting organization...").start()
+    const organization = await reportAction<Organization>(
+      async () => {
+        const organizations = await listOrganizations(token)
+        const organization = organizations.find((item) => item.slug === slug)
+        if (!organization) throw inaccessibleOrganization()
+        await setActiveOrganization(organization.id, token)
+        if ((await getActiveOrganizationId(token)) !== organization.id) {
+          throw cannotSelectOrganization()
+        }
+        return organization
+      },
+      isJsonOutput(options),
+      spinner
+    )
+
+    if (isJsonOutput(options)) {
+      printJson({ status: "active", organization })
+    } else {
+      console.log(
+        `Active organization: ${organization.name} (${organization.slug}).`
+      )
+    }
+  })
+
+export const organizationCurrentCommand = new Command("current")
+  .description("Show the active organization for this session")
+  .option("--json", "JSON output for scripting")
+  .option("--verbose", "show human-readable output")
+  .action(async (options: JsonOption) => {
+    let token: string
+    try {
+      token = signedInToken()
+    } catch (error) {
+      reportError(error, isJsonOutput(options))
+    }
+
+    const spinner = isJsonOutput(options)
+      ? null
+      : ora("Checking active organization...").start()
+    const result = await reportAction(
+      async () => {
+        const [activeOrganizationId, organizations] = await Promise.all([
+          getActiveOrganizationId(token),
+          listOrganizations(token),
+        ])
+        const state = activeOrganizationState(
+          activeOrganizationId,
+          organizations
+        )
+        if (state.status !== "active") return state
+        const role = await getOrganizationRole(state.organization.id, token)
+        return {
+          status: "active" as const,
+          organization: { ...state.organization, role },
+        }
+      },
+      isJsonOutput(options),
+      spinner
+    )
+
+    if (isJsonOutput(options)) {
+      printJson(result)
+    } else if (result.status === "active") {
+      console.log("Active organization:")
+      printOrganizationInfo(result.organization)
+    } else if (result.status === "unset") {
+      console.log(
+        "No active organization is selected. Run `deessejs organization use <slug>`."
+      )
+    } else {
+      console.log(
+        "The active organization is no longer available to this account. Select one with `deessejs organization use <slug>`."
+      )
     }
   })
 
@@ -331,12 +474,58 @@ organizationTemplateCommand
   )
 
 organizationTemplateCommand
+  .command("request-listing")
+  .description(
+    "Request review for an organization template in the public catalog"
+  )
+  .argument("<organization-slug>", "organization slug")
+  .argument("<template-slug>", "template slug")
+  .requiredOption(
+    "--confirm-distribution-rights",
+    "confirm that the organization may distribute this template"
+  )
+  .option("--json", "JSON output for scripting")
+  .option("--verbose", "show human-readable output")
+  .action(
+    async (organizationSlug: string, slug: string, options: JsonOption) => {
+      await runOrganizationTemplateAction(
+        options,
+        "Submitting catalog listing request...",
+        async (client, complete) => {
+          const { templates } = await client.organization.templates.list({
+            organizationSlug,
+          })
+          const template = templates.find((item) => item.slug === slug)
+          if (!template)
+            throw new CliError(
+              "organization_api_error",
+              `Template "${slug}" not found in organization "${organizationSlug}".`
+            )
+          const submission = await client.organization.templates.submit({
+            organizationSlug,
+            templateId: template.id,
+            distributionRightsConfirmed: true,
+          })
+          completeBeforePrint(complete, () => {
+            if (isJsonOutput(options)) printJson({ submission })
+            else
+              console.log(
+                `Catalog listing request submitted for ${slug} at ${submission.sourceCommit}.`
+              )
+          })
+        }
+      )
+    }
+  )
+
+organizationTemplateCommand
   .command("add")
   .description("Add a template to an organization")
   .argument("<organization-slug>", "organization slug")
   .requiredOption("--slug <slug>", "template slug")
   .requiredOption("--name <name>", "display name")
-  .requiredOption("--repository <url>", "public GitHub repository URL")
+  .option("--repository <url>", "public GitHub repository URL")
+  .option("--source <source>", "github or managed", "github")
   .option("--description <text>", "template description")
   .requiredOption("--category <category>", "template category")
   .option(
@@ -354,7 +543,8 @@ organizationTemplateCommand
       options: JsonOption & {
         slug: string
         name: string
-        repository: string
+        repository?: string
+        source: "github" | "managed"
         description?: string
         category: OrganizationTemplateCategory
         label?: string[]
@@ -373,7 +563,10 @@ organizationTemplateCommand
               organizationSlug,
               slug: options.slug,
               name: options.name,
-              repositoryUrl: options.repository,
+              sourceType: options.source,
+              ...(options.repository
+                ? { repositoryUrl: options.repository }
+                : {}),
               category: options.category,
               labels: options.label ?? [],
               ...(options.description === undefined
@@ -436,7 +629,11 @@ function printOrganizationTemplateInfo(template: OrganizationTemplate): void {
   console.log(
     `Organization-owned template: ${template.name} (${template.slug})`
   )
-  console.log(`Repository: ${template.canonicalUrl}`)
+  console.log(
+    template.canonicalUrl
+      ? `Repository: ${template.canonicalUrl}`
+      : `Source: managed archive${template.installable ? " (release ready)" : " (not installable until first release)"}`
+  )
   console.log(
     `Publication state: ${template.currentlyPublished ? "current" : (template.publication?.publicationState ?? "unpublished")}`
   )
@@ -451,6 +648,8 @@ export const organizationCommand = new Command("organization")
   .description("Manage your organizations")
   .configureHelp({ sortSubcommands: true })
   .addCommand(organizationListCommand)
+  .addCommand(organizationUseCommand)
+  .addCommand(organizationCurrentCommand)
   .addCommand(organizationInfoCommand)
   .addCommand(organizationCreateCommand)
   .addCommand(organizationTemplateCommand)

@@ -1,8 +1,9 @@
 import { betterAuth } from "better-auth"
+import { createRouterClient } from "@orpc/server"
 import { RPCHandler } from "@orpc/server/fetch"
 import { Hono } from "hono"
 import { DEESSE_AUTH_PATH, DEESSE_RPC_PATH } from "./paths.js"
-import type { AnyRouter, DeesseDatabaseSchema, DeesseFetchHandler, DeesseFieldDefinition, DeesseModelDefinition, PluginContribution } from "./types.js"
+import type { AnyRouter, DeesseDatabaseSchema, DeesseFetchHandler, DeesseFieldDefinition, DeesseModelDefinition, DeesseServerApi, PluginContribution } from "./types.js"
 import type { RuntimeOptions, RuntimePlugin } from "./runtime-types.js"
 
 function orderedPlugins(plugins: readonly RuntimePlugin[]): readonly RuntimePlugin[] {
@@ -55,6 +56,7 @@ function composeDatabaseSchema(contributions: readonly { item: RuntimePlugin; co
   }
   return models
 }
+
 
 function validateModel(pluginId: string, modelName: string, model: DeesseModelDefinition): void {
   if (!/^[A-Za-z][A-Za-z0-9_]*$/.test(modelName)) throw new Error(`Plugin ${pluginId} declares an invalid model name: ${modelName}`)
@@ -117,15 +119,34 @@ function isJsonValue(value: unknown, seen = new Set<object>()): boolean {
   return valid
 }
 
+function directApiClient(client: object): object {
+  return new Proxy(client, {
+    get(target, property, receiver) {
+      const value = Reflect.get(target, property, receiver) as unknown
+      if (typeof value === "function") {
+        return (options: { input: unknown; headers: HeadersInit; request?: Request }) =>
+          value(options.input, { context: { headers: options.headers, request: options.request } })
+      }
+      return value && typeof value === "object" ? directApiClient(value) : value
+    },
+  })
+}
+
 export function createRuntime(options: RuntimeOptions): {
   database: RuntimeOptions["database"]["database"]
   auth: unknown
-  api: { router: AnyRouter }
+  api: DeesseServerApi<AnyRouter>
+  plugins: {
+    get(id: string): unknown
+    entries(): readonly (readonly [string, unknown])[]
+  }
   handler: DeesseFetchHandler
 } {
   const plugins = orderedPlugins(options.plugins ?? [])
   const parsedPlugins = plugins.map((item) => ({ item, args: parsePluginArgs(item) }))
   const contributions = parsedPlugins.map(({ item, args }) => ({ item, contribution: contributionOf(item, args) }))
+  const outputById = new Map(contributions.map(({ item, contribution }) => [item.id, Object.freeze({ ...contribution })]))
+  const pluginEntries = Object.freeze([...outputById.entries()].map(([id, output]) => Object.freeze([id, output] as const)))
   const pluginRouters = Object.fromEntries(contributions.flatMap(({ item, contribution }) =>
     contribution.api?.router ? [[item.id, contribution.api.router]] : []))
   const applicationRouter = options.api?.router ?? {}
@@ -143,22 +164,39 @@ export function createRuntime(options: RuntimeOptions): {
     plugins: [...(options.auth.plugins ?? []), ...serverPlugins],
   }
   const auth = betterAuth(authOptions)
+  const getRequestContext = async (headers: Headers, request?: Request) => {
+    const getSession = auth.api.getSession as unknown as (input: { headers: Headers }) => Promise<{ session: object; user: object } | null>
+    const session = await getSession({ headers })
+    return {
+      database: options.database.database,
+      request,
+      headers,
+      session: session?.session ?? null,
+      user: session?.user ?? null,
+    }
+  }
+  const api = directApiClient(createRouterClient(router, {
+    context: async ({ headers, request }: { headers: HeadersInit; request?: Request }) =>
+      getRequestContext(new Headers(headers), request),
+  })) as DeesseServerApi<AnyRouter>
   const app = new Hono()
   app.on(["GET", "POST"], `${DEESSE_AUTH_PATH}/*`, (context) => auth.handler(context.req.raw))
   const rpc = new RPCHandler(router)
   app.all(`${DEESSE_RPC_PATH}/*`, async (context) => {
-    const getSession = auth.api.getSession as unknown as (input: { headers: Headers }) => Promise<{ session: object; user: object } | null>
-    const session = await getSession({ headers: context.req.raw.headers })
     const result = await rpc.handle(context.req.raw, {
       prefix: DEESSE_RPC_PATH,
-      context: { database: options.database.database, request: context.req.raw, headers: context.req.raw.headers, session: session?.session ?? null, user: session?.user ?? null },
+      context: await getRequestContext(context.req.raw.headers, context.req.raw),
     })
     return result.matched ? result.response : context.notFound()
   })
   return {
     database: options.database.database,
     auth: auth as unknown,
-    api: { router },
+    api,
+    plugins: Object.freeze({
+      get: (id: string) => outputById.get(id),
+      entries: () => pluginEntries,
+    }),
     handler: async (request) => app.fetch(request),
   }
 }

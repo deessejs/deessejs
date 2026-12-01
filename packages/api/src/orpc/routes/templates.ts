@@ -17,14 +17,16 @@ import { base } from "../base.js"
 import { logger } from "../../constants/logger.js"
 import { serverEnv } from "@workspace/env/server"
 import { API_BASE_PATH } from "../../constants/base-path.js"
-import { callerHasActiveOrganizationPro } from "../../core/organization/entitlement.js"
+import { getManagedTemplateReleaseSummaries } from "../../core/managed-releases/template-previews.js"
 
 const publicTemplateColumns = {
+  id: templates.id,
   slug: templates.slug,
   name: templates.name,
   descriptionOverride: templates.descriptionOverride,
   owner: templates.owner,
   repo: templates.repo,
+  sourceType: templates.sourceType,
   category: templates.category,
   labels: templates.labels,
   licenseFallback: templates.licenseFallback,
@@ -35,6 +37,7 @@ const publicTemplateColumns = {
   license: templateRepositorySnapshots.license,
   repositoryUpdatedAt: templateRepositorySnapshots.repositoryUpdatedAt,
   stars: templateRepositorySnapshots.stars,
+  access: templates.access,
 }
 
 const publicTemplateDetailColumns = {
@@ -124,36 +127,42 @@ type PublicTemplateRow = {
   slug: string
   name: string
   descriptionOverride: string | null
-  owner: string
-  repo: string
+  owner: string | null
+  repo: string | null
   category: string
   labels: string[]
   licenseFallback: string | null
   imageName: string | null
   imageObjectId: string | null
   repositoryDescription: string | null
-  canonicalUrl: string
+  canonicalUrl: string | null
   license: string | null
   readme?: string | null
   repositoryUpdatedAt: Date | null
   stars: number | null
+  access: "free" | "paid"
+  sourceType?: "github" | "managed"
 }
 
 /**
- * Project the editorial template and its latest GitHub snapshot onto the
- * existing public V1 contract. Editorial values remain authoritative; the
- * snapshot supplies repository details that are not curated in the dashboard.
+ * Project editorial metadata and an optional GitHub snapshot onto the public
+ * V1 contract. Managed-only entries omit GitHub identity and resolve through
+ * ready private artifacts instead of repository snapshots.
  */
-function toPublicTemplate(row: PublicTemplateRow): TemplateV1 {
+function toPublicTemplate(
+  row: PublicTemplateRow,
+  includeManagedRequirement = false
+): TemplateV1 {
   return {
     slug: row.slug,
     name: row.name,
     description: row.descriptionOverride ?? row.repositoryDescription ?? "",
-    owner: row.owner,
-    repo: row.repo,
+    ...(row.owner ? { owner: row.owner } : {}),
+    ...(row.repo ? { repo: row.repo } : {}),
     license: row.licenseFallback ?? row.license ?? "",
     category: row.category,
     labels: row.labels,
+    access: row.access,
     ...(row.imageObjectId
       ? {
           image: `${serverEnv.API_BASE_URL}${API_BASE_PATH}/images/${row.imageObjectId}`,
@@ -161,12 +170,17 @@ function toPublicTemplate(row: PublicTemplateRow): TemplateV1 {
       : row.imageName
         ? { image: `/${row.imageName}` }
         : {}),
-    cloneUrl: row.canonicalUrl,
+    ...(row.canonicalUrl ? { cloneUrl: row.canonicalUrl } : {}),
     ...(row.readme !== null ? { readme: row.readme } : {}),
     ...(row.repositoryUpdatedAt
       ? { updatedAt: row.repositoryUpdatedAt.toISOString() }
       : {}),
     ...(row.stars !== null ? { stars: row.stars } : {}),
+    ...(includeManagedRequirement && row.access === "paid"
+      ? { requiresManaged: true }
+      : {}),
+    ...(row.sourceType ? { sourceType: row.sourceType } : {}),
+    ...(row.sourceType === "managed" ? { requiresManaged: true } : {}),
   }
 }
 
@@ -207,28 +221,36 @@ export const list = base
     if (forced !== null) return forced
 
     try {
-      const hasPro = await callerHasActiveOrganizationPro(context)
       const rows = await db
         .select(publicTemplateColumns)
         .from(templates)
-        .innerJoin(
+        .leftJoin(
           templateRepositorySnapshots,
           eq(templates.id, templateRepositorySnapshots.templateId)
         )
-        .where(
-          hasPro
-            ? eq(templates.ownerType, "platform")
-            : and(
-                eq(templates.ownerType, "platform"),
-                eq(templates.access, "free")
-              )
-        )
+        .where(eq(templates.ownerType, "platform"))
         .orderBy(asc(templates.sortOrder), asc(templates.slug))
 
+      const managedIds = rows
+        .filter((row) => row.sourceType === "managed")
+        .map((row) => row.id)
+      const releaseSummaries =
+        await getManagedTemplateReleaseSummaries(managedIds)
       return {
-        templates: rows.map((row) =>
-          toPublicTemplate({ ...row, readme: null })
-        ),
+        templates: rows.map((row) => {
+          const releaseSummary = releaseSummaries.get(row.id)
+          return {
+            ...toPublicTemplate({ ...row, readme: null }),
+            ...(row.sourceType === "managed"
+              ? {
+                  installable: releaseSummaries.has(row.id),
+                  ...(releaseSummary?.previewImageUrl
+                    ? { previewImageUrl: releaseSummary.previewImageUrl }
+                    : {}),
+                }
+              : {}),
+          }
+        }),
       }
     } catch (error) {
       const message =
@@ -247,24 +269,30 @@ export const list = base
 export const detail = base
   .input(z.object({ slug: z.string().min(1) }))
   .output(TemplateV1.nullable())
-  .handler(async ({ input, context }): Promise<TemplateV1 | null> => {
-    const hasPro = await callerHasActiveOrganizationPro(context)
+  .handler(async ({ input }): Promise<TemplateV1 | null> => {
     const [row] = await db
       .select(publicTemplateDetailColumns)
       .from(templates)
-      .innerJoin(
+      .leftJoin(
         templateRepositorySnapshots,
         eq(templates.id, templateRepositorySnapshots.templateId)
       )
       .where(
-        and(
-          eq(templates.slug, input.slug),
-          eq(templates.ownerType, "platform"),
-          ...(hasPro ? [] : [eq(templates.access, "free")])
-        )
+        and(eq(templates.slug, input.slug), eq(templates.ownerType, "platform"))
       )
       .limit(1)
-    return row ? toPublicTemplate(row as PublicTemplateRow) : null
+    if (!row) return null
+    const releaseSummary =
+      row.sourceType === "managed"
+        ? (await getManagedTemplateReleaseSummaries([row.id])).get(row.id)
+        : undefined
+    return {
+      ...toPublicTemplate(row as PublicTemplateRow, true),
+      installable: row.sourceType === "github" || Boolean(releaseSummary),
+      ...(releaseSummary?.previewImageUrl
+        ? { previewImageUrl: releaseSummary.previewImageUrl }
+        : {}),
+    }
   })
 
 /** Resolve a catalog slug without loading its GitHub snapshot payload. */
@@ -274,35 +302,44 @@ export const resolve = base
     z
       .object({
         slug: z.string(),
-        owner: z.string(),
-        repo: z.string(),
+        owner: z.string().nullable(),
+        repo: z.string().nullable(),
+        sourceType: z.enum(["github", "managed"]),
+        access: z.enum(["free", "paid"]),
+        requiresManaged: z.boolean(),
       })
       .nullable()
   )
-  .handler(async ({ input, context }) => {
-    const hasPro = await callerHasActiveOrganizationPro(context)
+  .handler(async ({ input }) => {
     const [template] = await db
       .select({
+        id: templates.id,
         slug: templates.slug,
         owner: templates.owner,
         repo: templates.repo,
+        sourceType: templates.sourceType,
+        access: templates.access,
       })
       .from(templates)
-      .innerJoin(
+      .leftJoin(
         templateRepositorySnapshots,
         eq(templates.id, templateRepositorySnapshots.templateId)
       )
       .where(
-        and(
-          eq(templates.slug, input.slug),
-          eq(templates.ownerType, "platform"),
-          ...(hasPro ? [] : [eq(templates.access, "free")])
-        )
+        and(eq(templates.slug, input.slug), eq(templates.ownerType, "platform"))
       )
       .limit(1)
 
     if (!template) return null
-    return { slug: template.slug, owner: template.owner, repo: template.repo }
+    return {
+      slug: template.slug,
+      owner: template.owner,
+      repo: template.repo,
+      sourceType: template.sourceType,
+      access: template.access,
+      requiresManaged:
+        template.sourceType === "managed" || template.access === "paid",
+    }
   })
 
 const community = {

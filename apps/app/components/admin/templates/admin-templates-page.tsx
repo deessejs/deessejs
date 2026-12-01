@@ -1,5 +1,6 @@
 "use client"
 
+import Link from "next/link"
 import { useMemo, useState } from "react"
 import {
   createColumnHelper,
@@ -25,9 +26,9 @@ import {
   ArrowUpIcon,
   PlusIcon,
   SearchIcon,
+  PencilIcon,
 } from "lucide-react"
 import { CreateTemplateDialog } from "./create-template-dialog"
-import { TemplateImageUpload } from "./template-image-upload"
 
 type AdminClient = RouterClient<typeof appRouter>
 type AdminTemplate = Awaited<
@@ -54,17 +55,31 @@ const columns = column.columns([
     sortFn: "alphanumeric",
     cell: ({ row }) => (
       <>
-        <a
-          className="font-medium underline-offset-4 hover:underline"
-          href={row.original.canonicalUrl}
-          target="_blank"
-          rel="noreferrer"
-        >
-          {row.original.name}
-        </a>
+        {row.original.canonicalUrl ? (
+          <Link
+            className="font-medium underline-offset-4 hover:underline"
+            href={row.original.canonicalUrl}
+            target="_blank"
+            rel="noreferrer"
+          >
+            {row.original.name}
+          </Link>
+        ) : (
+          <span className="font-medium">{row.original.name}</span>
+        )}
         <div className="mt-1 truncate text-xs text-muted-foreground">
-          {row.original.slug} · {row.original.owner}/{row.original.repo}
+          {row.original.slug} ·{" "}
+          {row.original.sourceType === "managed"
+            ? "managed archive"
+            : `${row.original.owner}/${row.original.repo}`}
         </div>
+        {row.original.sourceType === "managed" ? (
+          <div className="text-xs text-muted-foreground">
+            {row.original.installable
+              ? "Release ready to install"
+              : "Not installable until the first release is published"}
+          </div>
+        ) : null}
       </>
     ),
   }),
@@ -101,40 +116,44 @@ const columns = column.columns([
   column.accessor("fetchedAt", {
     header: "Last fetched",
     sortFn: "alphanumeric",
-    cell: ({ getValue }) => (
-      <time
-        className="whitespace-nowrap text-muted-foreground"
-        dateTime={getValue()}
-      >
-        {fetchedAtFormatter.format(new Date(getValue()))}
-      </time>
-    ),
+    cell: ({ getValue }) => {
+      const fetchedAt = getValue()
+      return fetchedAt ? (
+        <time
+          className="whitespace-nowrap text-muted-foreground"
+          dateTime={fetchedAt}
+        >
+          {fetchedAtFormatter.format(new Date(fetchedAt))}
+        </time>
+      ) : (
+        <span className="text-muted-foreground">Not fetched</span>
+      )
+    },
   }),
   column.display({
     id: "presentation",
     header: "Presentation image",
-    cell: ({ row }) => (
-      <div className="flex min-w-56 items-center gap-3">
-        {row.original.imageUrl ? (
-          <Image
-            src={row.original.imageUrl}
-            alt={`${row.original.name} presentation image`}
-            width={64}
-            height={64}
-            unoptimized
-            className="size-16 rounded-md border object-cover"
-          />
-        ) : (
-          <div className="flex size-16 shrink-0 items-center justify-center rounded-md border border-dashed text-center text-xs text-muted-foreground">
-            No image
-          </div>
-        )}
-        <TemplateImageUpload
-          templateId={row.original.id}
-          onUploaded={() => window.location.reload()}
-        />
-      </div>
-    ),
+    cell: ({ row }) => {
+      const imageUrl = row.original.previewImageUrl ?? row.original.imageUrl
+      return (
+        <div className="flex min-w-56 items-center gap-3">
+          {imageUrl ? (
+            <Image
+              src={imageUrl}
+              alt={`${row.original.name} presentation image`}
+              width={64}
+              height={64}
+              unoptimized
+              className="size-16 rounded-md border object-cover"
+            />
+          ) : (
+            <div className="flex size-16 shrink-0 items-center justify-center rounded-md border border-dashed text-center text-xs text-muted-foreground">
+              No image
+            </div>
+          )}
+        </div>
+      )
+    },
   }),
 ])
 
@@ -145,6 +164,9 @@ export function AdminTemplatesPage({
 }) {
   const [query, setQuery] = useState("")
   const [dialogOpen, setDialogOpen] = useState(false)
+  const [editingTemplate, setEditingTemplate] = useState<AdminTemplate | null>(
+    null
+  )
   const [sorting, setSorting] = useState<{ id: string; desc: boolean }[]>([])
   const needle = query.trim().toLocaleLowerCase()
   const filtered = useMemo(
@@ -168,7 +190,7 @@ export function AdminTemplatesPage({
   })
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+    <div className="flex w-full flex-col gap-6">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex flex-col gap-2">
           <h1 className="text-3xl font-bold tracking-tight">Templates</h1>
@@ -176,7 +198,12 @@ export function AdminTemplatesPage({
             Manage the official catalog and its GitHub repository snapshots.
           </p>
         </div>
-        <Button onClick={() => setDialogOpen(true)}>
+        <Button
+          onClick={() => {
+            setEditingTemplate(null)
+            setDialogOpen(true)
+          }}
+        >
           <PlusIcon aria-hidden />
           Add template
         </Button>
@@ -206,7 +233,12 @@ export function AdminTemplatesPage({
             Add a public GitHub repository to start building the official
             template catalog.
           </p>
-          <Button onClick={() => setDialogOpen(true)}>
+          <Button
+            onClick={() => {
+              setEditingTemplate(null)
+              setDialogOpen(true)
+            }}
+          >
             <PlusIcon aria-hidden />
             Add your first template
           </Button>
@@ -252,6 +284,9 @@ export function AdminTemplatesPage({
                       )}
                     </th>
                   ))}
+                  <th scope="col" className="h-11 px-4 text-right font-medium">
+                    Actions
+                  </th>
                 </tr>
               ))}
             </thead>
@@ -263,6 +298,20 @@ export function AdminTemplatesPage({
                       <table.FlexRender cell={cell} />
                     </td>
                   ))}
+                  <td className="px-4 py-3 text-right">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        setEditingTemplate(row.original)
+                        setDialogOpen(true)
+                      }}
+                    >
+                      <PencilIcon aria-hidden />
+                      Edit
+                    </Button>
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -270,7 +319,12 @@ export function AdminTemplatesPage({
         </div>
       )}
 
-      <CreateTemplateDialog open={dialogOpen} onOpenChange={setDialogOpen} />
+      <CreateTemplateDialog
+        key={editingTemplate?.id ?? "create"}
+        open={dialogOpen}
+        onOpenChange={setDialogOpen}
+        template={editingTemplate}
+      />
     </div>
   )
 }

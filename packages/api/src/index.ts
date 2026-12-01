@@ -64,6 +64,7 @@ api.use("*", honoLogger())
 // session lookup on /auth/get-session and unnecessary reads on public routes.
 api.use("/rpc/*", session())
 api.use("/github-app/*", session())
+api.use("/vercel/*", session())
 api.use("/images/*", session())
 
 mountHttp(api)

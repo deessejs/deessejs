@@ -11,6 +11,7 @@ import {
   templateDetailHref,
 } from "@/lib/templates/catalog"
 import { TemplateLabels } from "./template-labels"
+import { TemplateProBadge } from "./template-pro-badge"
 
 export type TemplateCardProps = {
   template: Template
@@ -88,9 +89,10 @@ export const TemplateCard = ({ template, className }: TemplateCardProps) => {
               "relative aspect-video overflow-hidden rounded-md border border-border bg-background"
             )}
           >
-            {template.image ? (
+            {(template.previewImageUrl ?? template.image) ? (
               <Image
-                src={template.image}
+                src={template.previewImageUrl ?? template.image ?? ""}
+                unoptimized={Boolean(template.previewImageUrl)}
                 alt={`${template.name} preview`}
                 fill
                 sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
@@ -116,6 +118,11 @@ export const TemplateCard = ({ template, className }: TemplateCardProps) => {
               {isCommunity ? (
                 <Badge variant="secondary">Community</Badge>
               ) : null}
+              <TemplateProBadge
+                {...(template.access === undefined
+                  ? {}
+                  : { access: template.access })}
+              />
               <Badge variant="outline">{template.category}</Badge>
             </div>
           </div>

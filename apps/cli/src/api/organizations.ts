@@ -129,3 +129,82 @@ export async function getOrganizationRole(
   }
   return value.role
 }
+
+/** Return the server-selected organization for this live CLI session. */
+export async function getActiveOrganizationId(
+  accessToken: string
+): Promise<string | null> {
+  const value = await fetchBetterAuthJson("get-session", accessToken)
+  if (!isRecord(value) || !isRecord(value.session)) {
+    throw parseError(
+      "Expected the current CLI session.",
+      "Better Auth returned malformed session data"
+    )
+  }
+  const id = value.session.activeOrganizationId
+  if (id === null || id === undefined) return null
+  if (typeof id !== "string") {
+    throw parseError(
+      "Expected a nullable active organization id.",
+      "Better Auth returned malformed session data"
+    )
+  }
+  return id
+}
+
+/** Select an organization on the server-side Better Auth session. */
+export async function setActiveOrganization(
+  organizationId: string,
+  accessToken: string
+): Promise<void> {
+  let response: Response
+  try {
+    response = await bearerFetch("organization/set-active", accessToken, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ organizationId }),
+    })
+  } catch (error) {
+    throw new CliError(
+      "network_error",
+      "Could not reach the DeesseJS API.",
+      error instanceof Error ? error.message : "Check your network connection."
+    )
+  }
+
+  if (response.status === 401) {
+    throw new CliError(
+      "auth_required",
+      "Your CLI session has expired.",
+      "Run `deessejs auth login` to sign in again."
+    )
+  }
+  if (response.status === 403 || response.status === 404) {
+    throw new CliError(
+      "organization_not_found",
+      "Organization not found or you are not a member.",
+      "Run `deessejs organization list` to see your organizations."
+    )
+  }
+  if (!response.ok) {
+    const body = await readError(response)
+    const serverCode = typeof body.code === "string" ? body.code : undefined
+    if (
+      serverCode === "USER_IS_NOT_A_MEMBER_OF_THE_ORGANIZATION" ||
+      serverCode === "ORGANIZATION_NOT_FOUND"
+    ) {
+      throw new CliError(
+        "organization_not_found",
+        "Organization not found or you are not a member.",
+        "Run `deessejs organization list` to see your organizations."
+      )
+    }
+    throw new CliError(
+      "organization_api_error",
+      "The organization could not be selected.",
+      serverCode
+        ? `The server returned ${serverCode}.`
+        : `HTTP ${response.status}.`
+    )
+  }
+}

@@ -2,7 +2,7 @@ import { memoryAdapter } from "@better-auth/memory-adapter"
 import { createORPCClient } from "@orpc/client"
 import { RPCLink } from "@orpc/client/fetch"
 import { os, type RouterClient } from "@orpc/server"
-import { admin, username } from "better-auth/plugins"
+import { username } from "better-auth/plugins"
 import { Hono } from "hono"
 import { z } from "zod"
 import { describe, expect, it, vi } from "vitest"
@@ -14,14 +14,42 @@ type RequestContext = DeesseRequestContext<never, DeesseDatabaseCapabilities, { 
 const base = os.$context<RequestContext>()
 
 describe("Deesse runtime composition", () => {
+  it("retains each processed plugin output by id after one parsed handler call", () => {
+    const handler = vi.fn(({ amount }: { amount: number }) => ({ amount, label: amount.toFixed(2) }))
+    const configured = plugin({
+      id: "configured-output",
+      args: z.object({ amount: z.string().transform(Number) }),
+      handler,
+    })
+    const database = {
+      database: { capabilities: { transactions: true as const } } as unknown as DeesseDatabaseService,
+      authAdapter: memoryAdapter({ user: [], session: [], account: [], verification: [] }),
+    } satisfies DatabaseAdapter
+    const runtime = createDeesse({
+      database,
+      auth: { baseURL: "http://localhost", secret: "deesse-output-test-secret-long-enough" },
+      plugins: [configured({ amount: "12" })],
+    })
+    const output = runtime.plugins.get("configured-output")
+
+    expect(output).toEqual({ amount: 12, label: "12.00" })
+    expect(Object.isFrozen(output)).toBe(true)
+    expect(runtime.plugins.get("unknown-plugin")).toBeUndefined()
+    expect(runtime.plugins.entries()).toEqual([["configured-output", output]])
+    expect(Object.isFrozen(runtime.plugins.entries())).toBe(true)
+    expect(handler).toHaveBeenCalledTimes(1)
+    expect(handler).toHaveBeenCalledWith({ amount: 12 })
+  })
+
   it("runs plugin handlers once and serves public and authenticated oRPC calls through Hono", async () => {
     const identity = base.handler(({ context }) => {
       const transactions: true = context.database.capabilities.transactions
-      const method: string = context.request.method
+      const method: string | undefined = context.request?.method
       void [transactions, method]
-      return context.user?.id ?? "anonymous"
+      return { userId: context.user?.id ?? null, requestMethod: method ?? null }
     })
-    const handler = vi.fn(() => ({ api: { router: { identity } } }))
+    const identityRouter = { identity }
+    const handler = vi.fn(() => ({ api: { router: identityRouter } }))
     const feature = plugin({ id: "feature", handler })
     const authOptions = {
       baseURL: "http://localhost",
@@ -39,8 +67,12 @@ describe("Deesse runtime composition", () => {
     })
 
     expect(handler).toHaveBeenCalledTimes(1)
-    const hostClient = createORPCClient(new RPCLink({ url: "http://localhost/api/rpc", fetch: (request, init) => app.handler(new Request(request, init)) })) as RouterClient<typeof app.api.router>
-    expect(await hostClient.feature.identity()).toBe("anonymous")
+    const hostClient = createORPCClient(new RPCLink({ url: "http://localhost/api/rpc", fetch: (request, init) => app.handler(new Request(request, init)) })) as RouterClient<{ feature: typeof identityRouter }>
+    const httpAnonymous = await hostClient.feature.identity()
+    const directAnonymous = await app.api.feature.identity({ input: undefined, headers: new Headers() })
+    expect(httpAnonymous.userId).toBeNull()
+    expect(httpAnonymous.requestMethod).toBeTruthy()
+    expect(directAnonymous).toEqual({ userId: null, requestMethod: null })
 
     const signup = await app.handler(new Request("http://localhost/api/auth/sign-up/email", {
       method: "POST",
@@ -58,8 +90,12 @@ describe("Deesse runtime composition", () => {
         headers.set("cookie", cookie as string)
         return app.handler(new Request(request, { headers }))
       },
-    })) as RouterClient<typeof app.api.router>
-    expect(await authenticatedClient.feature.identity()).toBe(created.user.id)
+    })) as RouterClient<{ feature: typeof identityRouter }>
+    const httpAuthenticated = await authenticatedClient.feature.identity()
+    const directAuthenticated = await app.api.feature.identity({ input: undefined, headers: { cookie: cookie as string } })
+    expect(httpAuthenticated.userId).toBe(created.user.id)
+    expect(directAuthenticated.userId).toBe(created.user.id)
+    expect(directAuthenticated.requestMethod).toBeNull()
 
     const next = toNextJsHandler(app)
     const mounted = await next(new Request("http://localhost/not-found"))
@@ -236,30 +272,28 @@ describe("Deesse runtime composition", () => {
     expect(initializeSchema).not.toHaveBeenCalled()
   })
 
-  it("merges app and plugin Better Auth server plugins into the owned instance", () => {
+  it("composes generic Better Auth server plugins into the owned instance", () => {
     const database = {
       database: { capabilities: { transactions: true as const } } as unknown as DeesseDatabaseService,
       authAdapter: memoryAdapter({ user: [], session: [], account: [], verification: [] }),
     } satisfies DatabaseAdapter
-    const contributing = plugin({ id: "admin-extension", handler: () => ({ auth: { serverPlugins: [admin()] } }) })
+    const contributing = plugin({ id: "auth-extension", handler: () => ({ auth: { serverPlugins: [username()] } }) })
     const app = createDeesse({
       database,
       auth: {
         baseURL: "http://localhost",
         secret: "deesse-auth-contribution-secret-long-enough",
-        plugins: [username()],
       },
       plugins: [contributing()],
     })
-    expect(app.auth.options.plugins?.map(({ id }) => id)).toContain("username")
-    expect(app.auth.options.plugins?.map(({ id }) => id)).toContain("admin")
+    expect((app.auth.options.plugins as { id: string }[]).map(({ id }) => id)).toContain("username")
     expect(app.auth.api).toHaveProperty("isUsernameAvailable")
-    expect(app.auth.api).toHaveProperty("listUsers")
   })
 
   it("serializes invalid oRPC input and keeps request users isolated", async () => {
     const echo = base.input(z.object({ value: z.string() })).handler(({ input, context }) => ({ value: input.value, userId: context.user?.id ?? null }))
-    const feature = plugin({ id: "feature", handler: () => ({ api: { router: { echo } } }) })
+    const echoRouter = { echo }
+    const feature = plugin({ id: "feature", handler: () => ({ api: { router: echoRouter } }) })
     const database = {
       database: { capabilities: { transactions: true as const } } as unknown as DeesseDatabaseService,
       authAdapter: memoryAdapter({ user: [], session: [], account: [], verification: [] }),
@@ -269,7 +303,7 @@ describe("Deesse runtime composition", () => {
       auth: { baseURL: "http://localhost", secret: "deesse-request-scope-secret-long-enough", emailAndPassword: { enabled: true } },
       plugins: [feature()],
     })
-    const client = createORPCClient(new RPCLink({ url: "http://localhost/api/rpc", fetch: (request, init) => app.handler(new Request(request, init)) })) as RouterClient<typeof app.api.router>
+    const client = createORPCClient(new RPCLink({ url: "http://localhost/api/rpc", fetch: (request, init) => app.handler(new Request(request, init)) })) as RouterClient<{ feature: typeof echoRouter }>
     await expect((client.feature.echo as unknown as (input: { value: number }) => Promise<unknown>)({ value: 1 })).rejects.toMatchObject({ code: "BAD_REQUEST" })
 
     const requestIdentity = async (email: string) => {
@@ -290,8 +324,13 @@ describe("Deesse runtime composition", () => {
           headers.set("cookie", cookie as string)
           return app.handler(new Request(routedRequest, { headers }))
         },
-      })) as RouterClient<typeof app.api.router>
-      return { id: body.user.id, response: await requestClient.feature.echo({ value: "request" }) }
+      })) as RouterClient<{ feature: typeof echoRouter }>
+      const headers = new Headers({ cookie: cookie as string })
+      return {
+        id: body.user.id,
+        response: await requestClient.feature.echo({ value: "request" }),
+        directResponse: await app.api.feature.echo({ input: { value: "request" }, headers }),
+      }
     }
     const [first, second] = await Promise.all([
       requestIdentity(`first-${crypto.randomUUID()}@example.test`),
@@ -299,6 +338,10 @@ describe("Deesse runtime composition", () => {
     ])
     expect(first.response.userId).toBe(first.id)
     expect(second.response.userId).toBe(second.id)
+    expect(first.directResponse.userId).toBe(first.id)
+    expect(second.directResponse.userId).toBe(second.id)
+    expect(first.directResponse).toEqual(first.response)
+    expect(second.directResponse).toEqual(second.response)
     expect(first.response.userId).not.toBe(second.response.userId)
   })
 

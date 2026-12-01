@@ -72,8 +72,8 @@ jobs:
       # match the Better Auth and organization plugin output, the
       # organization provisioning and avatar tables, generic storage
       # tables, Stripe subscription table, template catalog and
-      # publication tables, GitHub App connection and project tables, and
-      # Vercel integration tables
+      # publication tables, project inquiry storage, GitHub App connection
+      # and project tables, and Vercel integration tables
       # (device_code is snake_case in the regenerated schema: see PR #239
       # for the rationale).
       #
@@ -84,7 +84,7 @@ jobs:
       - name: Verify table set
         run: |
           set -euo pipefail
-          EXPECTED='account|block_publications|device_code|github_app_installation|github_project|github_project_check|github_user_connection|invitation|jwks|member|oauth_access_token|oauth_client|oauth_client_assertion|oauth_client_resource|oauth_consent|oauth_refresh_token|oauth_resource|organization|organization_avatars|organization_provisioning|session|storage_objects|storage_uploads|subscription|template_image_uploads|template_publications|template_repository_snapshots|templates|user|user_avatars|vercel_oauth_state|vercel_organization_connection|vercel_project_mapping|verification'
+          EXPECTED='account|block_publications|device_code|github_app_installation|github_project|github_project_check|github_user_connection|invitation|jwks|managed_release_uploads|managed_releases|member|oauth_access_token|oauth_client|oauth_client_assertion|oauth_client_resource|oauth_consent|oauth_refresh_token|oauth_resource|organization|organization_avatars|organization_pro_seat|organization_provisioning|project_inquiries|session|storage_objects|storage_uploads|subscription|template_image_uploads|template_publications|template_repository_snapshots|templates|user|user_avatars|vercel_oauth_state|vercel_organization_connection|vercel_project_mapping|verification'
           ACTUAL=$(psql "$DATABASE_URL" -tA -c "SELECT string_agg(table_name, '|' ORDER BY table_name COLLATE \"C\") FROM information_schema.tables WHERE table_schema = 'public'")
           if [ "$ACTUAL" != "$EXPECTED" ]; then
             echo "Expected: $EXPECTED"

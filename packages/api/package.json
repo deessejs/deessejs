@@ -1,6 +1,6 @@
 {
   "name": "@workspace/api",
-  "version": "0.0.2",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "exports": {
@@ -75,6 +75,7 @@
     "vitest": "catalog:",
     "@workspace/vitest-config": "workspace:*",
     "@vitest/coverage-v8": "catalog:",
+    "tar": "catalog:",
     "oxlint": "catalog:"
   }
 }

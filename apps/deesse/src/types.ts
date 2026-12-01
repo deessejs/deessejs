@@ -1,7 +1,7 @@
 import { betterAuth, type BetterAuthOptions } from "better-auth"
 import type { BetterAuthPlugin } from "better-auth"
 import type { BetterAuthClientPlugin } from "better-auth/client"
-import type { AnyRouter } from "@orpc/server"
+import type { AnyRouter, RouterClient } from "@orpc/server"
 import type { ErrorInstance } from "@deessejs/errors"
 import type { Result } from "@deessejs/fp"
 import type { input as ZodInput, infer as ZodOutput, ZodType } from "zod"
@@ -52,6 +52,7 @@ export type DeesseFindManyOptions<TRow extends object> = {
   where?: { [TKey in keyof TRow]?: FilterValue<TRow[TKey]> }
   orderBy?: Partial<Record<keyof TRow, "asc" | "desc">>
   limit?: BoundedLimit
+  offset?: number
 }
 type BuildNumericRange<TEnd extends number, TValues extends number[] = []> =
   TValues["length"] extends TEnd ? TValues[number] : BuildNumericRange<TEnd, [...TValues, TValues["length"]]>
@@ -122,9 +123,12 @@ export type PluginContribution = {
   extensions?: Readonly<Record<string, unknown>>
 }
 
+export type PluginOutput = PluginContribution | Readonly<Record<string, unknown>>
+
+
 export type PluginDefinition<
   TSchema extends ZodType,
-  TContribution extends PluginContribution,
+  TContribution extends PluginOutput,
   TRequires extends readonly string[] = readonly string[],
   TExtensionPoints extends Readonly<Record<string, unknown>> = Readonly<Record<string, unknown>>,
 > = {
@@ -149,8 +153,30 @@ export type PluginExtension<TProvider, TPoint extends string> = TProvider extend
   : never : never : never
 
 export type ContributionOf<TPlugins extends readonly AnyPlugin[]> = TPlugins[number] extends infer TPlugin
-  ? TPlugin extends { definition: { handler: (...args: never[]) => infer TContribution } } ? TContribution : never
+  ? PluginOutputOf<TPlugin>
   : never
+
+export type PluginOutputOf<TPlugin> = TPlugin extends { definition: { handler: (...args: never[]) => infer TOutput } }
+  ? TOutput
+  : never
+
+type PluginId<TPlugins extends readonly AnyPlugin[]> = TPlugins[number]["id"]
+type PluginById<TPlugins extends readonly AnyPlugin[], TId extends string> = Extract<TPlugins[number], { id: TId }>
+
+export type ImmutablePluginOutput<TOutput> = TOutput extends object ? Readonly<TOutput> : TOutput
+
+export type PluginOutputEntry<TPlugins extends readonly AnyPlugin[]> = TPlugins[number] extends infer TPlugin
+  ? TPlugin extends AnyPlugin
+    ? readonly [TPlugin["id"], ImmutablePluginOutput<PluginOutputOf<TPlugin>>]
+    : never
+  : never
+
+export type PluginOutputRegistry<TPlugins extends readonly AnyPlugin[]> = {
+  get<TId extends string>(id: TId): TId extends PluginId<TPlugins>
+    ? ImmutablePluginOutput<PluginOutputOf<PluginById<TPlugins, TId>>> | undefined
+    : undefined
+  entries(): readonly PluginOutputEntry<TPlugins>[]
+}
 
 type UnionToIntersection<TUnion> = (TUnion extends unknown ? (value: TUnion) => void : never) extends (value: infer TIntersection) => void
   ? TIntersection
@@ -184,6 +210,31 @@ export type ComposedBetterAuthOptions<TAuth extends BetterAuthOptions, TPlugins 
 
 export type DeesseApiOptions = { router?: AnyRouter; [key: string]: unknown }
 
+export type DeesseDirectApiContext = {
+  readonly headers: HeadersInit
+  readonly request?: Request
+}
+
+type DirectApiClient<TClient> = TClient extends (...args: infer TArgs) => infer TResult
+  ? (options: {
+      input: TArgs[0]
+      headers: HeadersInit
+      request?: Request
+    }) => TResult
+  : TClient extends object
+    ? { [TKey in keyof TClient]: DirectApiClient<TClient[TKey]> }
+    : never
+
+declare const deesseApiRouterType: unique symbol
+
+export type DeesseServerApi<TRouter extends AnyRouter> = DirectApiClient<RouterClient<TRouter, DeesseDirectApiContext>> & {
+  readonly [deesseApiRouterType]: TRouter
+}
+
+export type DeesseServerApiRouter<TApi> = TApi extends { readonly [deesseApiRouterType]: infer TRouter extends AnyRouter }
+  ? TRouter
+  : never
+
 export type DeesseConfig<
   TDatabaseAdapter extends DeesseDatabaseAdapterContract,
   TAuthOptions extends DeesseBetterAuthOptions,
@@ -215,6 +266,7 @@ export type DeessePluginContributionRegistry<TPlugins extends readonly AnyPlugin
   readonly extensions: MergeContributionObjects<ExtensionContribution<ContributionOf<TPlugins>>>
 }
 
+
 export type ApiRouter<TApi, TPlugins extends readonly AnyPlugin[]> =
   (TApi extends { router: infer TRouter extends AnyRouter } ? TRouter : Record<never, never>) & PluginRouters<TPlugins>
 
@@ -222,7 +274,7 @@ export type DeesseFetchHandler = (request: Request) => Promise<Response>
 export type DeesseRequestUser = { readonly id: string; readonly email: string; readonly [key: string]: unknown }
 export type DeesseRequestContext<TSchema extends DeesseDatabaseSchema = never, TCapabilities extends object = DeesseDatabaseCapabilities, TUser = DeesseRequestUser | null, TSession = object | null> = {
   readonly database: DeesseDatabaseService<TSchema, TCapabilities>
-  readonly request: Request
+  readonly request: Request | undefined
   readonly headers: Headers
   readonly user: TUser
   readonly session: TSession
@@ -236,7 +288,8 @@ export type DeesseInstance<
 > = {
   readonly database: DeesseDatabaseService<ComposedDatabaseSchema<TAdapter, TPlugins>, CapabilitiesOf<TAdapter>>
   readonly auth: TAuth
-  readonly api: { readonly router: TApiRouter }
+  readonly api: DeesseServerApi<TApiRouter extends AnyRouter ? TApiRouter : never>
+  readonly plugins: PluginOutputRegistry<TPlugins>
   readonly handler: DeesseFetchHandler
 }
 

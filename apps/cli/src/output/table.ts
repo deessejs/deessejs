@@ -23,6 +23,7 @@ export type OrganizationRow = {
   name: string
   slug: string
   logo: string | null
+  active?: boolean
 }
 
 export type OrganizationInfo = OrganizationRow & { role: string }
@@ -37,8 +38,9 @@ export const printOrganizationsTable = (
   const rows = organizations.map((organization) => [
     organization.name,
     organization.slug,
+    organization.active ? "yes" : "",
   ])
-  printAlignedTable([["name", "slug"], ...rows])
+  printAlignedTable([["name", "slug", "active"], ...rows])
 }
 
 export const printOrganizationTemplatesTable = (
@@ -48,11 +50,12 @@ export const printOrganizationTemplatesTable = (
     process.stdout.write(pc.dim("No organization templates found.\n"))
     return
   }
-  const headers = ["slug", "name", "ownership", "publication", "review"]
+  const headers = ["slug", "name", "source", "release", "publication", "review"]
   const rows = templates.map((template) => [
     template.slug,
     template.name,
-    "organization-owned",
+    template.sourceType === "managed" ? "managed" : "GitHub",
+    template.installable ? "ready" : "not published",
     template.currentlyPublished
       ? "current"
       : (template.publication?.publicationState ?? "unpublished"),

@@ -22,6 +22,7 @@ Other release channels:
 | Command                                       | Role                                                            |
 | --------------------------------------------- | --------------------------------------------------------------- |
 | `deessejs template init <slug-or-github-url>` | Create a project from a catalog template or a GitHub repository |
+| `deessejs template version <patch\|minor\|major>` | Bump the local template descriptor version |
 | `deessejs template list`                      | List available templates                                        |
 | `deessejs template info <slug-or-github-url>` | Show validated descriptor details for a template                |
 | `deessejs cache clear`                        | Clear cached template catalog data                              |
@@ -29,6 +30,8 @@ Other release channels:
 | `deessejs block check [source]`               | Validate a block descriptor and its referenced assets           |
 | `deessejs add <source> --target <id>`         | Preview and add a published, GitHub, or local block             |
 | `deessejs organization list`                  | List organizations the signed-in user belongs to                |
+| `deessejs organization use <slug>`             | Select the active organization for the server session           |
+| `deessejs organization current`                | Show the active, unset, or stale organization selection          |
 | `deessejs organization info <slug>`           | Show one of the signed-in user's organizations                  |
 | `deessejs organization create <name>`         | Create an organization                                          |
 | `deessejs update` / `deessejs upgrade`        | Check for and install a CLI update                              |
@@ -55,21 +58,31 @@ deessejs template init saas-starter
 deessejs template init saas-starter --ref develop --no-install
 deessejs template init https://github.com/owner/repository
 deessejs template init saas-starter --verbose
+deessejs template version patch
+deessejs template version minor
+deessejs template version major
 deessejs auth login
 deessejs organization list
+deessejs organization use acme
+deessejs organization current
 deessejs organization info acme
 deessejs organization create "Acme Studio"
 deessejs organization list --json
 deessejs organization template list acme --json
 deessejs organization template info acme starter-kit
 deessejs organization template add acme --slug starter-kit --name "Starter Kit" --repository https://github.com/acme/starter-kit --category saas
+deessejs organization template add acme --source managed --slug internal-starter --name "Internal Starter" --category saas
 ```
 
 `init` accepts a catalog slug or an HTTPS URL to a GitHub repository root. Both forms use the repository's root `deesse-template.json` to select the files to create. The descriptor must be present and valid; there is no Git clone fallback. `--ref` selects a branch or other Git ref. `--force` allows an existing empty target directory; it never removes existing files.
 
 If the selected files include a root `deesse.json`, `init` validates it against project config V1 and preserves its contents. If the template does not include one, `init` creates a default config with the project schema URL and `formatVersion: 1`.
 
-`info` accepts a catalog slug or GitHub repository URL and shows the same descriptor fields for both. Slugs are mapped to repositories through a lightweight catalog lookup; `info` does not fetch the GitHub-enriched listing. It then reads only the root `deesse-template.json` through GitHub's Contents API, without downloading or inventorying the full repository. `--ref` inspects a specific branch or other Git ref. With `--json`, the result contains the validated `descriptor` and source repository.
+`info` accepts a catalog slug or GitHub repository URL and shows the same descriptor fields for both. GitHub-backed slugs read the root `deesse-template.json` through GitHub's Contents API. Managed-only entries read the descriptor from their latest published archive and report a clear error before the first release. `--ref` applies to GitHub sources only. With `--json`, the result contains the validated `descriptor` and source identity.
+
+Organization templates may use `--source managed` and omit `--repository`. Publish their first archive from a clean local template project with `deessejs template publish --slug <slug> --destination <organization>`. A managed template appears as not installable until that first release is sealed. GitHub-backed initialization and community listing review remain separate flows.
+
+`deessejs template version patch|minor|major` reads `deesse-template.json` in the current directory and updates only its `version` field. It accepts canonical stable `MAJOR.MINOR.PATCH` versions with no prefix, prerelease, build metadata, or leading zeroes. Overflow beyond JavaScript's safe integer limit is rejected without changing the descriptor. The command is local-only and does not publish a release.
 
 Catalog list and targeted template detail responses used by `list` and `info` are cached locally for five minutes. `--refresh` bypasses and refreshes that cache. `init` always resolves current template details. `deessejs cache clear` removes cached response files under `~/.deessejs/` and preserves authentication state.
 
@@ -77,7 +90,9 @@ Catalog list and targeted template detail responses used by `list` and `info` ar
 
 `block check` accepts the same local and GitHub sources and defaults to the current directory when no source is given. It validates the descriptor and reads every file declared in `install.files`, including package manifests. It reports all unreadable assets without writing to the project, installing dependencies or executing package scripts. It does not yet plan changes against a receiving project. Use `--json` for stable diagnostic codes and source paths.
 
-Organization commands require an active session from `deessejs auth login`. `list` and `info` use Better Auth's authenticated organization endpoints and only show organizations the caller belongs to. `create` proposes a slug from the name, then sends the name and slug through DeesseJS's authenticated provisioning API. The server validates the slug, resolves collisions and returns the stored slug. Creating an organization does not change the active organization. Each command accepts `--json` for scripting.
+Organization commands require an active session from `deessejs auth login`. `list` and `info` use Better Auth's authenticated organization endpoints and only show organizations the caller belongs to. `list` marks the organization selected on the server session and returns `active: true|false` for each organization in JSON. `use <slug>` selects a membership on the Better Auth server session, then confirms the selection. `current` reports whether that session selection is active, unset, or stale. These commands never store a duplicate selection in `auth.json`. `create` proposes a slug from the name, then sends the name and slug through DeesseJS's authenticated provisioning API. The server validates the slug, resolves collisions and returns the stored slug. Creating an organization does not change the active organization. Each command accepts `--json` for scripting.
+
+Selecting an organization does not assign a Pro seat. Protected managed template info and initialization still require an active organization with a Pro subscription and a seat assigned to your membership. The server checks access for every protected release request.
 
 `organization template list <organization-slug>` lists all templates owned by that organization that the signed-in user can access, including templates that have not been submitted for publication. `info <organization-slug> <template-slug>` shows one owned template. Both expose review and publication state independently from organization ownership. `add <organization-slug>` requires `--slug`, `--name`, `--repository` and `--category`; optional metadata uses `--description`, repeatable `--label` (repeat the option for each label) and `--license`. The API validates the public GitHub repository and requires an organization owner or admin. Adding a template creates an organization-owned entry; it does not publish it. Use `--json` for scripting.
 

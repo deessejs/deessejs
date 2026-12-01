@@ -117,8 +117,36 @@
     {
       "idx": 17,
       "version": "7",
-      "when": 1795441013484,
-      "tag": "0017_oval_nick_fury",
+      "when": 1795442337125,
+      "tag": "0017_chilly_storm",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1795610576745,
+      "tag": "0018_managed_releases",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1795712096204,
+      "tag": "0019_minor_rictor",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796047628520,
+      "tag": "0020_romantic_ink",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796120887148,
+      "tag": "0021_flat_shaman",
       "breakpoints": true
     }
   ]

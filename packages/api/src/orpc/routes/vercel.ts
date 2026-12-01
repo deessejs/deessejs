@@ -136,7 +136,9 @@ const listProjects = base
       context.user.id,
       input.slug
     )
-    if (!workspace) throw errors.ORGANIZATION_ACCESS_DENIED()
+    if (!workspace || !hasManagingRole(workspace.role)) {
+      throw errors.ORGANIZATION_ACCESS_DENIED()
+    }
     const [connection] = await db
       .select({
         configurationId: vercelOrganizationConnection.configurationId,

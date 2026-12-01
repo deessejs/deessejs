@@ -1,15 +1,18 @@
 import type { AnyRouter } from "@orpc/server"
 import type { BetterAuthClientOptions } from "better-auth/client"
+import type { DeesseServerApiRouter } from "./types.js"
 
-type DeesseServerSource = {
-  readonly api: {
-    readonly router: AnyRouter
-  }
+export type DeesseServerSource = {
+  readonly api: object
 }
+
+type RouterFromServer<TServer extends DeesseServerSource> = DeesseServerApiRouter<TServer["api"]> extends never
+  ? AnyRouter
+  : DeesseServerApiRouter<TServer["api"]>
 
 export type DeesseServer<TServer extends DeesseServerSource = DeesseServerSource> = {
   readonly api: {
-    readonly router: TServer["api"]["router"]
+    readonly router: RouterFromServer<TServer>
   }
 }
 

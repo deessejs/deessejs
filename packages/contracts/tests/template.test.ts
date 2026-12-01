@@ -1,8 +1,5 @@
 import { describe, expect, it } from "vitest"
-import {
-  TemplateV1,
-  TemplatesListResponseV1,
-} from "../src/v1/index.js"
+import { TemplateV1, TemplatesListResponseV1 } from "../src/v1/index.js"
 
 const validTemplate = {
   slug: "saas-starter",
@@ -13,6 +10,7 @@ const validTemplate = {
   license: "MIT",
   category: "saas",
   labels: ["nextjs", "saas", "auth", "postgres"],
+  access: "free" as const,
 }
 
 describe("TemplateV1", () => {
@@ -30,6 +28,23 @@ describe("TemplateV1", () => {
     })
     expect(result.image).toBe("https://cdn.example.com/saas.png")
     expect(result.cloneUrl).toBe("https://github.com/deessejs/deessejs.git")
+  })
+
+  it("accepts API managed-release requirements while preserving older payloads", () => {
+    expect(TemplateV1.parse(validTemplate).requiresManaged).toBeUndefined()
+    expect(
+      TemplateV1.parse({ ...validTemplate, requiresManaged: true })
+        .requiresManaged
+    ).toBe(true)
+  })
+
+  it("accepts public access tiers", () => {
+    expect(TemplateV1.parse({ ...validTemplate, access: "paid" }).access).toBe(
+      "paid"
+    )
+    expect(() =>
+      TemplateV1.parse({ ...validTemplate, access: "private" })
+    ).toThrow()
   })
 
   it("rejects a missing slug", () => {

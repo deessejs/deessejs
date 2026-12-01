@@ -2,33 +2,14 @@
 
 import { client } from "@/lib/client"
 import { useState } from "react"
-import { useRouter } from "next/navigation"
-import Image from "next/image"
+import { useRouter, useSearchParams } from "next/navigation"
 import { ORPCError } from "@orpc/client"
 import { Button } from "@workspace/ui/components/button"
-import { Badge } from "@workspace/ui/components/badge"
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-} from "@workspace/ui/components/input-group"
-import { PlusIcon, SearchIcon } from "lucide-react"
-import type { RouterClient } from "@orpc/server"
-import type { appRouter } from "@workspace/api/router"
+import { PlusIcon } from "lucide-react"
 import { CreateOrganizationTemplateDialog } from "./create-organization-template-dialog"
 import { RequestTemplatePublicationDialog } from "./request-template-publication-dialog"
-import { TemplateImageUpload } from "@/components/admin/templates/template-image-upload"
-
-type OrganizationTemplate = Awaited<
-  ReturnType<
-    RouterClient<typeof appRouter>["organization"]["templates"]["list"]
-  >
->["templates"][number]
-
-const dateFormatter = new Intl.DateTimeFormat("en-US", {
-  dateStyle: "medium",
-  timeZone: "UTC",
-})
+import { OrganizationTemplatesTable } from "./organization-templates-table"
+import type { OrganizationTemplate } from "./template-table-model"
 
 export function OrganizationTemplatesPage({
   organizationSlug,
@@ -44,7 +25,8 @@ export function OrganizationTemplatesPage({
   fetchError: string | null
 }) {
   const router = useRouter()
-  const [dialogOpen, setDialogOpen] = useState(false)
+  const searchParams = useSearchParams()
+  const [dialogOpen, setDialogOpen] = useState(searchParams.get("create") === "1")
   const [publicationDialogOpen, setPublicationDialogOpen] = useState(false)
   const [selectedTemplate, setSelectedTemplate] =
     useState<OrganizationTemplate | null>(null)
@@ -68,14 +50,13 @@ export function OrganizationTemplatesPage({
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+    <div className="flex w-full flex-col gap-6">
       <TemplatesHeader
         organizationName={organizationName}
         canManage={canManage}
         onAdd={() => setDialogOpen(true)}
       />
       <TemplateContent
-        organizationSlug={organizationSlug}
         templates={templates}
         organizationName={organizationName}
         canManage={canManage}
@@ -140,7 +121,6 @@ function TemplatesHeader({
 }
 
 function TemplateContent({
-  organizationSlug,
   templates,
   organizationName,
   canManage,
@@ -150,7 +130,6 @@ function TemplateContent({
   onWithdrawPublication,
   actionError,
 }: {
-  organizationSlug: string
   templates: OrganizationTemplate[]
   organizationName: string
   canManage: boolean
@@ -176,8 +155,7 @@ function TemplateContent({
   }
 
   return (
-    <OrganizationTemplateTable
-      organizationSlug={organizationSlug}
+    <OrganizationTemplatesTable
       templates={templates}
       organizationName={organizationName}
       canManage={canManage}
@@ -210,250 +188,5 @@ function EmptyTemplates({
         </Button>
       )}
     </section>
-  )
-}
-
-function OrganizationTemplateTable({
-  organizationSlug,
-  templates,
-  organizationName,
-  canManage,
-  onRequestPublication,
-  onWithdrawPublication,
-  actionError,
-}: {
-  organizationSlug: string
-  templates: OrganizationTemplate[]
-  organizationName: string
-  canManage: boolean
-  onRequestPublication: (template: OrganizationTemplate) => void
-  onWithdrawPublication: (templateId: string) => void
-  actionError: string | null
-}) {
-  const [query, setQuery] = useState("")
-  const needle = query.trim().toLocaleLowerCase()
-  const filtered = needle
-    ? templates.filter((template) =>
-        [template.name, template.slug, template.owner, template.repo]
-          .join(" ")
-          .toLocaleLowerCase()
-          .includes(needle)
-      )
-    : templates
-
-  return (
-    <div className="flex flex-col gap-3">
-      {actionError ? (
-        <p className="text-sm text-destructive" role="alert">
-          {actionError}
-        </p>
-      ) : null}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <InputGroup className="w-full sm:max-w-sm">
-          <InputGroupAddon>
-            <SearchIcon aria-hidden />
-          </InputGroupAddon>
-          <InputGroupInput
-            aria-label="Search organization templates"
-            placeholder="Search templates"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-          />
-        </InputGroup>
-        <p className="text-sm text-muted-foreground">
-          {templates.length} {templates.length === 1 ? "template" : "templates"}
-        </p>
-      </div>
-
-      {filtered.length === 0 ? (
-        <p className="rounded-lg border px-6 py-12 text-center text-sm text-muted-foreground">
-          No templates match your search.
-        </p>
-      ) : (
-        <div className="overflow-x-auto rounded-lg border">
-          <table className="w-full caption-bottom text-sm">
-            <caption className="sr-only">
-              Templates owned by {organizationName}
-            </caption>
-            <thead className="border-b bg-muted/50 text-left text-muted-foreground">
-              <tr>
-                <th scope="col" className="h-11 px-4 font-medium">
-                  Template
-                </th>
-                <th scope="col" className="h-11 px-4 font-medium">
-                  Category
-                </th>
-                <th scope="col" className="h-11 px-4 font-medium">
-                  Labels
-                </th>
-                <th scope="col" className="h-11 px-4 font-medium">
-                  Stars
-                </th>
-                <th scope="col" className="h-11 px-4 font-medium">
-                  Last fetched
-                </th>
-                <th scope="col" className="h-11 px-4 font-medium">
-                  Community publication
-                </th>
-              </tr>
-            </thead>
-            <TemplateRows
-              templates={filtered}
-              organizationSlug={organizationSlug}
-              canManage={canManage}
-              onRequestPublication={onRequestPublication}
-              onWithdrawPublication={onWithdrawPublication}
-            />
-          </table>
-        </div>
-      )}
-    </div>
-  )
-}
-
-function TemplateRows({
-  templates,
-  organizationSlug,
-  canManage,
-  onRequestPublication,
-  onWithdrawPublication,
-}: {
-  templates: OrganizationTemplate[]
-  organizationSlug: string
-  canManage: boolean
-  onRequestPublication: (template: OrganizationTemplate) => void
-  onWithdrawPublication: (templateId: string) => void
-}) {
-  return (
-    <tbody className="divide-y">
-      {templates.map((template) => (
-        <tr key={template.id}>
-          <td className="max-w-sm px-4 py-3">
-            {template.imageUrl ? (
-              <Image
-                src={template.imageUrl}
-                alt={`${template.name} presentation image`}
-                width={48}
-                height={48}
-                unoptimized
-                className="mb-2 size-12 rounded-md border object-cover"
-              />
-            ) : (
-              <div className="mb-2 flex size-12 items-center justify-center rounded-md border border-dashed text-center text-[10px] text-muted-foreground">
-                No image
-              </div>
-            )}
-            <a
-              className="font-medium underline-offset-4 hover:underline"
-              href={template.canonicalUrl}
-              target="_blank"
-              rel="noreferrer"
-            >
-              {template.name}
-            </a>
-            <div className="mt-1 truncate text-xs text-muted-foreground">
-              {template.slug} · {template.owner}/{template.repo}
-            </div>
-          </td>
-          <td className="px-4 py-3 capitalize">{template.category}</td>
-          <td className="px-4 py-3 text-muted-foreground">
-            {template.labels.length ? template.labels.join(", ") : "-"}
-          </td>
-          <td className="px-4 py-3 text-right tabular-nums">
-            {template.stars?.toLocaleString("en-US") ?? "-"}
-          </td>
-          <td className="px-4 py-3 whitespace-nowrap text-muted-foreground">
-            <time dateTime={template.fetchedAt}>
-              {dateFormatter.format(new Date(template.fetchedAt))}
-            </time>
-          </td>
-          <td className="min-w-56 px-4 py-3">
-            {canManage ? (
-              <TemplateImageUpload
-                templateId={template.id}
-                organizationSlug={organizationSlug}
-                onUploaded={() => window.location.reload()}
-              />
-            ) : null}
-            <TemplatePublicationStatus
-              template={template}
-              canManage={canManage}
-              onRequest={() => onRequestPublication(template)}
-              onWithdraw={() => onWithdrawPublication(template.id)}
-            />
-          </td>
-        </tr>
-      ))}
-    </tbody>
-  )
-}
-
-function TemplatePublicationStatus({
-  template,
-  canManage,
-  onRequest,
-  onWithdraw,
-}: {
-  template: OrganizationTemplate
-  canManage: boolean
-  onRequest: () => void
-  onWithdraw: () => void
-}) {
-  const publication = template.publication
-  const isCurrent = template.currentlyPublished
-  if (publication?.reviewStatus === "pending") {
-    return (
-      <div className="flex flex-wrap items-center gap-2">
-        {isCurrent ? <Badge>Published</Badge> : null}
-        <Badge variant="secondary">In review</Badge>
-        {canManage ? (
-          <Button size="sm" variant="outline" onClick={onWithdraw}>
-            Withdraw
-          </Button>
-        ) : null}
-      </div>
-    )
-  }
-
-  return (
-    <div className="flex flex-col items-start gap-2">
-      <div className="flex flex-wrap items-center gap-2">
-        <PublicationBadges template={template} />
-        {canManage ? (
-          <Button size="sm" variant="outline" onClick={onRequest}>
-            {isCurrent ? "Submit update" : "Request publication"}
-          </Button>
-        ) : null}
-      </div>
-      {publication?.reviewStatus === "rejected" && publication.reviewReason ? (
-        <p className="max-w-64 text-xs text-muted-foreground">
-          {publication.reviewReason}
-        </p>
-      ) : null}
-    </div>
-  )
-}
-
-function PublicationBadges({ template }: { template: OrganizationTemplate }) {
-  const publication = template.publication
-  return (
-    <>
-      {template.currentlyPublished ? <Badge>Published</Badge> : null}
-      {!template.currentlyPublished &&
-      publication?.publicationState === "removed" ? (
-        <Badge variant="outline">Removed from catalog</Badge>
-      ) : null}
-      {!template.currentlyPublished &&
-      publication?.reviewStatus === "approved" &&
-      publication.publicationState === "superseded" ? (
-        <Badge variant="outline">Previously published</Badge>
-      ) : null}
-      {publication?.reviewStatus === "rejected" ? (
-        <Badge variant="destructive">Changes requested</Badge>
-      ) : null}
-      {publication?.reviewStatus === "withdrawn" ? (
-        <Badge variant="outline">Withdrawn</Badge>
-      ) : null}
-    </>
   )
 }

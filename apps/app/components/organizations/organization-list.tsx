@@ -3,6 +3,7 @@
 import { client } from "@/lib/client"
 import { useState } from "react"
 import { useRouter } from "next/navigation"
+import { useSearchParams } from "next/navigation"
 import { Button } from "@workspace/ui/components/button"
 import { CardGridSkeleton } from "@/components/loading/page-skeleton"
 import {
@@ -11,9 +12,14 @@ import {
   InputGroupInput,
 } from "@workspace/ui/components/input-group"
 import { BoxesIcon, PlusIcon, SearchIcon } from "lucide-react"
+import { Badge } from "@workspace/ui/components/badge"
 
-import { workspaceHomePath } from "@/lib/workspace-paths"
+import {
+  workspaceBillingSettingsPath,
+  workspaceHomePath,
+} from "@/lib/workspace-paths"
 import { CreateOrganizationDialog } from "./create-organization-dialog"
+import { useMyOrganizationsWithPlans } from "@/hooks/organizations/use-my-organizations-with-plans"
 
 /**
  * The caller's organizations.
@@ -29,12 +35,14 @@ import { CreateOrganizationDialog } from "./create-organization-dialog"
  */
 export function OrganizationList() {
   const router = useRouter()
-  const organizations = client.auth.useListOrganizations()
+  const searchParams = useSearchParams()
+  const isProIntent = searchParams.get("intent") === "pro"
+  const organizations = useMyOrganizationsWithPlans()
   const [query, setQuery] = useState("")
   const [failure, setFailure] = useState<string | null>(null)
   const [dialogOpen, setDialogOpen] = useState(false)
 
-  const list = organizations.data ?? []
+  const list = organizations.data?.organizations ?? []
 
   const needle = query.trim().toLowerCase()
   const filtered =
@@ -62,7 +70,11 @@ export function OrganizationList() {
       setFailure("The organization could not be selected.")
       return
     }
-    router.push(workspaceHomePath(slug))
+    router.push(
+      isProIntent
+        ? `${workspaceBillingSettingsPath(slug)}?intent=pro`
+        : workspaceHomePath(slug)
+    )
   }
 
   return (
@@ -71,6 +83,11 @@ export function OrganizationList() {
         <h1 className="sr-only">Organizations</h1>
 
         <div className="flex items-center justify-between gap-x-2 md:gap-x-3">
+          {isProIntent && (
+            <p className="text-sm text-muted-foreground">
+              Choose an organization for Pro billing, or create one first.
+            </p>
+          )}
           <InputGroup className="w-full md:w-64">
             <InputGroupAddon>
               <SearchIcon aria-hidden />
@@ -122,14 +139,22 @@ export function OrganizationList() {
                 onClick={async () => {
                   await choose(organization.id, organization.slug)
                 }}
-                className="h-auto min-h-[70px] w-full justify-start gap-3 rounded-lg border border-border bg-card p-3 text-card-foreground hover:bg-muted/50"
+                className="h-auto min-h-[70px] w-full justify-start gap-3 rounded-lg border border-border bg-background p-3 text-foreground transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
               >
                 <span className="flex size-8 shrink-0 items-center justify-center rounded-full border bg-muted">
                   <BoxesIcon className="size-[18px]" aria-hidden />
                 </span>
                 <span className="flex min-w-0 flex-1 flex-col items-start">
-                  <span className="truncate text-sm font-medium">
-                    {organization.name}
+                  <span className="flex w-full min-w-0 items-center gap-2">
+                    <span className="truncate text-sm font-medium">
+                      {organization.name}
+                    </span>
+                    <Badge
+                      variant="secondary"
+                      className="ml-auto h-5 px-2 text-[10px]"
+                    >
+                      {organization.plan === "pro" ? "Pro" : "Free"}
+                    </Badge>
                   </span>
                   <span className="truncate text-xs font-normal text-muted-foreground">
                     /{organization.slug}

@@ -14,13 +14,21 @@ import { organizationBlocksRouter } from "./organization-blocks.js"
 import { adminBlockPublicationsRouter } from "./admin-block-publications.js"
 import { adminBlocksRouter } from "./admin-blocks.js"
 import { blocksRouter } from "./blocks.js"
+import { managedReleasesRouter } from "./managed-releases.js"
+import {
+  adminProjectInquiriesRouter,
+  projectInquiriesRouter,
+} from "./project-inquiries.js"
 import { vercelRouter } from "./vercel.js"
 
 export const appRouter = {
   blocks: blocksRouter,
+  managedReleases: managedReleasesRouter,
+  projectInquiries: projectInquiriesRouter,
   templates: templatesRouter,
   admin: {
     blocks: adminBlocksRouter,
+    projectInquiries: adminProjectInquiriesRouter,
     templates: {
       ...adminTemplatesRouter,
       publications: adminTemplatePublicationsRouter,

@@ -1,7 +1,12 @@
+import { headers } from "next/headers"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@deesse-example/ui/components/card"
 import { PostsConsole } from "@/components/posts-console"
+import { deesse } from "@deesse-config"
 
-export default function HomePage() {
+export default async function HomePage() {
+  const requestHeaders = await headers()
+  const initialPosts = await deesse.api.posts.list({ input: undefined, headers: requestHeaders })
+
   return (
     <main className="mx-auto grid min-h-screen w-full max-w-5xl content-start gap-8 px-6 py-16">
       <header className="grid gap-3">
@@ -17,7 +22,7 @@ export default function HomePage() {
           <CardDescription>Sign up, check a username, inspect your session, and create a post.</CardDescription>
         </CardHeader>
         <CardContent>
-          <PostsConsole />
+          <PostsConsole initialPosts={initialPosts} />
         </CardContent>
       </Card>
     </main>

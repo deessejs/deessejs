@@ -9,7 +9,7 @@ import { Card } from "@workspace/ui/components/card"
  * Security, Pro Education, Enterprise). Each row pairs a
  * `<strong>General:</strong>` label with a mailto: link and
  * a muted caption; the Security row also links to the
- * internal /security page.
+ * published GitHub security policy.
  *
  * The Card grid replaces the previous flat-list rendering so
  * the page matches the rest of the marketing app (cards on
@@ -26,12 +26,12 @@ export function Email() {
         <Card className="p-5">
           <p className="text-copy-16 text-foreground">
             <strong>General:</strong>{" "}
-            <a
+            <Link
               href="mailto:support@deessejs.com"
               className="text-foreground underline underline-offset-4 hover:text-foreground"
             >
               support@deessejs.com
-            </a>
+            </Link>
             <span className="text-muted-foreground">
               <br />
               questions, sales, anything else.
@@ -41,17 +41,17 @@ export function Email() {
         <Card className="p-5">
           <p className="text-copy-16 text-foreground">
             <strong>Security:</strong>{" "}
-            <a
+            <Link
               href="mailto:support@deessejs.com"
               className="text-foreground underline underline-offset-4 hover:text-foreground"
             >
               support@deessejs.com
-            </a>
+            </Link>
             <span className="text-muted-foreground">
               <br />
               vulnerability reports. See{" "}
               <Link
-                href="/security"
+                href="https://github.com/deessejs/deessejs/security/policy"
                 className="underline underline-offset-4 hover:text-foreground"
               >
                 security policy
@@ -63,12 +63,12 @@ export function Email() {
         <Card className="p-5">
           <p className="text-copy-16 text-foreground">
             <strong>Pro Education:</strong>{" "}
-            <a
+            <Link
               href="mailto:support@deessejs.com"
               className="text-foreground underline underline-offset-4 hover:text-foreground"
             >
               support@deessejs.com
-            </a>
+            </Link>
             <span className="text-muted-foreground">
               <br />
               student or OSS verification.
@@ -78,12 +78,12 @@ export function Email() {
         <Card className="p-5">
           <p className="text-copy-16 text-foreground">
             <strong>Enterprise:</strong>{" "}
-            <a
+            <Link
               href="mailto:support@deessejs.com"
               className="text-foreground underline underline-offset-4 hover:text-foreground"
             >
               support@deessejs.com
-            </a>
+            </Link>
             <span className="text-muted-foreground">
               <br />
               custom engagements, procurement.
