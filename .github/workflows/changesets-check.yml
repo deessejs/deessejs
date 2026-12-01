@@ -80,14 +80,14 @@ jobs:
             exit 0
           fi
 
-          if [ "$PR_NUMBER" = "573" ] && \
-            [ "$PR_HEAD_REF" = "staging" ] && \
-            [ "$BASE_REF" = "main" ]; then
-            PREPARATION=promotion
-          elif [ "$PR_NUMBER" = "623" ] && \
+          if [ "$PR_NUMBER" = "623" ] && \
             [ "$PR_HEAD_REF" = "staging" ] && \
             [ "$BASE_REF" = "main" ]; then
             PREPARATION=deesse-cli-1-1-0-promotion
+          elif [ "$PR_NUMBER" = "573" ] && \
+            [ "$PR_HEAD_REF" = "staging" ] && \
+            [ "$BASE_REF" = "main" ]; then
+            PREPARATION=promotion
           elif [ "$PR_NUMBER" = "599" ] && \
             [ "$PR_HEAD_REF" = "staging" ] && \
             [ "$BASE_REF" = "main" ]; then
@@ -121,10 +121,16 @@ jobs:
             # its version-preparation commit. Its public package changes are
             # already represented by the generated versions/changelogs, so
             # the ordinary changed-Changesets gate must not reject deletions.
-            EXPECTED_PROMOTION_HEAD=7b9f45e2129ae4f47d1e34145e67b0b62bc72625
-            if [ "$HEAD_SHA" != "$EXPECTED_PROMOTION_HEAD" ] || \
+            RELEASE_SOURCE_COMMIT=7b9f45e2129ae4f47d1e34145e67b0b62bc72625
+            if ! git merge-base --is-ancestor "$RELEASE_SOURCE_COMMIT" "$HEAD_SHA" || \
               [ "$(git rev-parse "origin/$BASE_REF")" != "03acff9fdabbe78de4ad7c73de91519441288b8c" ]; then
-              echo "::error::PR #623 is not the exact validated framework and CLI release promotion snapshot."
+              echo "::error::PR #623 does not contain the validated framework and CLI release snapshot."
+              exit 1
+            fi
+            CHANGED_SINCE_RELEASE=$(git diff --name-only "$RELEASE_SOURCE_COMMIT...$HEAD_SHA" | LC_ALL=C sort)
+            if [ "$CHANGED_SINCE_RELEASE" != ".github/workflows/changesets-check.yml" ]; then
+              echo "::error::PR #623 contains changes beyond the exact release snapshot and this gate correction."
+              echo "Found: $CHANGED_SINCE_RELEASE"
               exit 1
             fi
             HEAD_SHA="$HEAD_SHA" node <<'NODE'
