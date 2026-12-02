@@ -177,6 +177,7 @@ This repo is staging-first: start from `staging`, work on a branch named `impl/{
 ## Agent tooling
 
 - **Repository skills** live in `.agents/skills/`. Read the relevant `SKILL.md` before using one.
+- **Codebase understanding** requests route through `.agents/skills/deessejs-mode/SKILL.md`, which selects the read-only Investigation playbook and its `how`, `why`, `teach`, and `recall` skills.
 - **Web research** follows the protocol in "Where your facts come from".
 
 ## Where the documentation lives
