@@ -1,4 +1,4 @@
-import { command } from "../../lib/command.js"
+import { command } from "@/lib/command.js"
 import {
   commandOutput,
   json,
@@ -6,19 +6,19 @@ import {
   success,
   type Outcome,
   type Invocation,
-} from "../../output/lifecycle.js"
-import { formatTemplateInfo } from "../../output/table.js"
-import { templateInvalid } from "../../errors/index.js"
+} from "@/output/lifecycle.js"
+import { formatTemplateInfo } from "@/output/table.js"
+import { templateInvalid } from "@/errors/index.js"
 import {
   resolveTemplateSource,
   type TemplateSource,
-} from "../../utils/resolve-template.js"
+} from "@/utils/resolve-template.js"
 import {
   resolveManagedTemplateInstallationPlan,
   resolveTemplateDescriptorInfo,
-} from "../../utils/template-plan.js"
-import { readAuth } from "../../lib/auth/store/store.js"
-import { ensurePaidPlatformTemplateAccess } from "../../utils/paid-template-access.js"
+} from "@/utils/template-plan.js"
+import { readAuth } from "@/lib/auth/store/store.js"
+import { ensurePaidPlatformTemplateAccess } from "@/utils/paid-template-access.js"
 import type { NormalizedTemplateDescriptorV1 } from "@workspace/registry"
 
 const output = commandOutput<

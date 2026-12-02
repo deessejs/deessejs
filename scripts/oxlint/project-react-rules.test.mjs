@@ -232,11 +232,11 @@ describe("CLI command structure rule", () => {
       const groupName = basename(groupDirectory)
       await writeFile(
         leafFile,
-        `import { command as createCommand } from "../../lib/command.js"\nexport const sampleCommand = createCommand({ name: "sample", output: { success: { text: (value) => ({ kind: "text", message: String(value) }) } }, handler: async () => ({ status: "success", result: "ok", exitCode: 0 }) })\n`
+        `import { command as createCommand } from "@/lib/command.js"\nexport const sampleCommand = createCommand({ name: "sample", output: { success: { text: (value) => ({ kind: "text", message: String(value) }) } }, handler: async () => ({ status: "success", result: "ok", exitCode: 0 }) })\n`
       )
       await writeFile(
         indexFile,
-        `import { Command } from "commander"\nimport { sampleCommand } from "./sample.js"\nexport const fixtureGroupCommand = new Command("${groupName}").addCommand(sampleCommand)\n`
+        `import { Command } from "commander"\nimport { sampleCommand } from "@/commands/${groupName}/sample.js"\nexport const fixtureGroupCommand = new Command("${groupName}").addCommand(sampleCommand)\n`
       )
 
       const allowed = lint(indexFile, leafFile)

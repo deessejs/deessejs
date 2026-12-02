@@ -1,4 +1,4 @@
-import { command } from "../../lib/command.js"
+import { command } from "@/lib/command.js"
 import {
   commandOutput,
   json,
@@ -8,9 +8,9 @@ import {
   type Invocation,
   messageOf,
   diagnostic,
-} from "../../output/lifecycle.js"
-import { createAuthenticatedORPCClient, orpc } from "../../api/client.js"
-import { readAuth } from "../../lib/auth/store/store.js"
+} from "@/output/lifecycle.js"
+import { createAuthenticatedORPCClient, orpc } from "@/api/client.js"
+import { readAuth } from "@/lib/auth/store/store.js"
 import pc from "picocolors"
 
 const output = commandOutput<

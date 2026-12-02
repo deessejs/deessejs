@@ -11,8 +11,8 @@ import {
   blockInvalid,
   networkError,
   repositoryNotFound,
-} from "../errors/index.js"
-import { isCanonicalGitHubUrl, looksLikeUrl } from "./github-repository.js"
+} from "@/errors/index.js"
+import { isCanonicalGitHubUrl, looksLikeUrl } from "@/utils/github-repository.js"
 
 const GITHUB_API_BASE_URL = "https://api.github.com"
 const MAX_BLOCK_JSON_BYTES = 1024 * 1024

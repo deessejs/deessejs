@@ -1,4 +1,4 @@
-import { command } from "../../../lib/command.js"
+import { command } from "@/lib/command.js"
 import {
   commandOutput,
   json,
@@ -6,15 +6,15 @@ import {
   success,
   type Outcome,
   type Invocation,
-} from "../../../output/lifecycle.js"
+} from "@/output/lifecycle.js"
 import type { OrganizationTemplateCategoryV1Type } from "@workspace/contracts/v1"
-import { CliError } from "../../../errors/index.js"
+import { CliError } from "@/errors/index.js"
 import {
   collectLabel,
   isRecordWithCode,
   organizationRejection,
-} from "../shared.js"
-import { organizationClient } from "./shared.js"
+} from "@/commands/organization/shared.js"
+import { organizationClient } from "@/commands/organization/template/shared.js"
 
 const output = commandOutput<
   Outcome<{

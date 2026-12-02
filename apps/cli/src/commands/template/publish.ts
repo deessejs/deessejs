@@ -1,4 +1,4 @@
-import { command } from "../../lib/command.js"
+import { command } from "@/lib/command.js"
 import {
   commandOutput,
   json,
@@ -8,10 +8,10 @@ import {
   type Outcome,
   type Invocation,
   messageOf,
-} from "../../output/lifecycle.js"
-import { CliError } from "../../errors/index.js"
-import { formatError } from "../../output/index.js"
-import { publishManagedRelease } from "../../utils/publish-release.js"
+} from "@/output/lifecycle.js"
+import { CliError } from "@/errors/index.js"
+import { formatError } from "@/output/index.js"
+import { publishManagedRelease } from "@/utils/publish-release.js"
 
 const output = commandOutput<
   Outcome<{

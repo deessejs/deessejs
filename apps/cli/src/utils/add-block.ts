@@ -1,20 +1,20 @@
-import type { Invocation } from "../output/lifecycle.js"
+import type { Invocation } from "@/output/lifecycle.js"
 import { readFile } from "node:fs/promises"
 import { join, relative } from "node:path"
 import { fromAsyncThrowable } from "@deessejs/fp"
-import { detectPackageManager } from "./detect-pm.js"
-import type { PackageManagerInfo } from "./detect-pm.js"
-import { resolveAddSource } from "./add-source.js"
-import { resolveAddTarget } from "./add-target.js"
-import { createAddPlan } from "./add-plan.js"
+import { detectPackageManager } from "@/utils/detect-pm.js"
+import type { PackageManagerInfo } from "@/utils/detect-pm.js"
+import { resolveAddSource } from "@/utils/add-source.js"
+import { resolveAddTarget } from "@/utils/add-target.js"
+import { createAddPlan } from "@/utils/add-plan.js"
 import {
   BlockStateSchema,
   type AddOptions,
   type BlockState,
   type CreateAddPlanArgs,
-} from "./add-types.js"
-import { getInstallCommand } from "./detect-pm.js"
-import { spawn } from "./spawn.js"
+} from "@/utils/add-types.js"
+import { getInstallCommand } from "@/utils/detect-pm.js"
+import { spawn } from "@/utils/spawn.js"
 
 type AddInputs = {
   cwd: string

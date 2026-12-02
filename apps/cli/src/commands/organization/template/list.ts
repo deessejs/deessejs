@@ -1,4 +1,4 @@
-import { command } from "../../../lib/command.js"
+import { command } from "@/lib/command.js"
 import {
   commandOutput,
   json,
@@ -6,10 +6,10 @@ import {
   success,
   type Outcome,
   type Invocation,
-} from "../../../output/lifecycle.js"
-import { formatOrganizationTemplatesTable } from "../../../output/table.js"
-import { organizationRejection } from "../shared.js"
-import { organizationClient } from "./shared.js"
+} from "@/output/lifecycle.js"
+import { formatOrganizationTemplatesTable } from "@/output/table.js"
+import { organizationRejection } from "@/commands/organization/shared.js"
+import { organizationClient } from "@/commands/organization/template/shared.js"
 import type { OrganizationTemplateV1Type } from "@workspace/contracts/v1"
 
 const output = commandOutput<

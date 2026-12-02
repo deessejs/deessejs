@@ -4,7 +4,7 @@ import {
   JSON_AND_TEXT,
   resolveOutputSelection,
   type OutputFormat,
-} from "../output/selection.js"
+} from "@/output/selection.js"
 import {
   transition,
   type Invocation,
@@ -13,9 +13,9 @@ import {
   type Presentation,
   type State,
   type RunningEvent,
-} from "../output/lifecycle.js"
-import { printJson } from "../output/index.js"
-import { CliError } from "../errors/index.js"
+} from "@/output/lifecycle.js"
+import { printJson } from "@/output/index.js"
+import { CliError } from "@/errors/index.js"
 
 function terminal() {
   let active: ReturnType<typeof ora> | undefined

@@ -1,5 +1,5 @@
-import { command } from "../../lib/command.js"
-import type { Organization } from "../../api/organizations.js"
+import { command } from "@/lib/command.js"
+import type { Organization } from "@/api/organizations.js"
 import {
   commandOutput,
   json,
@@ -7,14 +7,14 @@ import {
   success,
   type Outcome,
   type Invocation,
-} from "../../output/lifecycle.js"
-import { formatOrganizationInfo } from "../../output/table.js"
-import { organizationRejection } from "./shared.js"
+} from "@/output/lifecycle.js"
+import { formatOrganizationInfo } from "@/output/table.js"
+import { organizationRejection } from "@/commands/organization/shared.js"
 import {
   getOrganizationRole,
   listOrganizations,
-} from "../../api/organizations.js"
-import { inaccessibleOrganization, signedInToken } from "./shared.js"
+} from "@/api/organizations.js"
+import { inaccessibleOrganization, signedInToken } from "@/commands/organization/shared.js"
 
 const output = commandOutput<
   Outcome<{ organization: Organization & { role: string } }>

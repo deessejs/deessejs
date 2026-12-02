@@ -5,5 +5,5 @@ export {
   type IssuedDeviceCode,
   type ResolvedToken,
   type UserIdentity,
-} from "./device-flow.js"
-export { openVerificationUrl } from "./open-verification-url.js"
+} from "@/lib/auth/flow/device-flow.js"
+export { openVerificationUrl } from "@/lib/auth/flow/open-verification-url.js"

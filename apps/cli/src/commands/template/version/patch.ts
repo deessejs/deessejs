@@ -1,4 +1,4 @@
-import { command } from "../../../lib/command.js"
+import { command } from "@/lib/command.js"
 import {
   commandOutput,
   json,
@@ -6,9 +6,9 @@ import {
   success,
   textOnly,
   type Outcome,
-} from "../../../output/lifecycle.js"
-import { CliError } from "../../../errors/index.js"
-import { bumpLocalTemplateVersion } from "../../../utils/template-version.js"
+} from "@/output/lifecycle.js"
+import { CliError } from "@/errors/index.js"
+import { bumpLocalTemplateVersion } from "@/utils/template-version.js"
 
 const output = textOnly(
   commandOutput<Outcome<{ previousVersion: string; version: string }>>({

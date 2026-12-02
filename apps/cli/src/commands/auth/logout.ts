@@ -1,4 +1,4 @@
-import { command } from "../../lib/command.js"
+import { command } from "@/lib/command.js"
 import {
   commandOutput,
   json,
@@ -9,13 +9,13 @@ import {
   diagnostic,
   cliError,
   messageOf,
-} from "../../output/lifecycle.js"
+} from "@/output/lifecycle.js"
 import pc from "picocolors"
 
-import { formatError } from "../../output/index.js"
-import { bearerFetch } from "../../lib/auth/store/bearer-fetch.js"
-import { clearAuth, readAuth } from "../../lib/auth/store/store.js"
-import { internal } from "../../errors/index.js"
+import { formatError } from "@/output/index.js"
+import { bearerFetch } from "@/lib/auth/store/bearer-fetch.js"
+import { clearAuth, readAuth } from "@/lib/auth/store/store.js"
+import { internal } from "@/errors/index.js"
 
 const output = commandOutput<
   Outcome<

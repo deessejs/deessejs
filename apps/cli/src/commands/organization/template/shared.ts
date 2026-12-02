@@ -1,6 +1,6 @@
-import { createAuthenticatedORPCClient } from "../../../api/client.js"
+import { createAuthenticatedORPCClient } from "@/api/client.js"
 import type { OrganizationTemplateV1Type } from "@workspace/contracts/v1"
-import { signedInToken } from "../shared.js"
+import { signedInToken } from "@/commands/organization/shared.js"
 
 export const organizationClient = () =>
   createAuthenticatedORPCClient(signedInToken())

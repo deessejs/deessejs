@@ -1,4 +1,4 @@
-import { CLI_PACKAGE_NAME } from "./constants.js"
+import { CLI_PACKAGE_NAME } from "@/commands/update/constants.js"
 import { realpathSync } from "node:fs"
 import { dirname, relative, sep } from "node:path"
 import { fileURLToPath } from "node:url"

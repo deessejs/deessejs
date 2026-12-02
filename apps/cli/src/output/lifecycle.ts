@@ -1,6 +1,6 @@
-import type { OutputFormat } from "./selection.js"
-import { CliError, internal } from "../errors/index.js"
-import { formatError } from "./index.js"
+import type { OutputFormat } from "@/output/selection.js"
+import { CliError, internal } from "@/errors/index.js"
+import { formatError } from "@/output/index.js"
 
 export const success = <const T>(result: T) =>
   ({ status: "success", result, exitCode: 0 }) as const

@@ -10,9 +10,9 @@ import {
   networkError,
   repositoryNotFound,
   templateInvalid,
-} from "../errors/index.js"
-import { downloadManagedArchive } from "./download-managed-archive.js"
-import { createAuthenticatedORPCClient, orpc } from "../api/client.js"
+} from "@/errors/index.js"
+import { downloadManagedArchive } from "@/utils/download-managed-archive.js"
+import { createAuthenticatedORPCClient, orpc } from "@/api/client.js"
 
 export async function resolveManagedTemplateInstallationPlan(input: {
   slug: string

@@ -1,12 +1,12 @@
 import pc from "picocolors"
 import type { NormalizedTemplateDescriptorV1 } from "@workspace/registry/v1"
 
-import type { Template } from "../api/index.js"
+import type { Template } from "@/api/index.js"
 import type { OrganizationTemplateV1Type } from "@workspace/contracts/v1"
 import type {
   BlockCheckResult,
   BlockDescriptorInfo,
-} from "../utils/resolve-block-info.js"
+} from "@/utils/resolve-block-info.js"
 
 export const formatTemplatesTable = (templates: Template[]): string => {
   if (templates.length === 0) {

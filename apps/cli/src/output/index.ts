@@ -1,6 +1,6 @@
 import pc from "picocolors"
 
-import type { CliError } from "../errors/index.js"
+import type { CliError } from "@/errors/index.js"
 
 export const printJson = (value: unknown): void => {
   process.stdout.write(JSON.stringify(value, null, 2) + "\n")

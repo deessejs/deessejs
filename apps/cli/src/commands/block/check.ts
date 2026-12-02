@@ -1,5 +1,5 @@
-import { formatError } from "../../output/index.js"
-import { command } from "../../lib/command.js"
+import { formatError } from "@/output/index.js"
+import { command } from "@/lib/command.js"
 import {
   commandOutput,
   json,
@@ -11,9 +11,9 @@ import {
   cliError,
   errorFields,
   diagnostic,
-} from "../../output/lifecycle.js"
-import { formatBlockCheck } from "../../output/table.js"
-import { checkBlockSource } from "../../utils/resolve-block-info.js"
+} from "@/output/lifecycle.js"
+import { formatBlockCheck } from "@/output/table.js"
+import { checkBlockSource } from "@/utils/resolve-block-info.js"
 
 const output = commandOutput<
   Outcome<

@@ -1,11 +1,11 @@
-import { spawnResult } from "../../utils/spawn.js"
-import { CLI_PACKAGE_NAME, STABLE_DIST_TAG } from "./constants.js"
+import { spawnResult } from "@/utils/spawn.js"
+import { CLI_PACKAGE_NAME, STABLE_DIST_TAG } from "@/commands/update/constants.js"
 import type {
   CliInstallation,
   GlobalInstallation,
   GlobalPackageManager,
-} from "./installation.js"
-import { compareStableCliVersions } from "./version.js"
+} from "@/commands/update/installation.js"
+import { compareStableCliVersions } from "@/commands/update/version.js"
 
 export type RunGlobalUpdatePlan = {
   kind: "run-global-update"

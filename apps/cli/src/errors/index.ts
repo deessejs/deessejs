@@ -1,4 +1,4 @@
-import { EXIT_ERROR } from "../constants/exit.js"
+import { EXIT_ERROR } from "@/constants/exit.js"
 
 // Public surface: the closed list of error codes that downstream
 // tooling may pattern-match against. Adding a code here is a
@@ -54,12 +54,12 @@ export class CliError extends Error {
 }
 
 // Public factories (re-export the per-code files).
-export { networkError } from "./network.js"
-export { parseError } from "./parse.js"
-export { notFound } from "./not-found.js"
-export { cliOutdated } from "./outdated.js"
-export { cliDeviceDenied } from "./device-denied.js"
-export { cliDeviceExpired } from "./device-expired.js"
+export { networkError } from "@/errors/network.js"
+export { parseError } from "@/errors/parse.js"
+export { notFound } from "@/errors/not-found.js"
+export { cliOutdated } from "@/errors/outdated.js"
+export { cliDeviceDenied } from "@/errors/device-denied.js"
+export { cliDeviceExpired } from "@/errors/device-expired.js"
 
 // Internal factories, kept in this file because they are not part of
 // the public error surface.

@@ -1,20 +1,20 @@
-import { command } from "../../lib/command.js"
-import type { Organization } from "../../api/organizations.js"
+import { command } from "@/lib/command.js"
+import type { Organization } from "@/api/organizations.js"
 import {
   commandOutput,
   json,
   text,
   success,
   type Outcome,
-} from "../../output/lifecycle.js"
-import { formatOrganizationInfo } from "../../output/table.js"
-import { organizationRejection } from "./shared.js"
+} from "@/output/lifecycle.js"
+import { formatOrganizationInfo } from "@/output/table.js"
+import { organizationRejection } from "@/commands/organization/shared.js"
 import {
   getActiveOrganizationId,
   getOrganizationRole,
   listOrganizations,
-} from "../../api/organizations.js"
-import { activeOrganizationState, signedInToken } from "./shared.js"
+} from "@/api/organizations.js"
+import { activeOrganizationState, signedInToken } from "@/commands/organization/shared.js"
 
 const output = commandOutput<
   Outcome<

@@ -8,7 +8,7 @@ import {
   materializeFailed,
   targetExists,
   targetNotEmpty,
-} from "../errors/index.js"
+} from "@/errors/index.js"
 
 type TrackedPath = {
   path: string

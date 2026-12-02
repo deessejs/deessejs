@@ -1,4 +1,4 @@
-import { CliError } from "./index.js"
+import { CliError } from "@/errors/index.js"
 
 export const networkError = (detail: string): CliError =>
   new CliError(

@@ -8,7 +8,7 @@ import {
 } from "node:fs/promises"
 import { fromAsyncThrowable } from "@deessejs/fp"
 import { dirname, relative, isAbsolute, sep } from "node:path"
-import type { AddWrite, StagedAddWrite } from "./add-types.js"
+import type { AddWrite, StagedAddWrite } from "@/utils/add-types.js"
 
 function isPathInside(parent: string, candidate: string): boolean {
   const path = relative(parent, candidate)

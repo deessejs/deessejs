@@ -1,4 +1,4 @@
-import { command } from "../lib/command.js"
+import { command } from "@/lib/command.js"
 import {
   commandOutput,
   json,
@@ -7,21 +7,21 @@ import {
   type Outcome,
   success,
   failure,
-} from "../output/lifecycle.js"
+} from "@/output/lifecycle.js"
 import {
   createUpdatePlan,
   runGlobalUpdate,
   type UpdateResult,
-} from "./update/action.js"
-import { detectCliInstallation } from "./update/installation.js"
-import { CLI_PACKAGE_NAME } from "./update/constants.js"
+} from "@/commands/update/action.js"
+import { detectCliInstallation } from "@/commands/update/installation.js"
+import { CLI_PACKAGE_NAME } from "@/commands/update/constants.js"
 import {
   compareStableCliVersions,
   fetchLatestStableCliVersion,
   type UpdateCheckErrorCode,
-} from "./update/version.js"
-import type { UpdateCheckError } from "./update/version.js"
-import { readPackageVersion } from "../api/self-version.js"
+} from "@/commands/update/version.js"
+import type { UpdateCheckError } from "@/commands/update/version.js"
+import { readPackageVersion } from "@/api/self-version.js"
 
 const output = (() => {
   const formatHumanResult = (result: UpdateResult): string => {

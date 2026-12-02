@@ -1,4 +1,4 @@
-import { CliError } from "./index.js"
+import { CliError } from "@/errors/index.js"
 
 /**
  * The user denied the device-flow authorization in the

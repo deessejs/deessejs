@@ -1,4 +1,4 @@
-import { CliError } from "../errors/index.js"
+import { CliError } from "@/errors/index.js"
 
 export type OutputFormat = "json" | "text"
 export const JSON_AND_TEXT = ["json", "text"] as const

@@ -1,14 +1,14 @@
-import { command } from "../lib/command.js"
-import type { AddPlanSummary, AddProgress } from "../utils/add-block.js"
+import { command } from "@/lib/command.js"
+import type { AddPlanSummary, AddProgress } from "@/utils/add-block.js"
 import {
   addSuccessPayload,
   confirmChanges,
   installDependencies,
   previewPlan,
   resolveAddPlan,
-} from "../utils/add-block.js"
-import type { AddOptions } from "../utils/add-types.js"
-import { applyAddPlan } from "../utils/add-executor.js"
+} from "@/utils/add-block.js"
+import type { AddOptions } from "@/utils/add-types.js"
+import { applyAddPlan } from "@/utils/add-executor.js"
 import {
   commandOutput,
   type Outcome,
@@ -20,7 +20,7 @@ import {
   diagnostic,
   messageOf,
   type Invocation,
-} from "../output/lifecycle.js"
+} from "@/output/lifecycle.js"
 
 const output = commandOutput<
   Outcome<

@@ -1,8 +1,8 @@
-import type { Organization } from "../../api/organizations.js"
-import { CliError, internal } from "../../errors/index.js"
-import { formatError } from "../../output/index.js"
-import { errorFields, json, diagnostic } from "../../output/lifecycle.js"
-import { readAuth } from "../../lib/auth/store/store.js"
+import type { Organization } from "@/api/organizations.js"
+import { CliError, internal } from "@/errors/index.js"
+import { formatError } from "@/output/index.js"
+import { errorFields, json, diagnostic } from "@/output/lifecycle.js"
+import { readAuth } from "@/lib/auth/store/store.js"
 
 type ActiveOrganizationState =
   | { status: "active"; organization: Organization }

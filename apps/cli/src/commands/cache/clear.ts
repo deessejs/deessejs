@@ -1,5 +1,5 @@
-import { command } from "../../lib/command.js"
-import { clearResponseCache } from "../../cache/index.js"
+import { command } from "@/lib/command.js"
+import { clearResponseCache } from "@/cache/index.js"
 import {
   commandOutput,
   json,
@@ -7,7 +7,7 @@ import {
   text,
   type Outcome,
   textOnly,
-} from "../../output/lifecycle.js"
+} from "@/output/lifecycle.js"
 
 const output = commandOutput<Outcome<number>>({
   success: {

@@ -1,4 +1,4 @@
-import { command } from "../../lib/command.js"
+import { command } from "@/lib/command.js"
 import {
   commandOutput,
   json,
@@ -6,10 +6,10 @@ import {
   success,
   type Outcome,
   type Invocation,
-} from "../../output/lifecycle.js"
-import { formatTemplatesTable } from "../../output/table.js"
+} from "@/output/lifecycle.js"
+import { formatTemplatesTable } from "@/output/table.js"
 import pc from "picocolors"
-import { fetchTemplates, type TemplateSummary } from "../../api/index.js"
+import { fetchTemplates, type TemplateSummary } from "@/api/index.js"
 
 const output = commandOutput<
   Outcome<{

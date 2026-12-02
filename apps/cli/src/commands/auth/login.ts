@@ -1,5 +1,5 @@
-import { command } from "../../lib/command.js"
-import type { UserIdentity } from "../../lib/auth/flow/device-flow.js"
+import { command } from "@/lib/command.js"
+import type { UserIdentity } from "@/lib/auth/flow/device-flow.js"
 import {
   commandOutput,
   json,
@@ -10,17 +10,17 @@ import {
   none,
   diagnostic,
   cliError,
-} from "../../output/lifecycle.js"
+} from "@/output/lifecycle.js"
 import pc from "picocolors"
-import { formatError } from "../../output/index.js"
+import { formatError } from "@/output/index.js"
 import {
   fetchUserIdentity,
   openVerificationUrl,
   pollForToken,
   requestDeviceCode,
-} from "../../lib/auth/flow/index.js"
-import { resolveBaseURL } from "../../lib/auth/store/better-auth-client.js"
-import { writeAuth } from "../../lib/auth/store/store.js"
+} from "@/lib/auth/flow/index.js"
+import { resolveBaseURL } from "@/lib/auth/store/better-auth-client.js"
+import { writeAuth } from "@/lib/auth/store/store.js"
 
 const output = commandOutput<
   Outcome<{ ok: true; user: UserIdentity }>,

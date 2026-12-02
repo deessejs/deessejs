@@ -3,7 +3,7 @@ import {
   NPM_REGISTRY_URL,
   STABLE_DIST_TAG,
   STABLE_VERSION_PATTERN,
-} from "./constants.js"
+} from "@/commands/update/constants.js"
 
 export type UpdateCheckErrorCode =
   | "registry_error"

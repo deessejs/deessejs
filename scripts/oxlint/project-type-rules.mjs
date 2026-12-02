@@ -214,8 +214,23 @@ function reportCommandStructure(context, node, message) {
 }
 
 function resolveCommandModuleImport(filename, source) {
-  if (!source.startsWith(".")) return null
-  return resolve(dirname(filename), source.replace(/\.(?:[cm]?js)$/, ".ts"))
+  let modulePath
+  if (source.startsWith(".")) {
+    modulePath = resolve(dirname(filename), source)
+  } else if (source.startsWith("@/")) {
+    const normalizedFilename = filename.replaceAll("\\", "/")
+    const sourceMarker = "/apps/cli/src/"
+    const markerIndex = normalizedFilename.lastIndexOf(sourceMarker)
+    if (markerIndex === -1) return null
+    const sourceRoot = normalizedFilename.slice(
+      0,
+      markerIndex + sourceMarker.length - 1
+    )
+    modulePath = resolve(sourceRoot, source.slice(2))
+  } else {
+    return null
+  }
+  return modulePath.replace(/\.(?:[cm]?js)$/, ".ts")
 }
 
 function siblingCommandModules(filename) {

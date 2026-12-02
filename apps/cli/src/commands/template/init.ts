@@ -1,4 +1,4 @@
-import { command } from "../../lib/command.js"
+import { command } from "@/lib/command.js"
 import {
   commandOutput,
   json,
@@ -6,30 +6,30 @@ import {
   success,
   type Invocation,
   type Outcome,
-} from "../../output/lifecycle.js"
+} from "@/output/lifecycle.js"
 import { relative, resolve } from "node:path"
 import pc from "picocolors"
-import { installFailed, templateInvalid } from "../../errors/index.js"
+import { installFailed, templateInvalid } from "@/errors/index.js"
 import {
   detectPackageManager,
   getInstallCommand,
   type PackageManager,
   type PackageManagerInfo,
-} from "../../utils/detect-pm.js"
-import { spawn } from "../../utils/spawn.js"
-import { materializeTemplatePlan } from "../../utils/materialize.js"
-import { resolveProjectConfig } from "../../utils/project-config.js"
+} from "@/utils/detect-pm.js"
+import { spawn } from "@/utils/spawn.js"
+import { materializeTemplatePlan } from "@/utils/materialize.js"
+import { resolveProjectConfig } from "@/utils/project-config.js"
 import {
   resolveTemplateSource,
   type TemplateSource,
   type ResolvedTemplateSource,
-} from "../../utils/resolve-template.js"
+} from "@/utils/resolve-template.js"
 import {
   resolveManagedTemplateInstallationPlan,
   resolveTemplateInstallationPlan,
-} from "../../utils/template-plan.js"
-import { readAuth } from "../../lib/auth/store/store.js"
-import { ensurePaidPlatformTemplateAccess } from "../../utils/paid-template-access.js"
+} from "@/utils/template-plan.js"
+import { readAuth } from "@/lib/auth/store/store.js"
+import { ensurePaidPlatformTemplateAccess } from "@/utils/paid-template-access.js"
 
 const output = commandOutput<
   Outcome<{

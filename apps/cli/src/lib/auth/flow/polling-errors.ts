@@ -2,7 +2,7 @@ import {
   cliDeviceExpired,
   cliDeviceDenied,
   CliError,
-} from "../../../errors/index.js"
+} from "@/errors/index.js"
 
 /**
  * Polling-protocol error mapper.
