@@ -1,5 +1,16 @@
 # app
 
+## 0.1.6
+
+### Patch Changes
+
+- Updated dependencies [fd247cd]
+- Updated dependencies [a38135c]
+- Updated dependencies [5d2dac7]
+- Updated dependencies [d181693]
+  - @workspace/api@0.4.0
+  - @workspace/contracts@0.2.1
+
 ## 0.1.5
 
 ### Patch Changes
