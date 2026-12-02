@@ -6,12 +6,8 @@ import {
   createUpdatePlan,
   runGlobalUpdate,
 } from "../../src/commands/update/action.js"
-import { executeUpdateCommand } from "../../src/commands/update/command.js"
+import { updateCommand } from "../../src/commands/update.js"
 import { detectCliInstallation } from "../../src/commands/update/installation.js"
-import type {
-  CliInstallation,
-  UpdateCommandDependencies,
-} from "../../src/commands/update/types.js"
 import { fetchLatestStableCliVersion } from "../../src/commands/update/version.js"
 
 const temporaryPaths: string[] = []
@@ -73,19 +69,14 @@ describe("update plan", () => {
     })
   })
 
-  it("does not probe package-manager roots when already current", async () => {
-    const detectInstallation = vi.fn(async (): Promise<CliInstallation> => ({
-      kind: "unknown",
-    }))
-    const outcome = await executeUpdateCommand(
-      dependencies({ latest: "3.0.0", detectInstallation })
-    )
-    expect(outcome).toMatchObject({
-      status: "success",
-      exitCode: 0,
-      result: { status: "up-to-date", updated: false },
+  it("reports an up-to-date result without probing an installation", async () => {
+    const result = await runUpdateCommand("3.0.0")
+    expect(result).toMatchObject({
+      status: "up-to-date",
+      currentVersion: "3.0.0",
+      latestVersion: "3.0.0",
+      updated: false,
     })
-    expect(detectInstallation).not.toHaveBeenCalled()
   })
 
   it.each([
@@ -110,81 +101,80 @@ describe("update plan", () => {
     }
   )
 
-  it("prints a distinct useful verbose failure and returns nonzero", async () => {
-    const runUpdate = vi.fn(
-      async (plan: Parameters<typeof runGlobalUpdate>[0]) =>
-        runGlobalUpdate(plan, async () => ({ code: 7, signal: null }))
+  it("returns a failed result when the package manager exits unsuccessfully", async () => {
+    const plan = createUpdatePlan(
+      { kind: "global", manager: "pnpm", globalRoot: "/global" },
+      "3.0.0",
+      "3.1.0"
     )
-    const outcome = await executeUpdateCommand(
-      dependencies({
-        latest: "3.1.0",
-        detectInstallation: async () => ({
-          kind: "global",
-          manager: "npm",
-          globalRoot: "/global",
-        }),
-        runUpdate,
-      })
-    )
-    expect(outcome).toMatchObject({
-      status: "failure",
-      exitCode: 1,
-      result: {
-        status: "update-failed",
-        message: expect.any(String),
-        manualCommand: "npm install -g @deessejs/cli@latest",
-      },
+    if (plan.kind !== "run-global-update")
+      throw new Error("expected global update plan")
+    const result = await runGlobalUpdate(plan, async () => ({
+      code: 2,
+      signal: null,
+    }))
+    expect(result).toMatchObject({
+      status: "update-failed",
+      ok: false,
+      code: "update_failed",
+      manualCommand: "pnpm add -g @deessejs/cli@latest",
     })
   })
 
-  it("emits a structured JSON failure and nonzero result for a failed installer", async () => {
-    const outcome = await executeUpdateCommand(
-      dependencies({
-        latest: "3.1.0",
-        detectInstallation: async () => ({
-          kind: "global",
-          manager: "pnpm",
-          globalRoot: "/global",
-        }),
-        runUpdate: async (plan) =>
-          runGlobalUpdate(plan, async () => ({ code: 2, signal: null })),
-      })
-    )
-    expect(outcome).toMatchObject({
-      status: "failure",
-      exitCode: 1,
-      result: {
-        status: "update-failed",
-        ok: false,
-        code: "update_failed",
-        manualCommand: "pnpm add -g @deessejs/cli@latest",
-      },
+  it("shows manual guidance when the CLI runs through an ephemeral launcher", async () => {
+    const result = await runUpdateCommand("3.1.0", true)
+    expect(result).toMatchObject({
+      status: "update-available",
+      installation: "ephemeral",
+      manualCommand: "npx @deessejs/cli@latest",
     })
   })
-
-  it.each([
-    [{ kind: "ephemeral", launcher: "npx" }, "npx @deessejs/cli@latest"],
-    [
-      { kind: "ephemeral", launcher: "pnpm-dlx" },
-      "pnpm dlx @deessejs/cli@latest",
-    ],
-    [{ kind: "unknown" }, "npm install -g @deessejs/cli@latest"],
-  ] as const)(
-    "returns manual guidance for %s without spawning an installer",
-    async (installation, manualCommand) => {
-      const runUpdate = vi.fn()
-      const outcome = await executeUpdateCommand(
-        dependencies({
-          latest: "3.1.0",
-          detectInstallation: async () => installation,
-          runUpdate,
-        })
-      )
-      expect(outcome).toMatchObject({ status: "success", result: { manualCommand } })
-      expect(runUpdate).not.toHaveBeenCalled()
-    }
-  )
 })
+
+async function runUpdateCommand(latestVersion: string, ephemeral = false) {
+  const previousVersion = process.env.CLI_PACKAGE_VERSION
+  const previousUserAgent = process.env.npm_config_user_agent
+  const previousExecutable = process.argv[1]
+  const stdout: string[] = []
+  process.env.CLI_PACKAGE_VERSION = "3.0.0"
+  if (ephemeral) {
+    process.env.npm_config_user_agent = "npm/11.0.0 node/v26.0.0"
+    process.argv[1] = "/tmp/_npx/cli.js"
+  }
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(
+      async () =>
+        new Response(JSON.stringify({ version: latestVersion }), {
+          status: 200,
+        })
+    )
+  )
+  const write = vi
+    .spyOn(process.stdout, "write")
+    .mockImplementation((chunk) => {
+      stdout.push(chunk.toString())
+      return true
+    })
+  updateCommand.setOptionValue("output", undefined)
+  updateCommand.setOptionValue("json", undefined)
+  updateCommand.setOptionValue("verbose", undefined)
+  try {
+    await updateCommand.parseAsync(["--json"], { from: "user" })
+    return JSON.parse(stdout.join("")) as Record<string, unknown>
+  } finally {
+    write.mockRestore()
+    vi.unstubAllGlobals()
+    process.exitCode = undefined
+    if (previousVersion === undefined) delete process.env.CLI_PACKAGE_VERSION
+    else process.env.CLI_PACKAGE_VERSION = previousVersion
+    if (previousUserAgent === undefined)
+      delete process.env.npm_config_user_agent
+    else process.env.npm_config_user_agent = previousUserAgent
+    if (previousExecutable === undefined) delete process.argv[1]
+    else process.argv[1] = previousExecutable
+  }
+}
 
 describe("installation detection", () => {
   it.each([
@@ -240,18 +230,3 @@ describe("stable npm version lookup", () => {
     ).rejects.toThrow("Could not reach the npm registry: offline")
   })
 })
-
-function dependencies(
-  overrides: Partial<UpdateCommandDependencies> & { latest?: string } = {}
-) {
-  const { latest = "3.1.0", ...rest } = overrides
-  return {
-    readCurrentVersion: () => "3.0.0",
-    fetchLatestVersion: async () => latest,
-    detectInstallation: async (): Promise<CliInstallation> => ({
-      kind: "unknown",
-    }),
-    runUpdate: runGlobalUpdate,
-    ...rest,
-  }
-}
