@@ -85,6 +85,13 @@ async function writeProjectFixture(cwd: string, targetPath: string) {
     JSON.stringify({ name: "@demo/web", dependencies: { react: "^19.0.0" } })
   )
   await writeFile(
+    join(cwd, "deesse.json"),
+    JSON.stringify({
+      formatVersion: 1,
+      packageTargets: { web: { root: "apps/web" } },
+    })
+  )
+  await writeFile(
     join(cwd, "pnpm-workspace.yaml"),
     "packages:\n  - packages/*\ncatalog:\n  typescript: ^6.0.0\n"
   )
