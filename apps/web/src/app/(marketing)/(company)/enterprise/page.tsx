@@ -20,16 +20,8 @@ export default function EnterprisePage() {
     <>
       <Enterprise.JsonLd />
       <Enterprise.Hero />
-      <Enterprise.Trust />
       <Enterprise.Technology />
-      <Enterprise.Personas />
-      <Enterprise.ProofPoints />
-      <Enterprise.EngagementModels />
-      <Enterprise.EngineeringStandards />
-      <Enterprise.Process />
-      <Enterprise.Inquiry />
-      <Enterprise.FAQ />
-      <Enterprise.FinalCta />
+      <Enterprise.TemplateShowcase />
     </>
   )
 }
