@@ -1,5 +1,6 @@
 import {
   index,
+  foreignKey,
   pgTable,
   text,
   timestamp,
@@ -46,9 +47,7 @@ export const managedDatabaseCredential = pgTable(
   "managed_database_credential",
   {
     id: text("id").primaryKey(),
-    databaseId: text("database_id")
-      .notNull()
-      .references(() => managedDatabaseResource.id, { onDelete: "cascade" }),
+    databaseId: text("database_id").notNull(),
     purpose: text("purpose").notNull(),
     roleName: text("role_name").notNull(),
     encryptedUri: text("encrypted_uri").notNull(),
@@ -61,6 +60,11 @@ export const managedDatabaseCredential = pgTable(
       table.databaseId,
       table.purpose
     ),
+    foreignKey({
+      columns: [table.databaseId],
+      foreignColumns: [managedDatabaseResource.id],
+      name: "mdb_credential_database_fk",
+    }).onDelete("cascade"),
   ]
 )
 
@@ -68,9 +72,7 @@ export const managedDatabaseOperation = pgTable(
   "managed_database_operation",
   {
     id: text("id").primaryKey(),
-    databaseId: text("database_id")
-      .notNull()
-      .references(() => managedDatabaseResource.id, { onDelete: "cascade" }),
+    databaseId: text("database_id").notNull(),
     type: text("type").notNull(),
     status: text("status").notNull().default("pending"),
     idempotencyKey: text("idempotency_key").notNull(),
@@ -95,6 +97,11 @@ export const managedDatabaseOperation = pgTable(
       table.databaseId,
       table.createdAt
     ),
+    foreignKey({
+      columns: [table.databaseId],
+      foreignColumns: [managedDatabaseResource.id],
+      name: "mdb_operation_database_fk",
+    }).onDelete("cascade"),
   ]
 )
 
@@ -102,9 +109,7 @@ export const managedDatabaseAudit = pgTable(
   "managed_database_audit",
   {
     id: text("id").primaryKey(),
-    databaseId: text("database_id")
-      .notNull()
-      .references(() => managedDatabaseResource.id, { onDelete: "cascade" }),
+    databaseId: text("database_id").notNull(),
     actorId: text("actor_id")
       .notNull()
       .references(() => user.id, { onDelete: "restrict" }),
@@ -118,5 +123,10 @@ export const managedDatabaseAudit = pgTable(
       table.databaseId,
       table.createdAt
     ),
+    foreignKey({
+      columns: [table.databaseId],
+      foreignColumns: [managedDatabaseResource.id],
+      name: "mdb_audit_database_fk",
+    }).onDelete("cascade"),
   ]
 )

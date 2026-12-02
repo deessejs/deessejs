@@ -1,5 +1,5 @@
 {
-  "id": "27d1490a-1f24-4576-8156-16997d2d4631",
+  "id": "3fbaaa97-d783-4067-a2bb-8fa604578a18",
   "prevId": "9d60177e-7887-45c5-b77d-cb17edc03154",
   "version": "7",
   "dialect": "postgresql",
@@ -4942,15 +4942,6 @@
         }
       },
       "foreignKeys": {
-        "managed_database_audit_database_id_managed_database_resource_id_fk": {
-          "name": "managed_database_audit_database_id_managed_database_resource_id_fk",
-          "tableFrom": "managed_database_audit",
-          "tableTo": "managed_database_resource",
-          "columnsFrom": ["database_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
         "managed_database_audit_actor_id_user_id_fk": {
           "name": "managed_database_audit_actor_id_user_id_fk",
           "tableFrom": "managed_database_audit",
@@ -4958,6 +4949,15 @@
           "columnsFrom": ["actor_id"],
           "columnsTo": ["id"],
           "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "mdb_audit_database_fk": {
+          "name": "mdb_audit_database_fk",
+          "tableFrom": "managed_database_audit",
+          "tableTo": "managed_database_resource",
+          "columnsFrom": ["database_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
@@ -5033,8 +5033,8 @@
         }
       },
       "foreignKeys": {
-        "managed_database_credential_database_id_managed_database_resource_id_fk": {
-          "name": "managed_database_credential_database_id_managed_database_resource_id_fk",
+        "mdb_credential_database_fk": {
+          "name": "mdb_credential_database_fk",
           "tableFrom": "managed_database_credential",
           "tableTo": "managed_database_resource",
           "columnsFrom": ["database_id"],
@@ -5162,15 +5162,6 @@
         }
       },
       "foreignKeys": {
-        "managed_database_operation_database_id_managed_database_resource_id_fk": {
-          "name": "managed_database_operation_database_id_managed_database_resource_id_fk",
-          "tableFrom": "managed_database_operation",
-          "tableTo": "managed_database_resource",
-          "columnsFrom": ["database_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
         "managed_database_operation_requested_by_user_id_fk": {
           "name": "managed_database_operation_requested_by_user_id_fk",
           "tableFrom": "managed_database_operation",
@@ -5178,6 +5169,15 @@
           "columnsFrom": ["requested_by"],
           "columnsTo": ["id"],
           "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "mdb_operation_database_fk": {
+          "name": "mdb_operation_database_fk",
+          "tableFrom": "managed_database_operation",
+          "tableTo": "managed_database_resource",
+          "columnsFrom": ["database_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },

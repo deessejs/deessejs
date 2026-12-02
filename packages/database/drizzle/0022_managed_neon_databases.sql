@@ -44,11 +44,11 @@ CREATE TABLE "managed_database_resource" (
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
-ALTER TABLE "managed_database_audit" ADD CONSTRAINT "managed_database_audit_database_id_managed_database_resource_id_fk" FOREIGN KEY ("database_id") REFERENCES "public"."managed_database_resource"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "managed_database_audit" ADD CONSTRAINT "managed_database_audit_actor_id_user_id_fk" FOREIGN KEY ("actor_id") REFERENCES "public"."user"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "managed_database_credential" ADD CONSTRAINT "managed_database_credential_database_id_managed_database_resource_id_fk" FOREIGN KEY ("database_id") REFERENCES "public"."managed_database_resource"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "managed_database_operation" ADD CONSTRAINT "managed_database_operation_database_id_managed_database_resource_id_fk" FOREIGN KEY ("database_id") REFERENCES "public"."managed_database_resource"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "managed_database_audit" ADD CONSTRAINT "mdb_audit_database_fk" FOREIGN KEY ("database_id") REFERENCES "public"."managed_database_resource"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "managed_database_credential" ADD CONSTRAINT "mdb_credential_database_fk" FOREIGN KEY ("database_id") REFERENCES "public"."managed_database_resource"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "managed_database_operation" ADD CONSTRAINT "managed_database_operation_requested_by_user_id_fk" FOREIGN KEY ("requested_by") REFERENCES "public"."user"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "managed_database_operation" ADD CONSTRAINT "mdb_operation_database_fk" FOREIGN KEY ("database_id") REFERENCES "public"."managed_database_resource"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "managed_database_resource" ADD CONSTRAINT "managed_database_resource_project_id_github_project_id_fk" FOREIGN KEY ("project_id") REFERENCES "public"."github_project"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "managed_database_resource" ADD CONSTRAINT "managed_database_resource_created_by_user_id_fk" FOREIGN KEY ("created_by") REFERENCES "public"."user"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
 CREATE INDEX "managed_database_audit_database_idx" ON "managed_database_audit" USING btree ("database_id","created_at");--> statement-breakpoint
