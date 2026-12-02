@@ -37,7 +37,7 @@ export const TemplateV1 = z.object({
   /** Platform catalog access tier. Community templates do not have this field. */
   access: z.enum(["free", "paid"]).optional(),
   image: z.string().optional(),
-  /** Short-lived signed URL for the latest managed release's validated preview image. */
+  /** Validated catalog preview URL. Managed releases may use a short-lived URL; repository previews use the API image route. */
   previewImageUrl: z.string().url().optional(),
   /**
    * Optional override for the clone URL. Falls back to

@@ -19,6 +19,7 @@ import { adminProcedure } from "../admin-middleware.js"
 import { API_BASE_PATH } from "../../constants/base-path.js"
 import { serverEnv } from "@workspace/env/server"
 import { getManagedTemplateReleaseSummaries } from "../../core/managed-releases/template-previews.js"
+import { storeRepositoryPreview } from "../../core/templates/repository-preview.js"
 
 const adminTemplate = z.object({
   id: z.string().uuid(),
@@ -183,6 +184,14 @@ export const create = adminProcedure
       throw error
     }
 
+    const repositoryPreview = acquired
+      ? await storeRepositoryPreview({
+          owner: acquired.owner,
+          repo: acquired.repo,
+          commit: acquired.snapshot.sourceCommitSha,
+        })
+      : null
+
     try {
       return await db.transaction(async (tx) => {
         // Re-read the live role after GitHub acquisition and immediately
@@ -240,7 +249,12 @@ export const create = adminProcedure
         if (acquired)
           await tx
             .insert(templateRepositorySnapshots)
-            .values({ templateId: template.id, ...acquired.snapshot })
+            .values({
+              templateId: template.id,
+              ...acquired.snapshot,
+              previewImagePath: repositoryPreview?.path ?? null,
+              previewImageObjectId: repositoryPreview?.objectId ?? null,
+            })
 
         return template
       })

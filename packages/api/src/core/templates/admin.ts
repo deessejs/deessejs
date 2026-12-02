@@ -91,7 +91,21 @@ export async function acquireTemplateRepository(sourceUrl: string) {
       )
     }
 
-    const readme = await fetchReadme(source.owner, source.repo, token)
+    if (!repository.default_branch)
+      throw new Error("GitHub did not return the repository's default branch.")
+    const commit = await fetchCommit(
+      source.owner,
+      source.repo,
+      repository.default_branch,
+      token
+    )
+    const sourceCommitSha = commit.sha.toLowerCase()
+    const readme = await fetchReadme(
+      source.owner,
+      source.repo,
+      token,
+      sourceCommitSha
+    )
     const [owner, repo] = repository.full_name.split("/")
     if (!owner || !repo) {
       throw new InvalidTemplateSourceError(
@@ -113,6 +127,7 @@ export async function acquireTemplateRepository(sourceUrl: string) {
       owner,
       repo,
       snapshot: {
+        sourceCommitSha,
         repositoryName: repository.name,
         repositoryDescription: repository.description,
         canonicalUrl: repository.html_url,

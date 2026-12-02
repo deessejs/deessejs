@@ -62,6 +62,11 @@ export const templatePublications = pgTable(
       .notNull()
       .default("unpublished"),
     sourceCommit: text("source_commit").notNull(),
+    previewImagePath: text("preview_image_path"),
+    previewImageObjectId: uuid("preview_image_object_id").references(
+      () => storageObjects.id,
+      { onDelete: "restrict" }
+    ),
     slug: text("slug").notNull(),
     name: text("name").notNull(),
     description: text("description").notNull(),

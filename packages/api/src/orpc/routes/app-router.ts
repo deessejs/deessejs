@@ -6,10 +6,6 @@ import { githubAppRouter } from "./github-app.js"
 import { organizationTemplatesRouter } from "./organization-templates.js"
 import { adminTemplatePublicationsRouter } from "./admin-template-publications.js"
 import { organizationAvatarRouter, profileAvatarRouter } from "./avatars.js"
-import {
-  organizationTemplateImageRouter,
-  adminTemplateImageRouter,
-} from "./template-images.js"
 import { organizationBlocksRouter } from "./organization-blocks.js"
 import { adminBlockPublicationsRouter } from "./admin-block-publications.js"
 import { adminBlocksRouter } from "./admin-blocks.js"
@@ -32,7 +28,6 @@ export const appRouter = {
       ...adminTemplatesRouter,
       publications: adminTemplatePublicationsRouter,
       blockPublications: adminBlockPublicationsRouter,
-      image: adminTemplateImageRouter,
     },
   },
   organization: {
@@ -40,7 +35,6 @@ export const appRouter = {
     avatar: organizationAvatarRouter,
     templates: organizationTemplatesRouter,
     blocks: organizationBlocksRouter,
-    templateImages: organizationTemplateImageRouter,
   },
   profile: { avatar: profileAvatarRouter },
   githubApp: githubAppRouter,
