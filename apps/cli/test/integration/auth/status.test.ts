@@ -110,12 +110,17 @@ describe("deesse auth status", () => {
       // that the absence of the file is the "no session"
       // path and the command does not crash.
       const stdout: string[] = []
-      const write = vi.spyOn(process.stdout, "write").mockImplementation((chunk) => {
-        stdout.push(chunk.toString())
-        return true
-      })
+      const write = vi
+        .spyOn(process.stdout, "write")
+        .mockImplementation((chunk) => {
+          stdout.push(chunk.toString())
+          return true
+        })
       await runStatus(["node", "auth", "status"])
-      expect(JSON.parse(stdout.join(""))).toEqual({ ok: false, reason: "no_session" })
+      expect(JSON.parse(stdout.join(""))).toEqual({
+        ok: false,
+        reason: "no_session",
+      })
       write.mockRestore()
     })
     rmSync(home, { recursive: true, force: true })
@@ -125,12 +130,17 @@ describe("deesse auth status", () => {
     const home = join(tmpdir(), `cli-test-${Date.now()}-status-empty-json`)
     await withHome(home, async () => {
       const stdout: string[] = []
-      const write = vi.spyOn(process.stdout, "write").mockImplementation((chunk) => {
-        stdout.push(chunk.toString())
-        return true
-      })
+      const write = vi
+        .spyOn(process.stdout, "write")
+        .mockImplementation((chunk) => {
+          stdout.push(chunk.toString())
+          return true
+        })
       await runStatus(["node", "auth", "status", "--json"])
-      expect(JSON.parse(stdout.join(""))).toEqual({ ok: false, reason: "no_session" })
+      expect(JSON.parse(stdout.join(""))).toEqual({
+        ok: false,
+        reason: "no_session",
+      })
       write.mockRestore()
     })
     rmSync(home, { recursive: true, force: true })
@@ -141,8 +151,18 @@ describe("deesse auth status", () => {
     await withHome(home, async () => {
       const stdout: string[] = []
       const stderr: string[] = []
-      const out = vi.spyOn(process.stdout, "write").mockImplementation((chunk) => { stdout.push(chunk.toString()); return true })
-      const error = vi.spyOn(console, "error").mockImplementation((message) => { stderr.push(String(message)) })
+      const out = vi
+        .spyOn(process.stdout, "write")
+        .mockImplementation((chunk) => {
+          stdout.push(chunk.toString())
+          return true
+        })
+      const error = vi
+        .spyOn(process.stderr, "write")
+        .mockImplementation((message) => {
+          stderr.push(String(message))
+          return true
+        })
       await runStatus(["node", "auth", "status", "--verbose"])
       expect(stdout.join("")).toBe("")
       expect(stderr.join("")).toContain("no active session")

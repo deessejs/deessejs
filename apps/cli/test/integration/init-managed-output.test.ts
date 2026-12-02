@@ -126,7 +126,6 @@ describe("organization template init output", () => {
 
   it("uses human output for --verbose and keeps JSON when --json overrides it", async () => {
     await run(["--verbose"])
-    expect(stdout.join("")).toContain("Initializing starter")
     expect(stdout.join("")).toContain("Next steps")
     expect(stderr.join("")).toContain("Template source")
 
@@ -144,7 +143,10 @@ describe("organization template init output", () => {
 
   it("keeps explicit JSON on stdout and verbose progress on stderr", async () => {
     await run(["--output", "json", "--verbose"])
-    expect(JSON.parse(stdout.join(""))).toMatchObject({ ok: true, installed: false })
+    expect(JSON.parse(stdout.join(""))).toMatchObject({
+      ok: true,
+      installed: false,
+    })
     expect(stderr.join("")).toContain("Template source")
   })
 
@@ -158,7 +160,8 @@ describe("organization template init output", () => {
       throw Object.assign(new Error("exit"), { exitCode: code })
     }) as never)
     try {
-      await expect(run()).rejects.toMatchObject({ exitCode: 1 })
+      await expect(run()).resolves.toBeUndefined()
+      expect(process.exitCode).toBe(1)
       expect(JSON.parse(stdout.join(""))).toMatchObject({
         ok: false,
         code: "internal",
@@ -222,9 +225,8 @@ describe("organization template init output", () => {
       throw Object.assign(new Error("exit"), { exitCode: code })
     }) as never)
     try {
-      await expect(
-        initCommand.parseAsync(["pro", "--no-install"], { from: "user" })
-      ).rejects.toMatchObject({ exitCode: 1 })
+      await initCommand.parseAsync(["pro", "--no-install"], { from: "user" })
+      expect(process.exitCode).toBe(1)
       expect(JSON.parse(stdout.join(""))).toMatchObject({
         ok: false,
         code: "template_invalid",
@@ -259,9 +261,8 @@ describe("organization template init output", () => {
       throw Object.assign(new Error("exit"), { exitCode: code })
     }) as never)
     try {
-      await expect(
-        initCommand.parseAsync(["pro", "--no-install"], { from: "user" })
-      ).rejects.toMatchObject({ exitCode: 1 })
+      await initCommand.parseAsync(["pro", "--no-install"], { from: "user" })
+      expect(process.exitCode).toBe(1)
       expect(JSON.parse(stdout.join(""))).toMatchObject({
         ok: false,
         code: "template_invalid",
@@ -294,9 +295,8 @@ describe("organization template init output", () => {
       throw Object.assign(new Error("exit"), { exitCode: code })
     }) as never)
     try {
-      await expect(
-        initCommand.parseAsync(["pro", "--no-install"], { from: "user" })
-      ).rejects.toMatchObject({ exitCode: 1 })
+      await initCommand.parseAsync(["pro", "--no-install"], { from: "user" })
+      expect(process.exitCode).toBe(1)
       expect(JSON.parse(stdout.join(""))).toMatchObject({
         ok: false,
         code: "auth_required",

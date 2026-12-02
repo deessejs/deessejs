@@ -1,22 +1,18 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { executeUpdateCommand } from "../../src/commands/update/command.js"
-import { updateCommand } from "../../src/commands/update.js"
 
-vi.mock("../../src/commands/update/command.js", () => ({
-  executeUpdateCommand: vi.fn(async () => ({
-    status: "success",
-    exitCode: 0,
-    result: {
-      status: "up-to-date",
-      ok: true,
-      currentVersion: "3.0.0",
-      latestVersion: "3.0.0",
-      channel: "latest",
-      updated: false,
-    },
-  })),
-  formatHumanResult: vi.fn(() => "CLI is up to date (3.0.0)."),
+const { fetchLatestStableCliVersion, readPackageVersion } = vi.hoisted(() => ({
+  fetchLatestStableCliVersion: vi.fn(async () => "3.0.0"),
+  readPackageVersion: vi.fn(() => "3.0.0"),
 }))
+vi.mock("../../src/commands/update/version.js", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("../../src/commands/update/version.js")
+  >()),
+  fetchLatestStableCliVersion,
+}))
+vi.mock("../../src/api/self-version.js", () => ({ readPackageVersion }))
+
+import { updateCommand } from "../../src/commands/update.js"
 
 describe("update output options", () => {
   let stdout: string
@@ -29,10 +25,12 @@ describe("update output options", () => {
     vi.clearAllMocks()
     stdout = ""
     previousExitCode = process.exitCode
-    stdoutSpy = vi.spyOn(process.stdout, "write").mockImplementation((chunk) => {
-      stdout += chunk.toString()
-      return true
-    })
+    stdoutSpy = vi
+      .spyOn(process.stdout, "write")
+      .mockImplementation((chunk) => {
+        stdout += chunk.toString()
+        return true
+      })
   })
 
   afterEach(() => {
@@ -41,7 +39,10 @@ describe("update output options", () => {
   })
 
   it.each([
-    { args: ["--output", "text"], expected: "CLI is up to date (3.0.0)." },
+    {
+      args: ["--output", "text"],
+      expected: "@deessejs/cli is up to date (3.0.0).",
+    },
     { args: ["--verbose", "--json"], expected: '"status": "up-to-date"' },
   ])("renders the selected format for $args", async ({ args, expected }) => {
     await updateCommand.parseAsync(args, { from: "user" })
@@ -52,6 +53,6 @@ describe("update output options", () => {
     await expect(
       updateCommand.parseAsync(["--output", "yaml"], { from: "user" })
     ).rejects.toThrow("Supported formats: json, text")
-    expect(executeUpdateCommand).not.toHaveBeenCalled()
+    expect(fetchLatestStableCliVersion).not.toHaveBeenCalled()
   })
 })

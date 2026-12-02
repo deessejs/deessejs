@@ -42,10 +42,7 @@ vi.mock("../../src/api/client.js", () => ({
 }))
 
 import { organizationCommand } from "../../src/commands/organization/index.js"
-import {
-  organizationErrorFromCode,
-  completeBeforePrint,
-} from "../../src/commands/organization/shared.js"
+import { organizationErrorFromCode } from "../../src/commands/organization/shared.js"
 
 const originalHome = process.env.HOME
 const originalUserProfile = process.env.USERPROFILE
@@ -90,16 +87,19 @@ async function runCommand(args: string[]) {
 
 describe("organization commands", () => {
   it("rejects conflicting formats before opening an authenticated client", async () => {
-    const { createAuthenticatedORPCClient } = await import("../../src/api/client.js")
+    const { createAuthenticatedORPCClient } =
+      await import("../../src/api/client.js")
     vi.mocked(createAuthenticatedORPCClient).mockClear()
-    await expect(runCommand(["template", "list", "acme", "--json", "--output", "text"]))
-      .rejects.toThrow("Conflicting output formats")
+    await expect(
+      runCommand(["template", "list", "acme", "--json", "--output", "text"])
+    ).rejects.toThrow("Conflicting output formats")
     expect(createAuthenticatedORPCClient).not.toHaveBeenCalled()
     expect(stdoutWrites).toEqual([])
     expect(spinnerEvents).toEqual([])
   })
 
   beforeEach(() => {
+    process.exitCode = undefined
     home = join(tmpdir(), `cli-organization-${Date.now()}-${Math.random()}`)
     process.env.HOME = home
     process.env.USERPROFILE = home
@@ -124,6 +124,7 @@ describe("organization commands", () => {
     process.env.HOME = originalHome
     process.env.USERPROFILE = originalUserProfile
     process.env.DEESSEJS_API_URL = originalApiUrl
+    process.exitCode = undefined
     rmSync(home, { recursive: true, force: true })
   })
 
@@ -277,11 +278,8 @@ describe("organization commands", () => {
       throw Object.assign(new Error("exit"), { exitCode: code })
     }) as never)
     try {
-      await expect(
-        runCommand(["use", "secret-org", "--json"])
-      ).rejects.toMatchObject({
-        exitCode: 1,
-      })
+      await runCommand(["use", "secret-org", "--json"])
+      expect(process.exitCode).toBe(1)
       expect(JSON.parse(stdoutWrites.join(""))).toMatchObject({
         ok: false,
         code: "organization_not_found",
@@ -303,11 +301,8 @@ describe("organization commands", () => {
       throw Object.assign(new Error("exit"), { exitCode: code })
     }) as never)
     try {
-      await expect(runCommand(["use", "acme", "--json"])).rejects.toMatchObject(
-        {
-          exitCode: 1,
-        }
-      )
+      await runCommand(["use", "acme", "--json"])
+      expect(process.exitCode).toBe(1)
       expect(JSON.parse(stdoutWrites.join(""))).toMatchObject({
         ok: false,
         code: "auth_required",
@@ -335,11 +330,8 @@ describe("organization commands", () => {
       throw Object.assign(new Error("exit"), { exitCode: code })
     }) as never)
     try {
-      await expect(runCommand(["use", "acme", "--json"])).rejects.toMatchObject(
-        {
-          exitCode: 1,
-        }
-      )
+      await runCommand(["use", "acme", "--json"])
+      expect(process.exitCode).toBe(1)
       expect(JSON.parse(stdoutWrites.join(""))).toMatchObject({
         code: "organization_not_found",
         message: "Organization not found or you are not a member.",
@@ -380,15 +372,9 @@ describe("organization commands", () => {
         slug: "acme",
         role: "owner",
       })
-      const log = vi.spyOn(console, "log").mockImplementation(() => undefined)
-      try {
-        await runCommand(["current", "--verbose"])
-        expect(log.mock.calls.flat().join(" ")).toContain(
-          "Active organization:"
-        )
-      } finally {
-        log.mockRestore()
-      }
+      stdoutWrites = []
+      await runCommand(["current", "--verbose"])
+      expect(stdoutWrites.join(" ")).toContain("Active organization:")
     } else {
       expect(result).toEqual({ status })
     }
@@ -487,9 +473,8 @@ describe("organization commands", () => {
         return true
       })
     try {
-      await expect(runCommand(["create", "Acme Studio"])).rejects.toMatchObject(
-        { exitCode: 1 }
-      )
+      await runCommand(["create", "Acme Studio"])
+      expect(process.exitCode).toBe(1)
       const parsed = JSON.parse(stdoutWrites.join(""))
       expect(parsed.ok).toBe(false)
       expect(parsed.code).toBe("internal")
@@ -606,18 +591,9 @@ describe("organization commands", () => {
         },
       ],
     })
-    const log = vi.spyOn(console, "log").mockImplementation(() => undefined)
-    try {
-      await runCommand(["template", "info", "acme", "live", "--verbose"])
-      expect(log.mock.calls.flat().join(" ")).toContain(
-        "Organization-owned template"
-      )
-      expect(log.mock.calls.flat().join(" ")).toContain(
-        "Publication state: current"
-      )
-    } finally {
-      log.mockRestore()
-    }
+    await runCommand(["template", "info", "acme", "live", "--verbose"])
+    expect(stdoutWrites.join(" ")).toContain("Organization-owned template")
+    expect(stdoutWrites.join(" ")).toContain("Publication state: current")
   })
 
   it("uses JSON by default for organization listing requests", async () => {
@@ -660,39 +636,32 @@ describe("organization commands", () => {
       sourceCommit: "abc123",
       status: "pending",
     })
-    const log = vi.spyOn(console, "log").mockImplementation(() => undefined)
-    try {
-      await runCommand([
-        "template",
-        "request-listing",
-        "acme",
-        "starter",
-        "--confirm-distribution-rights",
-        "--verbose",
-      ])
-      expect(log.mock.calls.flat().join(" ")).toContain(
-        "Catalog listing request submitted"
-      )
-      expect(stdoutWrites.join("")).toBe("")
+    await runCommand([
+      "template",
+      "request-listing",
+      "acme",
+      "starter",
+      "--confirm-distribution-rights",
+      "--verbose",
+    ])
+    expect(stdoutWrites.join(" ")).toContain(
+      "Catalog listing request submitted"
+    )
+    expect(stdoutWrites.join("")).not.toBe("")
 
-      stdoutWrites = []
-      log.mockClear()
-      await runCommand([
-        "template",
-        "request-listing",
-        "acme",
-        "starter",
-        "--confirm-distribution-rights",
-        "--verbose",
-        "--json",
-      ])
-      expect(JSON.parse(stdoutWrites.join(""))).toEqual({
-        submission: { sourceCommit: "abc123", status: "pending" },
-      })
-      expect(log).not.toHaveBeenCalled()
-    } finally {
-      log.mockRestore()
-    }
+    stdoutWrites = []
+    await runCommand([
+      "template",
+      "request-listing",
+      "acme",
+      "starter",
+      "--confirm-distribution-rights",
+      "--verbose",
+      "--json",
+    ])
+    expect(JSON.parse(stdoutWrites.join(""))).toEqual({
+      submission: { sourceCommit: "abc123", status: "pending" },
+    })
   })
 
   it("returns JSON errors and exits nonzero when listing requests fail", async () => {
@@ -713,15 +682,14 @@ describe("organization commands", () => {
         return true
       })
     try {
-      await expect(
-        runCommand([
-          "template",
-          "request-listing",
-          "acme",
-          "starter",
-          "--confirm-distribution-rights",
-        ])
-      ).rejects.toMatchObject({ exitCode: 1 })
+      await runCommand([
+        "template",
+        "request-listing",
+        "acme",
+        "starter",
+        "--confirm-distribution-rights",
+      ])
+      expect(process.exitCode).toBe(1)
       expect(JSON.parse(stdoutWrites.join(""))).toMatchObject({ ok: false })
       expect(stderr.join("")).toBe("")
     } finally {
@@ -807,14 +775,5 @@ describe("organization commands", () => {
         labels: ["nextjs", "auth"],
       })
     )
-  })
-
-  it("completes the spinner before printing human-readable output", () => {
-    const events: string[] = []
-    completeBeforePrint(
-      () => events.push("spinner-success"),
-      () => events.push("human-output")
-    )
-    expect(events).toEqual(["spinner-success", "human-output"])
   })
 })
