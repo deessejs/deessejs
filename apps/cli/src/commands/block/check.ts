@@ -25,9 +25,10 @@ const output = commandOutput<OutcomeOf<ExecuteBlockCheck>>({
   },
 })
 
-export const blockCheckCommand = command(
-  "check",
-  async (_: unknown, source: string, options: { ref?: string }) => {
+export const blockCheckCommand = command({
+  name: "check",
+  output,
+  handler: async (_: unknown, source: string, options: { ref?: string }) => {
     const data = await checkBlockSource(
       source,
       options.ref ? { ref: options.ref } : {}
@@ -39,8 +40,7 @@ export const blockCheckCommand = command(
     }
     return result.ok ? success(result) : failure(result)
   },
-  output
-)
+})
   .description("Validate a block descriptor and all referenced source files")
   .argument(
     "[directory-or-github-url]",

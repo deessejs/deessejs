@@ -47,9 +47,10 @@ const output = commandOutput<OutcomeOf<ExecuteAuthStatus>>({
   },
 })
 
-export const statusCommand = command(
-  "status",
-  async () => {
+export const statusCommand = command({
+  name: "status",
+  output,
+  handler: async () => {
     type StoredUser = StoredAuth["user"]
     const isRecord = (value: unknown): value is Record<string, unknown> =>
       typeof value === "object" && value !== null && !Array.isArray(value)
@@ -85,5 +86,4 @@ export const statusCommand = command(
       throw internal(messageOf(error))
     }
   },
-  output
-).description("Show the current CLI auth session")
+}).description("Show the current CLI auth session")

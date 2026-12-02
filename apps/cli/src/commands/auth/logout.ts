@@ -44,9 +44,10 @@ const output = commandOutput<OutcomeOf<ExecuteLogoutAction>>({
   },
 })
 
-export const logoutCommand = command(
-  "logout",
-  async () => {
+export const logoutCommand = command({
+  name: "logout",
+  output,
+  handler: async () => {
     const stored = readAuth()
     if (!stored)
       return success({
@@ -77,5 +78,4 @@ export const logoutCommand = command(
       )
     }
   },
-  output
-).description("Sign out this machine and remove the stored token")
+}).description("Sign out this machine and remove the stored token")

@@ -60,9 +60,14 @@ const output = commandOutput<OutcomeOf<ExecuteAddBlock>, AddProgress>({
   },
 })
 
-export const addCommand = command(
-  "add",
-  async (ctx: Invocation<AddProgress>, source: string, options: AddOptions) => {
+export const addCommand = command({
+  name: "add",
+  output,
+  handler: async (
+    ctx: Invocation<AddProgress>,
+    source: string,
+    options: AddOptions
+  ) => {
     const prepared = await resolveAddPlan(source, options)
     const base = { ok: true, command: "add", applied: false } as const
     if (!prepared.plan.writes.length)
@@ -75,8 +80,7 @@ export const addCommand = command(
     await installDependencies(prepared, options.install)
     return success(addSuccessPayload(prepared, options))
   },
-  output
-)
+})
   .description(
     "Add a published, GitHub, or local block to a selected project package"
   )

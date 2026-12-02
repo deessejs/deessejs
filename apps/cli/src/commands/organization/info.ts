@@ -21,9 +21,10 @@ const output = commandOutput<OutcomeOf<ExecuteOrganizationInfo>>({
   },
 })
 
-export const organizationInfoCommand = command(
-  "info",
-  async (_: unknown, slug: string) => {
+export const organizationInfoCommand = command({
+  name: "info",
+  output,
+  handler: async (_: unknown, slug: string) => {
     const token = signedInToken()
     const memberships = await listOrganizations(token)
     const memberOrganization = memberships.find((item) => item.slug === slug)
@@ -31,7 +32,6 @@ export const organizationInfoCommand = command(
     const role = await getOrganizationRole(memberOrganization.id, token)
     return success({ organization: { ...memberOrganization, role } })
   },
-  output
-)
+})
   .description("Show details for one of your organizations")
   .argument("<slug>", "organization slug")

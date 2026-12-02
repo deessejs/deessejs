@@ -22,10 +22,10 @@ const output = commandOutput<OutcomeOf<ExecuteCacheClear>>({
   },
 })
 
-export const cacheClearCommand = command(
-  "clear",
-  () => success(clearResponseCache()),
-  textOnly(output)
-).description(
+export const cacheClearCommand = command({
+  name: "clear",
+  output: textOnly(output),
+  handler: () => success(clearResponseCache()),
+}).description(
   "Clear cached template catalog responses (authentication is preserved)"
 )

@@ -36,9 +36,10 @@ const output = commandOutput<OutcomeOf<ExecuteTemplateInfo>>({
   },
 })
 
-export const infoCommand = command(
-  "info",
-  async (
+export const infoCommand = command({
+  name: "info",
+  output,
+  handler: async (
     _: unknown,
     slugOrUrl: string,
     opts: { ref?: string; refresh?: boolean }
@@ -118,8 +119,7 @@ export const infoCommand = command(
     const installCommand = `deessejs templates init ${installSource}${refOption}`
     return success({ info, installCommand })
   },
-  output
-)
+})
   .description("Show details for one template")
   .argument(
     "<slug-or-github-url>",

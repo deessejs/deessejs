@@ -43,9 +43,10 @@ const output = commandOutput<OutcomeOf<ExecuteTemplateInit>>({
   },
 })
 
-export const initCommand = command(
-  "init",
-  async (
+export const initCommand = command({
+  name: "init",
+  output,
+  handler: async (
     ctx: Invocation,
     slugOrUrl: string,
     options: InitCommandOptions
@@ -266,8 +267,7 @@ export const initCommand = command(
       needsInstall: !options.install,
     })
   },
-  output
-)
+})
   .description("Create a project from a template and install dependencies")
   .argument(
     "<slug-or-github-url>",

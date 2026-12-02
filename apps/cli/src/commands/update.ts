@@ -35,9 +35,10 @@ const output = commandOutput<OutcomeOf<ExecuteUpdate>>({
   },
 })
 
-export const updateCommand = command(
-  "update",
-  async () => {
+export const updateCommand = command({
+  name: "update",
+  output,
+  handler: async () => {
     const defaultDependencies: UpdateCommandDependencies = {
       readCurrentVersion: readPackageVersion,
       fetchLatestVersion: fetchLatestStableCliVersion,
@@ -102,7 +103,6 @@ export const updateCommand = command(
           )
     return result.ok ? success(result) : failure(result)
   },
-  output
-)
+})
   .alias("upgrade")
   .description("Check for updates and update a recognized global install")

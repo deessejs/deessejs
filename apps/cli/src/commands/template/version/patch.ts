@@ -21,9 +21,10 @@ const output = textOnly(
   })
 )
 
-export const templateVersionPatchCommand = command(
-  "patch",
-  async () => {
+export const templateVersionPatchCommand = command({
+  name: "patch",
+  output,
+  handler: async () => {
     try {
       const result = await bumpLocalTemplateVersion(process.cwd(), "patch")
       return success(result)
@@ -40,5 +41,4 @@ export const templateVersionPatchCommand = command(
       throw cliError
     }
   },
-  output
-).description("Bump the local template version by one patch release")
+}).description("Bump the local template version by one patch release")

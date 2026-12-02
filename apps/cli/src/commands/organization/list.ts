@@ -32,9 +32,10 @@ const output = commandOutput<OutcomeOf<ExecuteOrganizationList>>({
   },
 })
 
-export const organizationListCommand = command(
-  "list",
-  async () => {
+export const organizationListCommand = command({
+  name: "list",
+  output,
+  handler: async () => {
     const token = signedInToken()
     const [organizations, activeOrganizationId] = await Promise.all([
       listOrganizations(token),
@@ -51,5 +52,4 @@ export const organizationListCommand = command(
       activeOrganizationStatus: state.status,
     })
   },
-  output
-).description("List your organizations")
+}).description("List your organizations")

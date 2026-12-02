@@ -23,17 +23,17 @@ const output = commandOutput<OutcomeOf<ExecuteBlockInfo>>({
   },
 })
 
-export const blockInfoCommand = command(
-  "info",
-  async (_: unknown, source: string, options: { ref?: string }) => {
+export const blockInfoCommand = command({
+  name: "info",
+  output,
+  handler: async (_: unknown, source: string, options: { ref?: string }) => {
     const data = await resolveBlockDescriptorInfo(
       source,
       options.ref ? { ref: options.ref } : {}
     )
     return success({ ok: true, command: "block info", ...data })
   },
-  output
-)
+})
   .description("Show details for one block")
   .argument(
     "<directory-or-github-url>",

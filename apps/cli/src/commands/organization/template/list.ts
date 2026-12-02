@@ -20,16 +20,16 @@ const output = commandOutput<OutcomeOf<ExecuteOrganizationTemplateList>>({
   },
 })
 
-export const organizationTemplateListCommand = command(
-  "list",
-  async (_: unknown, organizationSlug: string) => {
+export const organizationTemplateListCommand = command({
+  name: "list",
+  output,
+  handler: async (_: unknown, organizationSlug: string) => {
     const client = organizationClient()
     const { templates } = await client.organization.templates.list({
       organizationSlug,
     })
     return success({ templates })
   },
-  output
-)
+})
   .description("List templates owned by an organization")
   .argument("<organization-slug>", "organization slug")

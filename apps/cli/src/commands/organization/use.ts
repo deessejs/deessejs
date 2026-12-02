@@ -29,9 +29,10 @@ const output = commandOutput<OutcomeOf<ExecuteOrganizationUse>>({
   },
 })
 
-export const organizationUseCommand = command(
-  "use",
-  async (_: unknown, slug: string) => {
+export const organizationUseCommand = command({
+  name: "use",
+  output,
+  handler: async (_: unknown, slug: string) => {
     const token = signedInToken()
     const organizations = await listOrganizations(token)
     const organization = organizations.find((item) => item.slug === slug)
@@ -42,7 +43,6 @@ export const organizationUseCommand = command(
     }
     return success({ status: "active", organization })
   },
-  output
-)
+})
   .description("Set the active organization for this session")
   .argument("<slug>", "organization slug")

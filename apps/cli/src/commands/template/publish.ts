@@ -36,9 +36,10 @@ const output = commandOutput<OutcomeOf<ExecuteTemplatePublish>>({
   },
 })
 
-export const templatePublishCommand = command(
-  "publish",
-  async (_: unknown, options: { slug: string; destination: string }) => {
+export const templatePublishCommand = command({
+  name: "publish",
+  output,
+  handler: async (_: unknown, options: { slug: string; destination: string }) => {
     const release = await publishManagedRelease({
       kind: "template",
       slug: options.slug,
@@ -49,8 +50,7 @@ export const templatePublishCommand = command(
       result: { ok: true, kind: "template" as const, ...release },
     })
   },
-  output
-)
+})
   .description("Publish this local template as an immutable managed release")
   .requiredOption("--slug <slug>", "template registry slug")
   .requiredOption("--destination <destination>", "deessejs or an organization slug")

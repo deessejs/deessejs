@@ -58,9 +58,10 @@ const output = commandOutput<OutcomeOf<ExecuteLoginAction>, DeviceEvent>({
   },
 })
 
-export const loginCommand = command(
-  "login",
-  async (ctx: Invocation<DeviceEvent>, opts: { open?: boolean }) => {
+export const loginCommand = command({
+  name: "login",
+  output,
+  handler: async (ctx: Invocation<DeviceEvent>, opts: { open?: boolean }) => {
     const issued = await requestDeviceCode()
     const url = new URL(issued.url, resolveBaseURL())
     ctx.progress({
@@ -78,8 +79,7 @@ export const loginCommand = command(
     })
     return success({ ok: true, user })
   },
-  output
-)
+})
   .description("Authorize this machine against the DeesseJS server")
   .option(
     "--no-open",

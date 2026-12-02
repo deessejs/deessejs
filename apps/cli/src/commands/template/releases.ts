@@ -34,9 +34,10 @@ const output = commandOutput<OutcomeOf<ExecuteTemplateReleases>>({
   },
 })
 
-export const releasesCommand = command(
-  "releases",
-  async (
+export const releasesCommand = command({
+  name: "releases",
+  output,
+  handler: async (
     _: unknown,
     slug: string | undefined,
     options: { organization?: string }
@@ -56,8 +57,7 @@ export const releasesCommand = command(
       : releases
     return success({ releases: filtered })
   },
-  output
-)
+})
   .description("List ready managed template and block releases")
   .argument("[slug]", "filter to one template or block slug")
   .option("--organization <slug>", "list releases owned by an organization")

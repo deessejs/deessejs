@@ -29,9 +29,10 @@ const output = commandOutput<OutcomeOf<ExecuteOrganizationTemplateAdd>>({
   },
 })
 
-export const organizationTemplateAddCommand = command(
-  "add",
-  async (
+export const organizationTemplateAddCommand = command({
+  name: "add",
+  output,
+  handler: async (
     _: unknown,
     organizationSlug: string,
     options: {
@@ -83,8 +84,7 @@ export const organizationTemplateAddCommand = command(
       organizationSlug,
     })
   },
-  output
-)
+})
   .description("Add a template to an organization")
   .argument("<organization-slug>", "organization slug")
   .requiredOption("--slug <slug>", "template slug")

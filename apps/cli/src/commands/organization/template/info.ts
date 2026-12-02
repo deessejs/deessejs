@@ -21,9 +21,10 @@ const output = commandOutput<OutcomeOf<ExecuteOrganizationTemplateInfo>>({
   },
 })
 
-export const organizationTemplateInfoCommand = command(
-  "info",
-  async (_: unknown, organizationSlug: string, slug: string) => {
+export const organizationTemplateInfoCommand = command({
+  name: "info",
+  output,
+  handler: async (_: unknown, organizationSlug: string, slug: string) => {
     const client = organizationClient()
     const { templates } = await client.organization.templates.list({
       organizationSlug,
@@ -36,8 +37,7 @@ export const organizationTemplateInfoCommand = command(
       )
     return success({ template })
   },
-  output
-)
+})
   .description("Show an organization-owned template")
   .argument("<organization-slug>", "organization slug")
   .argument("<template-slug>", "template slug")

@@ -52,16 +52,20 @@ function terminal() {
 type TextMatrix<S, F, C, P> = {
   [K in keyof Matrix<S, F, C, P>]: Pick<Matrix<S, F, C, P>[K], "text">
 }
-export function command<A extends unknown[], S, F, C, P>(
-  name: string,
-  action: (
+type CommandDefinition<A extends unknown[], S, F, C, P> = {
+  name: string
+  output: Matrix<S, F, C, P> | TextMatrix<S, F, C, P>
+  handler: (
     invocation: Invocation<P>,
     ...args: A
   ) =>
     | Outcome<NoInfer<S>, NoInfer<F>, NoInfer<C>>
     | Promise<Outcome<NoInfer<S>, NoInfer<F>, NoInfer<C>>>,
-  output: Matrix<S, F, C, P> | TextMatrix<S, F, C, P>
+}
+export function command<A extends unknown[], S, F, C, P>(
+  definition: CommandDefinition<A, S, F, C, P>
 ) {
+  const { name, output, handler } = definition
   const formats: OutputFormat[] = JSON_AND_TEXT.filter((format) =>
     Object.hasOwn(output.success, format)
   )
@@ -99,7 +103,7 @@ export function command<A extends unknown[], S, F, C, P>(
       render(output.start, undefined)
       let outcome: Outcome<S, F, C>
       try {
-        outcome = await action(
+        outcome = await handler(
           {
             verbose,
             progress(data) {

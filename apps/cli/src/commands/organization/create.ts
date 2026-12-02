@@ -21,15 +21,15 @@ const output = commandOutput<OutcomeOf<ExecuteOrganizationCreate>>({
   },
 })
 
-export const organizationCreateCommand = command(
-  "create",
-  async (_: unknown, name: string) => {
+export const organizationCreateCommand = command({
+  name: "create",
+  output,
+  handler: async (_: unknown, name: string) => {
     const organization = await createAuthenticatedORPCClient(
       signedInToken()
     ).organization.create({ name, slug: organizationSlugFromName(name) })
     return success({ organization })
   },
-  output
-)
+})
   .description("Create an organization")
   .argument("<name>", "organization display name")

@@ -23,9 +23,10 @@ const output = commandOutput<OutcomeOf<ExecuteOrganizationTemplateRequestListing
   },
 })
 
-export const organizationTemplateRequestListingCommand = command(
-  "request-listing",
-  async (_: unknown, organizationSlug: string, slug: string) => {
+export const organizationTemplateRequestListingCommand = command({
+  name: "request-listing",
+  output,
+  handler: async (_: unknown, organizationSlug: string, slug: string) => {
     const client = organizationClient()
     const { templates } = await client.organization.templates.list({
       organizationSlug,
@@ -43,8 +44,7 @@ export const organizationTemplateRequestListingCommand = command(
     })
     return success({ submission, slug })
   },
-  output
-)
+})
   .description(
     "Request review for an organization template in the public catalog"
   )

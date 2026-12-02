@@ -32,9 +32,10 @@ const output = commandOutput<OutcomeOf<ExecuteOrganizationCurrent>>({
   },
 })
 
-export const organizationCurrentCommand = command(
-  "current",
-  async () => {
+export const organizationCurrentCommand = command({
+  name: "current",
+  output,
+  handler: async () => {
     const token = signedInToken()
     const [activeOrganizationId, organizations] = await Promise.all([
       getActiveOrganizationId(token),
@@ -48,5 +49,4 @@ export const organizationCurrentCommand = command(
       organization: { ...state.organization, role },
     })
   },
-  output
-).description("Show the active organization for this session")
+}).description("Show the active organization for this session")

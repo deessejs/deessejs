@@ -27,9 +27,10 @@ const output = commandOutput<OutcomeOf<ExecuteTemplateList>>({
   },
 })
 
-export const listCommand = command(
-  "list",
-  async (_: unknown, options: { category?: string; refresh?: boolean }) => {
+export const listCommand = command({
+  name: "list",
+  output,
+  handler: async (_: unknown, options: { category?: string; refresh?: boolean }) => {
     const all = await fetchTemplates({
       useLocalCache: true,
       ...(options.refresh ? { refresh: true } : {}),
@@ -41,8 +42,7 @@ export const listCommand = command(
       category: options.category,
     })
   },
-  output
-)
+})
   .description("List available templates")
   .option("--category <name>", "filter to a single category")
   .option("--refresh", "Bypass and refresh the local catalog cache")
