@@ -58,12 +58,10 @@ describe("add output and consent", () => {
       identity: "redis",
       revision: "abc123",
     })
-    resolveAddTarget
-      .mockReset()
-      .mockResolvedValue({
-        path: "/tmp/project/packages/api",
-        manifest: { name: "@acme/api" },
-      })
+    resolveAddTarget.mockReset().mockResolvedValue({
+      path: "/tmp/project/packages/api",
+      manifest: { name: "@acme/api" },
+    })
     createAddPlan.mockReset().mockResolvedValue({
       writes: [
         {
@@ -132,7 +130,12 @@ describe("add output and consent", () => {
       message: expect.stringContaining("--yes"),
     })
     expect(stdout.join("")).not.toContain("Apply this plan?")
-    expect(stderr.join("")).toContain("Plan: 1 file change")
+    const plannedWrites = JSON.parse(stderr.join("").replace(/^Plan: /, ""))
+    expect(plannedWrites).toHaveLength(1)
+    expect(plannedWrites[0]).toMatchObject({
+      action: "create",
+      path: expect.stringMatching(/packages\/api\/redis\.ts$/),
+    })
     expect(applyAddPlan).not.toHaveBeenCalled()
     expect(process.exitCode).toBe(1)
   })

@@ -459,7 +459,10 @@ async function readPackageInfo(
   path: string
 ): Promise<BlockInfoPackage> {
   const packageManifest = descriptor.install.files.find(
-    (file) => file.to.package === id && file.to.path === "package.json"
+    (file) =>
+      "package" in file.to &&
+      file.to.package === id &&
+      file.to.path === "package.json"
   )
   if (!packageManifest) {
     throw blockInvalid(
@@ -626,7 +629,10 @@ export async function checkBlockSource(
   const packages: BlockInfoPackage[] = []
   for (const [index, output] of descriptor.install.packages.entries()) {
     const manifestIndex = descriptor.install.files.findIndex(
-      (file) => file.to.package === output.id && file.to.path === "package.json"
+      (file) =>
+        "package" in file.to &&
+        file.to.package === output.id &&
+        file.to.path === "package.json"
     )
     const manifestFile = descriptor.install.files[manifestIndex]
     if (!manifestFile) continue

@@ -170,6 +170,18 @@ export const serverInputShape = {
     .regex(/^[A-Za-z0-9+/]{43}=$/)
     .optional(),
 
+  // DS-managed Neon provisioning. Use a dedicated customer-resource
+  // organization and a separate key for encrypted database credentials.
+  NEON_API_KEY: z.string().min(1).optional(),
+  NEON_DEFAULT_REGION: z
+    .string()
+    .regex(/^[a-z]{3}-[a-z]+-[0-9]+$/)
+    .default("aws-us-east-2"),
+  NEON_DATABASE_ENCRYPTION_KEY: z
+    .string()
+    .regex(/^[A-Za-z0-9+/]{43}=$/)
+    .optional(),
+
   // Stripe subscriptions are optional until the operator provisions the
   // Stripe account, webhook endpoint, and Pro prices. The server schema
   // below accepts either no Stripe values or the complete configuration.

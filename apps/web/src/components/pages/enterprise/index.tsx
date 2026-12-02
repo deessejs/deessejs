@@ -38,6 +38,7 @@ import { TrustAndCompliance } from "./trust-and-compliance"
 import { EngagementModels } from "./engagement-models"
 import { Technology } from "./technology"
 import { EngineeringStandards } from "./engineering-standards"
+import { TemplateShowcase } from "./template-showcase"
 
 export const Enterprise = {
   JsonLd,
@@ -45,6 +46,7 @@ export const Enterprise = {
   Trust: TrustAndCompliance,
   EngagementModels,
   Technology,
+  TemplateShowcase,
   EngineeringStandards,
   Personas,
   ProofPoints,

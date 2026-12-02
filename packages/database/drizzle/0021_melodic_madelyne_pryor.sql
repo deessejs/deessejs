@@ -1,0 +1,4 @@
+ALTER TABLE "template_repository_snapshots" ADD COLUMN "preview_image_object_id" uuid;--> statement-breakpoint
+ALTER TABLE "template_publications" ADD COLUMN "preview_image_object_id" uuid;--> statement-breakpoint
+ALTER TABLE "template_repository_snapshots" ADD CONSTRAINT "template_repo_snapshots_preview_obj_fk" FOREIGN KEY ("preview_image_object_id") REFERENCES "public"."storage_objects"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "template_publications" ADD CONSTRAINT "template_publications_preview_obj_fk" FOREIGN KEY ("preview_image_object_id") REFERENCES "public"."storage_objects"("id") ON DELETE restrict ON UPDATE no action;

@@ -153,7 +153,7 @@ async function confirmAdd(
   if (options.yes) return true
   if (json)
     process.stderr.write(
-      `Plan: ${prepared.plan.writes.length} file change${prepared.plan.writes.length === 1 ? "" : "s"} for target ${options.target}.\n`
+      `Plan: ${JSON.stringify(summarizePlan(prepared, options.target).writes)}\n`
     )
   const confirmed = await confirmPlan()
   if (confirmed) return true
@@ -207,6 +207,7 @@ function summarizePlan(prepared: PreparedAdd, targetId: string) {
     writes: prepared.plan.writes.map((write) => ({
       action: write.previous ? "update" : "create",
       path: relative(prepared.cwd, write.path),
+      ...(write.operations ? { operations: write.operations } : {}),
     })),
     manualSteps: prepared.plan.manualSteps,
   }
@@ -266,10 +267,13 @@ function printAddPlan(prepared: PreparedAdd, targetId: string): void {
   console.log(
     `Plan ${source.descriptor.name} ${source.descriptor.version} -> ${targetId} (${target.manifest.name})`
   )
-  for (const write of plan.writes)
+  for (const write of plan.writes) {
     console.log(
       `  ${write.previous ? "update" : "create"} ${relative(cwd, write.path)}`
     )
+    for (const operation of write.operations ?? [])
+      console.log(`    ${operation}`)
+  }
   for (const step of plan.manualSteps) console.log(`  manual step: ${step}`)
   if (source.descriptor.name === "upstash-redis")
     console.log(

@@ -12,10 +12,13 @@ const PackageOutputV1Schema = z.strictObject({
   path: z.string().min(1),
 })
 
-const BlockFileTargetV1Schema = z.strictObject({
-  package: z.string().regex(IDENTIFIER_PATTERN),
-  path: z.string().min(1),
-})
+const BlockFileTargetV1Schema = z.union([
+  z.strictObject({
+    package: z.string().regex(IDENTIFIER_PATTERN),
+    path: z.string().min(1),
+  }),
+  z.strictObject({ packagePath: z.string().min(1), path: z.string().min(1) }),
+])
 
 const BlockFileV1Schema = z.strictObject({
   from: z.string().min(1),
@@ -35,8 +38,35 @@ const BlockCapabilityV1Schema = z.strictObject({
   package: z.string().regex(IDENTIFIER_PATTERN),
 })
 
+const BlockIntegrationV1Schema = z.strictObject({
+  target: z.strictObject({
+    packagePath: z.string().min(1),
+    path: z.string().min(1),
+  }),
+  operations: z
+    .array(
+      z.discriminatedUnion("type", [
+        z.strictObject({
+          type: z.literal("registerRuntimePlugin"),
+          importPath: z.string().min(1),
+          exportName: z.string().regex(/^[A-Za-z_$][\\w$]*$/),
+        }),
+        z.strictObject({
+          type: z.literal("mergeAdminPages"),
+          importPath: z.string().min(1),
+          exportName: z.string().regex(/^[A-Za-z_$][\\w$]*$/),
+        }),
+        z.strictObject({
+          type: z.literal("addCssImport"),
+          importPath: z.string().min(1),
+        }),
+      ])
+    )
+    .min(1),
+})
+
 /**
- * Author-owned manifest for a copy-first DeesseJS block.
+ * Author-owned manifest for a DeesseJS block and its host integrations.
  *
  * This schema validates the descriptor structure. Asset existence, package
  * manifests, destination conflicts and project-specific package-manager
@@ -48,10 +78,11 @@ export const BlockDescriptorV1Schema = z.strictObject({
   name: z.string().regex(IDENTIFIER_PATTERN),
   version: z.string().regex(SEMVER_PATTERN),
   description: z.string().min(1),
-  provides: z.array(BlockCapabilityV1Schema).min(1),
+  provides: z.array(BlockCapabilityV1Schema).default([]),
   install: z.strictObject({
-    packages: z.array(PackageOutputV1Schema).min(1),
-    files: z.array(BlockFileV1Schema).min(1),
+    packages: z.array(PackageOutputV1Schema),
+    files: z.array(BlockFileV1Schema),
+    integrations: z.array(BlockIntegrationV1Schema).optional(),
     environment: z.array(EnvironmentVariableV1Schema).optional(),
     manualSteps: z.array(z.string().min(1)).optional(),
   }),
@@ -72,6 +103,7 @@ export type BlockDescriptorDiagnosticCode =
   | "descriptor.missing_package_manifest"
   | "descriptor.duplicate_capability"
   | "descriptor.duplicate_environment_name"
+  | "descriptor.unresolved_package_path"
 
 export type BlockDescriptorDiagnostic = {
   code: BlockDescriptorDiagnosticCode
@@ -223,46 +255,90 @@ function validateFiles(
   const destinations = new Set<string>()
 
   for (const [index, file] of descriptor.install.files.entries()) {
-    if (!isSafeRelativePath(file.from)) {
-      diagnostics.push({
-        code: "descriptor.invalid_path",
-        message: `Source path "${file.from}" must be a safe relative path.`,
-        path: ["install", "files", String(index), "from"],
-      })
-    }
-    if (sourceFiles.has(file.from)) {
-      diagnostics.push({
-        code: "descriptor.duplicate_file_source",
-        message: `Source file "${file.from}" is declared more than once.`,
-        path: ["install", "files", String(index), "from"],
-      })
-    }
+    validateSourceFile(file.from, index, sourceFiles, diagnostics)
     sourceFiles.add(file.from)
+    validateFileTarget(file.to, index, packageIds, destinations, diagnostics)
+  }
+}
 
-    if (!packageIds.has(file.to.package)) {
-      diagnostics.push({
-        code: "descriptor.unresolved_package",
-        message: `File target references undeclared package "${file.to.package}".`,
-        path: ["install", "files", String(index), "to", "package"],
-      })
-    }
-    if (!isSafeRelativePath(file.to.path)) {
-      diagnostics.push({
-        code: "descriptor.invalid_path",
-        message: `Destination path "${file.to.path}" must be a safe relative path.`,
-        path: ["install", "files", String(index), "to", "path"],
-      })
-    }
+function validateSourceFile(
+  source: string,
+  index: number,
+  sources: Set<string>,
+  diagnostics: BlockDescriptorDiagnostic[]
+): void {
+  if (!isSafeRelativePath(source))
+    diagnostics.push({
+      code: "descriptor.invalid_path",
+      message: `Source path "${source}" must be a safe relative path.`,
+      path: ["install", "files", String(index), "from"],
+    })
+  if (sources.has(source))
+    diagnostics.push({
+      code: "descriptor.duplicate_file_source",
+      message: `Source file "${source}" is declared more than once.`,
+      path: ["install", "files", String(index), "from"],
+    })
+}
 
-    const destination = file.to.package + "/" + file.to.path
-    if (destinations.has(destination)) {
-      diagnostics.push({
-        code: "descriptor.duplicate_destination",
-        message: `Destination "${destination}" is declared more than once.`,
-        path: ["install", "files", String(index), "to"],
-      })
+function validateFileTarget(
+  target: BlockDescriptorV1["install"]["files"][number]["to"],
+  index: number,
+  packageIds: Set<string>,
+  destinations: Set<string>,
+  diagnostics: BlockDescriptorDiagnostic[]
+): void {
+  if ("package" in target && !packageIds.has(target.package))
+    diagnostics.push({
+      code: "descriptor.unresolved_package",
+      message: `File target references undeclared package "${target.package}".`,
+      path: ["install", "files", String(index), "to", "package"],
+    })
+  if (!isSafeRelativePath(target.path))
+    diagnostics.push({
+      code: "descriptor.invalid_path",
+      message: `Destination path "${target.path}" must be a safe relative path.`,
+      path: ["install", "files", String(index), "to", "path"],
+    })
+  if ("packagePath" in target && !isSafeRelativePath(target.packagePath))
+    diagnostics.push({
+      code: "descriptor.invalid_path",
+      message: `Package path "${target.packagePath}" must be a safe relative path.`,
+      path: ["install", "files", String(index), "to", "packagePath"],
+    })
+  const destination =
+    ("package" in target
+      ? `package:${target.package}`
+      : `path:${target.packagePath}`) +
+    "/" +
+    target.path
+  if (destinations.has(destination))
+    diagnostics.push({
+      code: "descriptor.duplicate_destination",
+      message: `Destination "${destination}" is declared more than once.`,
+      path: ["install", "files", String(index), "to"],
+    })
+  destinations.add(destination)
+}
+
+function validateIntegrations(
+  descriptor: BlockDescriptorV1,
+  diagnostics: BlockDescriptorDiagnostic[]
+): void {
+  for (const [index, integration] of (
+    descriptor.install.integrations ?? []
+  ).entries()) {
+    for (const [field, value] of [
+      ["packagePath", integration.target.packagePath],
+      ["path", integration.target.path],
+    ] as const) {
+      if (!isSafeRelativePath(value))
+        diagnostics.push({
+          code: "descriptor.invalid_path",
+          message: `Integration ${field} "${value}" must be a safe relative path.`,
+          path: ["install", "integrations", String(index), "target", field],
+        })
     }
-    destinations.add(destination)
   }
 }
 
@@ -272,7 +348,10 @@ function validatePackageManifests(
 ): void {
   for (const [index, output] of descriptor.install.packages.entries()) {
     const hasManifest = descriptor.install.files.some(
-      (file) => file.to.package === output.id && file.to.path === "package.json"
+      (file) =>
+        "package" in file.to &&
+        file.to.package === output.id &&
+        file.to.path === "package.json"
     )
     if (!hasManifest) {
       diagnostics.push({
@@ -365,7 +444,18 @@ export function parseBlockDescriptor(
   }
 
   const packageIds = validatePackages(descriptor, diagnostics)
+  if (
+    !descriptor.install.files.length &&
+    !descriptor.install.integrations?.length
+  ) {
+    diagnostics.push({
+      code: "descriptor.invalid_field",
+      message: "A block must declare at least one file or integration.",
+      path: ["install"],
+    })
+  }
   validateFiles(descriptor, packageIds, diagnostics)
+  validateIntegrations(descriptor, diagnostics)
   validatePackageManifests(descriptor, diagnostics)
   validateCapabilities(descriptor, packageIds, diagnostics)
   validateEnvironment(descriptor, diagnostics)

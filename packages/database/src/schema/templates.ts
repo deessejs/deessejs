@@ -26,6 +26,7 @@
 import { relations, sql } from "drizzle-orm"
 import {
   check,
+  foreignKey,
   index,
   integer,
   pgEnum,
@@ -125,6 +126,7 @@ export const templateRepositorySnapshots = pgTable(
       .primaryKey()
       .references(() => templates.id, { onDelete: "restrict" }),
     repositoryName: text("repository_name").notNull(),
+    previewImageObjectId: uuid("preview_image_object_id"),
     repositoryDescription: text("repository_description"),
     canonicalUrl: text("canonical_url").notNull(),
     license: text("license"),
@@ -143,6 +145,11 @@ export const templateRepositorySnapshots = pgTable(
       .defaultNow(),
   },
   (table) => [
+    foreignKey({
+      name: "template_repo_snapshots_preview_obj_fk",
+      columns: [table.previewImageObjectId],
+      foreignColumns: [storageObjects.id],
+    }).onDelete("restrict"),
     check(
       "template_repository_snapshots_stars_nonnegative",
       sql`${table.stars} >= 0`

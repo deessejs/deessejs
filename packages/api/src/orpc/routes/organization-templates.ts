@@ -31,6 +31,7 @@ import { base } from "../base.js"
 import { API_BASE_PATH } from "../../constants/base-path.js"
 import { serverEnv } from "@workspace/env/server"
 import { getManagedTemplateReleaseSummaries } from "../../core/managed-releases/template-previews.js"
+import { storeRepositoryPreview } from "../../core/templates/repository-preview.js"
 
 const accessDeniedErrors = {
   ORGANIZATION_ACCESS_DENIED: {
@@ -265,6 +266,13 @@ export const create = base
       throw error
     }
 
+    const repositoryPreview = acquired
+      ? await storeRepositoryPreview({
+          owner: acquired.owner,
+          repo: acquired.repo,
+        })
+      : null
+
     try {
       return await db.transaction(async (tx) => {
         // Recheck membership and role after GitHub I/O, immediately before
@@ -325,9 +333,11 @@ export const create = base
         if (!template) throw new Error("Template insert returned no row.")
 
         if (acquired)
-          await tx
-            .insert(templateRepositorySnapshots)
-            .values({ templateId: template.id, ...acquired.snapshot })
+          await tx.insert(templateRepositorySnapshots).values({
+            templateId: template.id,
+            ...acquired.snapshot,
+            previewImageObjectId: repositoryPreview,
+          })
 
         return template
       })
@@ -486,6 +496,11 @@ export const submit = base
       throw errors.TEMPLATE_GITHUB_FETCH_FAILED()
     }
 
+    const repositoryPreview = await storeRepositoryPreview({
+      owner: acquired.owner,
+      repo: acquired.repo,
+    })
+
     try {
       return await db.transaction(async (tx) => {
         const [actor] = await tx
@@ -540,6 +555,7 @@ export const submit = base
             organizationName: context.organization.name,
             submittedBy: context.user.id,
             sourceCommit: acquired.sourceCommit,
+            previewImageObjectId: repositoryPreview,
             slug: template.slug,
             name: template.name,
             description:
