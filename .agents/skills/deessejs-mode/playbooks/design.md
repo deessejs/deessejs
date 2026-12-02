@@ -15,7 +15,7 @@ When a plausible skill is skipped because its cost would not add useful signal, 
 
 ## DeesseJS design documents
 
-For nontrivial design work, read the [Architect document reference](../../architect/references/design-documents.md). Inspect relevant live Nuclino collection guidance and existing RFCs, Technical Designs, and ADRs when accessible. The local file supplies the templates so the agent does not need to discover them first; Nuclino remains the working reference. If the live template materially differs, surface the conflict and follow the live policy. Do not claim a synchronization check exists.
+For nontrivial design work, read the [Architect document policy](../../architect/references/design-documents.md). Inspect relevant live Nuclino collection guidance and existing RFCs, Technical Designs, and ADRs when accessible. After choosing a document, read its linked local template as a construction aid so the agent does not need to discover it first; Nuclino remains the working reference. If the live template materially differs, surface the conflict and follow the live policy. Do not claim a synchronization check exists.
 
 Choose no durable document for a small local change with defined behavior, a Technical Design for bounded and investigated implementation, an RFC for the substantial scope and contract decisions named in the reference, or an ADR for one lasting architectural decision. Link documents only when each covers a distinct purpose. Do not repeat a parent proposal or copy the same specification. Arena candidates feed the selected document and are not a document type.
 

@@ -14,7 +14,7 @@ Establish a maintainable design before implementation commits to an interface or
 
 ## Design document
 
-For nontrivial design work, read the [DeesseJS document reference](references/design-documents.md) before choosing the deliverable. When Nuclino is accessible, read the live RFC, Technical Designs, or ADR collection guidance as relevant and inspect existing documents for the same feature or decision. The local copy removes the need to search for a template first. It does not replace checking live policy.
+For nontrivial design work, read the [DeesseJS document policy](references/design-documents.md) before choosing the deliverable. When Nuclino is accessible, read the live RFC, Technical Designs, or ADR collection guidance as relevant and inspect existing documents for the same feature or decision. After choosing a document, read its linked local template as a construction aid. This removes the need to search for a template first but does not replace checking live policy.
 
 Choose the artifact that fits the decision: no durable document for a small local change with defined behavior; a Technical Design for bounded, investigated implementation; an RFC for substantial scope, public contracts, migrations, authentication or authorization, or multi-package and consumer decisions; an ADR for one significant durable architecture decision. Use linked documents only when each adds a distinct purpose. Do not repeat a parent proposal or copy the same specification across documents. Arena candidates inform the selected document; they are not a document type.
 
