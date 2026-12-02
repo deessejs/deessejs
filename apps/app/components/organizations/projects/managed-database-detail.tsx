@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { client } from "@/lib/client"
 import {
@@ -30,6 +30,12 @@ import {
   DialogTrigger,
 } from "@workspace/ui/components/dialog"
 import { Input } from "@workspace/ui/components/input"
+
+const recoveryDateFormatter = new Intl.DateTimeFormat("en-US", {
+  dateStyle: "medium",
+  timeStyle: "short",
+  timeZone: "UTC",
+})
 
 export function ManagedDatabaseDetail({
   projectId,
@@ -87,32 +93,10 @@ export function ManagedDatabaseDetail({
           />
         ) : null}
       </header>
-      {item.status === "deleted_recoverable" ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>Neon project deleted</CardTitle>
-            <CardDescription>
-              Its database contents are unavailable. Contact support promptly if
-              you need recovery. Neon&apos;s recovery window ends{" "}
-              {item.recoveryExpiresAt
-                ? new Date(item.recoveryExpiresAt).toLocaleString()
-                : "the provider recovery window expires"}
-              .
-            </CardDescription>
-          </CardHeader>
-        </Card>
-      ) : null}
-      {item.status === "deleting" ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>Neon project deletion is being reconciled</CardTitle>
-            <CardDescription>
-              Database access is disabled while DS checks the linked Neon
-              project deletion status.
-            </CardDescription>
-          </CardHeader>
-        </Card>
-      ) : null}
+      <DeletionStatusNotice
+        status={item.status}
+        recoveryExpiresAt={item.recoveryExpiresAt}
+      />
       {item.status === "ready" ? (
         <nav aria-label="Database pages" className="flex gap-2">
           <Link
@@ -149,6 +133,48 @@ export function ManagedDatabaseDetail({
   )
 }
 
+function DeletionStatusNotice({
+  status,
+  recoveryExpiresAt,
+}: {
+  status: string
+  recoveryExpiresAt?: string | null
+}) {
+  if (status === "deleted_recoverable") {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>Neon project deleted</CardTitle>
+          <CardDescription>
+            Its database contents are unavailable. Contact support promptly if
+            you need recovery. Neon&apos;s recovery window ends{" "}
+            {recoveryExpiresAt
+              ? recoveryDateFormatter.format(new Date(recoveryExpiresAt))
+              : "the provider recovery window expires"}
+            .
+          </CardDescription>
+        </CardHeader>
+      </Card>
+    )
+  }
+
+  if (status === "deleting") {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>Neon project deletion is being reconciled</CardTitle>
+          <CardDescription>
+            Database access is disabled while DS checks the linked Neon project
+            deletion status.
+          </CardDescription>
+        </CardHeader>
+      </Card>
+    )
+  }
+
+  return null
+}
+
 function ManagedDatabaseDeleteDialog({
   projectId,
   databaseId,
@@ -169,14 +195,14 @@ function ManagedDatabaseDeleteDialog({
   const queryClient = useQueryClient()
   const [open, setOpen] = useState(false)
   const [confirmation, setConfirmation] = useState("")
-  const [idempotencyKey, setIdempotencyKey] = useState("")
+  const idempotencyKey = useRef("")
   const [deleting, setDeleting] = useState(false)
   const [failed, setFailed] = useState(false)
 
   async function deleteDatabase() {
     if (confirmation !== name) return
-    const requestKey = idempotencyKey || crypto.randomUUID()
-    setIdempotencyKey(requestKey)
+    const requestKey = idempotencyKey.current || crypto.randomUUID()
+    idempotencyKey.current = requestKey
     setDeleting(true)
     setFailed(false)
     try {
@@ -185,7 +211,7 @@ function ManagedDatabaseDeleteDialog({
         databaseId,
         idempotencyKey: requestKey,
       })
-      setIdempotencyKey("")
+      idempotencyKey.current = ""
       setOpen(false)
       setConfirmation("")
       await Promise.all([
