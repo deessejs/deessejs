@@ -26,6 +26,7 @@ import { cleanupTemplateImageUploads } from "../../core/templates/images.js"
 import { cleanupExpiredManagedReleaseUploads } from "../../core/managed-releases/lifecycle.js"
 import { mountBlogRoutes } from "./blog.js"
 import { mountChangelogRoutes } from "./changelog.js"
+import { mountVercelRoutes } from "./vercel.js"
 import { mountRegistryRoutes } from "./registry.js"
 import { mountMcpRoutes } from "./mcp.js"
 
@@ -167,6 +168,7 @@ async function resolveTemplateImageAccess(objectId: string, viewerId?: string) {
  *   - `GET /ready`     — readiness probe, pings Postgres.
  *   - `*  /auth/*`     — Better Auth handler (login, signup, ...).
  *   - `GET /github-app/*`: GitHub App OAuth and installation callbacks.
+ *   - `GET /vercel/*`    : Vercel OAuth callbacks.
  *
  * The oRPC router handles everything under `/rpc/*`. Adding a new
  * direct HTTP route is a deliberate choice (a non-RPC endpoint);
@@ -177,6 +179,7 @@ export const mountHttp = (api: Hono<ApiEnv>): void => {
   mountRegistryRoutes(api)
   mountBlogRoutes(api)
   mountChangelogRoutes(api)
+  mountVercelRoutes(api)
   // Liveness — cheap, always 200 unless the process is dead.
   api.get("/health", (c) =>
     c.json({ status: "ok", timestamp: new Date().toISOString() })

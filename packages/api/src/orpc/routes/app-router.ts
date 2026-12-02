@@ -19,6 +19,7 @@ import {
   adminProjectInquiriesRouter,
   projectInquiriesRouter,
 } from "./project-inquiries.js"
+import { vercelRouter } from "./vercel.js"
 
 export const appRouter = {
   blocks: blocksRouter,
@@ -44,6 +45,7 @@ export const appRouter = {
   },
   profile: { avatar: profileAvatarRouter },
   githubApp: githubAppRouter,
+  vercel: vercelRouter,
   playbook: playbookRouter,
 }
 
