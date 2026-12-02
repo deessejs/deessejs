@@ -1,11 +1,11 @@
 import { command } from "../../lib/command.js"
-import type { ExecuteOrganizationCurrent } from "./organization.types.js"
+import type { Organization } from "../../api/organizations.js"
 import {
   commandOutput,
   json,
   text,
   success,
-  type OutcomeOf,
+  type Outcome,
 } from "../../output/lifecycle.js"
 import { formatOrganizationInfo } from "../../output/table.js"
 import { organizationRejection } from "./shared.js"
@@ -16,7 +16,13 @@ import {
 } from "../../api/organizations.js"
 import { activeOrganizationState, signedInToken } from "./shared.js"
 
-const output = commandOutput<OutcomeOf<ExecuteOrganizationCurrent>>({
+const output = commandOutput<
+  Outcome<
+    | { status: "unset" }
+    | { status: "stale" }
+    | { status: "active"; organization: Organization & { role: string } }
+  >
+>({
   rejection: organizationRejection,
   start: "Checking active organization...",
   success: {

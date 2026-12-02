@@ -1,17 +1,38 @@
 import { CLI_PACKAGE_NAME } from "./constants.js"
-import type {
-  CliInstallation,
-  EphemeralInstallation,
-  EphemeralLauncher,
-  GlobalInstallation,
-  InstallationDetectionOptions,
-  RunCommandAndCaptureStdout,
-  UnknownInstallation,
-} from "./types.js"
 import { realpathSync } from "node:fs"
 import { dirname, relative, sep } from "node:path"
 import { fileURLToPath } from "node:url"
 import * as crossSpawn from "cross-spawn"
+
+export type GlobalPackageManager = "npm" | "pnpm"
+export type EphemeralLauncher = "npx" | "pnpm-dlx"
+
+export type GlobalInstallation = {
+  kind: "global"
+  manager: GlobalPackageManager
+  globalRoot: string
+}
+export type EphemeralInstallation = {
+  kind: "ephemeral"
+  launcher: EphemeralLauncher
+}
+export type UnknownInstallation = { kind: "unknown" }
+export type CliInstallation =
+  | GlobalInstallation
+  | EphemeralInstallation
+  | UnknownInstallation
+
+type CommandOutput = { code: number | null; stdout: string }
+type RunCommandAndCaptureStdout = (
+  command: string,
+  args: string[]
+) => Promise<CommandOutput>
+type InstallationDetectionOptions = {
+  packageRoot?: string
+  executablePath?: string
+  userAgent?: string
+  runCommand?: RunCommandAndCaptureStdout
+}
 
 const PACKAGE_ROOT = dirname(dirname(dirname(fileURLToPath(import.meta.url))))
 

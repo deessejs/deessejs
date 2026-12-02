@@ -1,17 +1,22 @@
 import { command } from "../../lib/command.js"
-import type { ExecuteTemplateList } from "./template.types.js"
 import {
   commandOutput,
   json,
   text,
   success,
-  type OutcomeOf,
+  type Outcome,
+  type Invocation,
 } from "../../output/lifecycle.js"
 import { formatTemplatesTable } from "../../output/table.js"
 import pc from "picocolors"
-import { fetchTemplates } from "../../api/index.js"
+import { fetchTemplates, type TemplateSummary } from "../../api/index.js"
 
-const output = commandOutput<OutcomeOf<ExecuteTemplateList>>({
+const output = commandOutput<
+  Outcome<{
+    templates: TemplateSummary[]
+    category: string | undefined
+  }>
+>({
   start: "Fetching templates...",
   success: {
     json: ({ templates }) => json({ templates }),
@@ -30,7 +35,10 @@ const output = commandOutput<OutcomeOf<ExecuteTemplateList>>({
 export const listCommand = command({
   name: "list",
   output,
-  handler: async (_: unknown, options: { category?: string; refresh?: boolean }) => {
+  handler: async (
+    _context: Invocation,
+    options: { category?: string; refresh?: boolean }
+  ) => {
     const all = await fetchTemplates({
       useLocalCache: true,
       ...(options.refresh ? { refresh: true } : {}),

@@ -1,11 +1,10 @@
 import { command } from "../../lib/command.js"
-import type { ExecuteLogoutAction } from "./auth.types.js"
 import {
   commandOutput,
   json,
   success,
   text,
-  type OutcomeOf,
+  type Outcome,
   none,
   diagnostic,
   cliError,
@@ -18,7 +17,23 @@ import { bearerFetch } from "../../lib/auth/store/bearer-fetch.js"
 import { clearAuth, readAuth } from "../../lib/auth/store/store.js"
 import { internal } from "../../errors/index.js"
 
-const output = commandOutput<OutcomeOf<ExecuteLogoutAction>>({
+const output = commandOutput<
+  Outcome<
+    | {
+        ok: true
+        reason: "no_session"
+        localTokenCleared: false
+        serverSignOutSucceeded: null
+        serverStatus: null
+      }
+    | {
+        ok: true
+        localTokenCleared: true
+        serverSignOutSucceeded: boolean
+        serverStatus: number
+      }
+  >
+>({
   start: "Signing out...",
   success: {
     json,

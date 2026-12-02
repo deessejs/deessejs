@@ -1,17 +1,19 @@
 import { command } from "../../../lib/command.js"
-import type { ExecuteOrganizationTemplateRequestListing } from "./template.types.js"
 import {
   commandOutput,
   json,
   text,
   success,
-  type OutcomeOf,
+  type Outcome,
+  type Invocation,
 } from "../../../output/lifecycle.js"
 import { organizationRejection } from "../shared.js"
 import { CliError } from "../../../errors/index.js"
 import { organizationClient } from "./shared.js"
 
-const output = commandOutput<OutcomeOf<ExecuteOrganizationTemplateRequestListing>>({
+const output = commandOutput<
+  Outcome<{ submission: { id: string; sourceCommit: string }; slug: string }>
+>({
   rejection: organizationRejection,
   start: "Submitting catalog listing request...",
   success: {
@@ -26,7 +28,11 @@ const output = commandOutput<OutcomeOf<ExecuteOrganizationTemplateRequestListing
 export const organizationTemplateRequestListingCommand = command({
   name: "request-listing",
   output,
-  handler: async (_: unknown, organizationSlug: string, slug: string) => {
+  handler: async (
+    _context: Invocation,
+    organizationSlug: string,
+    slug: string
+  ) => {
     const client = organizationClient()
     const { templates } = await client.organization.templates.list({
       organizationSlug,

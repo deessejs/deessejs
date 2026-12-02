@@ -1,30 +1,37 @@
 import { command } from "../../../lib/command.js"
-import type { ExecuteOrganizationTemplateInfo } from "./template.types.js"
 import {
   commandOutput,
   json,
   text,
   success,
-  type OutcomeOf,
+  type Outcome,
+  type Invocation,
 } from "../../../output/lifecycle.js"
 import { CliError } from "../../../errors/index.js"
+import type { OrganizationTemplateV1Type } from "@workspace/contracts/v1"
 import { formatOrganizationTemplateInfo, organizationClient } from "./shared.js"
 
 import { organizationRejection } from "../shared.js"
 
-const output = commandOutput<OutcomeOf<ExecuteOrganizationTemplateInfo>>({
-  rejection: organizationRejection,
-  start: "Fetching organization template...",
-  success: {
-    json,
-    text: ({ template }) => text(formatOrganizationTemplateInfo(template)),
-  },
-})
+const output = commandOutput<Outcome<{ template: OrganizationTemplateV1Type }>>(
+  {
+    rejection: organizationRejection,
+    start: "Fetching organization template...",
+    success: {
+      json,
+      text: ({ template }) => text(formatOrganizationTemplateInfo(template)),
+    },
+  }
+)
 
 export const organizationTemplateInfoCommand = command({
   name: "info",
   output,
-  handler: async (_: unknown, organizationSlug: string, slug: string) => {
+  handler: async (
+    _context: Invocation,
+    organizationSlug: string,
+    slug: string
+  ) => {
     const client = organizationClient()
     const { templates } = await client.organization.templates.list({
       organizationSlug,

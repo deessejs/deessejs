@@ -1,18 +1,24 @@
 import { command } from "../../lib/command.js"
-import type { ExecuteOrganizationInfo } from "./organization.types.js"
+import type { Organization } from "../../api/organizations.js"
 import {
   commandOutput,
   json,
   text,
   success,
-  type OutcomeOf,
+  type Outcome,
+  type Invocation,
 } from "../../output/lifecycle.js"
 import { formatOrganizationInfo } from "../../output/table.js"
 import { organizationRejection } from "./shared.js"
-import { getOrganizationRole, listOrganizations } from "../../api/organizations.js"
+import {
+  getOrganizationRole,
+  listOrganizations,
+} from "../../api/organizations.js"
 import { inaccessibleOrganization, signedInToken } from "./shared.js"
 
-const output = commandOutput<OutcomeOf<ExecuteOrganizationInfo>>({
+const output = commandOutput<
+  Outcome<{ organization: Organization & { role: string } }>
+>({
   rejection: organizationRejection,
   start: "Fetching organization...",
   success: {
@@ -24,7 +30,7 @@ const output = commandOutput<OutcomeOf<ExecuteOrganizationInfo>>({
 export const organizationInfoCommand = command({
   name: "info",
   output,
-  handler: async (_: unknown, slug: string) => {
+  handler: async (_context: Invocation, slug: string) => {
     const token = signedInToken()
     const memberships = await listOrganizations(token)
     const memberOrganization = memberships.find((item) => item.slug === slug)

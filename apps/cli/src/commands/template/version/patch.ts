@@ -1,22 +1,23 @@
 import { command } from "../../../lib/command.js"
-import type { ExecuteTemplateVersion } from "../template.types.js"
 import {
   commandOutput,
   json,
   text,
   success,
   textOnly,
-  type OutcomeOf,
+  type Outcome,
 } from "../../../output/lifecycle.js"
 import { CliError } from "../../../errors/index.js"
 import { bumpLocalTemplateVersion } from "../../../utils/template-version.js"
 
 const output = textOnly(
-  commandOutput<OutcomeOf<ExecuteTemplateVersion>>({
+  commandOutput<Outcome<{ previousVersion: string; version: string }>>({
     success: {
       json,
       text: (r) =>
-        text(`Updated deesse-template.json: ${r.previousVersion} -> ${r.version}`),
+        text(
+          `Updated deesse-template.json: ${r.previousVersion} -> ${r.version}`
+        ),
     },
   })
 )

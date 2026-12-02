@@ -1,19 +1,19 @@
 import { command } from "../../lib/command.js"
-import type { ExecuteTemplateInit, InitCommandOptions } from "./template.types.js"
 import {
   commandOutput,
   json,
   text,
   success,
   type Invocation,
-  type OutcomeOf,
+  type Outcome,
 } from "../../output/lifecycle.js"
-import { nextSteps } from "./init.format.js"
-import { resolve } from "node:path"
+import { relative, resolve } from "node:path"
+import pc from "picocolors"
 import { installFailed, templateInvalid } from "../../errors/index.js"
 import {
   detectPackageManager,
   getInstallCommand,
+  type PackageManager,
   type PackageManagerInfo,
 } from "../../utils/detect-pm.js"
 import { spawn } from "../../utils/spawn.js"
@@ -31,15 +31,42 @@ import {
 import { readAuth } from "../../lib/auth/store/store.js"
 import { ensurePaidPlatformTemplateAccess } from "../../utils/paid-template-access.js"
 
-const output = commandOutput<OutcomeOf<ExecuteTemplateInit>>({
+const output = commandOutput<
+  Outcome<{
+    payload: {
+      packageManager?: PackageManager | null
+      ok: true
+      slug: string
+      dir: string
+      ref: string
+      installed: boolean
+    }
+    pm: PackageManagerInfo | null
+    needsInstall: boolean
+  }>
+>({
   success: {
     json: (r) => json(r.payload),
-    text: ({ pm, payload, needsInstall }) =>
-      text(
+    text: ({ pm, payload, needsInstall }) => {
+      const nextDir = relative(process.cwd(), payload.dir) || "."
+      return text(
         (!pm && !needsInstall
           ? "No package manager detected (no packageManager field or lockfile).\nSkipping install. Install dependencies manually inside the project directory.\n"
-          : "") + nextSteps(payload.dir, pm, needsInstall)
-      ),
+          : "") +
+          [
+            pc.bold("Next steps"),
+            pc.dim(`  cd ${nextDir}`),
+            ...(!pm
+              ? [pc.dim("  Install dependencies, then run the dev script.")]
+              : [
+                  ...(needsInstall
+                    ? [pc.dim(`  ${getInstallCommand(pm)}`)]
+                    : []),
+                  pc.dim(`  ${pm.pm} run dev`),
+                ]),
+          ].join("\n")
+      )
+    },
   },
 })
 
@@ -49,7 +76,14 @@ export const initCommand = command({
   handler: async (
     ctx: Invocation,
     slugOrUrl: string,
-    options: InitCommandOptions
+    options: {
+      pm?: string
+      dir?: string
+      ref?: string
+      organization?: string
+      install: boolean
+      force?: boolean
+    }
   ) => {
     const VALID_PACKAGE_MANAGERS = ["pnpm", "npm", "yarn", "bun"] as const
     type ValidPackageManager = (typeof VALID_PACKAGE_MANAGERS)[number]
@@ -87,7 +121,9 @@ export const initCommand = command({
       organizationSlug: string | undefined
       accessToken: string | undefined
       ref: string | undefined
-    }): Promise<Awaited<ReturnType<typeof resolveTemplateInstallationPlan>>> => {
+    }): Promise<
+      Awaited<ReturnType<typeof resolveTemplateInstallationPlan>>
+    > => {
       if (
         input.useCatalog &&
         (input.organizationSlug ||
@@ -154,11 +190,16 @@ export const initCommand = command({
       }
       const resolvedRef = template.community ? template.sourceCommit : ref
       if (template.owner && template.repo)
-        detail(invocation, `Source repository: https://github.com/${repository}`)
+        detail(
+          invocation,
+          `Source repository: https://github.com/${repository}`
+        )
       else detail(invocation, "Source: managed release archive")
       detail(invocation, `Requested ref: ${resolvedRef ?? "default branch"}`)
       detail(invocation, `Target directory: ${dir}`)
-      invocation.progress({ message: `Downloading template from ${repository}…` })
+      invocation.progress({
+        message: `Downloading template from ${repository}…`,
+      })
       const plan = await resolveTemplatePlan({
         template,
         useCatalog,
@@ -191,7 +232,14 @@ export const initCommand = command({
     const loadTemplateState = async (
       invocation: Invocation,
       templateInput: string,
-      commandOptions: InitCommandOptions
+      commandOptions: {
+        pm?: string
+        dir?: string
+        ref?: string
+        organization?: string
+        install: boolean
+        force?: boolean
+      }
     ) => {
       let template: TemplateSource
       let directRepository: ResolvedTemplateSource["directRepository"]
@@ -223,7 +271,10 @@ export const initCommand = command({
       }
       const projectName =
         directRepository?.repo ?? template.templateSlug ?? template.slug
-      const dir = resolve(process.cwd(), commandOptions.dir ?? `./${projectName}`)
+      const dir = resolve(
+        process.cwd(),
+        commandOptions.dir ?? `./${projectName}`
+      )
       invocation.progress({ message: `Initializing ${projectName}` })
       invocation.progress({
         detail: true,
@@ -273,7 +324,10 @@ export const initCommand = command({
     "<slug-or-github-url>",
     "template slug or HTTPS URL to a GitHub repository"
   )
-  .option("--pm <name>", "override detected package manager (pnpm|npm|yarn|bun)")
+  .option(
+    "--pm <name>",
+    "override detected package manager (pnpm|npm|yarn|bun)"
+  )
   .option("--dir <path>", "target directory (default: ./<template-name>)")
   .option(
     "--ref <branch>",

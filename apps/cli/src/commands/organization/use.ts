@@ -1,11 +1,12 @@
 import { command } from "../../lib/command.js"
-import type { ExecuteOrganizationUse } from "./organization.types.js"
+import type { Organization } from "../../api/organizations.js"
 import {
   commandOutput,
   json,
   text,
   success,
-  type OutcomeOf,
+  type Outcome,
+  type Invocation,
 } from "../../output/lifecycle.js"
 import { organizationRejection } from "./shared.js"
 import {
@@ -19,7 +20,9 @@ import {
   signedInToken,
 } from "./shared.js"
 
-const output = commandOutput<OutcomeOf<ExecuteOrganizationUse>>({
+const output = commandOutput<
+  Outcome<{ status: "active"; organization: Organization }>
+>({
   rejection: organizationRejection,
   start: "Selecting organization...",
   success: {
@@ -32,7 +35,7 @@ const output = commandOutput<OutcomeOf<ExecuteOrganizationUse>>({
 export const organizationUseCommand = command({
   name: "use",
   output,
-  handler: async (_: unknown, slug: string) => {
+  handler: async (_context: Invocation, slug: string) => {
     const token = signedInToken()
     const organizations = await listOrganizations(token)
     const organization = organizations.find((item) => item.slug === slug)

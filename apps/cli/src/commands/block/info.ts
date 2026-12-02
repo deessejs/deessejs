@@ -1,12 +1,12 @@
 import { formatError } from "../../output/index.js"
 import { command } from "../../lib/command.js"
-import type { ExecuteBlockInfo } from "./block.types.js"
 import {
   commandOutput,
   json,
   text,
   success,
-  type OutcomeOf,
+  type Outcome,
+  type Invocation,
   cliError,
   errorFields,
   diagnostic,
@@ -14,7 +14,14 @@ import {
 import { formatBlockInfo } from "../../output/table.js"
 import { resolveBlockDescriptorInfo } from "../../utils/resolve-block-info.js"
 
-const output = commandOutput<OutcomeOf<ExecuteBlockInfo>>({
+const output = commandOutput<
+  Outcome<
+    Awaited<ReturnType<typeof resolveBlockDescriptorInfo>> & {
+      ok: true
+      command: "block info"
+    }
+  >
+>({
   start: "Reading block details...",
   success: { json, text: (r) => text(formatBlockInfo(r)) },
   rejection: {
@@ -26,7 +33,11 @@ const output = commandOutput<OutcomeOf<ExecuteBlockInfo>>({
 export const blockInfoCommand = command({
   name: "info",
   output,
-  handler: async (_: unknown, source: string, options: { ref?: string }) => {
+  handler: async (
+    _context: Invocation,
+    source: string,
+    options: { ref?: string }
+  ) => {
     const data = await resolveBlockDescriptorInfo(
       source,
       options.ref ? { ref: options.ref } : {}

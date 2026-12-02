@@ -1,12 +1,12 @@
 import { command } from "../../lib/command.js"
-import type { DeviceEvent, ExecuteLoginAction } from "./auth.types.js"
+import type { UserIdentity } from "../../lib/auth/flow/device-flow.js"
 import {
   commandOutput,
   json,
   success,
   text,
   type Invocation,
-  type OutcomeOf,
+  type Outcome,
   none,
   diagnostic,
   cliError,
@@ -22,7 +22,10 @@ import {
 import { resolveBaseURL } from "../../lib/auth/store/better-auth-client.js"
 import { writeAuth } from "../../lib/auth/store/store.js"
 
-const output = commandOutput<OutcomeOf<ExecuteLoginAction>, DeviceEvent>({
+const output = commandOutput<
+  Outcome<{ ok: true; user: UserIdentity }>,
+  { open: boolean; verification_uri: string; user_code: string | null }
+>({
   start: "Requesting device code...",
   progress: {
     json: ({ open, ...device }) =>
@@ -61,7 +64,14 @@ const output = commandOutput<OutcomeOf<ExecuteLoginAction>, DeviceEvent>({
 export const loginCommand = command({
   name: "login",
   output,
-  handler: async (ctx: Invocation<DeviceEvent>, opts: { open?: boolean }) => {
+  handler: async (
+    ctx: Invocation<{
+      open: boolean
+      verification_uri: string
+      user_code: string | null
+    }>,
+    opts: { open?: boolean }
+  ) => {
     const issued = await requestDeviceCode()
     const url = new URL(issued.url, resolveBaseURL())
     ctx.progress({

@@ -1,11 +1,10 @@
 import { command } from "../../lib/command.js"
-import type { ExecuteOrganizationList } from "./organization.types.js"
 import {
   commandOutput,
   json,
   text,
   success,
-  type OutcomeOf,
+  type Outcome,
 } from "../../output/lifecycle.js"
 import { formatOrganizationsTable } from "../../output/table.js"
 import { organizationRejection } from "./shared.js"
@@ -15,7 +14,14 @@ import {
 } from "../../api/organizations.js"
 import { activeOrganizationState, signedInToken } from "./shared.js"
 
-const output = commandOutput<OutcomeOf<ExecuteOrganizationList>>({
+const output = commandOutput<
+  Outcome<{
+    organizations: (Awaited<ReturnType<typeof listOrganizations>>[number] & {
+      active: boolean
+    })[]
+    activeOrganizationStatus: "active" | "stale" | "unset"
+  }>
+>({
   rejection: organizationRejection,
   start: "Fetching organizations...",
   success: {

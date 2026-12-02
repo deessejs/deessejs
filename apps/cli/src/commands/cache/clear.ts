@@ -1,16 +1,15 @@
 import { command } from "../../lib/command.js"
 import { clearResponseCache } from "../../cache/index.js"
-import type { ExecuteCacheClear } from "./cache.types.js"
 import {
   commandOutput,
   json,
   success,
   text,
-  type OutcomeOf,
+  type Outcome,
   textOnly,
 } from "../../output/lifecycle.js"
 
-const output = commandOutput<OutcomeOf<ExecuteCacheClear>>({
+const output = commandOutput<Outcome<number>>({
   success: {
     json,
     text: (n) =>

@@ -13,9 +13,6 @@ export type Outcome<S, F = never, C = never> =
   | ReturnType<typeof failure<F>>
   | ReturnType<typeof cancelled<C>>
 type AnyOutcome = Outcome<unknown, unknown, unknown>
-export type OutcomeOf<
-  F extends (...args: never[]) => AnyOutcome | Promise<AnyOutcome>,
-> = Awaited<ReturnType<F>>
 export type Payload<
   O extends AnyOutcome,
   K extends AnyOutcome["status"],

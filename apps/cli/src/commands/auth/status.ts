@@ -1,13 +1,11 @@
 import { formatError } from "../../output/index.js"
 import { command } from "../../lib/command.js"
-import type { ExecuteAuthStatus } from "./auth.types.js"
-import { formatStored } from "./status.format.js"
 import {
   commandOutput,
   json,
   text,
   success,
-  type OutcomeOf,
+  type Outcome,
   diagnostic,
   cliError,
   messageOf,
@@ -17,11 +15,30 @@ import { bearerFetch } from "../../lib/auth/store/bearer-fetch.js"
 import { readAuth, type StoredAuth } from "../../lib/auth/store/store.js"
 import { internal } from "../../errors/index.js"
 
-const output = commandOutput<OutcomeOf<ExecuteAuthStatus>>({
+const output = commandOutput<
+  Outcome<
+    | { ok: false; reason: "no_session" }
+    | {
+        ok: false
+        reason: "session_invalid"
+        stored: Pick<StoredAuth, "user" | "fetchedAt">
+      }
+    | { ok: true; user: StoredAuth["user"]; fetchedAt: string }
+  >
+>({
   start: "Checking session...",
   success: {
     json,
     text: (r) => {
+      const formatStored = (stored: Pick<StoredAuth, "user" | "fetchedAt">) => {
+        const userBits: string[] = []
+        if (stored.user.email) userBits.push(stored.user.email)
+        if (stored.user.name) userBits.push(stored.user.name)
+        if (stored.user.id) userBits.push(`(${stored.user.id})`)
+        const who = userBits.length > 0 ? userBits.join(" ") : "unknown user"
+        const when = new Date(stored.fetchedAt).toLocaleString()
+        return `${who}, token fetched ${when}`
+      }
       if (r.ok)
         return text(
           pc.green("✓ active session") + "\n" + pc.dim(formatStored(r))
@@ -57,7 +74,9 @@ export const statusCommand = command({
     const validateSession = async (
       accessToken: string
     ): Promise<StoredUser | null> => {
-      const res = await bearerFetch("get-session", accessToken, { method: "GET" })
+      const res = await bearerFetch("get-session", accessToken, {
+        method: "GET",
+      })
       if (res.status !== 200) return null
       const body: unknown = await res.json()
       if (!isRecord(body) || !isRecord(body.user)) return null

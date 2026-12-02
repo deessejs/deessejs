@@ -1,25 +1,39 @@
 import { command } from "../../lib/command.js"
-import type { ExecuteTemplateReleases } from "./template.types.js"
-import { formatRelease } from "./releases.format.js"
 import {
   commandOutput,
   json,
   text,
   success,
-  type OutcomeOf,
+  type Outcome,
+  type Invocation,
   messageOf,
   diagnostic,
 } from "../../output/lifecycle.js"
 import { createAuthenticatedORPCClient, orpc } from "../../api/client.js"
 import { readAuth } from "../../lib/auth/store/store.js"
+import pc from "picocolors"
 
-const output = commandOutput<OutcomeOf<ExecuteTemplateReleases>>({
+const output = commandOutput<
+  Outcome<{
+    releases: Array<{
+      slug: string
+      version: string
+      kind: string
+      ownerType: string
+      hasPreview: boolean
+    }>
+  }>
+>({
   success: {
     json,
     text: ({ releases }) =>
       text(
-        releases.map(formatRelease).join("\n") ||
-          "No ready managed releases found."
+        releases
+          .map(
+            (release) =>
+              `${pc.bold(release.slug)} ${release.version} ${pc.dim(`${release.kind} · ${release.ownerType}`)}${release.hasPreview ? " · preview" : ""}`
+          )
+          .join("\n") || "No ready managed releases found."
       ),
   },
   rejection: {
@@ -38,7 +52,7 @@ export const releasesCommand = command({
   name: "releases",
   output,
   handler: async (
-    _: unknown,
+    _context: Invocation,
     slug: string | undefined,
     options: { organization?: string }
   ) => {
@@ -47,7 +61,9 @@ export const releasesCommand = command({
       throw new Error(
         "Sign in with deessejs auth login to list organization releases."
       )
-    const client = auth ? createAuthenticatedORPCClient(auth.access_token) : orpc
+    const client = auth
+      ? createAuthenticatedORPCClient(auth.access_token)
+      : orpc
     const input = options.organization
       ? { organizationSlug: options.organization }
       : {}

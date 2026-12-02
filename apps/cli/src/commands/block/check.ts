@@ -1,13 +1,13 @@
 import { formatError } from "../../output/index.js"
 import { command } from "../../lib/command.js"
-import type { ExecuteBlockCheck } from "./block.types.js"
 import {
   commandOutput,
   json,
   text,
   success,
   failure,
-  type OutcomeOf,
+  type Outcome,
+  type Invocation,
   cliError,
   errorFields,
   diagnostic,
@@ -15,7 +15,18 @@ import {
 import { formatBlockCheck } from "../../output/table.js"
 import { checkBlockSource } from "../../utils/resolve-block-info.js"
 
-const output = commandOutput<OutcomeOf<ExecuteBlockCheck>>({
+const output = commandOutput<
+  Outcome<
+    Awaited<ReturnType<typeof checkBlockSource>> & {
+      ok: boolean
+      command: "block check"
+    },
+    Awaited<ReturnType<typeof checkBlockSource>> & {
+      ok: boolean
+      command: "block check"
+    }
+  >
+>({
   start: "Checking block source...",
   success: { json, text: (r) => text(formatBlockCheck(r)) },
   failure: { json, text: (r) => text(formatBlockCheck(r)) },
@@ -28,7 +39,11 @@ const output = commandOutput<OutcomeOf<ExecuteBlockCheck>>({
 export const blockCheckCommand = command({
   name: "check",
   output,
-  handler: async (_: unknown, source: string, options: { ref?: string }) => {
+  handler: async (
+    _context: Invocation,
+    source: string,
+    options: { ref?: string }
+  ) => {
     const data = await checkBlockSource(
       source,
       options.ref ? { ref: options.ref } : {}

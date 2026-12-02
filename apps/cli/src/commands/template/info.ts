@@ -1,23 +1,36 @@
 import { command } from "../../lib/command.js"
-import type { ExecuteTemplateInfo } from "./template.types.js"
 import {
   commandOutput,
   json,
   text,
   success,
-  type OutcomeOf,
+  type Outcome,
+  type Invocation,
 } from "../../output/lifecycle.js"
 import { formatTemplateInfo } from "../../output/table.js"
 import { templateInvalid } from "../../errors/index.js"
-import { resolveTemplateSource, type TemplateSource } from "../../utils/resolve-template.js"
+import {
+  resolveTemplateSource,
+  type TemplateSource,
+} from "../../utils/resolve-template.js"
 import {
   resolveManagedTemplateInstallationPlan,
   resolveTemplateDescriptorInfo,
 } from "../../utils/template-plan.js"
 import { readAuth } from "../../lib/auth/store/store.js"
 import { ensurePaidPlatformTemplateAccess } from "../../utils/paid-template-access.js"
+import type { NormalizedTemplateDescriptorV1 } from "@workspace/registry"
 
-const output = commandOutput<OutcomeOf<ExecuteTemplateInfo>>({
+const output = commandOutput<
+  Outcome<{
+    info: {
+      descriptor: NormalizedTemplateDescriptorV1
+      source: { repository: string; revision?: string }
+      preview: string | null
+    }
+    installCommand: string
+  }>
+>({
   start: "Fetching template details...",
   success: {
     json: ({ info }) =>
@@ -40,7 +53,7 @@ export const infoCommand = command({
   name: "info",
   output,
   handler: async (
-    _: unknown,
+    _context: Invocation,
     slugOrUrl: string,
     opts: { ref?: string; refresh?: boolean }
   ) => {

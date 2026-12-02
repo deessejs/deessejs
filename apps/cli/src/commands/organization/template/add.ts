@@ -1,11 +1,11 @@
 import { command } from "../../../lib/command.js"
-import type { ExecuteOrganizationTemplateAdd } from "./template.types.js"
 import {
   commandOutput,
   json,
   text,
   success,
-  type OutcomeOf,
+  type Outcome,
+  type Invocation,
 } from "../../../output/lifecycle.js"
 import type { OrganizationTemplateCategoryV1Type } from "@workspace/contracts/v1"
 import { CliError } from "../../../errors/index.js"
@@ -16,7 +16,14 @@ import {
 } from "../shared.js"
 import { organizationClient } from "./shared.js"
 
-const output = commandOutput<OutcomeOf<ExecuteOrganizationTemplateAdd>>({
+const output = commandOutput<
+  Outcome<{
+    template: { id: string; slug: string; name: string }
+    ownership: "organization"
+    publication: "unpublished"
+    organizationSlug: string
+  }>
+>({
   rejection: organizationRejection,
   start: "Adding organization template...",
   success: {
@@ -33,7 +40,7 @@ export const organizationTemplateAddCommand = command({
   name: "add",
   output,
   handler: async (
-    _: unknown,
+    _context: Invocation,
     organizationSlug: string,
     options: {
       slug: string
@@ -47,7 +54,9 @@ export const organizationTemplateAddCommand = command({
     }
   ) => {
     const client = organizationClient()
-    let template: Awaited<ReturnType<typeof client.organization.templates.create>>
+    let template: Awaited<
+      ReturnType<typeof client.organization.templates.create>
+    >
     try {
       template = await client.organization.templates.create({
         organizationSlug,

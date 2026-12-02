@@ -4,42 +4,65 @@ import {
   json,
   text,
   diagnostic,
-  type OutcomeOf,
+  type Outcome,
   success,
   failure,
 } from "../output/lifecycle.js"
-import { createUpdatePlan, runGlobalUpdate } from "./update/action.js"
+import {
+  createUpdatePlan,
+  runGlobalUpdate,
+  type UpdateResult,
+} from "./update/action.js"
 import { detectCliInstallation } from "./update/installation.js"
+import { CLI_PACKAGE_NAME } from "./update/constants.js"
 import {
   compareStableCliVersions,
   fetchLatestStableCliVersion,
+  type UpdateCheckErrorCode,
 } from "./update/version.js"
 import type { UpdateCheckError } from "./update/version.js"
 import { readPackageVersion } from "../api/self-version.js"
-import type {
-  UpdateAvailableResult,
-  UpdateCommandDependencies,
-  UpToDateResult,
-} from "./update/types.js"
-import { formatHumanResult } from "./update/format.js"
-import type { ExecuteUpdate } from "./update/update.types.js"
 
-const output = commandOutput<OutcomeOf<ExecuteUpdate>>({
-  success: { json, text: (r) => text(formatHumanResult(r)) },
-  failure: {
-    json,
-    text: (r) =>
-      "status" in r
-        ? text(formatHumanResult(r))
-        : diagnostic("Update check failed: " + r.message),
-  },
-})
+const output = (() => {
+  const formatHumanResult = (result: UpdateResult): string => {
+    if (result.status === "up-to-date") {
+      return `${CLI_PACKAGE_NAME} is up to date (${result.currentVersion}).`
+    }
+    if (result.status === "updated") {
+      return `Updated ${CLI_PACKAGE_NAME} to ${result.latestVersion}.`
+    }
+    if (result.status === "update-failed") {
+      return `Update to ${result.latestVersion} failed: ${result.message}\nTry again with: ${result.manualCommand}`
+    }
+    const reason =
+      result.installation === "ephemeral"
+        ? "This is an ephemeral launcher. Rerun it to use the latest version."
+        : "The CLI installation method could not be identified."
+    return `Update available: ${result.currentVersion} → ${result.latestVersion}. ${reason}\nRun: ${result.manualCommand}`
+  }
+
+  return commandOutput<
+    Outcome<
+      UpdateResult,
+      UpdateResult | { ok: false; code: UpdateCheckErrorCode; message: string }
+    >
+  >({
+    success: { json, text: (r) => text(formatHumanResult(r)) },
+    failure: {
+      json,
+      text: (r) =>
+        "status" in r
+          ? text(formatHumanResult(r))
+          : diagnostic("Update check failed: " + r.message),
+    },
+  })
+})()
 
 export const updateCommand = command({
   name: "update",
   output,
   handler: async () => {
-    const defaultDependencies: UpdateCommandDependencies = {
+    const defaultDependencies = {
       readCurrentVersion: readPackageVersion,
       fetchLatestVersion: fetchLatestStableCliVersion,
       detectInstallation: detectCliInstallation,
@@ -48,29 +71,31 @@ export const updateCommand = command({
     const createUpToDateResult = (
       currentVersion: string,
       latestVersion: string
-    ): UpToDateResult => ({
-      status: "up-to-date",
-      ok: true,
-      currentVersion,
-      latestVersion,
-      channel: "latest",
-      updated: false,
-    })
+    ) =>
+      ({
+        status: "up-to-date",
+        ok: true,
+        currentVersion,
+        latestVersion,
+        channel: "latest",
+        updated: false,
+      }) as const
     const createUpdateAvailableResult = (
       installation: "unknown" | "ephemeral",
       currentVersion: string,
       latestVersion: string,
       manualCommand: string
-    ): UpdateAvailableResult => ({
-      status: "update-available",
-      ok: true,
-      currentVersion,
-      latestVersion,
-      channel: "latest",
-      installation,
-      updated: false,
-      manualCommand,
-    })
+    ) =>
+      ({
+        status: "update-available",
+        ok: true,
+        currentVersion,
+        latestVersion,
+        channel: "latest",
+        installation,
+        updated: false,
+        manualCommand,
+      }) as const
     const isUpdateCheckError = (error: unknown): error is UpdateCheckError =>
       typeof error === "object" && error !== null && "code" in error
 

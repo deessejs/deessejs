@@ -3,14 +3,71 @@ import { CLI_PACKAGE_NAME, STABLE_DIST_TAG } from "./constants.js"
 import type {
   CliInstallation,
   GlobalInstallation,
-  RunGlobalUpdatePlan,
-  ShowManualCommandPlan,
-  UpdateFailedResult,
-  UpdatePlan,
-  UpdateResult,
-  UpdatedResult,
-} from "./types.js"
+  GlobalPackageManager,
+} from "./installation.js"
 import { compareStableCliVersions } from "./version.js"
+
+export type RunGlobalUpdatePlan = {
+  kind: "run-global-update"
+  manager: GlobalPackageManager
+  currentVersion: string
+  latestVersion: string
+  command: string
+  args: string[]
+}
+export type ShowManualCommandPlan = {
+  kind: "show-manual-command"
+  installation: "unknown" | "ephemeral"
+  currentVersion: string
+  latestVersion: string
+  manualCommand: string
+}
+export type UpdatePlan = RunGlobalUpdatePlan | ShowManualCommandPlan
+
+export type UpToDateResult = {
+  status: "up-to-date"
+  ok: true
+  currentVersion: string
+  latestVersion: string
+  channel: "latest"
+  updated: false
+}
+export type UpdatedResult = {
+  status: "updated"
+  ok: true
+  currentVersion: string
+  latestVersion: string
+  channel: "latest"
+  installation: GlobalPackageManager
+  updated: true
+}
+export type UpdateAvailableResult = {
+  status: "update-available"
+  ok: true
+  currentVersion: string
+  latestVersion: string
+  channel: "latest"
+  installation: "unknown" | "ephemeral"
+  updated: false
+  manualCommand: string
+}
+export type UpdateFailedResult = {
+  status: "update-failed"
+  ok: false
+  code: "update_failed"
+  currentVersion: string
+  latestVersion: string
+  channel: "latest"
+  installation: GlobalPackageManager
+  updated: false
+  manualCommand: string
+  message: string
+}
+export type UpdateResult =
+  | UpToDateResult
+  | UpdatedResult
+  | UpdateAvailableResult
+  | UpdateFailedResult
 
 /**
  * Converts the observed installation context and stable-version comparison into

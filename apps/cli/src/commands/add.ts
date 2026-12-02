@@ -1,5 +1,5 @@
 import { command } from "../lib/command.js"
-import { type AddProgress } from "../utils/add-block.js"
+import type { AddPlanSummary, AddProgress } from "../utils/add-block.js"
 import {
   addSuccessPayload,
   confirmChanges,
@@ -9,11 +9,9 @@ import {
 } from "../utils/add-block.js"
 import type { AddOptions } from "../utils/add-types.js"
 import { applyAddPlan } from "../utils/add-executor.js"
-import { planText } from "./add.format.js"
-import type { ExecuteAddBlock } from "./add.types.js"
 import {
   commandOutput,
-  type OutcomeOf,
+  type Outcome,
   success,
   cancelled,
   json,
@@ -24,7 +22,28 @@ import {
   type Invocation,
 } from "../output/lifecycle.js"
 
-const output = commandOutput<OutcomeOf<ExecuteAddBlock>, AddProgress>({
+const output = commandOutput<
+  Outcome<
+    | {
+        ok: true
+        command: "add"
+        applied: false
+        alreadyInstalled: true
+        target: string
+      }
+    | {
+        ok: true
+        command: "add"
+        applied: false
+        dryRun: true
+        plan: AddPlanSummary
+      }
+    | ReturnType<typeof addSuccessPayload>,
+    never,
+    { ok: true; command: "add"; applied: false; cancelled: true }
+  >,
+  AddProgress
+>({
   progress: {
     json: (e) =>
       e.kind === "confirm"
@@ -32,8 +51,22 @@ const output = commandOutput<OutcomeOf<ExecuteAddBlock>, AddProgress>({
             `Plan: ${e.count} file change${e.count === 1 ? "" : "s"} for target ${e.target}.`
           )
         : none(),
-    text: (e, verbose) =>
-      e.kind === "plan" && verbose ? diagnostic(planText(e)) : none(),
+    text: (e, verbose) => {
+      if (e.kind !== "plan" || !verbose) return none()
+      const { plan, packageName } = e
+      return diagnostic(
+        [
+          `Plan ${plan.block.name} ${plan.block.version} -> ${plan.target} (${packageName})`,
+          ...plan.writes.map((write) => `  ${write.action} ${write.path}`),
+          ...plan.manualSteps.map((step) => `  manual step: ${step}`),
+          ...(plan.block.name === "upstash-redis"
+            ? [
+                "  manual step: Create an Upstash Redis database and set UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN in your local environment. This command never handles credential values or provisions an account.",
+              ]
+            : []),
+        ].join("\n")
+      )
+    },
   },
   success: {
     json,
@@ -71,7 +104,11 @@ export const addCommand = command({
     const prepared = await resolveAddPlan(source, options)
     const base = { ok: true, command: "add", applied: false } as const
     if (!prepared.plan.writes.length)
-      return success({ ...base, alreadyInstalled: true, target: options.target })
+      return success({
+        ...base,
+        alreadyInstalled: true,
+        target: options.target,
+      })
     const plan = previewPlan(ctx, prepared, options.target)
     if (options.dryRun) return success({ ...base, dryRun: true, plan })
     if (!options.yes && !(await confirmChanges(ctx, plan)))

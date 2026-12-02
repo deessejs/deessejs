@@ -1,17 +1,20 @@
 import { command } from "../../../lib/command.js"
-import type { ExecuteOrganizationTemplateList } from "./template.types.js"
 import {
   commandOutput,
   json,
   text,
   success,
-  type OutcomeOf,
+  type Outcome,
+  type Invocation,
 } from "../../../output/lifecycle.js"
 import { formatOrganizationTemplatesTable } from "../../../output/table.js"
 import { organizationRejection } from "../shared.js"
 import { organizationClient } from "./shared.js"
+import type { OrganizationTemplateV1Type } from "@workspace/contracts/v1"
 
-const output = commandOutput<OutcomeOf<ExecuteOrganizationTemplateList>>({
+const output = commandOutput<
+  Outcome<{ templates: OrganizationTemplateV1Type[] }>
+>({
   rejection: organizationRejection,
   start: "Fetching organization templates...",
   success: {
@@ -23,7 +26,7 @@ const output = commandOutput<OutcomeOf<ExecuteOrganizationTemplateList>>({
 export const organizationTemplateListCommand = command({
   name: "list",
   output,
-  handler: async (_: unknown, organizationSlug: string) => {
+  handler: async (_context: Invocation, organizationSlug: string) => {
     const client = organizationClient()
     const { templates } = await client.organization.templates.list({
       organizationSlug,
