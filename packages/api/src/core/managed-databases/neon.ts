@@ -45,19 +45,13 @@ function quoteLiteral(value: string): string {
   return `'${value.replaceAll("'", "''")}'`
 }
 
-function setPoolerHost(uri: URL): void {
-  const [endpoint, ...domain] = uri.hostname.split(".")
-  if (endpoint && domain.length > 0 && !endpoint.endsWith("-pooler")) {
-    uri.hostname = `${endpoint}-pooler.${domain.join(".")}`
-  }
-}
-
 export type ProvisionedNeonDatabase = {
   projectId: string
   branchId: string
   databaseName: string
   appRole: string
   appUri: string
+  appDirectUri: string
   viewerRole: string
   viewerUri: string
   ownerUri: string
@@ -150,10 +144,14 @@ export async function provisionNeonDatabase(input: {
     await owner.unsafe(
       `GRANT SELECT ON ALL TABLES IN SCHEMA public TO ${viewerIdentifier}`
     )
-    const app = new URL(createdUri)
+    const appUri = await retrieveRoleUri({ ...target, projectId, branchId, databaseName }, appRole, true)
+    const app = new URL(appUri)
     app.username = appRole
     app.password = appPassword
-    setPoolerHost(app)
+    const appDirectUri = await retrieveRoleUri({ ...target, projectId, branchId, databaseName }, appRole, false)
+    const direct = new URL(appDirectUri)
+    direct.username = appRole
+    direct.password = appPassword
     const appSql = postgres(app.toString(), {
       prepare: false,
       max: 1,
@@ -166,16 +164,17 @@ export async function provisionNeonDatabase(input: {
     } finally {
       await appSql.end({ timeout: 5 })
     }
-    const viewer = new URL(createdUri)
+    const viewerUri = await retrieveRoleUri({ ...target, projectId, branchId, databaseName }, viewerRole, true)
+    const viewer = new URL(viewerUri)
     viewer.username = viewerRole
     viewer.password = viewerPassword
-    setPoolerHost(viewer)
     return {
       projectId,
       branchId,
       databaseName,
       appRole,
       appUri: app.toString(),
+      appDirectUri: direct.toString(),
       viewerRole,
       viewerUri: viewer.toString(),
       ownerUri: createdUri,
@@ -269,15 +268,39 @@ async function findNeonTarget(
 }
 
 async function retrieveOwnerUri(target: ExistingNeonDatabase) {
+  return retrieveRoleUri(target, `${target.databaseName}_owner`)
+}
+
+async function retrieveRoleUri(
+  target: Pick<ExistingNeonDatabase, "projectId" | "branchId" | "databaseName">,
+  roleName: string,
+  pooled = true
+) {
   const params = new URLSearchParams({
     database_name: target.databaseName,
     branch_id: target.branchId,
-    role_name: `${target.databaseName}_owner`,
+    role_name: roleName,
+    pooled: String(pooled),
   })
   const connection = await neon(
     `/projects/${target.projectId}/connection_uri?${params}`
   )
   return String(connection.uri ?? "")
+}
+
+export async function retrieveDirectNeonUri(input: {
+  projectId: string
+  branchId: string
+  databaseName: string
+  roleName: string
+  pooledUri: string
+}): Promise<string> {
+  const uri = await retrieveRoleUri(input, input.roleName, false)
+  const direct = new URL(uri)
+  const pooled = new URL(input.pooledUri)
+  direct.username = pooled.username
+  direct.password = pooled.password
+  return direct.toString()
 }
 
 async function resolveBranchId(target: ExistingNeonDatabase) {

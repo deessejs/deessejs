@@ -293,7 +293,7 @@ function ConnectionSection({
   databaseId: string
   ready: boolean
 }) {
-  const [uri, setUri] = useState<string | null>(null)
+  const [connections, setConnections] = useState<{ runtime: string; migration: string } | null>(null)
   const [revealing, setRevealing] = useState(false)
   const [revealError, setRevealError] = useState(false)
 
@@ -305,7 +305,7 @@ function ConnectionSection({
         projectId,
         databaseId,
       })
-      setUri(result.uri)
+      setConnections({ runtime: result.runtime.uri, migration: result.migration?.uri ?? "" })
     } catch {
       setRevealError(true)
     } finally {
@@ -318,25 +318,20 @@ function ConnectionSection({
       <CardHeader>
         <CardTitle>Connection</CardTitle>
         <CardDescription>
-          Set this value as DATABASE_URL in your project’s local environment or
-          deployment settings. Then run the migration command already defined by
-          your project.
+          Use DATABASE_URL for runtime connections and DATABASE_URL_UNPOOLED for migrations.
         </CardDescription>
       </CardHeader>
       <CardContent className="grid gap-3">
-        {uri ? (
+        {connections ? (
           <>
-            <div
-              className="rounded-md border bg-muted p-3 font-mono text-xs break-all"
-              aria-label="Database connection URI"
-            >
-              {uri}
-            </div>
+            {([ ["DATABASE_URL", connections.runtime], ["DATABASE_URL_UNPOOLED", connections.migration] ] as const).map(([name, value]) => (
+              <div key={name} className="grid gap-2">
+                <strong>{name}</strong>
+                {value ? <><div className="rounded-md border bg-muted p-3 font-mono text-xs break-all" aria-label={`${name} connection URI`}>{value}</div><Button onClick={() => void navigator.clipboard.writeText(value)}>Copy {name}</Button></> : <p>Direct migration connection is unavailable. Reveal again after the database finishes provisioning.</p>}
+              </div>
+            ))}
             <div className="flex gap-2">
-              <Button onClick={() => void navigator.clipboard.writeText(uri)}>
-                Copy DATABASE_URL
-              </Button>
-              <Button variant="outline" onClick={() => setUri(null)}>
+              <Button variant="outline" onClick={() => setConnections(null)}>
                 Hide
               </Button>
             </div>
