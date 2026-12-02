@@ -44,7 +44,7 @@ const adminTemplate = z.object({
 
 const adminTemplatesList = z.object({ templates: z.array(adminTemplate) })
 
-const createTemplateInput = z.object({
+export const createTemplateInput = z.object({
   sourceType: z.enum(["github", "managed"]).default("github"),
   repositoryUrl: z.string().trim().min(1).max(2048).optional(),
   slug: z.string().trim().min(1).max(100),
@@ -63,7 +63,7 @@ const createTemplateOutput = z.object({
   name: z.string(),
 })
 
-const updateTemplateInput = z.object({
+export const updateTemplateInput = z.object({
   id: z.string().uuid(),
   name: z.string().trim().min(1).max(200),
   descriptionOverride: z.string().trim().max(10000).nullable(),

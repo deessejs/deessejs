@@ -5,15 +5,26 @@ import {
   createInsufficientScopeError,
 } from "better-auth/oauth2"
 import { HTTPException } from "hono/http-exception"
+import { and, eq } from "drizzle-orm"
 import { auth } from "@workspace/auth"
+import { db, user } from "@workspace/database"
 import {
   createProductMcpHandler,
+  PRODUCT_MCP_ADMIN_TOOL_POLICIES,
   PRODUCT_MCP_TOOL_POLICIES,
 } from "@workspace/mcp"
 import { serverEnv } from "@workspace/env/server"
 import type { Hono } from "hono"
 import { API_BASE_PATH, API_AUTH_PATH } from "../../constants/base-path.js"
 import { appRouter } from "../../orpc/index.js"
+import {
+  createTemplateInput,
+  updateTemplateInput,
+} from "../../orpc/routes/admin-templates.js"
+import {
+  approveTemplatePublicationInput,
+  rejectTemplatePublicationInput,
+} from "../../orpc/routes/admin-template-publications.js"
 import type { ApiEnv } from "../env.js"
 
 interface VerifiedMcpClaims {
@@ -25,6 +36,14 @@ interface McpIdentity {
   userId: string | null
   scopes: string[]
 }
+
+const createMcpContext = (mcpIdentity: McpIdentity) => ({
+  headers: new Headers(),
+  user: null,
+  session: null,
+  requestId: crypto.randomUUID(),
+  mcpIdentity,
+})
 
 type JsonObject = Record<string, unknown>
 
@@ -47,63 +66,140 @@ function mapVerifiedMcpClaimsToIdentity(
   return { userId, scopes }
 }
 
-async function assertMcpToolScope(
-  request: Request,
-  identity: McpIdentity
-): Promise<void> {
-  let payload: unknown
+async function readMcpPayload(request: Request): Promise<unknown> {
   try {
-    payload = await request.clone().json()
+    return await request.clone().json()
   } catch {
-    return
+    return undefined
   }
+}
 
-  if (!isJsonObject(payload) || payload.method !== "tools/call") return
+function getMcpMessages(payload: unknown): unknown[] {
+  return Array.isArray(payload) ? payload : [payload]
+}
 
-  const params = payload.params
-  if (!isJsonObject(params) || typeof params.name !== "string") {
-    throw new HTTPException(403, {
-      message: "MCP tool call has no registered scope policy.",
-    })
-  }
+function hasAdminToolRequest(payload: unknown): boolean {
+  return getMcpMessages(payload).some((message) => {
+    if (!isJsonObject(message)) return false
+    if (message.method === "tools/list") return true
+    if (message.method !== "tools/call") return false
+    const params = message.params
+    if (!isJsonObject(params)) return false
 
-  const toolPolicy = Object.values(PRODUCT_MCP_TOOL_POLICIES).find(
-    (policy) => policy.name === params.name
-  )
-  if (!toolPolicy) {
-    throw new HTTPException(403, {
-      message: "MCP tool call has no registered scope policy.",
-    })
-  }
+    return Object.values(PRODUCT_MCP_ADMIN_TOOL_POLICIES).some(
+      (policy) => policy.name === params.name
+    )
+  })
+}
 
-  if (!identity.scopes.includes(toolPolicy.scope)) {
-    throw createInsufficientScopeError([toolPolicy.scope])
+async function assertMcpToolAuthorization(
+  payload: unknown,
+  identity: McpIdentity,
+  isGlobalAdmin: boolean
+): Promise<void> {
+  const messages = Array.isArray(payload) ? payload : [payload]
+  for (const message of messages) {
+    if (!isJsonObject(message) || message.method !== "tools/call") continue
+
+    const params = message.params
+    if (!isJsonObject(params) || typeof params.name !== "string") {
+      throw new HTTPException(403, {
+        message: "MCP tool call has no registered authorization policy.",
+      })
+    }
+
+    const toolPolicy = Object.values(PRODUCT_MCP_TOOL_POLICIES).find(
+      (policy) => policy.name === params.name
+    )
+    if (toolPolicy) {
+      if (!identity.scopes.includes(toolPolicy.scope)) {
+        throw createInsufficientScopeError([toolPolicy.scope])
+      }
+      continue
+    }
+
+    const adminToolPolicy = Object.values(PRODUCT_MCP_ADMIN_TOOL_POLICIES).find(
+      (policy) => policy.name === params.name
+    )
+    if (!adminToolPolicy || !isGlobalAdmin) {
+      throw new HTTPException(403, {
+        message: "MCP tool is not available to this caller.",
+      })
+    }
   }
 }
 
 const resource = serverEnv.MCP_RESOURCE_URL
-const createHandler = (identity: { userId: string | null; scopes: string[] }) =>
-  createProductMcpHandler({
-    listTemplates: () =>
-      call(appRouter.templates.list, undefined, {
-        context: {
-          headers: new Headers(),
-          user: null,
-          session: null,
-          requestId: crypto.randomUUID(),
-        },
-      }),
-    listMyOrganizations: () =>
-      call(appRouter.organization.listMine, undefined, {
-        context: {
-          headers: new Headers(),
-          user: null,
-          session: null,
-          requestId: crypto.randomUUID(),
-          mcpIdentity: identity,
-        },
-      }),
-  })
+const createHandler = (
+  identity: { userId: string | null; scopes: string[] },
+  includeAdminTools: boolean
+) =>
+  createProductMcpHandler(
+    {
+      listTemplates: () =>
+        call(appRouter.templates.list, undefined, {
+          context: {
+            headers: new Headers(),
+            user: null,
+            session: null,
+            requestId: crypto.randomUUID(),
+          },
+        }),
+      listMyOrganizations: () =>
+        call(appRouter.organization.listMine, undefined, {
+          context: createMcpContext(identity),
+        }),
+      admin: {
+        createTemplateInputSchema: createTemplateInput,
+        updateTemplateInputSchema: updateTemplateInput,
+        approvePublicationInputSchema: approveTemplatePublicationInput,
+        rejectPublicationInputSchema: rejectTemplatePublicationInput,
+        listTemplates: () =>
+          call(appRouter.admin.templates.list, undefined, {
+            context: createMcpContext(identity),
+          }),
+        createTemplate: (input) =>
+          call(
+            appRouter.admin.templates.create,
+            createTemplateInput.parse(input),
+            { context: createMcpContext(identity) }
+          ),
+        updateTemplate: (input) =>
+          call(
+            appRouter.admin.templates.update,
+            updateTemplateInput.parse(input),
+            { context: createMcpContext(identity) }
+          ),
+        listSubmissions: () =>
+          call(appRouter.admin.templates.publications.list, undefined, {
+            context: createMcpContext(identity),
+          }),
+        approveSubmission: (input) =>
+          call(
+            appRouter.admin.templates.publications.approve,
+            approveTemplatePublicationInput.parse(input),
+            { context: createMcpContext(identity) }
+          ),
+        rejectSubmission: (input) =>
+          call(
+            appRouter.admin.templates.publications.reject,
+            rejectTemplatePublicationInput.parse(input),
+            { context: createMcpContext(identity) }
+          ),
+      },
+    },
+    includeAdminTools
+  )
+
+async function isCurrentGlobalAdmin(userId: string | null): Promise<boolean> {
+  if (!userId) return false
+  const [actor] = await db
+    .select({ id: user.id })
+    .from(user)
+    .where(and(eq(user.id, userId), eq(user.role, "admin")))
+    .limit(1)
+  return actor !== undefined
+}
 
 const authIssuer = `${serverEnv.API_BASE_URL}${API_AUTH_PATH}`
 const protectedHandler = auth.$context.then((authContext) =>
@@ -118,8 +214,12 @@ const protectedHandler = auth.$context.then((authContext) =>
     },
     async (request, accessTokenClaims) => {
       const identity = mapVerifiedMcpClaimsToIdentity(accessTokenClaims)
-      await assertMcpToolScope(request, identity)
-      return createHandler(identity).fetch(request)
+      const payload = await readMcpPayload(request)
+      const isGlobalAdmin = hasAdminToolRequest(payload)
+        ? await isCurrentGlobalAdmin(identity.userId)
+        : false
+      await assertMcpToolAuthorization(payload, identity, isGlobalAdmin)
+      return createHandler(identity, isGlobalAdmin).fetch(request)
     }
   )
 )
