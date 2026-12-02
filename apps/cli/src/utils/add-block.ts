@@ -1,4 +1,4 @@
-import { success, cancelled, type Invocation } from "../output/lifecycle.js"
+import type { Invocation } from "../output/lifecycle.js"
 import { readFile } from "node:fs/promises"
 import { join, relative } from "node:path"
 import { fromAsyncThrowable } from "@deessejs/fp"
@@ -7,7 +7,6 @@ import type { PackageManagerInfo } from "./detect-pm.js"
 import { resolveAddSource } from "./add-source.js"
 import { resolveAddTarget } from "./add-target.js"
 import { createAddPlan } from "./add-plan.js"
-import { applyAddPlan } from "./add-executor.js"
 import {
   BlockStateSchema,
   type AddOptions,
@@ -24,7 +23,7 @@ type AddInputs = {
   packageManager: PackageManagerInfo
 }
 
-type PreparedAdd = AddInputs & {
+export type PreparedAdd = AddInputs & {
   statePath: string
   plan: Awaited<ReturnType<typeof createAddPlan>>
 }
@@ -74,29 +73,12 @@ export function confirmPlan(
   )
 }
 
-type PlanSummary = ReturnType<typeof summarizePlan>
+export type AddPlanSummary = ReturnType<typeof summarizePlan>
 export type AddProgress =
-  | { kind: "plan"; plan: PlanSummary; packageName: string }
+  | { kind: "plan"; plan: AddPlanSummary; packageName: string }
   | { kind: "confirm"; count: number; target: string }
 
-export async function runAddBlock(
-  ctx: Invocation<AddProgress>,
-  input: string,
-  options: AddOptions
-) {
-  const prepared = await resolveAddPlan(input, options)
-  const base = { ok: true, command: "add", applied: false } as const
-  if (!prepared.plan.writes.length)
-    return success({ ...base, alreadyInstalled: true, target: options.target })
-  const plan = previewPlan(ctx, prepared, options.target)
-  if (options.dryRun) return success({ ...base, dryRun: true, plan })
-  if (!options.yes && !(await confirmChanges(ctx, plan)))
-    return cancelled({ ...base, cancelled: true })
-  await applyAddPlan(prepared.cwd, prepared.plan.writes)
-  await installDependencies(prepared, options.install)
-  return success(addSuccessPayload(prepared, options))
-}
-function previewPlan(
+export function previewPlan(
   ctx: Invocation<AddProgress>,
   prepared: PreparedAdd,
   target: string
@@ -110,7 +92,10 @@ function previewPlan(
   return plan
 }
 
-async function confirmChanges(ctx: Invocation<AddProgress>, plan: PlanSummary) {
+export async function confirmChanges(
+  ctx: Invocation<AddProgress>,
+  plan: AddPlanSummary
+) {
   ctx.progress({
     kind: "confirm",
     count: plan.writes.length,
@@ -118,7 +103,7 @@ async function confirmChanges(ctx: Invocation<AddProgress>, plan: PlanSummary) {
   })
   return confirmPlan()
 }
-function addSuccessPayload(prepared: PreparedAdd, options: AddOptions) {
+export function addSuccessPayload(prepared: PreparedAdd, options: AddOptions) {
   return {
     ok: true,
     command: "add",
@@ -148,7 +133,7 @@ function summarizePlan(prepared: PreparedAdd, targetId: string) {
   }
 }
 
-async function resolveAddPlan(
+export async function resolveAddPlan(
   input: string,
   options: AddOptions
 ): Promise<PreparedAdd> {
@@ -197,7 +182,7 @@ async function resolveAddInputs(
   return { cwd, source, target, packageManager }
 }
 
-async function installDependencies(
+export async function installDependencies(
   prepared: PreparedAdd,
   shouldInstall = false
 ): Promise<void> {

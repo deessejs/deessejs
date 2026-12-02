@@ -1,12 +1,21 @@
 import { command } from "../lib/command.js"
 import { type AddProgress } from "../utils/add-block.js"
-import { runAddBlock } from "../utils/add-block.js"
+import {
+  addSuccessPayload,
+  confirmChanges,
+  installDependencies,
+  previewPlan,
+  resolveAddPlan,
+} from "../utils/add-block.js"
 import type { AddOptions } from "../utils/add-types.js"
+import { applyAddPlan } from "../utils/add-executor.js"
 import { planText } from "./add.format.js"
 import type { ExecuteAddBlock } from "./add.types.js"
 import {
   commandOutput,
   type OutcomeOf,
+  success,
+  cancelled,
   json,
   text,
   none,
@@ -53,11 +62,19 @@ const output = commandOutput<OutcomeOf<ExecuteAddBlock>, AddProgress>({
 
 export const addCommand = command(
   "add",
-  (
-    ctx: Invocation<AddProgress>,
-    source: string,
-    options: AddOptions
-  ) => runAddBlock(ctx, source, options),
+  async (ctx: Invocation<AddProgress>, source: string, options: AddOptions) => {
+    const prepared = await resolveAddPlan(source, options)
+    const base = { ok: true, command: "add", applied: false } as const
+    if (!prepared.plan.writes.length)
+      return success({ ...base, alreadyInstalled: true, target: options.target })
+    const plan = previewPlan(ctx, prepared, options.target)
+    if (options.dryRun) return success({ ...base, dryRun: true, plan })
+    if (!options.yes && !(await confirmChanges(ctx, plan)))
+      return cancelled({ ...base, cancelled: true })
+    await applyAddPlan(prepared.cwd, prepared.plan.writes)
+    await installDependencies(prepared, options.install)
+    return success(addSuccessPayload(prepared, options))
+  },
   output
 )
   .description(
