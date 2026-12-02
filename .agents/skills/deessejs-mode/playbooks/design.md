@@ -13,10 +13,16 @@ A common path for a cross-workspace feature is `architect`, then implementation,
 
 When a plausible skill is skipped because its cost would not add useful signal, explain that choice when it changes the expected work or outcome. Do not narrate routine skips.
 
+## DeesseJS design documents
+
+For nontrivial design work, read the [Architect document reference](../../architect/references/design-documents.md). Inspect relevant live Nuclino collection guidance and existing RFCs, Technical Designs, and ADRs when accessible. The local file supplies the templates so the agent does not need to discover them first; Nuclino remains the working reference. If the live template materially differs, surface the conflict and follow the live policy. Do not claim a synchronization check exists.
+
+Choose no durable document for a small local change with defined behavior, a Technical Design for bounded and investigated implementation, an RFC for the substantial scope and contract decisions named in the reference, or an ADR for one lasting architectural decision. Link documents only when each covers a distinct purpose. Do not repeat a parent proposal or copy the same specification. Arena candidates feed the selected document and are not a document type.
+
 ## Preserve the request boundary
 
 1. Identify whether the user asked for investigation, design only, or implementation. For understanding-only questions, use the read-only [Investigation playbook](investigation.md).
-2. For architecture or design only, return the recommended structure, relevant interfaces, tradeoffs, evidence, and uncertainty. Stop before editing implementation.
+2. For architecture or design only, return the recommended structure, relevant interfaces, tradeoffs, evidence, and uncertainty. Prepare the selected durable Nuclino document when one is warranted. Stop before editing implementation.
 3. For implementation requests, do the design work needed to make the implementation sound, then proceed within the scope already authorized by the user. Do not add a human approval gate just because a design workflow ran.
 4. If an implementation request has a material ambiguity that changes the behavior or boundary, state a bounded assumption and proceed with independent work. Ask only when the missing decision cannot be reasonably inferred and would make the result misleading or unsafe.
 5. Keep evidence, tool limits, and worker independence truthful. Follow repository instructions for source access, changesets, verification, and delivery.
