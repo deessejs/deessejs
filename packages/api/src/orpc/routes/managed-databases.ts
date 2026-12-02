@@ -15,6 +15,7 @@ import { serverEnv } from "@workspace/env/server"
 
 import {
   provisionNeonDatabase,
+  retrieveDirectNeonUri,
   deleteNeonProject,
   listDatabaseSchemas,
   listDatabaseTables,
@@ -233,6 +234,7 @@ async function provisionManagedDatabase(
     const credentials = [
       { purpose: "owner", roleName: "provider-owner", uri: result.ownerUri },
       { purpose: "application", roleName: result.appRole, uri: result.appUri },
+      { purpose: "application_unpooled", roleName: result.appRole, uri: result.appDirectUri },
       { purpose: "viewer", roleName: result.viewerRole, uri: result.viewerUri },
     ]
     for (const credential of credentials) {
@@ -737,6 +739,31 @@ const revealConnection = base
       )
       .limit(1)
     if (!credential) throw e.DATABASE_NOT_FOUND()
+    let [directCredential] = await db
+      .select()
+      .from(managedDatabaseCredential)
+      .where(and(
+        eq(managedDatabaseCredential.databaseId, input.databaseId),
+        eq(managedDatabaseCredential.purpose, "application_unpooled")
+      ))
+      .limit(1)
+    if (!directCredential && resource.providerProjectId && resource.providerBranchId && resource.providerDatabaseName) {
+      const uri = await retrieveDirectNeonUri({
+        projectId: resource.providerProjectId,
+        branchId: resource.providerBranchId,
+        databaseName: resource.providerDatabaseName,
+        roleName: credential.roleName,
+        pooledUri: decryptDatabaseUri(credential.encryptedUri),
+      })
+      const [stored] = await db.insert(managedDatabaseCredential).values({
+        id: randomUUID(), databaseId: input.databaseId, purpose: "application_unpooled",
+        roleName: credential.roleName, encryptedUri: encryptDatabaseUri(uri),
+      }).onConflictDoUpdate({
+        target: [managedDatabaseCredential.databaseId, managedDatabaseCredential.purpose],
+        set: { roleName: credential.roleName, encryptedUri: encryptDatabaseUri(uri) },
+      }).returning()
+      directCredential = stored
+    }
     await db.insert(managedDatabaseAudit).values({
       id: randomUUID(),
       databaseId: input.databaseId,
@@ -744,8 +771,10 @@ const revealConnection = base
       action: "connection.reveal",
     })
     return {
-      variableName: "DATABASE_URL",
-      uri: decryptDatabaseUri(credential.encryptedUri),
+      runtime: { variableName: "DATABASE_URL", uri: decryptDatabaseUri(credential.encryptedUri) },
+      migration: directCredential
+        ? { variableName: "DATABASE_URL_UNPOOLED", uri: decryptDatabaseUri(directCredential.encryptedUri) }
+        : null,
     }
   })
 
