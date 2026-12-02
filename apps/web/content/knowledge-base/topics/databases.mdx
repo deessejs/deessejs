@@ -20,4 +20,6 @@ runtime traffic and `DATABASE_URL_UNPOOLED` (direct) for Drizzle Kit schema
 migrations. Both values use the least-privilege DS application role. Provider
 owner credentials remain private to DS. Existing databases retrieve and store
 the direct URI from Neon's connection URI API when a project maintainer first
-reveals the strings.
+reveals the strings. The application role can create databases and objects in
+`public`, so it can create and own Drizzle migration tables. DS reapplies these
+grants idempotently at provisioning and when existing connections are revealed.
