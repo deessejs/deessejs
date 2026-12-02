@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useQuery } from "@tanstack/react-query"
-import { ArrowLeftIcon, HomeIcon } from "lucide-react"
+import { ArrowLeftIcon, HomeIcon, DatabaseIcon } from "lucide-react"
 import {
   Sidebar,
   SidebarContent,
@@ -22,6 +22,7 @@ import { NavUser } from "@/components/sidebars/nav-user"
 import { organizationProjectQueryOptions } from "@/lib/github-projects-query"
 import {
   workspaceProjectHomePath,
+  workspaceProjectDatabasesPath,
   workspaceProjectsPath,
 } from "@/lib/workspace-paths"
 
@@ -38,6 +39,10 @@ export function ProjectSidebar({
     organizationProjectQueryOptions(organizationSlug, projectId)
   )
   const homeHref = workspaceProjectHomePath(organizationSlug, projectId)
+  const databasesHref = workspaceProjectDatabasesPath(
+    organizationSlug,
+    projectId
+  )
   const isHomeActive =
     pathname === homeHref || pathname.startsWith(`${homeHref}/`)
 
@@ -65,11 +70,7 @@ export function ProjectSidebar({
           </SidebarGroupLabel>
           <SidebarMenu>
             <SidebarMenuItem>
-              <SidebarMenuButton
-                asChild
-                isActive={isHomeActive}
-                tooltip="Home"
-              >
+              <SidebarMenuButton asChild isActive={isHomeActive} tooltip="Home">
                 <Link
                   href={homeHref}
                   aria-current={isHomeActive ? "page" : undefined}
@@ -77,6 +78,18 @@ export function ProjectSidebar({
                 >
                   <HomeIcon className="size-4" aria-hidden />
                   <span>Home</span>
+                </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                asChild
+                isActive={pathname.startsWith(databasesHref)}
+                tooltip="Databases"
+              >
+                <Link href={databasesHref} onClick={() => setOpenMobile(false)}>
+                  <DatabaseIcon className="size-4" aria-hidden />
+                  <span>Databases</span>
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
