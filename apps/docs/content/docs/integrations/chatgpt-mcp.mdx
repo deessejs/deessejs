@@ -7,8 +7,6 @@ description: Connect the DeesseJS template catalog as an OAuth-protected Model C
 
 DeesseJS provides a remote Model Context Protocol (MCP) server at `MCP_RESOURCE_URL`. It exposes `list_templates`, backed by the public product template catalog, and `list_my_organizations`, which returns the organizations in your current memberships and your role in each. The organization tool requires the `organizations:read` OAuth permission. Sign in through DeesseJS OAuth before using the endpoint. Catalog entries remain public.
 
-Current global platform administrators also receive six template tools: `list_admin_templates`, `create_admin_template`, `update_admin_template`, `list_admin_template_submissions`, `approve_admin_template_submission`, and `reject_admin_template_submission`. These tools manage the platform catalog and review pending community publication requests. The server hides these tools from discovery for all other users, including organization owners and admins. Each call checks the caller’s current global role.
-
 **Setup**
 
 Configure `MCP_RESOURCE_URL` in the API deployment with the canonical secure endpoint address and path, such as `https://example.com/api/v1/mcp`. Omit the trailing slash. For local development, use `http://localhost:3001/api/v1/mcp`. Better Auth publishes OAuth issuer and discovery endpoints at `BETTER_AUTH_URL` under `/api/v1/auth`. Apply the committed database migration through the usual deployment process before enabling the endpoint.
