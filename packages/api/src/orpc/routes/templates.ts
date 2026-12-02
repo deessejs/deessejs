@@ -32,6 +32,7 @@ const publicTemplateColumns = {
   licenseFallback: templates.licenseFallback,
   imageName: templates.imageName,
   imageObjectId: templates.imageObjectId,
+  previewImageObjectId: templateRepositorySnapshots.previewImageObjectId,
   repositoryDescription: templateRepositorySnapshots.repositoryDescription,
   canonicalUrl: templateRepositorySnapshots.canonicalUrl,
   license: templateRepositorySnapshots.license,
@@ -58,6 +59,7 @@ const communityListColumns = {
   labels: templatePublications.labels,
   imageName: templatePublications.imageName,
   imageObjectId: templatePublications.imageObjectId,
+  previewImageObjectId: templatePublications.previewImageObjectId,
   canonicalUrl: templatePublications.canonicalUrl,
   repositoryUpdatedAt: templatePublications.repositoryUpdatedAt,
   stars: templatePublications.stars,
@@ -87,6 +89,7 @@ function toCommunityTemplate(row: {
   labels: string[]
   imageName: string | null
   imageObjectId: string | null
+  previewImageObjectId: string | null
   canonicalUrl: string
   repositoryUpdatedAt: Date | null
   stars: number | null
@@ -109,6 +112,11 @@ function toCommunityTemplate(row: {
       : row.imageName
         ? { image: `/${row.imageName}` }
         : {}),
+    ...(row.previewImageObjectId
+      ? {
+          previewImageUrl: `${serverEnv.API_BASE_URL}${API_BASE_PATH}/images/${row.previewImageObjectId}`,
+        }
+      : {}),
     cloneUrl: row.canonicalUrl,
     ...(row.readme != null ? { readme: row.readme } : {}),
     ...(row.repositoryUpdatedAt
@@ -134,6 +142,7 @@ type PublicTemplateRow = {
   licenseFallback: string | null
   imageName: string | null
   imageObjectId: string | null
+  previewImageObjectId?: string | null
   repositoryDescription: string | null
   canonicalUrl: string | null
   license: string | null
@@ -170,6 +179,11 @@ function toPublicTemplate(
       : row.imageName
         ? { image: `/${row.imageName}` }
         : {}),
+    ...(row.previewImageObjectId
+      ? {
+          previewImageUrl: `${serverEnv.API_BASE_URL}${API_BASE_PATH}/images/${row.previewImageObjectId}`,
+        }
+      : {}),
     ...(row.canonicalUrl ? { cloneUrl: row.canonicalUrl } : {}),
     ...(row.readme !== null ? { readme: row.readme } : {}),
     ...(row.repositoryUpdatedAt
