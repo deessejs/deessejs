@@ -15,6 +15,7 @@ import {
   adminProjectInquiriesRouter,
   projectInquiriesRouter,
 } from "./project-inquiries.js"
+import { managedDatabasesRouter } from "./managed-databases.js"
 
 export const appRouter = {
   blocks: blocksRouter,
@@ -38,6 +39,7 @@ export const appRouter = {
   },
   profile: { avatar: profileAvatarRouter },
   githubApp: githubAppRouter,
+  managedDatabases: managedDatabasesRouter,
   playbook: playbookRouter,
 }
 

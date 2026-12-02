@@ -51,6 +51,11 @@ export const workspaceProjectHomePath = (
   projectId: string
 ): string => `${workspaceProjectsPath(slug)}/${projectId}/home`
 
+export const workspaceProjectDatabasesPath = (
+  slug: string,
+  projectId: string
+): string => `${workspaceProjectsPath(slug)}/${projectId}/databases`
+
 /** The project named by a project-scoped workspace route, if any. */
 export const workspaceProjectFromPathname = (
   pathname: string
