@@ -171,7 +171,7 @@
                         },
                         "exportName": {
                           "type": "string",
-                          "pattern": "^[A-Za-z_$][\\\\w$]*$"
+                          "pattern": "^[A-Za-z_$][\\w$]*$"
                         }
                       },
                       "required": [
@@ -194,7 +194,7 @@
                         },
                         "exportName": {
                           "type": "string",
-                          "pattern": "^[A-Za-z_$][\\\\w$]*$"
+                          "pattern": "^[A-Za-z_$][\\w$]*$"
                         }
                       },
                       "required": [

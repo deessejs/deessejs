@@ -49,12 +49,12 @@ const BlockIntegrationV1Schema = z.strictObject({
         z.strictObject({
           type: z.literal("registerRuntimePlugin"),
           importPath: z.string().min(1),
-          exportName: z.string().regex(/^[A-Za-z_$][\\w$]*$/),
+          exportName: z.string().regex(/^[A-Za-z_$][\w$]*$/),
         }),
         z.strictObject({
           type: z.literal("mergeAdminPages"),
           importPath: z.string().min(1),
-          exportName: z.string().regex(/^[A-Za-z_$][\\w$]*$/),
+          exportName: z.string().regex(/^[A-Za-z_$][\w$]*$/),
         }),
         z.strictObject({
           type: z.literal("addCssImport"),
