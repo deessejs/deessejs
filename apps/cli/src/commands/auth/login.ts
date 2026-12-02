@@ -1,9 +1,11 @@
 import { command } from "../../lib/command.js"
-import { executeLoginAction, type DeviceEvent } from "./login.action.js"
+import type { DeviceEvent, ExecuteLoginAction } from "./auth.types.js"
 import {
   commandOutput,
   json,
+  success,
   text,
+  type Invocation,
   type OutcomeOf,
   none,
   diagnostic,
@@ -11,7 +13,16 @@ import {
 } from "../../output/lifecycle.js"
 import pc from "picocolors"
 import { formatError } from "../../output/index.js"
-const output = commandOutput<OutcomeOf<typeof executeLoginAction>, DeviceEvent>({
+import {
+  fetchUserIdentity,
+  openVerificationUrl,
+  pollForToken,
+  requestDeviceCode,
+} from "../../lib/auth/flow/index.js"
+import { resolveBaseURL } from "../../lib/auth/store/better-auth-client.js"
+import { writeAuth } from "../../lib/auth/store/store.js"
+
+const output = commandOutput<OutcomeOf<ExecuteLoginAction>, DeviceEvent>({
   start: "Requesting device code...",
   progress: {
     json: ({ open, ...device }) =>
@@ -47,7 +58,28 @@ const output = commandOutput<OutcomeOf<typeof executeLoginAction>, DeviceEvent>(
   },
 })
 
-export const loginCommand = command("login", executeLoginAction, output)
+export const loginCommand = command(
+  "login",
+  async (ctx: Invocation<DeviceEvent>, opts: { open?: boolean }) => {
+    const issued = await requestDeviceCode()
+    const url = new URL(issued.url, resolveBaseURL())
+    ctx.progress({
+      open: !!opts.open,
+      verification_uri: url.toString(),
+      user_code: url.searchParams.get("user_code"),
+    })
+    if (opts.open) await openVerificationUrl(url.toString())
+    const token = await pollForToken(issued.deviceCode, issued.expiresBy)
+    const user = await fetchUserIdentity(token.accessToken)
+    writeAuth({
+      access_token: token.accessToken,
+      user,
+      fetchedAt: new Date().toISOString(),
+    })
+    return success({ ok: true, user })
+  },
+  output
+)
   .description("Authorize this machine against the DeesseJS server")
   .option(
     "--no-open",

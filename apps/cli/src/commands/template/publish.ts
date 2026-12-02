@@ -1,17 +1,19 @@
 import { command } from "../../lib/command.js"
+import type { ExecuteTemplatePublish } from "./template.types.js"
 import {
   commandOutput,
   json,
   text,
   diagnostic,
+  success,
   type OutcomeOf,
   messageOf,
 } from "../../output/lifecycle.js"
 import { CliError } from "../../errors/index.js"
 import { formatError } from "../../output/index.js"
-import { executeTemplatePublish } from "./publish.action.js"
+import { publishManagedRelease } from "../../utils/publish-release.js"
 
-const output = commandOutput<OutcomeOf<typeof executeTemplatePublish>>({
+const output = commandOutput<OutcomeOf<ExecuteTemplatePublish>>({
   success: {
     json: (r) => json(r.result),
     text: ({ slug, result }) =>
@@ -36,7 +38,17 @@ const output = commandOutput<OutcomeOf<typeof executeTemplatePublish>>({
 
 export const templatePublishCommand = command(
   "publish",
-  executeTemplatePublish,
+  async (_: unknown, options: { slug: string; destination: string }) => {
+    const release = await publishManagedRelease({
+      kind: "template",
+      slug: options.slug,
+      destination: options.destination,
+    })
+    return success({
+      slug: options.slug,
+      result: { ok: true, kind: "template" as const, ...release },
+    })
+  },
   output
 )
   .description("Publish this local template as an immutable managed release")

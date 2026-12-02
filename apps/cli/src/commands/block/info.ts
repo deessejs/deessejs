@@ -1,17 +1,20 @@
 import { formatError } from "../../output/index.js"
 import { command } from "../../lib/command.js"
-import { executeBlockInfo } from "./info.action.js"
+import type { ExecuteBlockInfo } from "./block.types.js"
 import {
   commandOutput,
   json,
   text,
+  success,
   type OutcomeOf,
   cliError,
   errorFields,
   diagnostic,
 } from "../../output/lifecycle.js"
 import { formatBlockInfo } from "../../output/table.js"
-const output = commandOutput<OutcomeOf<typeof executeBlockInfo>>({
+import { resolveBlockDescriptorInfo } from "../../utils/resolve-block-info.js"
+
+const output = commandOutput<OutcomeOf<ExecuteBlockInfo>>({
   start: "Reading block details...",
   success: { json, text: (r) => text(formatBlockInfo(r)) },
   rejection: {
@@ -20,7 +23,17 @@ const output = commandOutput<OutcomeOf<typeof executeBlockInfo>>({
   },
 })
 
-export const blockInfoCommand = command("info", executeBlockInfo, output)
+export const blockInfoCommand = command(
+  "info",
+  async (_: unknown, source: string, options: { ref?: string }) => {
+    const data = await resolveBlockDescriptorInfo(
+      source,
+      options.ref ? { ref: options.ref } : {}
+    )
+    return success({ ok: true, command: "block info", ...data })
+  },
+  output
+)
   .description("Show details for one block")
   .argument(
     "<directory-or-github-url>",

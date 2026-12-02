@@ -1,6 +1,8 @@
 import { command } from "../lib/command.js"
 import { type AddProgress } from "../utils/add-block.js"
-import { executeAddBlock, planText } from "./add.action.js"
+import { runAddBlock } from "../utils/add-block.js"
+import { planText } from "./add.format.js"
+import type { ExecuteAddBlock } from "./add.types.js"
 import {
   commandOutput,
   type OutcomeOf,
@@ -11,7 +13,7 @@ import {
   messageOf,
 } from "../output/lifecycle.js"
 
-const output = commandOutput<OutcomeOf<typeof executeAddBlock>, AddProgress>({
+const output = commandOutput<OutcomeOf<ExecuteAddBlock>, AddProgress>({
   progress: {
     json: (e) =>
       e.kind === "confirm"
@@ -46,7 +48,8 @@ const output = commandOutput<OutcomeOf<typeof executeAddBlock>, AddProgress>({
     text: (e) => diagnostic("Error: " + messageOf(e)),
   },
 })
-export const addCommand = command("add", executeAddBlock, output)
+
+export const addCommand = command("add", runAddBlock, output)
   .description(
     "Add a published, GitHub, or local block to a selected project package"
   )

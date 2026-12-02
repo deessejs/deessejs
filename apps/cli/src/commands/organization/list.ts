@@ -1,14 +1,21 @@
 import { command } from "../../lib/command.js"
-import { executeOrganizationList } from "./list.action.js"
+import type { ExecuteOrganizationList } from "./organization.types.js"
 import {
   commandOutput,
   json,
   text,
+  success,
   type OutcomeOf,
 } from "../../output/lifecycle.js"
 import { formatOrganizationsTable } from "../../output/table.js"
 import { organizationRejection } from "./shared.js"
-const output = commandOutput<OutcomeOf<typeof executeOrganizationList>>({
+import {
+  getActiveOrganizationId,
+  listOrganizations,
+} from "../../api/organizations.js"
+import { activeOrganizationState, signedInToken } from "./shared.js"
+
+const output = commandOutput<OutcomeOf<ExecuteOrganizationList>>({
   rejection: organizationRejection,
   start: "Fetching organizations...",
   success: {
@@ -25,6 +32,24 @@ const output = commandOutput<OutcomeOf<typeof executeOrganizationList>>({
   },
 })
 
-export const organizationListCommand = command("list", executeOrganizationList, output).description(
-  "List your organizations"
-)
+export const organizationListCommand = command(
+  "list",
+  async () => {
+    const token = signedInToken()
+    const [organizations, activeOrganizationId] = await Promise.all([
+      listOrganizations(token),
+      getActiveOrganizationId(token),
+    ])
+    const state = activeOrganizationState(activeOrganizationId, organizations)
+    return success({
+      organizations: organizations.map((organization) => ({
+        ...organization,
+        active:
+          state.status === "active" &&
+          state.organization.id === organization.id,
+      })),
+      activeOrganizationStatus: state.status,
+    })
+  },
+  output
+).description("List your organizations")

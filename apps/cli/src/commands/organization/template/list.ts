@@ -1,14 +1,17 @@
 import { command } from "../../../lib/command.js"
-import { executeOrganizationTemplateList } from "./list.action.js"
+import type { ExecuteOrganizationTemplateList } from "./template.types.js"
 import {
   commandOutput,
   json,
   text,
+  success,
   type OutcomeOf,
 } from "../../../output/lifecycle.js"
 import { formatOrganizationTemplatesTable } from "../../../output/table.js"
 import { organizationRejection } from "../shared.js"
-const output = commandOutput<OutcomeOf<typeof executeOrganizationTemplateList>>({
+import { organizationClient } from "./shared.js"
+
+const output = commandOutput<OutcomeOf<ExecuteOrganizationTemplateList>>({
   rejection: organizationRejection,
   start: "Fetching organization templates...",
   success: {
@@ -17,6 +20,16 @@ const output = commandOutput<OutcomeOf<typeof executeOrganizationTemplateList>>(
   },
 })
 
-export const organizationTemplateListCommand = command("list", executeOrganizationTemplateList, output)
+export const organizationTemplateListCommand = command(
+  "list",
+  async (_: unknown, organizationSlug: string) => {
+    const client = organizationClient()
+    const { templates } = await client.organization.templates.list({
+      organizationSlug,
+    })
+    return success({ templates })
+  },
+  output
+)
   .description("List templates owned by an organization")
   .argument("<organization-slug>", "organization slug")

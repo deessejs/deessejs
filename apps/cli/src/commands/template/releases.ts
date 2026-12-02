@@ -1,14 +1,19 @@
 import { command } from "../../lib/command.js"
-import { executeTemplateReleases, formatRelease } from "./releases.action.js"
+import type { ExecuteTemplateReleases } from "./template.types.js"
+import { formatRelease } from "./releases.format.js"
 import {
   commandOutput,
   json,
   text,
+  success,
   type OutcomeOf,
   messageOf,
   diagnostic,
 } from "../../output/lifecycle.js"
-const output = commandOutput<OutcomeOf<typeof executeTemplateReleases>>({
+import { createAuthenticatedORPCClient, orpc } from "../../api/client.js"
+import { readAuth } from "../../lib/auth/store/store.js"
+
+const output = commandOutput<OutcomeOf<ExecuteTemplateReleases>>({
   success: {
     json,
     text: ({ releases }) =>
@@ -29,7 +34,30 @@ const output = commandOutput<OutcomeOf<typeof executeTemplateReleases>>({
   },
 })
 
-export const releasesCommand = command("releases", executeTemplateReleases, output)
+export const releasesCommand = command(
+  "releases",
+  async (
+    _: unknown,
+    slug: string | undefined,
+    options: { organization?: string }
+  ) => {
+    const auth = options.organization ? readAuth() : undefined
+    if (options.organization && !auth)
+      throw new Error(
+        "Sign in with deessejs auth login to list organization releases."
+      )
+    const client = auth ? createAuthenticatedORPCClient(auth.access_token) : orpc
+    const input = options.organization
+      ? { organizationSlug: options.organization }
+      : {}
+    const { releases } = await client.managedReleases.list(input)
+    const filtered = slug
+      ? releases.filter((release) => release.slug === slug)
+      : releases
+    return success({ releases: filtered })
+  },
+  output
+)
   .description("List ready managed template and block releases")
   .argument("[slug]", "filter to one template or block slug")
   .option("--organization <slug>", "list releases owned by an organization")

@@ -1,13 +1,18 @@
 import { command } from "../../lib/command.js"
-import { executeOrganizationCreate } from "./create.action.js"
+import type { ExecuteOrganizationCreate } from "./organization.types.js"
 import {
   commandOutput,
   json,
   text,
+  success,
   type OutcomeOf,
 } from "../../output/lifecycle.js"
 import { organizationRejection } from "./shared.js"
-const output = commandOutput<OutcomeOf<typeof executeOrganizationCreate>>({
+import { createAuthenticatedORPCClient } from "../../api/client.js"
+import { organizationSlugFromName } from "../../utils/organization-slug.js"
+import { signedInToken } from "./shared.js"
+
+const output = commandOutput<OutcomeOf<ExecuteOrganizationCreate>>({
   rejection: organizationRejection,
   start: "Creating organization...",
   success: {
@@ -16,6 +21,15 @@ const output = commandOutput<OutcomeOf<typeof executeOrganizationCreate>>({
   },
 })
 
-export const organizationCreateCommand = command("create", executeOrganizationCreate, output)
+export const organizationCreateCommand = command(
+  "create",
+  async (_: unknown, name: string) => {
+    const organization = await createAuthenticatedORPCClient(
+      signedInToken()
+    ).organization.create({ name, slug: organizationSlugFromName(name) })
+    return success({ organization })
+  },
+  output
+)
   .description("Create an organization")
   .argument("<name>", "organization display name")

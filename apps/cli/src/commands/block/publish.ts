@@ -1,17 +1,19 @@
 import { command } from "../../lib/command.js"
+import type { ExecuteTemplatePublish } from "../template/template.types.js"
 import {
   commandOutput,
   json,
   text,
   diagnostic,
+  success,
   type OutcomeOf,
   messageOf,
 } from "../../output/lifecycle.js"
 import { CliError } from "../../errors/index.js"
 import { formatError } from "../../output/index.js"
-import { executeBlockPublish } from "../template/publish.action.js"
+import { publishManagedRelease } from "../../utils/publish-release.js"
 
-const output = commandOutput<OutcomeOf<typeof executeBlockPublish>>({
+const output = commandOutput<OutcomeOf<ExecuteTemplatePublish>>({
   success: {
     json: (r) => json(r.result),
     text: ({ slug, result }) =>
@@ -34,7 +36,21 @@ const output = commandOutput<OutcomeOf<typeof executeBlockPublish>>({
   },
 })
 
-export const blockPublishCommand = command("publish", executeBlockPublish, output)
+export const blockPublishCommand = command(
+  "publish",
+  async (_: unknown, options: { slug: string; destination: string }) => {
+    const release = await publishManagedRelease({
+      kind: "block",
+      slug: options.slug,
+      destination: options.destination,
+    })
+    return success({
+      slug: options.slug,
+      result: { ok: true, kind: "block" as const, ...release },
+    })
+  },
+  output
+)
   .description("Publish this local block as an immutable managed release")
   .requiredOption("--slug <slug>", "block registry slug")
   .requiredOption("--destination <destination>", "deessejs or an organization slug")

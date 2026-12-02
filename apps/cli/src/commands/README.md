@@ -1,6 +1,6 @@
 # CLI commands
 
-The root command tree is registered in `src/index.ts`. Every command group lives in its own directory, and each command has a dedicated file containing its output matrix and exported command. Action implementations and action-only helpers live in sibling `*.action.ts` modules. A group's `index.ts` imports and registers its command files; `shared.ts` files hold helpers used by more than one command.
+The root command tree is registered in `src/index.ts`. Every command group lives in its own directory, and each command has a dedicated file containing its output matrix and exported command with the action callback inline. A group's `index.ts` imports and registers its command files; `shared.ts` files hold helpers used by more than one command. Handwritten `*.types.ts` modules may hold type-only action signatures, and `*.format.ts` modules may hold presentation helpers.
 
 ## Template commands
 
@@ -13,7 +13,7 @@ The root command tree is registered in `src/index.ts`. Every command group lives
 | `template/version/index.ts` | Registers the `deessejs template version` group. |
 | `template/version/patch.ts`, `minor.ts`, `major.ts` | `deessejs template version <patch\|minor\|major>`: bump the local template descriptor version. |
 | `template/releases.ts` | `deessejs template releases`: list managed releases. |
-| `template/publish.ts` | Defines the shared publish action and registers `deessejs template publish`. The block publish command reuses this action. |
+| `template/publish.ts` | Registers `deessejs template publish` with its inline action callback. The block publish command calls the same publish implementation from its own inline callback. |
 
 The `template/index.ts` file registers the command objects from its sibling files and the nested `version/` group.
 

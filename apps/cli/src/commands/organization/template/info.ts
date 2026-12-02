@@ -1,16 +1,18 @@
 import { command } from "../../../lib/command.js"
-import { executeOrganizationTemplateInfo } from "./info.action.js"
+import type { ExecuteOrganizationTemplateInfo } from "./template.types.js"
 import {
   commandOutput,
   json,
   text,
+  success,
   type OutcomeOf,
 } from "../../../output/lifecycle.js"
-import { formatOrganizationTemplateInfo } from "./shared.js"
+import { CliError } from "../../../errors/index.js"
+import { formatOrganizationTemplateInfo, organizationClient } from "./shared.js"
 
 import { organizationRejection } from "../shared.js"
 
-const output = commandOutput<OutcomeOf<typeof executeOrganizationTemplateInfo>>({
+const output = commandOutput<OutcomeOf<ExecuteOrganizationTemplateInfo>>({
   rejection: organizationRejection,
   start: "Fetching organization template...",
   success: {
@@ -19,7 +21,23 @@ const output = commandOutput<OutcomeOf<typeof executeOrganizationTemplateInfo>>(
   },
 })
 
-export const organizationTemplateInfoCommand = command("info", executeOrganizationTemplateInfo, output)
+export const organizationTemplateInfoCommand = command(
+  "info",
+  async (_: unknown, organizationSlug: string, slug: string) => {
+    const client = organizationClient()
+    const { templates } = await client.organization.templates.list({
+      organizationSlug,
+    })
+    const template = templates.find((item) => item.slug === slug)
+    if (!template)
+      throw new CliError(
+        "organization_api_error",
+        `Template "${slug}" not found in organization "${organizationSlug}".`
+      )
+    return success({ template })
+  },
+  output
+)
   .description("Show an organization-owned template")
   .argument("<organization-slug>", "organization slug")
   .argument("<template-slug>", "template slug")

@@ -1,14 +1,17 @@
 import { command } from "../../../lib/command.js"
-import { executeOrganizationTemplateRequestListing } from "./request-listing.action.js"
+import type { ExecuteOrganizationTemplateRequestListing } from "./template.types.js"
 import {
   commandOutput,
   json,
   text,
+  success,
   type OutcomeOf,
 } from "../../../output/lifecycle.js"
 import { organizationRejection } from "../shared.js"
+import { CliError } from "../../../errors/index.js"
+import { organizationClient } from "./shared.js"
 
-const output = commandOutput<OutcomeOf<typeof executeOrganizationTemplateRequestListing>>({
+const output = commandOutput<OutcomeOf<ExecuteOrganizationTemplateRequestListing>>({
   rejection: organizationRejection,
   start: "Submitting catalog listing request...",
   success: {
@@ -22,7 +25,24 @@ const output = commandOutput<OutcomeOf<typeof executeOrganizationTemplateRequest
 
 export const organizationTemplateRequestListingCommand = command(
   "request-listing",
-  executeOrganizationTemplateRequestListing,
+  async (_: unknown, organizationSlug: string, slug: string) => {
+    const client = organizationClient()
+    const { templates } = await client.organization.templates.list({
+      organizationSlug,
+    })
+    const template = templates.find((item) => item.slug === slug)
+    if (!template)
+      throw new CliError(
+        "organization_api_error",
+        `Template "${slug}" not found in organization "${organizationSlug}".`
+      )
+    const submission = await client.organization.templates.submit({
+      organizationSlug,
+      templateId: template.id,
+      distributionRightsConfirmed: true,
+    })
+    return success({ submission, slug })
+  },
   output
 )
   .description(

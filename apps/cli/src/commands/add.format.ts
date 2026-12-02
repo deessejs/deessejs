@@ -1,5 +1,4 @@
 import type { AddProgress } from "../utils/add-block.js"
-export { runAddBlock as executeAddBlock } from "../utils/add-block.js"
 
 export function planText(event: Extract<AddProgress, { kind: "plan" }>) {
   const { plan, packageName } = event

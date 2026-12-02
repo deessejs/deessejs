@@ -193,7 +193,8 @@ function siblingCommandModules(filename) {
       if (
         entry.name !== "index.ts" &&
         entry.name !== "shared.ts" &&
-        !entry.name.endsWith(".action.ts")
+        !entry.name.endsWith(".types.ts") &&
+        !entry.name.endsWith(".format.ts")
       ) {
         modules.add(resolve(directory, entry.name))
       }

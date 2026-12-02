@@ -1,17 +1,21 @@
 import { formatError } from "../../output/index.js"
 import { command } from "../../lib/command.js"
-import { executeBlockCheck } from "./check.action.js"
+import type { ExecuteBlockCheck } from "./block.types.js"
 import {
   commandOutput,
   json,
   text,
+  success,
+  failure,
   type OutcomeOf,
   cliError,
   errorFields,
   diagnostic,
 } from "../../output/lifecycle.js"
 import { formatBlockCheck } from "../../output/table.js"
-const output = commandOutput<OutcomeOf<typeof executeBlockCheck>>({
+import { checkBlockSource } from "../../utils/resolve-block-info.js"
+
+const output = commandOutput<OutcomeOf<ExecuteBlockCheck>>({
   start: "Checking block source...",
   success: { json, text: (r) => text(formatBlockCheck(r)) },
   failure: { json, text: (r) => text(formatBlockCheck(r)) },
@@ -21,7 +25,22 @@ const output = commandOutput<OutcomeOf<typeof executeBlockCheck>>({
   },
 })
 
-export const blockCheckCommand = command("check", executeBlockCheck, output)
+export const blockCheckCommand = command(
+  "check",
+  async (_: unknown, source: string, options: { ref?: string }) => {
+    const data = await checkBlockSource(
+      source,
+      options.ref ? { ref: options.ref } : {}
+    )
+    const result = {
+      ok: data.diagnostics.length === 0,
+      command: "block check",
+      ...data,
+    }
+    return result.ok ? success(result) : failure(result)
+  },
+  output
+)
   .description("Validate a block descriptor and all referenced source files")
   .argument(
     "[directory-or-github-url]",

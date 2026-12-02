@@ -1,14 +1,17 @@
 import { command } from "../../lib/command.js"
-import { executeTemplateList } from "./list.action.js"
+import type { ExecuteTemplateList } from "./template.types.js"
 import {
   commandOutput,
   json,
   text,
+  success,
   type OutcomeOf,
 } from "../../output/lifecycle.js"
 import { formatTemplatesTable } from "../../output/table.js"
 import pc from "picocolors"
-const output = commandOutput<OutcomeOf<typeof executeTemplateList>>({
+import { fetchTemplates } from "../../api/index.js"
+
+const output = commandOutput<OutcomeOf<ExecuteTemplateList>>({
   start: "Fetching templates...",
   success: {
     json: ({ templates }) => json({ templates }),
@@ -24,7 +27,22 @@ const output = commandOutput<OutcomeOf<typeof executeTemplateList>>({
   },
 })
 
-export const listCommand = command("list", executeTemplateList, output)
+export const listCommand = command(
+  "list",
+  async (_: unknown, options: { category?: string; refresh?: boolean }) => {
+    const all = await fetchTemplates({
+      useLocalCache: true,
+      ...(options.refresh ? { refresh: true } : {}),
+    })
+    return success({
+      templates: options.category
+        ? all.filter((template) => template.category === options.category)
+        : all,
+      category: options.category,
+    })
+  },
+  output
+)
   .description("List available templates")
   .option("--category <name>", "filter to a single category")
   .option("--refresh", "Bypass and refresh the local catalog cache")

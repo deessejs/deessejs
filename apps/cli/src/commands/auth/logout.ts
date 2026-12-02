@@ -1,18 +1,24 @@
 import { command } from "../../lib/command.js"
-import { executeLogoutAction } from "./logout.action.js"
+import type { ExecuteLogoutAction } from "./auth.types.js"
 import {
   commandOutput,
   json,
+  success,
   text,
   type OutcomeOf,
   none,
   diagnostic,
   cliError,
+  messageOf,
 } from "../../output/lifecycle.js"
 import pc from "picocolors"
 
 import { formatError } from "../../output/index.js"
-const output = commandOutput<OutcomeOf<typeof executeLogoutAction>>({
+import { bearerFetch } from "../../lib/auth/store/bearer-fetch.js"
+import { clearAuth, readAuth } from "../../lib/auth/store/store.js"
+import { internal } from "../../errors/index.js"
+
+const output = commandOutput<OutcomeOf<ExecuteLogoutAction>>({
   start: "Signing out...",
   success: {
     json,
@@ -38,6 +44,38 @@ const output = commandOutput<OutcomeOf<typeof executeLogoutAction>>({
   },
 })
 
-export const logoutCommand = command("logout", executeLogoutAction, output).description(
-  "Sign out this machine and remove the stored token"
-)
+export const logoutCommand = command(
+  "logout",
+  async () => {
+    const stored = readAuth()
+    if (!stored)
+      return success({
+        ok: true,
+        reason: "no_session",
+        localTokenCleared: false,
+        serverSignOutSucceeded: null,
+        serverStatus: null,
+      })
+    try {
+      const res = await bearerFetch("sign-out", stored.access_token, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({}),
+      })
+      clearAuth()
+      return success({
+        ok: true,
+        localTokenCleared: true,
+        serverSignOutSucceeded: res.ok,
+        serverStatus: res.status,
+      })
+    } catch (error) {
+      clearAuth()
+      throw internal(
+        "Server sign-out was not confirmed. The local token was cleared. " +
+          messageOf(error)
+      )
+    }
+  },
+  output
+).description("Sign out this machine and remove the stored token")
