@@ -1,5 +1,11 @@
 # @workspace/contracts
 
+## 0.2.1
+
+### Patch Changes
+
+- d181693: Serve repository template previews stored from the current main branch and remove the manual template-image upload procedures.
+
 ## 0.2.0
 
 ### Minor Changes
