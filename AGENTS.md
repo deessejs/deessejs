@@ -178,7 +178,7 @@ This repo is staging-first: start from `staging`, work on a branch named `impl/{
 
 - **Repository skills** live in `.agents/skills/`. Read the relevant `SKILL.md` before using one.
 - **Codebase understanding and engineering design** requests route through [deessejs-mode](.agents/skills/deessejs-mode/SKILL.md). Its Investigation playbook is read-only. Its Design playbook routes to [architect](.agents/skills/architect/SKILL.md), [arena](.agents/skills/arena/SKILL.md), [swarm](.agents/skills/swarm/SKILL.md), and [interrogate](.agents/skills/interrogate/SKILL.md) when each adds value.
-- **Implementation requests** use the [Build playbook](.agents/skills/deessejs-mode/playbooks/build.md). It routes to Design when architectural decisions are needed, uses [TDD](.agents/skills/tdd/SKILL.md) only for explicit test-first/regression requests or bugs with a clear, cheap test path, and loads [TypeScript guidance](.agents/skills/typescript/SKILL.md) for `.ts` and `.tsx` work. Ordinary feature tests follow task risk and contracts, not a TDD ritual.
+- **Implementation requests** use the [Build playbook](.agents/skills/deessejs-mode/playbooks/build.md). It routes to Design when architectural decisions are needed, uses [TDD](.agents/skills/tdd/SKILL.md) only for explicit test-first/regression requests or bugs with a clear, cheap test path, and loads [TypeScript best practices](.agents/skills/typescript-best-practices/SKILL.md) for `.ts` and `.tsx` work. Ordinary feature tests follow task risk and contracts, not a TDD ritual.
 - **Web research** follows the protocol in "Where your facts come from".
 
 ## Where the documentation lives

@@ -1,6 +1,6 @@
 ---
-name: typescript
-description: Apply DeesseJS TypeScript conventions when creating, editing, or reviewing `.ts` and `.tsx` files. Ground guidance in the owning workspace's compiler settings, runtime, and schemas.
+name: typescript-best-practices
+description: TypeScript best practices for creating, editing, or reviewing DeesseJS `.ts` and `.tsx` files, grounded in the owning workspace's compiler settings, runtime, and schemas.
 ---
 
 # TypeScript best practices
