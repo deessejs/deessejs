@@ -51,12 +51,7 @@ export async function storeRepositoryPreview(input: {
       repository: `${input.owner}/${input.repo}`,
       ref: "main",
     })
-    const manifestPath = source.entries.some(
-      (item) => item.path === "ds-template.json" && item.type === "blob"
-    )
-      ? "ds-template.json"
-      : "deesse-template.json"
-    const raw = await source.readFile(manifestPath)
+    const raw = await source.readFile("deesse-template.json")
     const descriptor = parseTemplateDescriptor(
       JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(raw))
     )
