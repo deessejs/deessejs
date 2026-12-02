@@ -1,5 +1,11 @@
 # @deessejs/cli
 
+## 3.6.1
+
+### Patch Changes
+
+- 1fa7274: Accept valid integration export names when checking blocks.
+
 ## 3.6.0
 
 ### Minor Changes
