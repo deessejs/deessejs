@@ -46,6 +46,16 @@ const decisionErrors = {
   },
 }
 
+export const approveTemplatePublicationInput = z.object({
+  publicationId: z.string().uuid(),
+  note: z.string().trim().max(1000).nullable().optional(),
+})
+
+export const rejectTemplatePublicationInput = z.object({
+  publicationId: z.string().uuid(),
+  reason: z.string().trim().min(1).max(1000),
+})
+
 export const list = adminProcedure.output(listOutput).handler(async () => {
   const rows = await db
     .select({
@@ -86,12 +96,7 @@ export const list = adminProcedure.output(listOutput).handler(async () => {
 })
 
 export const approve = adminProcedure
-  .input(
-    z.object({
-      publicationId: z.string().uuid(),
-      note: z.string().trim().max(1000).nullable().optional(),
-    })
-  )
+  .input(approveTemplatePublicationInput)
   .errors(decisionErrors)
   .output(
     z.object({
@@ -163,12 +168,7 @@ export const approve = adminProcedure
   })
 
 export const reject = adminProcedure
-  .input(
-    z.object({
-      publicationId: z.string().uuid(),
-      reason: z.string().trim().min(1).max(1000),
-    })
-  )
+  .input(rejectTemplatePublicationInput)
   .errors(decisionErrors)
   .output(z.object({ id: z.string().uuid() }))
   .handler(async ({ context, input, errors }) => {

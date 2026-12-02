@@ -23,6 +23,7 @@
       "minLength": 1
     },
     "provides": {
+      "default": [],
       "type": "array",
       "items": {
         "type": "object",
@@ -46,8 +47,7 @@
           "package"
         ],
         "additionalProperties": false
-      },
-      "minItems": 1
+      }
     },
     "install": {
       "type": "object",
@@ -71,8 +71,7 @@
               "path"
             ],
             "additionalProperties": false
-          },
-          "minItems": 1
+          }
         },
         "files": {
           "type": "array",
@@ -84,22 +83,44 @@
                 "minLength": 1
               },
               "to": {
-                "type": "object",
-                "properties": {
-                  "package": {
-                    "type": "string",
-                    "pattern": "^[a-z][a-z0-9-]*$"
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "package": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9-]*$"
+                      },
+                      "path": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    },
+                    "required": [
+                      "package",
+                      "path"
+                    ],
+                    "additionalProperties": false
                   },
-                  "path": {
-                    "type": "string",
-                    "minLength": 1
+                  {
+                    "type": "object",
+                    "properties": {
+                      "packagePath": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "path": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    },
+                    "required": [
+                      "packagePath",
+                      "path"
+                    ],
+                    "additionalProperties": false
                   }
-                },
-                "required": [
-                  "package",
-                  "path"
-                ],
-                "additionalProperties": false
+                ]
               }
             },
             "required": [
@@ -107,8 +128,110 @@
               "to"
             ],
             "additionalProperties": false
-          },
-          "minItems": 1
+          }
+        },
+        "integrations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "target": {
+                "type": "object",
+                "properties": {
+                  "packagePath": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "path": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "packagePath",
+                  "path"
+                ],
+                "additionalProperties": false
+              },
+              "operations": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "type": "string",
+                          "const": "registerRuntimePlugin"
+                        },
+                        "importPath": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "exportName": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z_$][\\w$]*$"
+                        }
+                      },
+                      "required": [
+                        "type",
+                        "importPath",
+                        "exportName"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "type": "string",
+                          "const": "mergeAdminPages"
+                        },
+                        "importPath": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "exportName": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z_$][\\w$]*$"
+                        }
+                      },
+                      "required": [
+                        "type",
+                        "importPath",
+                        "exportName"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "type": "string",
+                          "const": "addCssImport"
+                        },
+                        "importPath": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "required": [
+                        "type",
+                        "importPath"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              }
+            },
+            "required": [
+              "target",
+              "operations"
+            ],
+            "additionalProperties": false
+          }
         },
         "environment": {
           "type": "array",

@@ -3,6 +3,8 @@ import { fromAsyncThrowable, fromThrowable } from "@deessejs/fp"
 import { readFile, lstat, readdir } from "node:fs/promises"
 import { join, resolve, relative, isAbsolute, sep } from "node:path"
 import type { PackageManagerInfo } from "./detect-pm.js"
+import { planAddIntegrations } from "./add-integrations.js"
+import { parseProjectConfig } from "@workspace/registry/v1"
 import {
   PackageManifestSchema,
   type AddWrite,
@@ -253,11 +255,37 @@ async function planBlockOutputs(
   manifests: PackageManifest[]
 ): Promise<AddWrite[]> {
   const { cwd, descriptor, files } = args
+  const declaredPackagePaths = await readDeclaredPackagePaths(cwd)
   const dependencies = collectDependencies(manifests, args.packageManager)
   const nextTarget = addDependencies(args.targetManifest, dependencies)
   const writes = await planFiles(cwd, descriptor.install.packages, files)
+  await planExistingPackageFiles(cwd, files, writes, declaredPackagePaths)
+  await planAddIntegrations(cwd, descriptor.install.integrations ?? [], writes)
+  assertUniqueWrites(cwd, writes)
   await planTargetManifest(args, nextTarget, writes)
   return writes
+}
+
+function assertUniqueWrites(cwd: string, writes: AddWrite[]): void {
+  const paths = new Set<string>()
+  for (const write of writes) {
+    const path = relative(cwd, write.path)
+    if (paths.has(path))
+      throw new Error(`Block operations conflict at ${path}.`)
+    paths.add(path)
+  }
+}
+
+async function readDeclaredPackagePaths(cwd: string): Promise<Set<string>> {
+  const raw: unknown = JSON.parse(
+    await readFile(join(cwd, "deesse.json"), "utf8")
+  )
+  const parsed = parseProjectConfig(raw)
+  if (!parsed.success)
+    throw new Error(parsed.diagnostics.map((item) => item.message).join("\n"))
+  return new Set(
+    Object.values(parsed.data.packageTargets ?? {}).map((target) => target.root)
+  )
 }
 
 async function planTargetManifest(
@@ -373,18 +401,130 @@ async function planFiles(
 ): Promise<AddWrite[]> {
   const writes: AddWrite[] = []
   for (const file of files) {
-    const output = packages.find((item) => item.id === file.to.package)
-    if (!output) throw new Error(`Unknown block output ${file.to.package}.`)
-    const path = resolve(cwd, output.path, file.to.path)
-    if (!isPathInside(cwd, path))
-      throw new Error(`Unsafe block path ${output.path}/${file.to.path}.`)
-    if (await exists(path))
-      throw new Error(
-        `File conflict at ${relative(cwd, path)}. Existing files are preserved.`
-      )
-    writes.push({ path, contents: new TextEncoder().encode(file.contents) })
+    if ("packagePath" in file.to) continue
+    writes.push(await planOutputFile(cwd, packages, file))
   }
   return writes
+}
+
+async function planOutputFile(
+  cwd: string,
+  packages: BlockOutputPackage[],
+  file: PlannedBlockFile
+): Promise<AddWrite> {
+  const target = outputPackageTarget(file.to)
+  const output = packages.find((item) => item.id === target.package)
+  if (!output) throw new Error(`Unknown block output ${target.package}.`)
+  const path = resolve(cwd, output.path, target.path)
+  if (!isPathInside(cwd, path))
+    throw new Error(`Unsafe block path ${output.path}/${target.path}.`)
+  if (await exists(path))
+    throw new Error(
+      `File conflict at ${relative(cwd, path)}. Existing files are preserved.`
+    )
+  return { path, contents: new TextEncoder().encode(file.contents) }
+}
+
+type OutputPackageTarget = Extract<PlannedBlockFile["to"], { package: string }>
+
+function outputPackageTarget(
+  target: PlannedBlockFile["to"]
+): OutputPackageTarget {
+  if (!("package" in target))
+    throw new Error("Expected an output package file.")
+  return target
+}
+
+async function planExistingPackageFiles(
+  cwd: string,
+  files: PlannedBlockFile[],
+  writes: AddWrite[],
+  declaredPackagePaths: Set<string>
+): Promise<void> {
+  for (const file of files) {
+    if ("package" in file.to) continue
+    writes.push(await planExistingPackageFile(cwd, file, declaredPackagePaths))
+  }
+}
+
+async function planExistingPackageFile(
+  cwd: string,
+  file: PlannedBlockFile,
+  declaredPackagePaths: Set<string>
+): Promise<AddWrite> {
+  const target = existingPackageTarget(file.to)
+  const packageRoot = resolveDeclaredPackageRoot(
+    cwd,
+    target.packagePath,
+    declaredPackagePaths
+  )
+  await assertExistingPackage(packageRoot, target.packagePath)
+  return createPackageFileWrite(
+    cwd,
+    packageRoot,
+    target.packagePath,
+    target.path,
+    file.contents
+  )
+}
+
+type ExistingPackageTarget = Extract<
+  PlannedBlockFile["to"],
+  { packagePath: string }
+>
+
+function existingPackageTarget(
+  target: PlannedBlockFile["to"]
+): ExistingPackageTarget {
+  if (!("packagePath" in target))
+    throw new Error("Expected an existing package file.")
+  return target
+}
+
+function resolveDeclaredPackageRoot(
+  cwd: string,
+  packagePath: string,
+  declaredPackagePaths: Set<string>
+): string {
+  if (!declaredPackagePaths.has(packagePath))
+    throw new Error(
+      `Package path ${packagePath} is not a declared package target in deesse.json.`
+    )
+  const root = resolve(cwd, packagePath)
+  if (!isPathInside(cwd, root))
+    throw new Error(`Unsafe package path ${packagePath}.`)
+  return root
+}
+
+async function assertExistingPackage(
+  root: string,
+  packagePath: string
+): Promise<void> {
+  const contents = await readFile(resolve(root, "package.json"), "utf8").catch(
+    () => {
+      throw new Error(
+        `Existing package target ${packagePath} has no readable package.json.`
+      )
+    }
+  )
+  PackageManifestSchema.parse(JSON.parse(contents))
+}
+
+async function createPackageFileWrite(
+  cwd: string,
+  root: string,
+  packagePath: string,
+  targetPath: string,
+  contents: string
+): Promise<AddWrite> {
+  const path = resolve(root, targetPath)
+  if (!isPathInside(root, path))
+    throw new Error(`Unsafe block path ${packagePath}/${targetPath}.`)
+  if (await exists(path))
+    throw new Error(
+      `File conflict at ${relative(cwd, path)}. Existing files are preserved.`
+    )
+  return { path, contents: new TextEncoder().encode(contents) }
 }
 
 function parseOutputManifests(
@@ -393,7 +533,10 @@ function parseOutputManifests(
 ): PackageManifest[] {
   return packages.map((output) => {
     const source = files.find(
-      (file) => file.to.package === output.id && file.to.path === "package.json"
+      (file) =>
+        "package" in file.to &&
+        file.to.package === output.id &&
+        file.to.path === "package.json"
     )
     if (!source)
       throw new Error(`Block output ${output.id} has no package.json mapping.`)

@@ -6,11 +6,15 @@ import {
   ProjectInquirySubmissionV1,
   PROJECT_INQUIRY_PROJECT_TYPES,
 } from "@workspace/contracts/v1"
-import { db, projectInquiries } from "@workspace/database"
+import {
+  db,
+  projectInquiries,
+} from "@workspace/database"
 import { z } from "zod"
 import { adminProcedure } from "../admin-middleware.js"
 import { base } from "../base.js"
-import { checkIpLimit, clientIp } from "../middleware/rate-limit.js"
+import { checkProjectInquirySubmissionLimit } from "../middleware/rate-limit.js"
+import { sendProjectInquiryEmails } from "../../core/project-inquiry-email.js"
 
 const projectTypeSchema = z.enum(PROJECT_INQUIRY_PROJECT_TYPES)
 const inquiryFields = {
@@ -75,15 +79,6 @@ export const submit = base
     },
   })
   .handler(async ({ input, context }) => {
-    const ip = clientIp(context.headers)
-    const limit = await checkIpLimit(ip, 5, 60_000, "orpc:project-inquiries")
-    if (!limit.allowed) {
-      throw new ORPCError("RATE_LIMITED", {
-        status: 429,
-        data: { retryAfterSeconds: limit.resetSeconds },
-      })
-    }
-
     const projectTypes = [...input.projectTypes].sort(
       (left, right) =>
         PROJECT_INQUIRY_PROJECT_TYPES.indexOf(left) -
@@ -97,15 +92,45 @@ export const submit = base
       companySize: input.companySize ?? null,
       companyWebsite: input.companyWebsite ?? null,
     }
+
+    const limit = await checkProjectInquirySubmissionLimit(
+      normalized.workEmail,
+      context.headers,
+    )
+    if (!limit.allowed) {
+      throw new ORPCError("RATE_LIMITED", {
+        status: 429,
+        data: { retryAfterSeconds: limit.resetSeconds },
+      })
+    }
+
     const requestFingerprint = fingerprint(normalized)
     const values = { ...normalized, requestFingerprint }
 
-    const [created] = await db
-      .insert(projectInquiries)
-      .values(values)
-      .onConflictDoNothing({ target: projectInquiries.idempotencyKey })
-      .returning({ id: projectInquiries.id })
-    if (created) return { accepted: true, inquiryId: created.id }
+    const created = await db.transaction(async (tx) => {
+      const [inquiry] = await tx
+        .insert(projectInquiries)
+        .values(values)
+        .onConflictDoNothing({ target: projectInquiries.idempotencyKey })
+        .returning({ id: projectInquiries.id })
+      return inquiry
+    })
+    if (created) {
+      await sendProjectInquiryEmails(
+        {
+          fullName: normalized.fullName,
+          workEmail: normalized.workEmail,
+          projectTypes: normalized.projectTypes,
+          message: normalized.message,
+          companyName: normalized.companyName,
+          companySize: normalized.companySize,
+          companyWebsite: normalized.companyWebsite,
+        },
+        created.id,
+        context.requestId,
+      )
+      return { accepted: true, inquiryId: created.id }
+    }
 
     const [existing] = await db
       .select({

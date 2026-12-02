@@ -16,7 +16,10 @@ import {
 
 import { orpc } from "@/lib/orpc"
 import { readWorkspaceOrganization } from "@/lib/workspace-organization"
-import { workspaceProjectsPath } from "@/lib/workspace-paths"
+import {
+  workspaceProjectDatabasesPath,
+  workspaceProjectsPath,
+} from "@/lib/workspace-paths"
 
 type ProjectStatus =
   | "valid"
@@ -92,6 +95,28 @@ export default async function ProjectHomePage({
         </div>
         <Badge variant={status.variant}>{status.label}</Badge>
       </header>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Databases</CardTitle>
+          <CardDescription>
+            Provision a PostgreSQL database for this project and inspect its
+            data.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Button asChild variant="outline">
+            <Link
+              href={workspaceProjectDatabasesPath(
+                organization_slug,
+                project_id
+              )}
+            >
+              Open databases
+            </Link>
+          </Button>
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader>

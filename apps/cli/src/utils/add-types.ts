@@ -24,6 +24,7 @@ export type AddWrite = {
   path: string
   contents: Uint8Array
   previous?: Uint8Array
+  operations?: string[]
 }
 export type StagedAddWrite = {
   write: AddWrite
@@ -33,7 +34,7 @@ export type StagedAddWrite = {
 export type AddBlockFile = {
   from: string
   contents: string
-  to: { package: string; path: string }
+  to: { package: string; path: string } | { packagePath: string; path: string }
 }
 export type BlockOutputPackage = {
   id: string

@@ -8,7 +8,7 @@ import { FinalCta as FinalCtaShell } from "../_shared/final-cta"
  * Two-door entry. The use-case pages serve two buyers who arrive
  * with different intents:
  *   - DIY: "give me the code, I'll ship it." → /templates
- *   - Service: "build it with us." → /delivery
+ *   - Service: "build it with us." → /enterprise
  *
  * The shell renders both as equally-typed actions, no preference
  * signalled. The eyebrow "Two doors" makes the framing explicit
@@ -34,8 +34,8 @@ export function FinalCta() {
           withArrow: true,
         },
         {
-          label: "Talk to delivery",
-          href: "/delivery",
+          label: "Discuss a project",
+          href: "/enterprise",
           variant: "outline",
         },
       ]}

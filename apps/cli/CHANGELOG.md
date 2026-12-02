@@ -1,5 +1,21 @@
 # @deessejs/cli
 
+## 3.6.1
+
+### Patch Changes
+
+- 1fa7274: Accept valid integration export names when checking blocks.
+
+## 3.6.0
+
+### Minor Changes
+
+- 6bdf70a: Extend block descriptor V1 and `deessejs add` with safe existing-package file targets and previewable declarative integrations for runtime plugins, Admin pages, and CSS imports.
+
+### Patch Changes
+
+- c3a00bb: Group template, block, and organization command handlers under dedicated directories, with one file per command and shared helpers where needed.
+
 ## 3.5.0
 
 ### Minor Changes

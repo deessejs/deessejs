@@ -20,7 +20,11 @@ import { rateLimit } from "../middleware/rate-limit.js"
 import { mountGitHubAppSetup } from "./github-app.js"
 import { cleanupAvatars } from "../../core/avatars/lifecycle.js"
 import { getAvatarStorage } from "../../core/avatars/storage.js"
-import { templatePublications, templates } from "@workspace/database/schema"
+import {
+  templatePublications,
+  templateRepositorySnapshots,
+  templates,
+} from "@workspace/database/schema"
 import { user } from "@workspace/database/schema"
 import { cleanupTemplateImageUploads } from "../../core/templates/images.js"
 import { cleanupExpiredManagedReleaseUploads } from "../../core/managed-releases/lifecycle.js"
@@ -105,6 +109,47 @@ async function resolveTemplateImageAccess(objectId: string, viewerId?: string) {
     .limit(1)
   if (official) return { objectKey: official.objectKey, isPublic: true }
 
+  const [repositoryPreview] = await db
+    .select({ objectKey: storageObjects.objectKey })
+    .from(templateRepositorySnapshots)
+    .innerJoin(
+      templates,
+      eq(templates.id, templateRepositorySnapshots.templateId)
+    )
+    .innerJoin(
+      storageObjects,
+      eq(storageObjects.id, templateRepositorySnapshots.previewImageObjectId)
+    )
+    .where(
+      and(
+        eq(templateRepositorySnapshots.previewImageObjectId, objectId),
+        eq(templates.ownerType, "platform"),
+        eq(storageObjects.state, "ready")
+      )
+    )
+    .limit(1)
+  if (repositoryPreview)
+    return { objectKey: repositoryPreview.objectKey, isPublic: true }
+
+  const [publishedPreview] = await db
+    .select({ objectKey: storageObjects.objectKey })
+    .from(templatePublications)
+    .innerJoin(
+      storageObjects,
+      eq(storageObjects.id, templatePublications.previewImageObjectId)
+    )
+    .where(
+      and(
+        eq(templatePublications.previewImageObjectId, objectId),
+        eq(templatePublications.publicationState, "current"),
+        eq(templatePublications.reviewStatus, "approved"),
+        eq(storageObjects.state, "ready")
+      )
+    )
+    .limit(1)
+  if (publishedPreview)
+    return { objectKey: publishedPreview.objectKey, isPublic: true }
+
   const [published] = await db
     .select({ objectKey: storageObjects.objectKey })
     .from(templatePublications)
@@ -124,6 +169,26 @@ async function resolveTemplateImageAccess(objectId: string, viewerId?: string) {
   if (published) return { objectKey: published.objectKey, isPublic: true }
 
   if (!viewerId) return null
+  const [previewReview] = await db
+    .select({ objectKey: storageObjects.objectKey })
+    .from(templatePublications)
+    .innerJoin(
+      storageObjects,
+      eq(storageObjects.id, templatePublications.previewImageObjectId)
+    )
+    .innerJoin(user, eq(user.id, viewerId))
+    .where(
+      and(
+        eq(templatePublications.previewImageObjectId, objectId),
+        eq(templatePublications.reviewStatus, "pending"),
+        eq(storageObjects.state, "ready"),
+        eq(user.role, "admin")
+      )
+    )
+    .limit(1)
+  if (previewReview)
+    return { objectKey: previewReview.objectKey, isPublic: false }
+
   const [review] = await db
     .select({ objectKey: storageObjects.objectKey })
     .from(templatePublications)
@@ -262,7 +327,11 @@ export const mountHttp = (api: Hono<ApiEnv>): void => {
     const authorization = c.req.header("authorization") ?? ""
     const provided = Buffer.from(authorization.replace(/^Bearer\s+/i, ""))
     const expected = Buffer.from(secret)
-    if (!/^Bearer\s+/i.test(authorization) || provided.byteLength !== expected.byteLength || !timingSafeEqual(provided, expected)) {
+    if (
+      !/^Bearer\s+/i.test(authorization) ||
+      provided.byteLength !== expected.byteLength ||
+      !timingSafeEqual(provided, expected)
+    ) {
       return c.json({ error: "Unauthorized." }, 401)
     }
     return c.json(await cleanupExpiredManagedReleaseUploads())

@@ -24,7 +24,7 @@ export function WorkspaceCreateMenu({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="sm" className="gap-1.5">
+        <Button variant="ghost" className="gap-1.5">
           <PlusIcon aria-hidden="true" className="size-4" />
           <span>Create New</span>
         </Button>

@@ -1,5 +1,20 @@
 # @workspace/api
 
+## 0.4.0
+
+### Minor Changes
+
+- 5d2dac7: Expose global-admin template catalog and publication operations through the Product MCP.
+- d181693: Serve repository template previews stored from the current main branch and remove the manual template-image upload procedures.
+
+### Patch Changes
+
+- fd247cd: Send project inquiry notifications after the inquiry is persisted. Delivery failures are logged for manual recovery and do not reject the saved inquiry.
+- a38135c: Defer Upstash cache initialization until an API operation runs so Next.js can collect API routes during builds without production credentials.
+- Updated dependencies [d181693]
+  - @workspace/contracts@0.2.1
+  - @workspace/mcp@0.1.3
+
 ## 0.3.0
 
 ### Minor Changes

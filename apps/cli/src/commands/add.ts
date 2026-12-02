@@ -47,9 +47,7 @@ const output = commandOutput<
   progress: {
     json: (e) =>
       e.kind === "confirm"
-        ? diagnostic(
-            `Plan: ${e.count} file change${e.count === 1 ? "" : "s"} for target ${e.target}.`
-          )
+        ? diagnostic(`Plan: ${JSON.stringify(e.writes)}`)
         : none(),
     text: (e, verbose) => {
       if (e.kind !== "plan" || !verbose) return none()
@@ -57,7 +55,10 @@ const output = commandOutput<
       return diagnostic(
         [
           `Plan ${plan.block.name} ${plan.block.version} -> ${plan.target} (${packageName})`,
-          ...plan.writes.map((write) => `  ${write.action} ${write.path}`),
+          ...plan.writes.flatMap((write) => [
+            `  ${write.action} ${write.path}`,
+            ...(write.operations ?? []).map((operation) => `    ${operation}`),
+          ]),
           ...plan.manualSteps.map((step) => `  manual step: ${step}`),
           ...(plan.block.name === "upstash-redis"
             ? [

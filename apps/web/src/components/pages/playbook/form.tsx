@@ -47,7 +47,7 @@ import { orpc } from "@/lib/orpc"
  * the repo today (`Checkbox` is only used uncontrolled in
  * `apps/app/components/auth/login-form.tsx`). The `Controller`
  * wiring below mirrors the existing `Select` pattern from
- * `apps/web/src/components/pages/delivery/intake-form.tsx`. A
+ * `apps/web/src/components/pages/enterprise/intake-form.tsx`. A
  * future second caller should consolidate this into a shared
  * primitive inside `@workspace/ui` per DESIGN.md §1.5.
  */

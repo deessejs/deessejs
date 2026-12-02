@@ -5,7 +5,7 @@ export function ContentFinalCta() {
     <FinalCta
       eyebrow="Ready to ship?"
       title="Read more, or ship with us."
-      body="Subscribe to the blog and changelog feeds, install the CLI to scaffold a project in under five minutes, or talk to our delivery team if you need a hand. Same templates, same contracts, same guarantees."
+      body="Subscribe to the blog and changelog feeds, install the CLI to scaffold a project in under five minutes, or talk to our engineering team if you need a hand. Same templates, same contracts, same guarantees."
       actions={[
         {
           label: "Install the CLI",

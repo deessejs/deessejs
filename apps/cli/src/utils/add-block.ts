@@ -76,7 +76,7 @@ export function confirmPlan(
 export type AddPlanSummary = ReturnType<typeof summarizePlan>
 export type AddProgress =
   | { kind: "plan"; plan: AddPlanSummary; packageName: string }
-  | { kind: "confirm"; count: number; target: string }
+  | { kind: "confirm"; writes: AddPlanSummary["writes"] }
 
 export function previewPlan(
   ctx: Invocation<AddProgress>,
@@ -98,8 +98,7 @@ export async function confirmChanges(
 ) {
   ctx.progress({
     kind: "confirm",
-    count: plan.writes.length,
-    target: plan.target,
+    writes: plan.writes,
   })
   return confirmPlan()
 }
@@ -128,6 +127,7 @@ function summarizePlan(prepared: PreparedAdd, targetId: string) {
     writes: prepared.plan.writes.map((write) => ({
       action: write.previous ? "update" : "create",
       path: relative(prepared.cwd, write.path),
+      ...(write.operations ? { operations: write.operations } : {}),
     })),
     manualSteps: prepared.plan.manualSteps,
   }

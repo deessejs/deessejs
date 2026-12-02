@@ -31,7 +31,7 @@ import { Button } from "@workspace/ui/components/button"
  *   don't open an about-page by talking about the org.
  * - Two CTAs center-aligned to match the centered text
  *   recipe: primary "Browse templates" (self-serve funnel),
- *   outline secondary "Talk to delivery" (engagement
+ *   outline secondary "Discuss a project" (engagement
  *   funnel). They sit inside the hero's border-b so the
  *   FinalCta below remains the only full-width band on the
  *   page.
@@ -55,7 +55,7 @@ export function Hero() {
             <Link href="/templates">Browse templates</Link>
           </Button>
           <Button asChild size="lg" variant="outline">
-            <Link href="/delivery">Talk to delivery</Link>
+            <Link href="/enterprise">Discuss a project</Link>
           </Button>
         </div>
       </div>

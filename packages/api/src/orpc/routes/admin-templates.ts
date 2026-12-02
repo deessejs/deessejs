@@ -19,6 +19,7 @@ import { adminProcedure } from "../admin-middleware.js"
 import { API_BASE_PATH } from "../../constants/base-path.js"
 import { serverEnv } from "@workspace/env/server"
 import { getManagedTemplateReleaseSummaries } from "../../core/managed-releases/template-previews.js"
+import { storeRepositoryPreview } from "../../core/templates/repository-preview.js"
 
 const adminTemplate = z.object({
   id: z.string().uuid(),
@@ -44,7 +45,7 @@ const adminTemplate = z.object({
 
 const adminTemplatesList = z.object({ templates: z.array(adminTemplate) })
 
-const createTemplateInput = z.object({
+export const createTemplateInput = z.object({
   sourceType: z.enum(["github", "managed"]).default("github"),
   repositoryUrl: z.string().trim().min(1).max(2048).optional(),
   slug: z.string().trim().min(1).max(100),
@@ -63,7 +64,7 @@ const createTemplateOutput = z.object({
   name: z.string(),
 })
 
-const updateTemplateInput = z.object({
+export const updateTemplateInput = z.object({
   id: z.string().uuid(),
   name: z.string().trim().min(1).max(200),
   descriptionOverride: z.string().trim().max(10000).nullable(),
@@ -183,6 +184,13 @@ export const create = adminProcedure
       throw error
     }
 
+    const repositoryPreview = acquired
+      ? await storeRepositoryPreview({
+          owner: acquired.owner,
+          repo: acquired.repo,
+        })
+      : null
+
     try {
       return await db.transaction(async (tx) => {
         // Re-read the live role after GitHub acquisition and immediately
@@ -238,9 +246,11 @@ export const create = adminProcedure
         if (!template) throw new Error("Template insert returned no row.")
 
         if (acquired)
-          await tx
-            .insert(templateRepositorySnapshots)
-            .values({ templateId: template.id, ...acquired.snapshot })
+          await tx.insert(templateRepositorySnapshots).values({
+            templateId: template.id,
+            ...acquired.snapshot,
+            previewImageObjectId: repositoryPreview,
+          })
 
         return template
       })

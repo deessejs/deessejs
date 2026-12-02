@@ -17,7 +17,7 @@ export const metadata: Metadata = {
  *
  * The `<Separator />` between sections was replaced by
  * `border-b border-border` on each section's wrapper div — same
- * rhythm as every other marketing page (enterprise, delivery,
+ * rhythm as every other marketing page (enterprise, pricing,
  * pricing, homepage).
  *
  * Note: commit 2 will move the closing border onto the hero
