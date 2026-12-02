@@ -1,0 +1,2 @@
+ALTER TABLE "managed_database_resource" ADD COLUMN "provider_deleted_at" timestamp with time zone;--> statement-breakpoint
+ALTER TABLE "managed_database_resource" ADD COLUMN "recovery_expires_at" timestamp with time zone;

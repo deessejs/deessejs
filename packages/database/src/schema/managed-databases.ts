@@ -23,6 +23,8 @@ export const managedDatabaseResource = pgTable(
     providerProjectId: text("provider_project_id"),
     providerBranchId: text("provider_branch_id"),
     providerDatabaseName: text("provider_database_name"),
+    providerDeletedAt: timestamp("provider_deleted_at", { withTimezone: true }),
+    recoveryExpiresAt: timestamp("recovery_expires_at", { withTimezone: true }),
     createdBy: text("created_by")
       .notNull()
       .references(() => user.id, { onDelete: "restrict" }),

@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto"
-import { and, eq } from "drizzle-orm"
+import { and, desc, eq } from "drizzle-orm"
 import { z } from "zod"
 import { hasManagingRole } from "@workspace/auth/organization/roles"
 import {
@@ -15,8 +15,10 @@ import { serverEnv } from "@workspace/env/server"
 
 import {
   provisionNeonDatabase,
+  deleteNeonProject,
   listDatabaseSchemas,
   listDatabaseTables,
+  neonProjectExists,
   selectDatabaseRows,
 } from "../../core/managed-databases/neon.js"
 import {
@@ -48,7 +50,12 @@ const errors = {
   DATABASE_PROVISIONING_FAILED: {
     status: 502,
     message:
-      "The database could not be provisioned. Check its operation status before retrying.",
+      "Provisioning did not finish. Retry Create to resume using the existing Neon project.",
+  },
+  DATABASE_DELETE_FAILED: {
+    status: 502,
+    message:
+      "The Neon project deletion could not be confirmed. Retry deletion to reconcile its status.",
   },
 }
 
@@ -112,6 +119,246 @@ async function authorizeDatabase(
   return rows[0] ?? null
 }
 
+type ProvisioningInput = {
+  id: string
+  operationId: string
+  projectId: string
+  name: string
+  regionId: string
+  providerProjectId: string | null
+  providerBranchId: string | null
+  providerDatabaseName: string | null
+  allowProviderCreate: boolean
+}
+
+async function provisionManagedDatabase(
+  input: ProvisioningInput,
+  fail: () => never
+) {
+  const now = new Date()
+  await db
+    .update(managedDatabaseResource)
+    .set({ status: "provisioning", updatedAt: now })
+    .where(eq(managedDatabaseResource.id, input.id))
+  await db
+    .update(managedDatabaseOperation)
+    .set({
+      status: "running",
+      errorCode: null,
+      safeErrorSummary: null,
+      updatedAt: now,
+    })
+    .where(eq(managedDatabaseOperation.id, input.operationId))
+
+  try {
+    const [operation] = await db
+      .select()
+      .from(managedDatabaseOperation)
+      .where(eq(managedDatabaseOperation.id, input.operationId))
+      .limit(1)
+    const [ownerCredential] = await db
+      .select()
+      .from(managedDatabaseCredential)
+      .where(
+        and(
+          eq(managedDatabaseCredential.databaseId, input.id),
+          eq(managedDatabaseCredential.purpose, "owner")
+        )
+      )
+      .limit(1)
+    const result = await provisionNeonDatabase({
+      name: input.name,
+      regionId: input.regionId,
+      resourceId: input.id,
+      allowCreate: input.allowProviderCreate,
+      ...(input.providerProjectId
+        ? {
+            existing: {
+              projectId: input.providerProjectId,
+              branchId: input.providerBranchId ?? "",
+              databaseName: input.providerDatabaseName ?? "neondb",
+              ownerUri: ownerCredential
+                ? decryptDatabaseUri(ownerCredential.encryptedUri)
+                : "",
+              ...(operation?.providerOperationId
+                ? { operationId: operation.providerOperationId }
+                : {}),
+            },
+          }
+        : {}),
+      onProjectCreated: async (created) => {
+        await db.transaction(async (tx) => {
+          await tx
+            .update(managedDatabaseResource)
+            .set({
+              providerProjectId: created.projectId,
+              providerBranchId: created.branchId || null,
+              providerDatabaseName: created.databaseName,
+              updatedAt: new Date(),
+            })
+            .where(eq(managedDatabaseResource.id, input.id))
+          if (created.ownerUri) {
+            await tx
+              .insert(managedDatabaseCredential)
+              .values({
+                id: randomUUID(),
+                databaseId: input.id,
+                purpose: "owner",
+                roleName: "provider-owner",
+                encryptedUri: encryptDatabaseUri(created.ownerUri),
+              })
+              .onConflictDoUpdate({
+                target: [
+                  managedDatabaseCredential.databaseId,
+                  managedDatabaseCredential.purpose,
+                ],
+                set: {
+                  roleName: "provider-owner",
+                  encryptedUri: encryptDatabaseUri(created.ownerUri),
+                },
+              })
+          }
+          if (created.operationId) {
+            await tx
+              .update(managedDatabaseOperation)
+              .set({
+                providerOperationId: created.operationId,
+                updatedAt: new Date(),
+              })
+              .where(eq(managedDatabaseOperation.id, input.operationId))
+          }
+        })
+      },
+    })
+    const credentials = [
+      { purpose: "owner", roleName: "provider-owner", uri: result.ownerUri },
+      { purpose: "application", roleName: result.appRole, uri: result.appUri },
+      { purpose: "viewer", roleName: result.viewerRole, uri: result.viewerUri },
+    ]
+    for (const credential of credentials) {
+      await db
+        .insert(managedDatabaseCredential)
+        .values({
+          id: randomUUID(),
+          databaseId: input.id,
+          purpose: credential.purpose,
+          roleName: credential.roleName,
+          encryptedUri: encryptDatabaseUri(credential.uri),
+        })
+        .onConflictDoUpdate({
+          target: [
+            managedDatabaseCredential.databaseId,
+            managedDatabaseCredential.purpose,
+          ],
+          set: {
+            roleName: credential.roleName,
+            encryptedUri: encryptDatabaseUri(credential.uri),
+          },
+        })
+    }
+    await db
+      .update(managedDatabaseResource)
+      .set({ status: "ready", updatedAt: new Date() })
+      .where(eq(managedDatabaseResource.id, input.id))
+    await db
+      .update(managedDatabaseOperation)
+      .set({ status: "succeeded", updatedAt: new Date() })
+      .where(eq(managedDatabaseOperation.id, input.operationId))
+  } catch {
+    await db
+      .update(managedDatabaseResource)
+      .set({ status: "needs_reconciliation", updatedAt: new Date() })
+      .where(eq(managedDatabaseResource.id, input.id))
+    await db
+      .update(managedDatabaseOperation)
+      .set({
+        status: "needs_reconciliation",
+        errorCode: "provisioning_uncertain",
+        safeErrorSummary: "Retry Create to resume this Neon project.",
+        updatedAt: new Date(),
+      })
+      .where(eq(managedDatabaseOperation.id, input.operationId))
+    fail()
+  }
+
+  const [resource] = await db
+    .select()
+    .from(managedDatabaseResource)
+    .where(eq(managedDatabaseResource.id, input.id))
+    .limit(1)
+  const [operation] = await db
+    .select()
+    .from(managedDatabaseOperation)
+    .where(eq(managedDatabaseOperation.id, input.operationId))
+    .limit(1)
+  if (!resource || !operation) fail()
+  return {
+    database: safeDatabase(resource),
+    operation: safeOperation(operation),
+  }
+}
+
+async function findCreateOperation(idempotencyKey: string) {
+  const [existing] = await db
+    .select({
+      operation: managedDatabaseOperation,
+      resource: managedDatabaseResource,
+    })
+    .from(managedDatabaseOperation)
+    .innerJoin(
+      managedDatabaseResource,
+      eq(managedDatabaseOperation.databaseId, managedDatabaseResource.id)
+    )
+    .where(eq(managedDatabaseOperation.idempotencyKey, idempotencyKey))
+    .limit(1)
+  return existing
+}
+
+async function resumeCreateOperation(
+  existing: NonNullable<Awaited<ReturnType<typeof findCreateOperation>>>,
+  projectId: string,
+  userId: string,
+  failAccess: () => never,
+  failProvisioning: () => never
+) {
+  if (
+    existing.operation.type !== "create" ||
+    existing.resource.projectId !== projectId ||
+    existing.operation.requestedBy !== userId
+  ) {
+    failAccess()
+  }
+  if (existing.resource.status === "ready") {
+    return {
+      database: safeDatabase(existing.resource),
+      operation: safeOperation(existing.operation),
+    }
+  }
+  if (
+    existing.resource.status !== "provisioning" &&
+    existing.resource.status !== "needs_reconciliation"
+  ) {
+    return {
+      database: safeDatabase(existing.resource),
+      operation: safeOperation(existing.operation),
+    }
+  }
+  return provisionManagedDatabase(
+    {
+      id: existing.resource.id,
+      operationId: existing.operation.id,
+      projectId: existing.resource.projectId,
+      name: existing.resource.name,
+      regionId: existing.resource.regionId,
+      providerProjectId: existing.resource.providerProjectId,
+      providerBranchId: existing.resource.providerBranchId,
+      providerDatabaseName: existing.resource.providerDatabaseName,
+      allowProviderCreate: false,
+    },
+    failProvisioning
+  )
+}
+
 const databaseList = base
   .input(z.object({ projectId: z.string().uuid() }))
   .errors(errors)
@@ -126,6 +373,8 @@ const databaseList = base
         environment: managedDatabaseResource.environment,
         regionId: managedDatabaseResource.regionId,
         status: managedDatabaseResource.status,
+        providerDeletedAt: managedDatabaseResource.providerDeletedAt,
+        recoveryExpiresAt: managedDatabaseResource.recoveryExpiresAt,
         createdAt: managedDatabaseResource.createdAt,
       })
       .from(managedDatabaseResource)
@@ -134,6 +383,8 @@ const databaseList = base
       databases: resources.map((row) => ({
         ...row,
         createdAt: row.createdAt.toISOString(),
+        providerDeletedAt: row.providerDeletedAt?.toISOString() ?? null,
+        recoveryExpiresAt: row.recoveryExpiresAt?.toISOString() ?? null,
       })),
     }
   })
@@ -164,28 +415,19 @@ const createDatabase = base
     )
     if (!project) throw e.MANAGEMENT_REQUIRED()
 
-    const existing = await db
-      .select({
-        operation: managedDatabaseOperation,
-        resource: managedDatabaseResource,
-      })
-      .from(managedDatabaseOperation)
-      .innerJoin(
-        managedDatabaseResource,
-        eq(managedDatabaseOperation.databaseId, managedDatabaseResource.id)
+    const existing = await findCreateOperation(input.idempotencyKey)
+    if (existing) {
+      return resumeCreateOperation(
+        existing,
+        input.projectId,
+        context.user.id,
+        () => {
+          throw e.ACCESS_DENIED()
+        },
+        () => {
+          throw e.DATABASE_PROVISIONING_FAILED()
+        }
       )
-      .where(eq(managedDatabaseOperation.idempotencyKey, input.idempotencyKey))
-      .limit(1)
-    if (existing[0]) {
-      if (
-        existing[0].resource.projectId !== input.projectId ||
-        existing[0].operation.requestedBy !== context.user.id
-      )
-        throw e.ACCESS_DENIED()
-      return {
-        database: safeDatabase(existing[0].resource),
-        operation: safeOperation(existing[0].operation),
-      }
     }
 
     const id = randomUUID()
@@ -221,125 +463,236 @@ const createDatabase = base
       })
     } catch (error) {
       if (!hasPostgresCode(error, "23505")) throw error
-      const repeated = await db
-        .select({
-          operation: managedDatabaseOperation,
-          resource: managedDatabaseResource,
-        })
-        .from(managedDatabaseOperation)
-        .innerJoin(
-          managedDatabaseResource,
-          eq(managedDatabaseOperation.databaseId, managedDatabaseResource.id)
+      const repeated = await findCreateOperation(input.idempotencyKey)
+      if (repeated) {
+        return resumeCreateOperation(
+          repeated,
+          input.projectId,
+          context.user.id,
+          () => {
+            throw e.ACCESS_DENIED()
+          },
+          () => {
+            throw e.DATABASE_PROVISIONING_FAILED()
+          }
         )
-        .where(
-          eq(managedDatabaseOperation.idempotencyKey, input.idempotencyKey)
-        )
-        .limit(1)
-      if (repeated[0]) {
-        if (
-          repeated[0].resource.projectId !== input.projectId ||
-          repeated[0].operation.requestedBy !== context.user.id
-        ) {
-          throw e.ACCESS_DENIED()
-        }
-        return {
-          database: safeDatabase(repeated[0].resource),
-          operation: safeOperation(repeated[0].operation),
-        }
       }
       throw e.DATABASE_NAME_CONFLICT()
     }
 
-    try {
-      const result = await provisionNeonDatabase({
+    return provisionManagedDatabase(
+      {
+        id,
+        operationId,
+        projectId: input.projectId,
         name: input.name,
         regionId: serverEnv.NEON_DEFAULT_REGION,
-        resourceId: id,
-        onProjectCreated: async (created) => {
-          await db
-            .update(managedDatabaseResource)
-            .set({
-              providerProjectId: created.projectId,
-              providerBranchId: created.branchId,
-              providerDatabaseName: created.databaseName,
-              updatedAt: new Date(),
-            })
-            .where(eq(managedDatabaseResource.id, id))
-          if (created.operationId) {
-            await db
-              .update(managedDatabaseOperation)
-              .set({
-                providerOperationId: created.operationId,
-                updatedAt: new Date(),
-              })
-              .where(eq(managedDatabaseOperation.id, operationId))
-          }
-        },
-      })
-      await db.insert(managedDatabaseCredential).values([
-        {
-          id: randomUUID(),
-          databaseId: id,
-          purpose: "owner",
-          roleName: "provider-owner",
-          encryptedUri: encryptDatabaseUri(result.ownerUri),
-        },
-        {
-          id: randomUUID(),
-          databaseId: id,
-          purpose: "application",
-          roleName: result.appRole,
-          encryptedUri: encryptDatabaseUri(result.appUri),
-        },
-        {
-          id: randomUUID(),
-          databaseId: id,
-          purpose: "viewer",
-          roleName: result.viewerRole,
-          encryptedUri: encryptDatabaseUri(result.viewerUri),
-        },
-      ])
-      await db
-        .update(managedDatabaseResource)
-        .set({ status: "ready", updatedAt: new Date() })
-        .where(eq(managedDatabaseResource.id, id))
-      await db
-        .update(managedDatabaseOperation)
-        .set({ status: "succeeded", updatedAt: new Date() })
-        .where(eq(managedDatabaseOperation.id, operationId))
-    } catch {
+        providerProjectId: null,
+        providerBranchId: null,
+        providerDatabaseName: null,
+        allowProviderCreate: true,
+      },
+      () => {
+        throw e.DATABASE_PROVISIONING_FAILED()
+      }
+    )
+  })
+
+const deleteDatabase = base
+  .input(
+    z.object({
+      projectId: z.string().uuid(),
+      databaseId: z.string().uuid(),
+      idempotencyKey: z.string().uuid(),
+    })
+  )
+  .errors(errors)
+  .use(authGuard)
+  .handler(async ({ context, input, errors: e }) => {
+    if (!serverEnv.NEON_API_KEY) throw e.DATABASES_NOT_CONFIGURED()
+    const resource = await authorizeDatabase(
+      context.user.id,
+      input.projectId,
+      input.databaseId,
+      true
+    )
+    if (!resource) throw e.MANAGEMENT_REQUIRED()
+    if (
+      resource.status === "deleted_recoverable" ||
+      resource.status === "deleted"
+    ) {
+      return { database: safeDatabase(resource) }
+    }
+    if (!resource.providerProjectId) {
       await db
         .update(managedDatabaseResource)
         .set({ status: "needs_reconciliation", updatedAt: new Date() })
-        .where(eq(managedDatabaseResource.id, id))
+        .where(eq(managedDatabaseResource.id, resource.id))
+      throw e.DATABASE_DELETE_FAILED()
+    }
+
+    const [existingOperation] = await db
+      .select()
+      .from(managedDatabaseOperation)
+      .where(
+        and(
+          eq(managedDatabaseOperation.idempotencyKey, input.idempotencyKey),
+          eq(managedDatabaseOperation.databaseId, resource.id)
+        )
+      )
+      .limit(1)
+    const operationId = existingOperation?.id ?? randomUUID()
+    if (!existingOperation) {
+      await db.insert(managedDatabaseOperation).values({
+        id: operationId,
+        databaseId: resource.id,
+        type: "delete",
+        status: "running",
+        idempotencyKey: input.idempotencyKey,
+        requestedBy: context.user.id,
+      })
+      await db.insert(managedDatabaseAudit).values({
+        id: randomUUID(),
+        databaseId: resource.id,
+        actorId: context.user.id,
+        action: "delete",
+      })
+    } else {
+      if (
+        existingOperation.type !== "delete" ||
+        existingOperation.requestedBy !== context.user.id
+      ) {
+        throw e.ACCESS_DENIED()
+      }
+      await db
+        .update(managedDatabaseOperation)
+        .set({
+          status: "running",
+          errorCode: null,
+          safeErrorSummary: null,
+          updatedAt: new Date(),
+        })
+        .where(eq(managedDatabaseOperation.id, operationId))
+    }
+
+    await db
+      .update(managedDatabaseResource)
+      .set({ status: "deleting", updatedAt: new Date() })
+      .where(eq(managedDatabaseResource.id, resource.id))
+    try {
+      const exists = await neonProjectExists(resource.providerProjectId)
+      if (exists) await deleteNeonProject(resource.providerProjectId)
+    } catch {
       await db
         .update(managedDatabaseOperation)
         .set({
           status: "needs_reconciliation",
-          errorCode: "provisioning_uncertain",
+          errorCode: "provider_delete_uncertain",
           safeErrorSummary:
-            "Provisioning did not finish. Contact support before retrying.",
+            "The Neon project may still exist. Retry deletion to reconcile it.",
           updatedAt: new Date(),
         })
         .where(eq(managedDatabaseOperation.id, operationId))
-      throw e.DATABASE_PROVISIONING_FAILED()
+      throw e.DATABASE_DELETE_FAILED()
     }
 
-    const [resource] = await db
+    const deletedAt = new Date()
+    const recoveryExpiresAt = new Date(
+      deletedAt.getTime() + 7 * 24 * 60 * 60 * 1000
+    )
+    await db
+      .update(managedDatabaseResource)
+      .set({
+        status: "deleted_recoverable",
+        providerDeletedAt: deletedAt,
+        recoveryExpiresAt,
+        updatedAt: deletedAt,
+      })
+      .where(eq(managedDatabaseResource.id, resource.id))
+    await db
+      .update(managedDatabaseOperation)
+      .set({ status: "succeeded", updatedAt: deletedAt })
+      .where(eq(managedDatabaseOperation.id, operationId))
+    const [deleted] = await db
       .select()
       .from(managedDatabaseResource)
-      .where(eq(managedDatabaseResource.id, id))
+      .where(eq(managedDatabaseResource.id, resource.id))
       .limit(1)
+    if (!deleted) throw e.DATABASE_DELETE_FAILED()
+    return { database: safeDatabase(deleted) }
+  })
+
+const retryProvisioning = base
+  .input(
+    z.object({
+      projectId: z.string().uuid(),
+      databaseId: z.string().uuid(),
+    })
+  )
+  .errors(errors)
+  .use(authGuard)
+  .handler(async ({ context, input, errors: e }) => {
+    if (!serverEnv.NEON_API_KEY || !serverEnv.NEON_DATABASE_ENCRYPTION_KEY)
+      throw e.DATABASES_NOT_CONFIGURED()
+    const resource = await authorizeDatabase(
+      context.user.id,
+      input.projectId,
+      input.databaseId,
+      true
+    )
+    if (!resource) throw e.MANAGEMENT_REQUIRED()
+    if (resource.status === "ready") {
+      const [operation] = await db
+        .select()
+        .from(managedDatabaseOperation)
+        .where(
+          and(
+            eq(managedDatabaseOperation.databaseId, resource.id),
+            eq(managedDatabaseOperation.type, "create")
+          )
+        )
+        .orderBy(desc(managedDatabaseOperation.createdAt))
+        .limit(1)
+      if (!operation) throw e.DATABASE_NOT_FOUND()
+      return {
+        database: safeDatabase(resource),
+        operation: safeOperation(operation),
+      }
+    }
+    if (
+      resource.status !== "needs_reconciliation" &&
+      resource.status !== "provisioning"
+    ) {
+      throw e.DATABASE_NOT_FOUND()
+    }
     const [operation] = await db
       .select()
       .from(managedDatabaseOperation)
-      .where(eq(managedDatabaseOperation.id, operationId))
+      .where(
+        and(
+          eq(managedDatabaseOperation.databaseId, resource.id),
+          eq(managedDatabaseOperation.type, "create")
+        )
+      )
+      .orderBy(desc(managedDatabaseOperation.createdAt))
       .limit(1)
-    if (!resource || !operation) throw e.DATABASE_PROVISIONING_FAILED()
-    return {
-      database: safeDatabase(resource),
-      operation: safeOperation(operation),
-    }
+    if (!operation) throw e.DATABASE_NOT_FOUND()
+    return provisionManagedDatabase(
+      {
+        id: resource.id,
+        operationId: operation.id,
+        projectId: resource.projectId,
+        name: resource.name,
+        regionId: resource.regionId,
+        providerProjectId: resource.providerProjectId,
+        providerBranchId: resource.providerBranchId,
+        providerDatabaseName: resource.providerDatabaseName,
+        allowProviderCreate: false,
+      },
+      () => {
+        throw e.DATABASE_PROVISIONING_FAILED()
+      }
+    )
   })
 
 const getDatabase = base
@@ -372,6 +725,7 @@ const revealConnection = base
       true
     )
     if (!resource) throw e.MANAGEMENT_REQUIRED()
+    if (resource.status !== "ready") throw e.DATABASE_NOT_FOUND()
     const [credential] = await db
       .select()
       .from(managedDatabaseCredential)
@@ -408,6 +762,7 @@ const listSchemas = base
       input.databaseId
     )
     if (!resource) throw e.DATABASE_NOT_FOUND()
+    if (resource.status !== "ready") throw e.DATABASE_NOT_FOUND()
     const uri = await viewerUri(input.databaseId)
     return { schemas: await listDatabaseSchemas(uri) }
   })
@@ -429,6 +784,7 @@ const listTables = base
       input.databaseId
     )
     if (!resource) throw e.DATABASE_NOT_FOUND()
+    if (resource.status !== "ready") throw e.DATABASE_NOT_FOUND()
     return {
       tables: await listDatabaseTables(
         await viewerUri(input.databaseId),
@@ -455,6 +811,7 @@ const selectRows = base
       input.databaseId
     )
     if (!resource) throw e.DATABASE_NOT_FOUND()
+    if (resource.status !== "ready") throw e.DATABASE_NOT_FOUND()
     return await selectDatabaseRows(
       await viewerUri(input.databaseId),
       input.schema,
@@ -486,6 +843,9 @@ function safeDatabase(resource: typeof managedDatabaseResource.$inferSelect) {
     regionId: resource.regionId,
     status: resource.status,
     createdAt: resource.createdAt.toISOString(),
+    providerDeletedAt: resource.providerDeletedAt?.toISOString() ?? null,
+    recoveryExpiresAt: resource.recoveryExpiresAt?.toISOString() ?? null,
+    canDelete: Boolean(resource.providerProjectId),
   }
 }
 
@@ -505,6 +865,8 @@ function safeOperation(
 export const managedDatabasesRouter = {
   list: databaseList,
   create: createDatabase,
+  retry: retryProvisioning,
+  delete: deleteDatabase,
   get: getDatabase,
   revealConnection,
   listSchemas,

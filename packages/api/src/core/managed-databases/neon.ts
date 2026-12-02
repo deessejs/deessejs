@@ -21,7 +21,8 @@ async function neon(
   })
   const payload: unknown = await response.json().catch(() => null)
   if (!response.ok) throw new Error(`Neon request failed (${response.status})`)
-  if (!payload || typeof payload !== "object")
+  if (!payload) return {}
+  if (typeof payload !== "object")
     throw new Error("Neon returned an invalid response")
   return payload as Record<string, unknown>
 }
@@ -62,50 +63,61 @@ export type ProvisionedNeonDatabase = {
   ownerUri: string
 }
 
+export type ExistingNeonDatabase = {
+  projectId: string
+  branchId: string
+  databaseName: string
+  ownerUri: string
+  operationId?: string
+}
+
 export async function provisionNeonDatabase(input: {
   name: string
   regionId: string
   resourceId: string
+  allowCreate?: boolean
+  existing?: ExistingNeonDatabase
   onProjectCreated: (project: {
     projectId: string
     branchId: string
     databaseName: string
+    ownerUri?: string
     operationId?: string
   }) => Promise<void>
 }): Promise<ProvisionedNeonDatabase> {
-  const created = await neon("/projects", {
-    method: "POST",
-    body: JSON.stringify({
-      project: {
-        name: `ds-${input.name}`.slice(0, 60),
-        region_id: input.regionId,
-        pg_version: 17,
-      },
-    }),
-  })
-  const project = object(created.project)
-  const branch = object(created.branch)
-  const projectId = String(project.id ?? "")
-  const branchId = String(branch.id ?? project.default_branch_id ?? "")
-  const database = firstObject(created.databases)
-  const role = firstObject(created.roles)
-  const databaseName = String(database.name ?? "neondb")
-  const providerOperationId = String(firstObject(created.operations).id ?? "")
-  const ownerRole = String(role.name ?? database.owner_name ?? "")
-  const createdUri = String(
-    firstObject(created.connection_uris).connection_uri ?? ""
-  )
-  if (!projectId || !branchId || !ownerRole || !createdUri) {
+  const marker = `ds-${input.resourceId.replaceAll("-", "").slice(0, 20)}`
+  let target =
+    input.existing ??
+    (await findNeonTarget(marker, input.onProjectCreated)) ??
+    (input.allowCreate ? await createNeonTarget({ ...input, marker }) : null)
+  if (!target) {
+    throw new Error("The existing Neon project could not be reconciled safely")
+  }
+  const recordedBranchId = target.branchId
+  target = await resolveBranchId(target)
+  if (target.branchId !== recordedBranchId) {
+    await input.onProjectCreated({
+      projectId: target.projectId,
+      branchId: target.branchId,
+      databaseName: target.databaseName,
+      ...(target.ownerUri ? { ownerUri: target.ownerUri } : {}),
+      ...(target.operationId ? { operationId: target.operationId } : {}),
+    })
+  }
+  const { projectId, branchId, databaseName } = target
+  const providerOperationId = target.operationId
+  if (providerOperationId) {
+    await waitForNeonOperation(projectId, providerOperationId)
+  }
+  const createdUri = target.ownerUri || (await retrieveOwnerUri(target))
+  if (!target.ownerUri && createdUri) {
+    await input.onProjectCreated({ ...target, ownerUri: createdUri })
+  }
+  if (!projectId || !branchId || !databaseName || !createdUri) {
     throw new Error(
       "Neon project was created but its connection details are incomplete"
     )
   }
-  await input.onProjectCreated({
-    projectId,
-    branchId,
-    databaseName,
-    ...(providerOperationId ? { operationId: providerOperationId } : {}),
-  })
 
   const appRole = `ds_app_${input.resourceId.replaceAll("-", "").slice(0, 16)}`
   const viewerRole = `ds_view_${input.resourceId.replaceAll("-", "").slice(0, 16)}`
@@ -119,33 +131,41 @@ export async function provisionNeonDatabase(input: {
   try {
     const appIdentifier = quoteIdentifier(appRole)
     const viewerIdentifier = quoteIdentifier(viewerRole)
+    await ensureLoginRole(owner, appRole, appPassword)
+    await ensureLoginRole(owner, viewerRole, viewerPassword)
+    await owner.unsafe("REVOKE CREATE ON SCHEMA public FROM PUBLIC")
     await owner.unsafe(
-      `CREATE ROLE ${appIdentifier} LOGIN PASSWORD ${quoteLiteral(appPassword)} NOINHERIT NOCREATEDB NOCREATEROLE NOSUPERUSER NOREPLICATION NOBYPASSRLS`
+      `GRANT CONNECT, TEMP ON DATABASE ${quoteIdentifier(databaseName)} TO ${appIdentifier}`
     )
     await owner.unsafe(
-      `CREATE ROLE ${viewerIdentifier} LOGIN PASSWORD ${quoteLiteral(viewerPassword)} NOINHERIT NOCREATEDB NOCREATEROLE NOSUPERUSER NOREPLICATION NOBYPASSRLS`
-    )
-    await owner.unsafe(
-      `GRANT CONNECT, CREATE, TEMP ON DATABASE ${quoteIdentifier(databaseName)} TO ${appIdentifier}`
-    )
-    await owner.unsafe(`ALTER SCHEMA public OWNER TO ${appIdentifier}`)
-    await owner.unsafe(
-      `REVOKE CREATE ON DATABASE ${quoteIdentifier(databaseName)} FROM ${appIdentifier}`
+      `GRANT USAGE, CREATE ON SCHEMA public TO ${appIdentifier}`
     )
     await owner.unsafe(
       `GRANT CONNECT ON DATABASE ${quoteIdentifier(databaseName)} TO ${viewerIdentifier}`
     )
     await owner.unsafe(`GRANT USAGE ON SCHEMA public TO ${viewerIdentifier}`)
     await owner.unsafe(
-      `GRANT SELECT ON ALL TABLES IN SCHEMA public TO ${viewerIdentifier}`
+      `REVOKE CREATE ON SCHEMA public FROM ${viewerIdentifier}`
     )
     await owner.unsafe(
-      `ALTER DEFAULT PRIVILEGES FOR ROLE ${appIdentifier} IN SCHEMA public GRANT SELECT ON TABLES TO ${viewerIdentifier}`
+      `GRANT SELECT ON ALL TABLES IN SCHEMA public TO ${viewerIdentifier}`
     )
     const app = new URL(createdUri)
     app.username = appRole
     app.password = appPassword
     setPoolerHost(app)
+    const appSql = postgres(app.toString(), {
+      prepare: false,
+      max: 1,
+      connect_timeout: 15,
+    })
+    try {
+      await appSql.unsafe(
+        `ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON TABLES TO ${viewerIdentifier}`
+      )
+    } finally {
+      await appSql.end({ timeout: 5 })
+    }
     const viewer = new URL(createdUri)
     viewer.username = viewerRole
     viewer.password = viewerPassword
@@ -163,6 +183,160 @@ export async function provisionNeonDatabase(input: {
   } finally {
     await owner.end({ timeout: 5 })
   }
+}
+
+async function createNeonTarget(input: {
+  name: string
+  regionId: string
+  marker: string
+  onProjectCreated: (project: {
+    projectId: string
+    branchId: string
+    databaseName: string
+    ownerUri?: string
+    operationId?: string
+  }) => Promise<void>
+}): Promise<ExistingNeonDatabase> {
+  const created = await neon("/projects", {
+    method: "POST",
+    body: JSON.stringify({
+      project: {
+        name: `${input.marker}-${input.name}`.slice(0, 60),
+        region_id: input.regionId,
+        pg_version: 17,
+      },
+    }),
+  })
+  const project = object(created.project)
+  const branch = object(created.branch)
+  const database = firstObject(created.databases)
+  const target = {
+    projectId: String(project.id ?? ""),
+    branchId: String(branch.id ?? project.default_branch_id ?? ""),
+    databaseName: String(database.name ?? "neondb"),
+    ownerUri: String(firstObject(created.connection_uris).connection_uri ?? ""),
+    operationId: String(firstObject(created.operations).id ?? ""),
+  }
+  if (target.projectId) {
+    await input.onProjectCreated({
+      projectId: target.projectId,
+      branchId: target.branchId,
+      databaseName: target.databaseName,
+      ...(target.ownerUri ? { ownerUri: target.ownerUri } : {}),
+      ...(target.operationId ? { operationId: target.operationId } : {}),
+    })
+  }
+  return target
+}
+
+async function findNeonTarget(
+  marker: string,
+  onProjectCreated: (project: {
+    projectId: string
+    branchId: string
+    databaseName: string
+    ownerUri?: string
+    operationId?: string
+  }) => Promise<void>
+): Promise<ExistingNeonDatabase | null> {
+  const listing = await neon(
+    `/projects?search=${encodeURIComponent(marker)}&limit=400`
+  )
+  const matches = Array.isArray(listing.projects)
+    ? listing.projects
+        .map(object)
+        .filter((project) =>
+          String(project.name ?? "").startsWith(`${marker}-`)
+        )
+    : []
+  if (matches.length > 1) {
+    throw new Error("Multiple Neon projects match this database resource")
+  }
+  const [match] = matches
+  if (!match) return null
+  const projectId = String(match.id ?? "")
+  if (!projectId) return null
+  const details = object((await neon(`/projects/${projectId}`)).project)
+  const branchId = String(details.default_branch_id ?? "")
+  const target = {
+    projectId,
+    branchId,
+    databaseName: "neondb",
+    ownerUri: "",
+  }
+  await onProjectCreated(target)
+  return target
+}
+
+async function retrieveOwnerUri(target: ExistingNeonDatabase) {
+  const params = new URLSearchParams({
+    database_name: target.databaseName,
+    branch_id: target.branchId,
+    role_name: `${target.databaseName}_owner`,
+  })
+  const connection = await neon(
+    `/projects/${target.projectId}/connection_uri?${params}`
+  )
+  return String(connection.uri ?? "")
+}
+
+async function resolveBranchId(target: ExistingNeonDatabase) {
+  if (target.branchId.startsWith("br-")) return target
+  const details = object((await neon(`/projects/${target.projectId}`)).project)
+  const branchId = String(details.default_branch_id ?? "")
+  if (!branchId) {
+    throw new Error("The default Neon branch could not be resolved")
+  }
+  return { ...target, branchId }
+}
+
+async function waitForNeonOperation(projectId: string, operationId: string) {
+  for (let attempt = 0; attempt < 30; attempt += 1) {
+    const result = await neon(
+      `/projects/${projectId}/operations/${operationId}`
+    )
+    const status = String(object(result.operation).status ?? "").toLowerCase()
+    if (["finished", "completed", "succeeded", "success"].includes(status)) {
+      return
+    }
+    if (["failed", "cancelled", "canceled"].includes(status)) {
+      throw new Error("Neon project creation failed")
+    }
+    await new Promise((resolve) => setTimeout(resolve, 1_000))
+  }
+  throw new Error("Neon project creation is still in progress")
+}
+
+async function ensureLoginRole(
+  sql: ReturnType<typeof postgres>,
+  roleName: string,
+  password: string
+) {
+  const identifier = quoteIdentifier(roleName)
+  const passwordLiteral = quoteLiteral(password)
+  await sql.unsafe(`DO $role_setup$ BEGIN
+    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = ${quoteLiteral(roleName)}) THEN
+      EXECUTE ${quoteLiteral(`ALTER ROLE ${identifier} WITH LOGIN PASSWORD ${passwordLiteral} INHERIT NOCREATEDB NOCREATEROLE NOSUPERUSER NOREPLICATION NOBYPASSRLS`)};
+    ELSE
+      EXECUTE ${quoteLiteral(`CREATE ROLE ${identifier} WITH LOGIN PASSWORD ${passwordLiteral} INHERIT NOCREATEDB NOCREATEROLE NOSUPERUSER NOREPLICATION NOBYPASSRLS`)};
+    END IF;
+  END $role_setup$`)
+}
+
+export async function deleteNeonProject(projectId: string) {
+  await neon(`/projects/${projectId}`, { method: "DELETE" })
+}
+
+export async function neonProjectExists(projectId: string) {
+  const token = serverEnv.NEON_API_KEY
+  if (!token) throw new Error("Neon provisioning is not configured")
+  const response = await fetch(`${API}/projects/${projectId}`, {
+    headers: { Authorization: `Bearer ${token}` },
+    cache: "no-store",
+  })
+  if (response.status === 404) return false
+  if (!response.ok) throw new Error(`Neon request failed (${response.status})`)
+  return true
 }
 
 export async function listDatabaseSchemas(uri: string) {
