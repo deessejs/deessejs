@@ -34,7 +34,7 @@ export const blockCheckCommand = command(
     )
     const result = {
       ok: data.diagnostics.length === 0,
-      command: "block check",
+      command: "block check" as const,
       ...data,
     }
     return result.ok ? success(result) : failure(result)

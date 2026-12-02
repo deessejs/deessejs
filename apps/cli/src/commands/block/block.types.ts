@@ -6,7 +6,7 @@ import type {
 
 type CheckResult = Awaited<ReturnType<typeof checkBlockSource>> & {
   ok: boolean
-  command: string
+  command: "block check"
 }
 type InfoResult = Awaited<ReturnType<typeof resolveBlockDescriptorInfo>> & {
   ok: true
