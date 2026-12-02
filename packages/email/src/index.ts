@@ -5,6 +5,10 @@ import { ResetPassword } from "./templates/reset-password.js"
 import { OrganizationInvitation } from "./templates/organization-invitation.js"
 import { PlaybookDownload } from "./templates/playbook.js"
 import {
+  ProjectInquiryAcknowledgement,
+  ProjectInquiryNotification,
+} from "./templates/project-inquiry.js"
+import {
   sendOrganizationInvitationEmail,
   type OrganizationInvitationEmail,
 } from "./invitation.js"
@@ -16,14 +20,8 @@ import type { MailerTransport, SendArgs } from "./types.js"
 
 export { mailer, type MailerTransport, type SendArgs }
 export { sendAuthEmail, type SendEmailResult }
-export {
-  sendOrganizationInvitationEmail,
-  type OrganizationInvitationEmail,
-}
-export {
-  subscribeToPlaybookUpdates,
-  type SubscribeToPlaybookUpdatesResult,
-}
+export { sendOrganizationInvitationEmail, type OrganizationInvitationEmail }
+export { subscribeToPlaybookUpdates, type SubscribeToPlaybookUpdatesResult }
 
 /**
  * Re-export the templates under a `templates` namespace for ergonomic imports
@@ -37,8 +35,10 @@ export {
  * and the provider tags themselves.
  */
 export const templates = {
-	VerifyEmail,
-	ResetPassword,
-	OrganizationInvitation,
-	PlaybookDownload,
+  VerifyEmail,
+  ResetPassword,
+  OrganizationInvitation,
+  PlaybookDownload,
+  ProjectInquiryAcknowledgement,
+  ProjectInquiryNotification,
 }

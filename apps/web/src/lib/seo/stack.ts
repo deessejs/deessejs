@@ -21,6 +21,7 @@
 export type StackCategory =
   | "hosting"
   | "database"
+  | "cache"
   | "auth"
   | "queue"
   | "billing"
@@ -82,10 +83,10 @@ export const STACK_PROVIDERS: ReadonlyArray<StackProvider> = [
   {
     name: "Upstash",
     slug: "upstash",
-    category: "queue",
-    role: "Queue substrate",
+    category: "cache",
+    role: "Redis cache and rate limiting",
     blurb:
-      "Queues and rate limiting. The async work that does not belong in the request path runs through Upstash workers, with retries and dead-letter handling built in.",
+      "Shared Redis cache and rate-limit counters for API traffic across runtime instances.",
     homepage: "https://upstash.com",
     logo: "upstash",
   },
@@ -154,6 +155,7 @@ export const STACK_PROVIDERS: ReadonlyArray<StackProvider> = [
 export const STACK_CATEGORY_LABELS: Record<StackCategory, string> = {
   hosting: "Hosting",
   database: "Database",
+  cache: "Cache",
   auth: "Auth",
   queue: "Queue",
   billing: "Billing",
@@ -165,6 +167,7 @@ export const STACK_CATEGORY_LABELS: Record<StackCategory, string> = {
 export const STACK_CATEGORY_ORDER: ReadonlyArray<StackCategory> = [
   "hosting",
   "database",
+  "cache",
   "auth",
   "queue",
   "billing",

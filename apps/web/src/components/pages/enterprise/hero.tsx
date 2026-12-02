@@ -21,10 +21,10 @@ export function Hero() {
           Get your team to production in weeks, not quarters.
         </h1>
         <p className="max-w-2xl text-copy-18 leading-7 text-balance text-muted-foreground sm:text-copy-20 [&:not(:first-child)]:mt-0">
-          Multi-template bundles, custom scaffolding on top of a Pro template,
-          weekly syncs with a senior engineer, and procurement- ready invoicing.
-          Tell us what you are building and we will reply within two business
-          days.
+          Senior engineering for mobile applications, SaaS products, APIs,
+          packages and SDKs, and MCP integrations. Work with us on a focused
+          project, a custom build, or alongside your team. Tell us what you are
+          building and we will follow up in a few days.
         </p>
         <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
           <Button asChild size="lg">

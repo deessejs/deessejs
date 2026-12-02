@@ -2,7 +2,7 @@
  * /help page namespace — single import surface for every section.
  *
  * Mirrors the pattern established by `@/components/pages/enterprise`
- * and `@/components/pages/delivery`: the route file imports
+ * and `@/components/pages/enterprise`: the route file imports
  * `Help` and renders each section as `<Help.X />`, becoming a
  * literal table of contents.
  *
@@ -15,7 +15,7 @@
  *
  * The closing "Read next" block lives outside this namespace and is
  * rendered directly by `page.tsx` (it imports the shared
- * `_shared/RelatedLinks` shell). Same pattern as enterprise/delivery
+ * `_shared/RelatedLinks` shell). Same pattern as enterprise/enterprise
  * render `<FinalCta>` directly via `_shared/final-cta`.
  *
  * No `JsonLd` (no FAQ schema today) and no `_shared/` sub-folder

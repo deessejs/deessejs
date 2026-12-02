@@ -1,3 +1,4 @@
+import { isIP } from "node:net"
 import { hashIdentifier } from "@workspace/cache"
 import { apiRateLimiter, getApiCacheOperations } from "../../core/cache.js"
 import type { RateLimitCheck } from "../../core/cache.js"
@@ -56,6 +57,50 @@ export interface DedupVerdict {
 }
 
 /**
+ * Read Vercel's edge-generated client IP when running on Vercel.
+ * Vercel overwrites this signal at the edge; arbitrary forwarded headers
+ * are deliberately ignored. Outside Vercel, callers keep their other limits.
+ */
+export const trustedVercelClientIp = (
+  headers: Headers,
+  vercelEnv: string | undefined = serverEnv.VERCEL_ENV,
+): string | undefined => {
+  if (!vercelEnv) return undefined
+  const forwarded = headers.get("x-vercel-forwarded-for")
+  if (!forwarded) return undefined
+  const first = forwarded.split(",")[0]?.trim()
+  return first && isIP(first) ? first : undefined
+}
+
+/** Shared email and per-client limits for public project inquiry submissions. */
+export const checkProjectInquirySubmissionLimit = async (
+  email: string,
+  headers: Headers,
+  check: RateLimitCheck = apiRateLimiter,
+  vercelEnv: string | undefined = serverEnv.VERCEL_ENV,
+): Promise<LimitVerdict> => {
+  const ip = trustedVercelClientIp(headers, vercelEnv)
+  if (ip) {
+    const ipVerdict = await checkIdentifierLimit(
+      ip,
+      20,
+      60 * 60_000,
+      "orpc:project-inquiries:ip",
+      check,
+    )
+    if (!ipVerdict.allowed) return ipVerdict
+  }
+
+  return checkIdentifierLimit(
+    email,
+    5,
+    60 * 60_000,
+    "orpc:project-inquiries:email",
+    check,
+  )
+}
+
+/**
  * Per-IP fixed-window rate limit for the named API route scope.
  */
 export const checkIpLimit = async (
@@ -64,10 +109,21 @@ export const checkIpLimit = async (
   windowMs = 60_000,
   scope = "orpc:ip",
   check: RateLimitCheck = apiRateLimiter,
+): Promise<LimitVerdict> => checkIdentifierLimit(ip, limit, windowMs, scope, check)
+
+/**
+ * Fixed-window rate limit for a stable, server-derived identifier.
+ */
+export const checkIdentifierLimit = async (
+  identifier: string,
+  limit: number,
+  windowMs: number,
+  scope: string,
+  check: RateLimitCheck = apiRateLimiter,
 ): Promise<LimitVerdict> => {
   const result = await check(
     { scope, limit, windowSeconds: Math.ceil(windowMs / 1_000) },
-    ip,
+    identifier,
   )
   return {
     allowed: result.allowed,

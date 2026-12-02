@@ -15,7 +15,7 @@ export const PROCESS_STEPS: ReadonlyArray<ProcessStep> = [
   {
     step: "01",
     title: "Tell us what you are building",
-    body: "Four fields, two minutes. We reply with a scope within two business days.",
+    body: "Share a short description of your project. We review it and follow up in a few days.",
   },
   {
     step: "02",

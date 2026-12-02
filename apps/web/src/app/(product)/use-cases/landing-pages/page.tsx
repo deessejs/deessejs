@@ -129,8 +129,8 @@ export default async function LandingPagesPage() {
           href: "/templates",
         }}
         secondaryCta={{
-          label: "Talk to delivery",
-          href: "/delivery",
+          label: "Discuss a project",
+          href: "/enterprise",
         }}
       />
 

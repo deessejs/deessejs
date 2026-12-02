@@ -1,4 +1,5 @@
 import { ENTERPRISE_FAQ } from "@/lib/enterprise/faq"
+import { APP_CONFIG } from "@/lib/app-config"
 
 /**
  * ContactPage + FAQPage JSON-LD. The FAQPage mainEntity is
@@ -15,8 +16,8 @@ export function JsonLd() {
     "@type": "ContactPage",
     name: "DeesseJS Enterprise",
     description:
-      "Custom Pro engagements for larger teams. Multi-template bundles, dedicated support, procurement-ready invoicing.",
-    url: "/enterprise",
+      "Senior engineering for mobile applications, SaaS products, APIs, packages, SDKs, and MCP integrations.",
+    url: `${APP_CONFIG.url}/enterprise`,
     mainEntity: {
       "@type": "FAQPage",
       mainEntity: ENTERPRISE_FAQ.map((item) => ({

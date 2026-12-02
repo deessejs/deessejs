@@ -4,7 +4,10 @@ import { createApiRateLimiter } from "../../src/core/cache.js"
 import { rateLimit } from "../../src/http/middleware/rate-limit.js"
 import {
   checkEmailDedup,
+  checkIdentifierLimit,
   checkIpLimit,
+  checkProjectInquirySubmissionLimit,
+  trustedVercelClientIp,
 } from "../../src/orpc/middleware/rate-limit.js"
 
 describe("shared rate limiting", () => {
@@ -32,6 +35,147 @@ describe("shared rate limiting", () => {
     await expect(
       productionCheck({ scope: "orpc:test", limit: 5, windowSeconds: 60 }, "client"),
     ).rejects.toThrow("production cache configuration is required")
+  })
+
+  it("uses the shared limiter with the supplied inquiry identifier and policy", async () => {
+    const rateLimit = vi.fn().mockResolvedValue({
+      allowed: true,
+      limit: 5,
+      remaining: 4,
+      resetAt: Date.now() + 60 * 60_000,
+    })
+
+    await expect(
+      checkIdentifierLimit(
+        "person@example.com",
+        5,
+        60 * 60_000,
+        "orpc:project-inquiries:email",
+        rateLimit,
+      ),
+    ).resolves.toMatchObject({ allowed: true, remaining: 4 })
+    expect(rateLimit).toHaveBeenCalledWith(
+      {
+        scope: "orpc:project-inquiries:email",
+        limit: 5,
+        windowSeconds: 3_600,
+      },
+      "person@example.com",
+    )
+  })
+
+  it("uses only Vercel's edge IP signal and ignores caller-controlled forwarded headers", () => {
+    expect(
+      trustedVercelClientIp(
+        new Headers({
+          "x-forwarded-for": "198.51.100.10",
+          "x-real-ip": "198.51.100.11",
+        }),
+        "production",
+      ),
+    ).toBeUndefined()
+    expect(
+      trustedVercelClientIp(
+        new Headers({ "x-vercel-forwarded-for": "198.51.100.12" }),
+        undefined,
+      ),
+    ).toBeUndefined()
+    expect(
+      trustedVercelClientIp(
+        new Headers({
+          "x-vercel-forwarded-for": "not-an-ip, 198.51.100.13",
+          "x-forwarded-for": "198.51.100.14",
+        }),
+        "production",
+      ),
+    ).toBeUndefined()
+    expect(
+      trustedVercelClientIp(
+        new Headers({ "x-vercel-forwarded-for": "2001:db8::8" }),
+        "production",
+      ),
+    ).toBe("2001:db8::8")
+  })
+
+  it("applies separate per-IP and normalized-email policies", async () => {
+    const check = vi.fn().mockResolvedValue({
+      allowed: true,
+      limit: 20,
+      remaining: 19,
+      resetAt: Date.now() + 60 * 60_000,
+    })
+
+    await expect(
+      checkProjectInquirySubmissionLimit(
+        "person@example.com",
+        new Headers({ "x-vercel-forwarded-for": "203.0.113.20" }),
+        check,
+        "production",
+      ),
+    ).resolves.toMatchObject({ allowed: true, remaining: 19 })
+    expect(check).toHaveBeenNthCalledWith(
+      1,
+      {
+        scope: "orpc:project-inquiries:ip",
+        limit: 20,
+        windowSeconds: 3_600,
+      },
+      "203.0.113.20",
+    )
+    expect(check).toHaveBeenNthCalledWith(
+      2,
+      {
+        scope: "orpc:project-inquiries:email",
+        limit: 5,
+        windowSeconds: 3_600,
+      },
+      "person@example.com",
+    )
+  })
+
+  it("keeps the email limiter when no Vercel client IP is available", async () => {
+    const check = vi.fn().mockResolvedValue({
+      allowed: true,
+      limit: 5,
+      remaining: 4,
+      resetAt: Date.now() + 60 * 60_000,
+    })
+
+    await checkProjectInquirySubmissionLimit(
+      "person@example.com",
+      new Headers({ "x-forwarded-for": "198.51.100.20" }),
+      check,
+      undefined,
+    )
+
+    expect(check).toHaveBeenCalledOnce()
+    expect(check).toHaveBeenCalledWith(
+      {
+        scope: "orpc:project-inquiries:email",
+        limit: 5,
+        windowSeconds: 3_600,
+      },
+      "person@example.com",
+    )
+  })
+
+  it("stops after the per-IP threshold rejects the submission", async () => {
+    const check = vi.fn().mockResolvedValue({
+      allowed: false,
+      limit: 20,
+      remaining: 0,
+      resetAt: Date.now() + 60 * 60_000,
+    })
+
+    await expect(
+      checkProjectInquirySubmissionLimit(
+        "person@example.com",
+        new Headers({ "x-vercel-forwarded-for": "203.0.113.21" }),
+        check,
+        "production",
+      ),
+    ).resolves.toMatchObject({ allowed: false })
+    expect(check).toHaveBeenCalledOnce()
   })
 
   let counts: Map<string, { count: number; resetAt: number }>

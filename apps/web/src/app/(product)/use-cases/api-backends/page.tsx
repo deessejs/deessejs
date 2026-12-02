@@ -138,8 +138,8 @@ export default async function ApiBackendsPage() {
           href: "/templates",
         }}
         secondaryCta={{
-          label: "Talk to delivery",
-          href: "/delivery",
+          label: "Discuss a project",
+          href: "/enterprise",
         }}
       />
 

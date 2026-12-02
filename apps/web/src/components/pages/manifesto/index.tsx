@@ -3,7 +3,7 @@
  * section.
  *
  * Mirrors the pattern established by `@/components/pages/enterprise`
- * and `@/components/pages/delivery`: the route file imports
+ * and `@/components/pages/enterprise`: the route file imports
  * `Manifesto` and renders each section as `<Manifesto.X />`.
  *
  * Sections, top to bottom:

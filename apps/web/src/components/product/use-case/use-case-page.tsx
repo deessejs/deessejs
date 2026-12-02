@@ -9,7 +9,7 @@ import { FlickeringGrid } from "@/components/marketing/flickering-grid"
 
 /**
  * Per-page hero for use-case pages, aligned with the marketing site
- * pattern (Homepage / Pricing / Enterprise / Delivery).
+ * pattern (Homepage / Pricing / Enterprise).
  *
  * Same visual signature as the rest of the marketing surface:
  *   - FlickeringGrid background canvas (full bleed)

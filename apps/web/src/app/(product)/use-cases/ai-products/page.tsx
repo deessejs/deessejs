@@ -152,8 +152,8 @@ export default async function AiProductsPage() {
           href: "/templates",
         }}
         secondaryCta={{
-          label: "Talk to delivery",
-          href: "/delivery",
+          label: "Discuss a project",
+          href: "/enterprise",
         }}
       />
 
