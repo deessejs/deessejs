@@ -188,7 +188,6 @@ export const create = adminProcedure
       ? await storeRepositoryPreview({
           owner: acquired.owner,
           repo: acquired.repo,
-          commit: acquired.snapshot.sourceCommitSha,
         })
       : null
 
@@ -247,14 +246,11 @@ export const create = adminProcedure
         if (!template) throw new Error("Template insert returned no row.")
 
         if (acquired)
-          await tx
-            .insert(templateRepositorySnapshots)
-            .values({
-              templateId: template.id,
-              ...acquired.snapshot,
-              previewImagePath: repositoryPreview?.path ?? null,
-              previewImageObjectId: repositoryPreview?.objectId ?? null,
-            })
+          await tx.insert(templateRepositorySnapshots).values({
+            templateId: template.id,
+            ...acquired.snapshot,
+            previewImageObjectId: repositoryPreview,
+          })
 
         return template
       })

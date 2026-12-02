@@ -270,7 +270,6 @@ export const create = base
       ? await storeRepositoryPreview({
           owner: acquired.owner,
           repo: acquired.repo,
-          commit: acquired.snapshot.sourceCommitSha,
         })
       : null
 
@@ -334,14 +333,11 @@ export const create = base
         if (!template) throw new Error("Template insert returned no row.")
 
         if (acquired)
-          await tx
-            .insert(templateRepositorySnapshots)
-            .values({
-              templateId: template.id,
-              ...acquired.snapshot,
-              previewImagePath: repositoryPreview?.path ?? null,
-              previewImageObjectId: repositoryPreview?.objectId ?? null,
-            })
+          await tx.insert(templateRepositorySnapshots).values({
+            templateId: template.id,
+            ...acquired.snapshot,
+            previewImageObjectId: repositoryPreview,
+          })
 
         return template
       })
@@ -503,7 +499,6 @@ export const submit = base
     const repositoryPreview = await storeRepositoryPreview({
       owner: acquired.owner,
       repo: acquired.repo,
-      commit: acquired.sourceCommit,
     })
 
     try {
@@ -560,8 +555,7 @@ export const submit = base
             organizationName: context.organization.name,
             submittedBy: context.user.id,
             sourceCommit: acquired.sourceCommit,
-            previewImagePath: repositoryPreview?.path ?? null,
-            previewImageObjectId: repositoryPreview?.objectId ?? null,
+            previewImageObjectId: repositoryPreview,
             slug: template.slug,
             name: template.name,
             description:

@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm"
 import {
   check,
   boolean,
+  foreignKey,
   index,
   integer,
   pgEnum,
@@ -62,11 +63,7 @@ export const templatePublications = pgTable(
       .notNull()
       .default("unpublished"),
     sourceCommit: text("source_commit").notNull(),
-    previewImagePath: text("preview_image_path"),
-    previewImageObjectId: uuid("preview_image_object_id").references(
-      () => storageObjects.id,
-      { onDelete: "restrict" }
-    ),
+    previewImageObjectId: uuid("preview_image_object_id"),
     slug: text("slug").notNull(),
     name: text("name").notNull(),
     description: text("description").notNull(),
@@ -113,6 +110,11 @@ export const templatePublications = pgTable(
     removalReason: text("removal_reason"),
   },
   (table) => [
+    foreignKey({
+      name: "template_publications_preview_obj_fk",
+      columns: [table.previewImageObjectId],
+      foreignColumns: [storageObjects.id],
+    }).onDelete("restrict"),
     check(
       "template_publications_source_commit_sha_check",
       sql`${table.sourceCommit} ~ '^[0-9a-f]{40}$'`

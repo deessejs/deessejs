@@ -1,5 +1,5 @@
 {
-  "id": "4245d169-2bed-4621-a777-06b048d91d0c",
+  "id": "9d60177e-7887-45c5-b77d-cb17edc03154",
   "prevId": "ffddffbf-b97e-498d-8aa5-3d72a3b06e09",
   "version": "7",
   "dialect": "postgresql",
@@ -2960,18 +2960,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "source_commit_sha": {
-          "name": "source_commit_sha",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "preview_image_path": {
-          "name": "preview_image_path",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "preview_image_object_id": {
           "name": "preview_image_object_id",
           "type": "uuid",
@@ -3044,8 +3032,8 @@
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
-        "template_repository_snapshots_preview_image_object_id_storage_objects_id_fk": {
-          "name": "template_repository_snapshots_preview_image_object_id_storage_objects_id_fk",
+        "template_repo_snapshots_preview_obj_fk": {
+          "name": "template_repo_snapshots_preview_obj_fk",
           "tableFrom": "template_repository_snapshots",
           "tableTo": "storage_objects",
           "columnsFrom": [
@@ -3062,10 +3050,6 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {
-        "template_repository_snapshots_source_commit_sha_check": {
-          "name": "template_repository_snapshots_source_commit_sha_check",
-          "value": "\"template_repository_snapshots\".\"source_commit_sha\" IS NULL OR \"template_repository_snapshots\".\"source_commit_sha\" ~ '^[0-9a-f]{40}$'"
-        },
         "template_repository_snapshots_stars_nonnegative": {
           "name": "template_repository_snapshots_stars_nonnegative",
           "value": "\"template_repository_snapshots\".\"stars\" >= 0"
@@ -3377,12 +3361,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "preview_image_path": {
-          "name": "preview_image_path",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "preview_image_object_id": {
           "name": "preview_image_object_id",
           "type": "uuid",
@@ -3663,19 +3641,6 @@
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
-        "template_publications_preview_image_object_id_storage_objects_id_fk": {
-          "name": "template_publications_preview_image_object_id_storage_objects_id_fk",
-          "tableFrom": "template_publications",
-          "tableTo": "storage_objects",
-          "columnsFrom": [
-            "preview_image_object_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        },
         "template_publications_image_object_id_storage_objects_id_fk": {
           "name": "template_publications_image_object_id_storage_objects_id_fk",
           "tableFrom": "template_publications",
@@ -3708,6 +3673,19 @@
           "tableTo": "user",
           "columnsFrom": [
             "removed_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "template_publications_preview_obj_fk": {
+          "name": "template_publications_preview_obj_fk",
+          "tableFrom": "template_publications",
+          "tableTo": "storage_objects",
+          "columnsFrom": [
+            "preview_image_object_id"
           ],
           "columnsTo": [
             "id"

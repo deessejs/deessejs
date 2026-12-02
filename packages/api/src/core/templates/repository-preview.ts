@@ -43,23 +43,25 @@ function imageType(
 export async function storeRepositoryPreview(input: {
   owner: string
   repo: string
-  commit: string
-}): Promise<{ path: string; objectId: string } | null> {
+}): Promise<string | null> {
   let bytes: Uint8Array
-  let path: string
   let sourceContentType: ReturnType<typeof imageType>
   try {
     const source = await createGitHubTemplateSourceAdapter().resolve({
       repository: `${input.owner}/${input.repo}`,
-      ref: input.commit,
+      ref: "main",
     })
-    if (source.revision !== input.commit.toLowerCase()) return null
-    const raw = await source.readFile("deesse-template.json")
+    const manifestPath = source.entries.some(
+      (item) => item.path === "ds-template.json" && item.type === "blob"
+    )
+      ? "ds-template.json"
+      : "deesse-template.json"
+    const raw = await source.readFile(manifestPath)
     const descriptor = parseTemplateDescriptor(
       JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(raw))
     )
     if (!descriptor.success || !descriptor.data.previewImage) return null
-    path = descriptor.data.previewImage
+    const path = descriptor.data.previewImage
     if (!safePath(path)) return null
     const entry = source.entries.find(
       (item) =>
@@ -109,5 +111,5 @@ export async function storeRepositoryPreview(input: {
     byteSize: output.byteLength,
     verifiedAt: new Date(),
   })
-  return { path, objectId: id }
+  return id
 }
