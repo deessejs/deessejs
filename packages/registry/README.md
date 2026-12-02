@@ -1,7 +1,7 @@
 # `@workspace/registry`
 
 Shared descriptor validation and planning for DeesseJS consumers. The package
-validates project configuration, whole-project template descriptors and copy-first block descriptors.
+validates project configuration, whole-project template descriptors and block descriptors with copy mappings and declarative host integrations.
 It does not write to a destination or execute block code.
 
 ## Project configuration
@@ -57,9 +57,10 @@ selected source; they cannot redirect it.
 
 Use `parseBlockDescriptor` from `@workspace/registry/v1` to validate a
 `deesse-block.json` value. Format version 1 describes output packages,
-copy mappings, capability metadata and environment requirements. Package
-manifests are block assets and remain the source of truth for npm package
-names and dependencies.
+copy mappings into output packages or declared host package targets,
+declarative integrations for existing files, capability metadata and
+environment requirements. Package manifests are block assets and remain the
+source of truth for npm package names and dependencies.
 
 ```ts
 import { parseBlockDescriptor } from "@workspace/registry/v1"

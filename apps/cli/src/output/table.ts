@@ -140,12 +140,13 @@ export const printBlockInfo = (info: BlockDescriptorInfo): void => {
       "Files",
       info.descriptor.install.files.map((file, index) => {
         const target = info.descriptor.install.packages.find(
-          (output) => output.id === file.to.package
+          (output) => "package" in file.to && output.id === file.to.package
         )
-        return [
-          index === 0 ? "copy" : "",
-          `${file.from} -> ${target?.path ?? file.to.package}/${file.to.path}`,
-        ]
+        const destination =
+          "package" in file.to
+            ? `${target?.path ?? file.to.package}/${file.to.path}`
+            : `${file.to.packagePath}/${file.to.path}`
+        return [index === 0 ? "copy" : "", `${file.from} -> ${destination}`]
       })
     )
   }

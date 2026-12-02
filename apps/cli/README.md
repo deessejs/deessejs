@@ -19,22 +19,22 @@ Other release channels:
 
 ## Commands
 
-| Command                                       | Role                                                            |
-| --------------------------------------------- | --------------------------------------------------------------- |
-| `deessejs template init <slug-or-github-url>` | Create a project from a catalog template or a GitHub repository |
-| `deessejs template version <patch\|minor\|major>` | Bump the local template descriptor version |
-| `deessejs template list`                      | List available templates                                        |
-| `deessejs template info <slug-or-github-url>` | Show validated descriptor details for a template                |
-| `deessejs cache clear`                        | Clear cached template catalog data                              |
-| `deessejs block info <source>`                | Show a validated block descriptor summary                       |
-| `deessejs block check [source]`               | Validate a block descriptor and its referenced assets           |
-| `deessejs add <source> --target <id>`         | Preview and add a published, GitHub, or local block             |
-| `deessejs organization list`                  | List organizations the signed-in user belongs to                |
-| `deessejs organization use <slug>`             | Select the active organization for the server session           |
-| `deessejs organization current`                | Show the active, unset, or stale organization selection          |
-| `deessejs organization info <slug>`           | Show one of the signed-in user's organizations                  |
-| `deessejs organization create <name>`         | Create an organization                                          |
-| `deessejs update` / `deessejs upgrade`        | Check for and install a CLI update                              |
+| Command                                           | Role                                                            |
+| ------------------------------------------------- | --------------------------------------------------------------- |
+| `deessejs template init <slug-or-github-url>`     | Create a project from a catalog template or a GitHub repository |
+| `deessejs template version <patch\|minor\|major>` | Bump the local template descriptor version                      |
+| `deessejs template list`                          | List available templates                                        |
+| `deessejs template info <slug-or-github-url>`     | Show validated descriptor details for a template                |
+| `deessejs cache clear`                            | Clear cached template catalog data                              |
+| `deessejs block info <source>`                    | Show a validated block descriptor summary                       |
+| `deessejs block check [source]`                   | Validate a block descriptor and its referenced assets           |
+| `deessejs add <source> --target <id>`             | Preview and add a published, GitHub, or local block             |
+| `deessejs organization list`                      | List organizations the signed-in user belongs to                |
+| `deessejs organization use <slug>`                | Select the active organization for the server session           |
+| `deessejs organization current`                   | Show the active, unset, or stale organization selection         |
+| `deessejs organization info <slug>`               | Show one of the signed-in user's organizations                  |
+| `deessejs organization create <name>`             | Create an organization                                          |
+| `deessejs update` / `deessejs upgrade`            | Check for and install a CLI update                              |
 
 ## Examples
 
@@ -88,7 +88,7 @@ Catalog list and targeted template detail responses used by `list` and `info` ar
 
 `block info` accepts a local block directory, a public HTTPS GitHub repository URL, a shorthand GitHub directory URL such as `https://github.com/owner/repository/block`, or a canonical `/tree/<ref>/<block-path>` URL. It resolves a remote ref to a commit before reading the root `deesse-block.json` and the package manifests declared by its file mappings. It does not modify a project, install dependencies or execute package scripts. `--json` returns the descriptor, package summaries and source identity.
 
-`block check` accepts the same local and GitHub sources and defaults to the current directory when no source is given. It validates the descriptor and reads every file declared in `install.files`, including package manifests. It reports all unreadable assets without writing to the project, installing dependencies or executing package scripts. It does not yet plan changes against a receiving project. Use `--json` for stable diagnostic codes and source paths.
+`block check` accepts the same local and GitHub sources and defaults to the current directory when no source is given. It validates the descriptor and reads every file declared in `install.files`, including package manifests. It reports all unreadable assets without writing to the project, installing dependencies or executing package scripts. Use `--json` for stable diagnostic codes and source paths.
 
 Organization commands require an active session from `deessejs auth login`. `list` and `info` use Better Auth's authenticated organization endpoints and only show organizations the caller belongs to. `list` marks the organization selected on the server session and returns `active: true|false` for each organization in JSON. `use <slug>` selects a membership on the Better Auth server session, then confirms the selection. `current` reports whether that session selection is active, unset, or stale. These commands never store a duplicate selection in `auth.json`. `create` proposes a slug from the name, then sends the name and slug through DeesseJS's authenticated provisioning API. The server validates the slug, resolves collisions and returns the stored slug. Creating an organization does not change the active organization. Each command accepts `--json` for scripting.
 
@@ -109,7 +109,9 @@ By default, `init` hides package manager logs and shows a concise progress summa
 
 ## Global flags
 
-`add` accepts an official published block slug (for example `upstash-redis`), a supported HTTPS GitHub repository/directory URL, or a local block directory. Remote Git refs resolve to immutable commits. Every invocation requires `--target <id>` from `deesse.json` `packageTargets`; the configured root must contain an existing package manifest. The command previews planned files, dependencies, `.env.example` declarations, and installation state, then asks for confirmation. Non-interactive use must pass `--dry-run`; applying without an interactive confirmation is unsupported. `--install` runs the detected package manager after application. Existing files and compatible dependency declarations are preserved; incompatible dependency ranges block the plan. Re-adding the same source revision to the same target is a no-op. A newer revision requires a future explicit update command.
+`add` accepts an official published block slug (for example `upstash-redis`), a supported HTTPS GitHub repository/directory URL, or a local block directory. Remote Git refs resolve to immutable commits. Every invocation requires `--target <id>` from `deesse.json` `packageTargets`; the configured root must contain an existing package manifest. The command previews planned files, declarative edits to existing host files, dependencies, `.env.example` declarations, and installation state, then asks for confirmation. Non-interactive use must pass `--dry-run` or `--yes`. `--install` runs the detected package manager after application. Existing files and compatible dependency declarations are preserved; incompatible dependency ranges block the plan. Re-adding the same source revision to the same target is a no-op. A newer revision requires a future explicit update command.
+
+Block descriptor V1 supports `install.files[].to.package` for files inside a newly declared output package and `to.packagePath` for new files inside a host package declared in `deesse.json` `packageTargets`, such as `apps/web`. Existing package targets must contain a readable `package.json`; mapped destination files must not already exist. Optional `install.integrations` contains typed operations against existing files: `registerRuntimePlugin`, `mergeAdminPages`, and `addCssImport`. Integration target paths may name any existing in-project package root with a readable `package.json`, including `packages/deessejs` even when it is not a CLI package target. These operations only add declared imports and registrations, preserve unrelated source, are idempotent, and fail planning when the expected source shape is ambiguous. They never execute block-authored scripts. V1 blocks using the original `package` target remain valid.
 
 For `upstash-redis`, the selected consumer target (for example `web` at `apps/web`) is distinct from the block output package at `packages/cache`. The planner checks declared workspace packages and pnpm catalog entries before writes, links the output package to the selected consumer, and adds missing `UPSTASH_REDIS_REST_URL=` and `UPSTASH_REDIS_REST_TOKEN=` declarations to `.env.example`. Configure real credentials yourself. The CLI never reads or modifies `.env`, stores secret values, or provisions an Upstash account.
 
