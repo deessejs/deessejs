@@ -39,3 +39,38 @@ describe("Upstash server configuration", () => {
     expect(result.success).toBe(true)
   })
 })
+
+describe("Neon server configuration", () => {
+  it("accepts documented Neon region identifiers", () => {
+    for (const region of ["aws-us-east-2", "aws-eu-central-1", "azure-eastus2"]) {
+      expect(
+        serverSchema.safeParse({ NODE_ENV: "test", NEON_DEFAULT_REGION: region }).success
+      ).toBe(true)
+    }
+  })
+
+  it("rejects malformed Neon region identifiers", () => {
+    for (const region of ["", "AWS-us-east-2", "aws--east-2", "aws/us-east-2", "us-east-2"]) {
+      expect(
+        serverSchema.safeParse({ NODE_ENV: "test", NEON_DEFAULT_REGION: region }).success
+      ).toBe(false)
+    }
+  })
+
+  it("accepts 32-byte Base64 and 64-character hexadecimal encryption keys", () => {
+    const bytes = Buffer.alloc(32, 7)
+    for (const key of [bytes.toString("base64"), bytes.toString("hex")]) {
+      expect(
+        serverSchema.safeParse({ NODE_ENV: "test", NEON_DATABASE_ENCRYPTION_KEY: key }).success
+      ).toBe(true)
+    }
+  })
+
+  it("rejects encryption keys that do not encode exactly 32 bytes", () => {
+    for (const key of [Buffer.alloc(31, 7).toString("base64"), "g".repeat(64), "aabb"]) {
+      expect(
+        serverSchema.safeParse({ NODE_ENV: "test", NEON_DATABASE_ENCRYPTION_KEY: key }).success
+      ).toBe(false)
+    }
+  })
+})
