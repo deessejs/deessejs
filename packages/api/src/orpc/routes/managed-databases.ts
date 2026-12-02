@@ -41,6 +41,10 @@ const errors = {
     status: 503,
     message: "DS-managed databases are not configured yet.",
   },
+  DATABASE_NAME_CONFLICT: {
+    status: 409,
+    message: "A database with this name already exists in this environment.",
+  },
   DATABASE_PROVISIONING_FAILED: {
     status: 502,
     message:
@@ -65,6 +69,15 @@ async function projectAccess(userId: string, projectId: string) {
     .where(eq(githubProject.id, projectId))
     .limit(1)
   return rows[0] ?? null
+}
+
+function hasPostgresCode(error: unknown, code: string): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    error.code === code
+  )
 }
 
 async function authorizeProject(
@@ -178,33 +191,64 @@ const createDatabase = base
     const id = randomUUID()
     const operationId = randomUUID()
     const now = new Date()
-    await db.insert(managedDatabaseResource).values({
-      id,
-      projectId: input.projectId,
-      environment: input.environment,
-      name: input.name,
-      regionId: serverEnv.NEON_DEFAULT_REGION,
-      status: "provisioning",
-      createdBy: context.user.id,
-    })
-    await db.insert(managedDatabaseOperation).values({
-      id: operationId,
-      databaseId: id,
-      type: "create",
-      status: "running",
-      idempotencyKey: input.idempotencyKey,
-      requestedBy: context.user.id,
-      createdAt: now,
-      updatedAt: now,
-    })
-    await db
-      .insert(managedDatabaseAudit)
-      .values({
-        id: randomUUID(),
-        databaseId: id,
-        actorId: context.user.id,
-        action: "create",
+    try {
+      await db.transaction(async (tx) => {
+        await tx.insert(managedDatabaseResource).values({
+          id,
+          projectId: input.projectId,
+          environment: input.environment,
+          name: input.name,
+          regionId: serverEnv.NEON_DEFAULT_REGION,
+          status: "provisioning",
+          createdBy: context.user.id,
+        })
+        await tx.insert(managedDatabaseOperation).values({
+          id: operationId,
+          databaseId: id,
+          type: "create",
+          status: "running",
+          idempotencyKey: input.idempotencyKey,
+          requestedBy: context.user.id,
+          createdAt: now,
+          updatedAt: now,
+        })
+        await tx.insert(managedDatabaseAudit).values({
+          id: randomUUID(),
+          databaseId: id,
+          actorId: context.user.id,
+          action: "create",
+        })
       })
+    } catch (error) {
+      if (!hasPostgresCode(error, "23505")) throw error
+      const repeated = await db
+        .select({
+          operation: managedDatabaseOperation,
+          resource: managedDatabaseResource,
+        })
+        .from(managedDatabaseOperation)
+        .innerJoin(
+          managedDatabaseResource,
+          eq(managedDatabaseOperation.databaseId, managedDatabaseResource.id)
+        )
+        .where(
+          eq(managedDatabaseOperation.idempotencyKey, input.idempotencyKey)
+        )
+        .limit(1)
+      if (repeated[0]) {
+        if (
+          repeated[0].resource.projectId !== input.projectId ||
+          repeated[0].operation.requestedBy !== context.user.id
+        ) {
+          throw e.ACCESS_DENIED()
+        }
+        return {
+          database: safeDatabase(repeated[0].resource),
+          operation: safeOperation(repeated[0].operation),
+        }
+      }
+      throw e.DATABASE_NAME_CONFLICT()
+    }
 
     try {
       const result = await provisionNeonDatabase({
@@ -339,14 +383,12 @@ const revealConnection = base
       )
       .limit(1)
     if (!credential) throw e.DATABASE_NOT_FOUND()
-    await db
-      .insert(managedDatabaseAudit)
-      .values({
-        id: randomUUID(),
-        databaseId: input.databaseId,
-        actorId: context.user.id,
-        action: "connection.reveal",
-      })
+    await db.insert(managedDatabaseAudit).values({
+      id: randomUUID(),
+      databaseId: input.databaseId,
+      actorId: context.user.id,
+      action: "connection.reveal",
+    })
     return {
       variableName: "DATABASE_URL",
       uri: decryptDatabaseUri(credential.encryptedUri),

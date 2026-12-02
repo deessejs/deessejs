@@ -25,7 +25,10 @@ export function encryptDatabaseUri(uri: string): string {
 
 export function decryptDatabaseUri(value: string): string {
   const [version, iv, tag, data, extra] = value.split(".")
-  if (version !== "v1" || !iv || !tag || !data || extra !== undefined) {
+  if (version !== "v1") {
+    throw new Error("Stored database credential has an unsupported format")
+  }
+  if (!iv || !tag || !data || extra !== undefined) {
     throw new Error("Stored database credential has an unsupported format")
   }
   const decipher = createDecipheriv(

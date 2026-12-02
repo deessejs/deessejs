@@ -44,6 +44,13 @@ function quoteLiteral(value: string): string {
   return `'${value.replaceAll("'", "''")}'`
 }
 
+function setPoolerHost(uri: URL): void {
+  const [endpoint, ...domain] = uri.hostname.split(".")
+  if (endpoint && domain.length > 0 && !endpoint.endsWith("-pooler")) {
+    uri.hostname = `${endpoint}-pooler.${domain.join(".")}`
+  }
+}
+
 export type ProvisionedNeonDatabase = {
   projectId: string
   branchId: string
@@ -112,8 +119,6 @@ export async function provisionNeonDatabase(input: {
   try {
     const appIdentifier = quoteIdentifier(appRole)
     const viewerIdentifier = quoteIdentifier(viewerRole)
-    const appLiteral = quoteLiteral(appRole)
-    const viewerLiteral = quoteLiteral(viewerRole)
     await owner.unsafe(
       `CREATE ROLE ${appIdentifier} LOGIN PASSWORD ${quoteLiteral(appPassword)} NOINHERIT NOCREATEDB NOCREATEROLE NOSUPERUSER NOREPLICATION NOBYPASSRLS`
     )
@@ -140,11 +145,11 @@ export async function provisionNeonDatabase(input: {
     const app = new URL(createdUri)
     app.username = appRole
     app.password = appPassword
-    app.hostname = `${app.hostname.split(".")[0]}-pooler.${app.hostname.split(".").slice(1).join(".")}`
+    setPoolerHost(app)
     const viewer = new URL(createdUri)
     viewer.username = viewerRole
     viewer.password = viewerPassword
-    viewer.hostname = `${viewer.hostname.split(".")[0]}-pooler.${viewer.hostname.split(".").slice(1).join(".")}`
+    setPoolerHost(viewer)
     return {
       projectId,
       branchId,

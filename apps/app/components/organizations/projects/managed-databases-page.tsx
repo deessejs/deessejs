@@ -2,8 +2,11 @@
 
 import Link from "next/link"
 import { useState } from "react"
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { useForm } from "@tanstack/react-form"
+import { z } from "zod"
 import { client } from "@/lib/client"
+import { managedDatabaseListQueryOptions } from "@/lib/managed-database-query"
 import { Badge } from "@workspace/ui/components/badge"
 import { Button } from "@workspace/ui/components/button"
 import {
@@ -15,11 +18,27 @@ import {
 } from "@workspace/ui/components/card"
 import { Input } from "@workspace/ui/components/input"
 import { Label } from "@workspace/ui/components/label"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@workspace/ui/components/select"
 import { workspaceProjectDatabasesPath } from "@/lib/workspace-paths"
 
-type DatabaseItem = Awaited<
-  ReturnType<(typeof client.rpc.managedDatabases)["list"]>
->["databases"][number]
+const schema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(1)
+    .max(48)
+    .regex(/^[A-Za-z0-9][A-Za-z0-9 _-]*$/),
+  environment: z.enum(["development", "staging", "production"]),
+})
+
+type FormValues = z.infer<typeof schema>
+const defaults: FormValues = { name: "Main", environment: "development" }
 
 export function ManagedDatabasesPage({
   projectId,
@@ -29,29 +48,34 @@ export function ManagedDatabasesPage({
   organizationSlug: string
 }) {
   const queryClient = useQueryClient()
-  const [name, setName] = useState("Main")
-  const [environment, setEnvironment] = useState("development")
   const [idempotencyKey, setIdempotencyKey] = useState("")
-  const databases = useQuery({
-    queryKey: ["managed-databases", projectId],
-    queryFn: () => client.rpc.managedDatabases.list({ projectId }),
-  })
-  const create = useMutation({
-    mutationFn: async () => {
+  const [failure, setFailure] = useState<string | null>(null)
+  const listOptions = managedDatabaseListQueryOptions(projectId)
+  const databases = useQuery(listOptions)
+  const form = useForm({
+    defaultValues: defaults,
+    validators: { onSubmit: schema },
+    onSubmit: async ({ value }) => {
       const requestKey = idempotencyKey || crypto.randomUUID()
       setIdempotencyKey(requestKey)
-      return client.rpc.managedDatabases.create({
-        projectId,
-        name,
-        environment: environment as "development" | "staging" | "production",
-        idempotencyKey: requestKey,
-      })
-    },
-    onSuccess: async () => {
-      setIdempotencyKey("")
-      await queryClient.invalidateQueries({
-        queryKey: ["managed-databases", projectId],
-      })
+      setFailure(null)
+      try {
+        await client.rpc.managedDatabases.create({
+          projectId,
+          ...value,
+          idempotencyKey: requestKey,
+        })
+        setIdempotencyKey("")
+        form.reset()
+        await queryClient.invalidateQueries({ queryKey: listOptions.queryKey })
+      } catch (error) {
+        setFailure(
+          error instanceof Error
+            ? error.message
+            : "Database provisioning failed. Check operation status before retrying."
+        )
+        await queryClient.invalidateQueries({ queryKey: listOptions.queryKey })
+      }
     },
   })
   const href = (databaseId: string) =>
@@ -79,7 +103,7 @@ export function ManagedDatabasesPage({
           Databases could not be loaded. Try again.
         </p>
       ) : null}
-      {databases.data?.databases.map((database: DatabaseItem) => (
+      {databases.data?.databases.map((database) => (
         <Card key={database.id}>
           <CardHeader className="flex-row items-center justify-between space-y-0">
             <div>
@@ -114,41 +138,52 @@ export function ManagedDatabasesPage({
             className="grid max-w-xl gap-4"
             onSubmit={(event) => {
               event.preventDefault()
-              create.mutate()
+              void form.handleSubmit()
             }}
           >
             <div className="grid gap-2">
               <Label htmlFor="database-name">Database name</Label>
-              <Input
-                id="database-name"
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-                maxLength={48}
-                required
-              />
+              <form.Field name="name">
+                {(field) => (
+                  <Input
+                    id="database-name"
+                    value={field.state.value}
+                    onChange={(event) => field.handleChange(event.target.value)}
+                    maxLength={48}
+                    required
+                  />
+                )}
+              </form.Field>
             </div>
             <div className="grid gap-2">
               <Label htmlFor="database-environment">Environment</Label>
-              <select
-                id="database-environment"
-                className="h-9 rounded-lg border border-input bg-background px-3 text-sm"
-                value={environment}
-                onChange={(event) => setEnvironment(event.target.value)}
-              >
-                <option value="development">Development</option>
-                <option value="staging">Staging</option>
-                <option value="production">Production</option>
-              </select>
+              <form.Field name="environment">
+                {(field) => (
+                  <Select
+                    value={field.state.value}
+                    onValueChange={(value) =>
+                      field.handleChange(value as typeof defaults.environment)
+                    }
+                  >
+                    <SelectTrigger id="database-environment" className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="development">Development</SelectItem>
+                      <SelectItem value="staging">Staging</SelectItem>
+                      <SelectItem value="production">Production</SelectItem>
+                    </SelectContent>
+                  </Select>
+                )}
+              </form.Field>
             </div>
-            {create.isError ? (
+            {failure ? (
               <p role="alert" className="text-sm text-destructive">
-                {create.error instanceof Error
-                  ? create.error.message
-                  : "Database provisioning failed. Check operation status before retrying."}
+                {failure}
               </p>
             ) : null}
-            <Button type="submit" disabled={create.isPending || !name.trim()}>
-              {create.isPending ? "Provisioning…" : "Create database"}
+            <Button type="submit" disabled={form.state.isSubmitting}>
+              {form.state.isSubmitting ? "Provisioning…" : "Create database"}
             </Button>
           </form>
         </CardContent>
