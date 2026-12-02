@@ -4,7 +4,7 @@ const { resolveBlockDescriptorInfo, checkBlockSource } = vi.hoisted(() => ({ res
 vi.mock("../../src/utils/resolve-block-info.js", () => ({ resolveBlockDescriptorInfo, checkBlockSource }))
 vi.mock("ora", () => ({ default: () => ({ start() { return this }, succeed() {}, fail() {}, stop() {} }) }))
 
-import { blockCommand } from "../../src/commands/block.js"
+import { blockCommand } from "../../src/commands/block/index.js"
 
 describe("block output modes", () => {
   let stdout: string[] = []

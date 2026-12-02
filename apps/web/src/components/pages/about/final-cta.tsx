@@ -7,7 +7,7 @@ import { FinalCta as FinalCtaShell } from "../_shared/final-cta"
  * move into the self-serve registry or escalate to a senior
  * engagement:
  * - Primary "Browse templates" → `/templates` (self-serve).
- * - Outline "Talk to delivery" → `/delivery` (the engagement
+ * - Outline "Discuss a project" → `/enterprise` (the engagement
  *   funnel — only offered as a secondary, not pushed).
  *
  * noBorderB so the GlobalLayout wraps the page cleanly.
@@ -26,8 +26,8 @@ export function FinalCta() {
           withArrow: true,
         },
         {
-          label: "Talk to delivery",
-          href: "/delivery",
+          label: "Discuss a project",
+          href: "/enterprise",
           variant: "outline",
         },
       ]}

@@ -20,7 +20,7 @@ export function FinalCta() {
     <FinalCtaShell
       eyebrow="Ready to ship?"
       title="Use the templates. Or ship with us."
-      body="Browse the registry to pick a template. Or talk to our delivery team. Same templates, same contracts, same guarantees."
+      body="Browse the registry to pick a template. Or talk to our engineering team. Same templates, same contracts, same guarantees."
       actions={[
         {
           label: "Browse the registry",
@@ -28,8 +28,8 @@ export function FinalCta() {
           withArrow: true,
         },
         {
-          label: "Talk to delivery",
-          href: "/delivery",
+          label: "Discuss a project",
+          href: "/enterprise",
           variant: "outline",
         },
       ]}

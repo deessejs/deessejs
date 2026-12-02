@@ -262,7 +262,11 @@ export const mountHttp = (api: Hono<ApiEnv>): void => {
     const authorization = c.req.header("authorization") ?? ""
     const provided = Buffer.from(authorization.replace(/^Bearer\s+/i, ""))
     const expected = Buffer.from(secret)
-    if (!/^Bearer\s+/i.test(authorization) || provided.byteLength !== expected.byteLength || !timingSafeEqual(provided, expected)) {
+    if (
+      !/^Bearer\s+/i.test(authorization) ||
+      provided.byteLength !== expected.byteLength ||
+      !timingSafeEqual(provided, expected)
+    ) {
       return c.json({ error: "Unauthorized." }, 401)
     }
     return c.json(await cleanupExpiredManagedReleaseUploads())

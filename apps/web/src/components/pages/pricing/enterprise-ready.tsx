@@ -1,6 +1,6 @@
 import { Briefcase, FileCheck, ShieldCheck } from "lucide-react"
 
-import { EnterpriseInquiryForm } from "./enterprise-inquiry-form"
+import { ProjectInquiryForm } from "../project-inquiry-form"
 
 import { Cell } from "./_shared/cell"
 
@@ -32,11 +32,8 @@ const PILLARS = [
  * engagement contract on top.
  *
  * Layout: copy (eyebrow + H2 + paragraph + 3 pillars SLAs / DPAs /
- * Procurement) on the left, embedded enterprise inquiry form on
- * the right. The form is the same mailto-based inquiry used on
- * /enterprise (`<EnterpriseInquiryForm>`) — intentionally duplicated
- * here for layout independence. See the form's file comment for the
- * rationale.
+ * Procurement) on the left, the shared API-backed project inquiry
+ * form on the right.
  *
  * Wrapped in `border-b border-border` so the section divider matches
  * every other pricing section.
@@ -77,7 +74,7 @@ export function EnterpriseReady() {
           </ul>
         </Cell>
         <Cell className="lg:!p-10">
-          <EnterpriseInquiryForm />
+          <ProjectInquiryForm idPrefix="pricing-project-inquiry" />
         </Cell>
       </div>
     </div>

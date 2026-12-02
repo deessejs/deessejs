@@ -116,7 +116,7 @@ function FinalCtaCopyColumn() {
       </h2>
       <p className="max-w-xl text-copy-16 leading-7 text-muted-foreground [&:not(:first-child)]:mt-0">
         Install the CLI to scaffold a project in under five minutes, or talk to
-        our delivery team if you need a hand. Same templates, same contracts,
+        our engineering team if you need a hand. Same templates, same contracts,
         same guarantees.
       </p>
     </div>

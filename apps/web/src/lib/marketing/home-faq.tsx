@@ -75,7 +75,7 @@ export const HOME_FAQ: ReadonlyArray<FaqItem> = [
     value: "ship-with-us",
     question: 'What does "ship with us" mean?',
     answer:
-      "Same templates, same contracts, same guarantees as the self-service path, applied to a specific customer outcome. Our delivery team runs the build with you, you ship to your customers. You keep the code and the contracts at the end.",
+      "Same templates, same contracts, same guarantees as the self-service path, applied to a specific customer outcome. Our engineering team runs the build with you, you ship to your customers. You keep the code and the contracts at the end.",
   },
   {
     value: "lock-in",

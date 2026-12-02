@@ -37,7 +37,7 @@ The [root guide](../../AGENTS.md) holds the rules that cut across every workspac
 | Path            | Owns                                                                    |
 | --------------- | ----------------------------------------------------------------------- |
 | `src/index.ts`  | The Commander program. Every command is registered here.                |
-| `src/commands/` | One file per command.                                                   |
+| `src/commands/` | One file per command, with each multi-command group assembled by its `index.ts`. |
 | `src/api/`      | The typed oRPC client and the response cache.                           |
 | `src/lib/auth/` | The device flow, the token store and the bearer fetch.                  |
 | `src/cache/`    | The on-disk cache under `~/.deessejs/`.                                 |

@@ -1,4 +1,4 @@
-import { InquiryForm } from "./inquiry-form"
+import { ProjectInquiryForm } from "../project-inquiry-form"
 
 /**
  * Inquiry section — 2-col on md+: copy + micro-disclosure on the
@@ -19,8 +19,8 @@ export function Inquiry() {
           Tell us what you are building.
         </h2>
         <p className="text-copy-16 leading-7 text-muted-foreground [&:not(:first-child)]:mt-0">
-          Four fields, two minutes. We reply with a scope within two business
-          days.
+          Share a little context. We will review your inquiry and follow up in a
+          few days.
         </p>
         <ul className="flex flex-col gap-2 text-copy-13 text-muted-foreground">
           <li className="flex gap-2">
@@ -41,15 +41,12 @@ export function Inquiry() {
             <span aria-hidden className="select-none">
               •
             </span>
-            <span>
-              No account, no signup. Submitting opens your mail client with the
-              inquiry pre-filled.
-            </span>
+            <span>No account or signup is needed to get in touch.</span>
           </li>
         </ul>
       </div>
       <div className="p-6 md:sticky md:top-20 md:self-start lg:p-10">
-        <InquiryForm />
+        <ProjectInquiryForm idPrefix="enterprise-project-inquiry" />
       </div>
     </div>
   )

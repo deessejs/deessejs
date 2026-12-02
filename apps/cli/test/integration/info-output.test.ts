@@ -17,7 +17,7 @@ vi.mock("../../src/utils/template-plan.js", () => ({
   resolveManagedTemplateInstallationPlan,
 }))
 
-import { infoCommand } from "../../src/commands/info.js"
+import { infoCommand } from "../../src/commands/template/info.js"
 
 describe("info output modes", () => {
   let stdout: string[] = []
