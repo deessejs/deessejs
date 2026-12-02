@@ -5,7 +5,9 @@ function key(): Buffer {
   const value = serverEnv.NEON_DATABASE_ENCRYPTION_KEY
   if (!value)
     throw new Error("Database credential encryption is not configured")
-  const decoded = Buffer.from(value, "base64")
+  const decoded = /^[A-Fa-f0-9]{64}$/.test(value)
+    ? Buffer.from(value, "hex")
+    : Buffer.from(value, "base64")
   if (decoded.length !== 32)
     throw new Error("Database credential key must contain 32 bytes")
   return decoded
