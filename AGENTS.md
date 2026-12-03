@@ -177,6 +177,9 @@ This repo is staging-first: start from `staging`, work on a branch named `impl/{
 ## Agent tooling
 
 - **Repository skills** live in `.agents/skills/`. Read the relevant `SKILL.md` before using one.
+- **Codebase understanding and engineering design** requests route through [deessejs-mode](.agents/skills/deessejs-mode/SKILL.md). Its Investigation playbook is read-only. Its Design playbook routes to [architect](.agents/skills/architect/SKILL.md), [arena](.agents/skills/arena/SKILL.md), [swarm](.agents/skills/swarm/SKILL.md), and [interrogate](.agents/skills/interrogate/SKILL.md) when each adds value.
+- **Implementation requests** use the [Build playbook](.agents/skills/deessejs-mode/playbooks/build.md). It routes to Design when architectural decisions are needed, uses [TDD](.agents/skills/tdd/SKILL.md) only for explicit test-first/regression requests or bugs with a clear, cheap test path, and loads [TypeScript best practices](.agents/skills/typescript-best-practices/SKILL.md) for `.ts` and `.tsx` work. Ordinary feature tests follow task risk and contracts, not a TDD ritual.
+- **Verification and PR lifecycle** route through `deessejs-mode`: [Verify](.agents/skills/deessejs-mode/playbooks/verify.md), [Opening PR](.agents/skills/deessejs-mode/playbooks/opening-pr.md), [Babysit](.agents/skills/deessejs-mode/playbooks/babysit.md), and [Shipping](.agents/skills/deessejs-mode/playbooks/shipping.md). Local product setup remains owned by [Local App Agent](.agents/skills/local-app-agent/SKILL.md) and its operator guide. Specialized formal verification, blast-radius, and benchmark skills are conditional.
 - **Web research** follows the protocol in "Where your facts come from".
 
 ## Where the documentation lives
