@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import { client } from "@/lib/client"
 import { Button } from "@workspace/ui/components/button"
@@ -33,7 +33,7 @@ export function ManagedDatabaseRestoreDialog({
   const queryClient = useQueryClient()
   const [open, setOpen] = useState(false)
   const [confirmation, setConfirmation] = useState("")
-  const [idempotencyKey, setIdempotencyKey] = useState("")
+  const idempotencyKey = useRef("")
   const [restoring, setRestoring] = useState(false)
   const [failed, setFailed] = useState(false)
 
@@ -41,15 +41,15 @@ export function ManagedDatabaseRestoreDialog({
     if (confirmation !== name) return
     setRestoring(true)
     setFailed(false)
-    const requestKey = idempotencyKey || crypto.randomUUID()
-    setIdempotencyKey(requestKey)
+    const requestKey = idempotencyKey.current || crypto.randomUUID()
+    idempotencyKey.current = requestKey
     try {
       await client.rpc.managedDatabases.restore({
         projectId,
         databaseId,
         idempotencyKey: requestKey,
       })
-      setIdempotencyKey("")
+      idempotencyKey.current = ""
       setConfirmation("")
       setOpen(false)
     } catch {
@@ -100,8 +100,10 @@ export function ManagedDatabaseRestoreDialog({
         </div>
         {failed ? (
           <p role="alert" className="text-sm text-destructive">
-            Restore could not be verified. DS will check the existing Neon
-            project before another recovery request.
+            Restore could not be verified. Inspect the mapped project in Neon.
+            If it is active, refresh this page so DS can verify its saved
+            connections. If it is still deleted and recoverable, retry here.
+            Contact support if it is missing, expired, or its state is unclear.
           </p>
         ) : null}
         <DialogFooter>

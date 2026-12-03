@@ -38,6 +38,18 @@ const recoveryDateFormatter = new Intl.DateTimeFormat("en-US", {
   timeZone: "UTC",
 })
 
+type ManagedDatabaseDetailItem = {
+  environment: string
+  name: string
+  status: string
+  regionId: string
+  canDelete: boolean
+  latestOperationType?: string | null
+  latestOperationErrorCode?: string | null
+  recoveryExpiresAt?: string | null
+}
+type ManagedDatabaseSection = "overview" | "connection" | "data"
+
 export function ManagedDatabaseDetail({
   projectId,
   databaseId,
@@ -47,7 +59,7 @@ export function ManagedDatabaseDetail({
   projectId: string
   databaseId: string
   basePath: string
-  section?: "overview" | "connection" | "data"
+  section?: ManagedDatabaseSection
 }) {
   const databaseOptions = managedDatabaseQueryOptions(projectId, databaseId)
   const listOptions = managedDatabaseListQueryOptions(projectId)
@@ -63,6 +75,75 @@ export function ManagedDatabaseDetail({
   }
 
   const item = database.data.database
+  return (
+    <ManagedDatabaseDetailContent
+      item={item}
+      projectId={projectId}
+      databaseId={databaseId}
+      basePath={basePath}
+      section={section}
+      databaseQueryKey={databaseOptions.queryKey}
+      databaseListQueryKey={listOptions.queryKey}
+    />
+  )
+}
+
+function ManagedDatabaseDetailContent({
+  item,
+  projectId,
+  databaseId,
+  basePath,
+  section,
+  databaseQueryKey,
+  databaseListQueryKey,
+}: {
+  item: ManagedDatabaseDetailItem
+  projectId: string
+  databaseId: string
+  basePath: string
+  section: ManagedDatabaseSection
+  databaseQueryKey: readonly unknown[]
+  databaseListQueryKey: readonly unknown[]
+}) {
+  return (
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
+      <ManagedDatabaseHeader
+        item={item}
+        projectId={projectId}
+        databaseId={databaseId}
+        databaseQueryKey={databaseQueryKey}
+        databaseListQueryKey={databaseListQueryKey}
+      />
+      <DeletionStatusNotice
+        status={item.status}
+        operationType={item.latestOperationType}
+        operationErrorCode={item.latestOperationErrorCode}
+        recoveryExpiresAt={item.recoveryExpiresAt}
+      />
+      <ManagedDatabaseSections
+        projectId={projectId}
+        databaseId={databaseId}
+        basePath={basePath}
+        section={section}
+        ready={item.status === "ready"}
+      />
+    </div>
+  )
+}
+
+function ManagedDatabaseHeader({
+  item,
+  projectId,
+  databaseId,
+  databaseQueryKey,
+  databaseListQueryKey,
+}: {
+  item: ManagedDatabaseDetailItem
+  projectId: string
+  databaseId: string
+  databaseQueryKey: readonly unknown[]
+  databaseListQueryKey: readonly unknown[]
+}) {
   const restoreInProgress =
     item.latestOperationType === "restore" && item.status === "provisioning"
   const restoreNeedsReconciliation =
@@ -76,51 +157,62 @@ export function ManagedDatabaseDetail({
   const canShowRestore =
     item.canDelete &&
     (item.status === "deleted_recoverable" || restoreNeedsReconciliation)
+
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <p className="text-sm text-muted-foreground">
-            {item.environment} database
-          </p>
-          <h1 className="text-3xl font-semibold tracking-tight">{item.name}</h1>
-          <div className="mt-2 flex items-center gap-2">
-            <Badge variant={item.status === "ready" ? "secondary" : "outline"}>
-              {item.status.replaceAll("_", " ")}
-            </Badge>
-            <span className="text-sm text-muted-foreground">
-              {item.regionId}
-            </span>
-          </div>
+    <header className="flex flex-wrap items-start justify-between gap-4">
+      <div>
+        <p className="text-sm text-muted-foreground">
+          {item.environment} database
+        </p>
+        <h1 className="text-3xl font-semibold tracking-tight">{item.name}</h1>
+        <div className="mt-2 flex items-center gap-2">
+          <Badge variant={item.status === "ready" ? "secondary" : "outline"}>
+            {item.status.replaceAll("_", " ")}
+          </Badge>
+          <span className="text-sm text-muted-foreground">{item.regionId}</span>
         </div>
-        {canShowDelete ? (
-          <ManagedDatabaseDeleteDialog
-            projectId={projectId}
-            databaseId={databaseId}
-            name={item.name}
-            environment={item.environment}
-            status={item.status}
-            databaseQueryKey={databaseOptions.queryKey}
-            databaseListQueryKey={listOptions.queryKey}
-          />
-        ) : null}
-        {canShowRestore ? (
-          <ManagedDatabaseRestoreDialog
-            projectId={projectId}
-            databaseId={databaseId}
-            name={item.name}
-            environment={item.environment}
-            databaseQueryKey={databaseOptions.queryKey}
-            databaseListQueryKey={listOptions.queryKey}
-          />
-        ) : null}
-      </header>
-      <DeletionStatusNotice
-        status={item.status}
-        operationType={item.latestOperationType}
-        recoveryExpiresAt={item.recoveryExpiresAt}
-      />
-      {item.status === "ready" ? (
+      </div>
+      {canShowDelete ? (
+        <ManagedDatabaseDeleteDialog
+          projectId={projectId}
+          databaseId={databaseId}
+          name={item.name}
+          environment={item.environment}
+          status={item.status}
+          databaseQueryKey={databaseQueryKey}
+          databaseListQueryKey={databaseListQueryKey}
+        />
+      ) : null}
+      {canShowRestore ? (
+        <ManagedDatabaseRestoreDialog
+          projectId={projectId}
+          databaseId={databaseId}
+          name={item.name}
+          environment={item.environment}
+          databaseQueryKey={databaseQueryKey}
+          databaseListQueryKey={databaseListQueryKey}
+        />
+      ) : null}
+    </header>
+  )
+}
+
+function ManagedDatabaseSections({
+  projectId,
+  databaseId,
+  basePath,
+  section,
+  ready,
+}: {
+  projectId: string
+  databaseId: string
+  basePath: string
+  section: ManagedDatabaseSection
+  ready: boolean
+}) {
+  return (
+    <>
+      {ready ? (
         <nav aria-label="Database pages" className="flex gap-2">
           <Link
             href={`${basePath}/data`}
@@ -136,34 +228,26 @@ export function ManagedDatabaseDetail({
           </Link>
         </nav>
       ) : null}
-      {item.status === "ready" &&
-      (section === "overview" || section === "connection") ? (
-        <ConnectionSection
-          projectId={projectId}
-          databaseId={databaseId}
-          ready={item.status === "ready"}
-        />
+      {ready && (section === "overview" || section === "connection") ? (
+        <ConnectionSection projectId={projectId} databaseId={databaseId} ready />
       ) : null}
-      {item.status === "ready" &&
-      (section === "overview" || section === "data") ? (
-        <DataSection
-          projectId={projectId}
-          databaseId={databaseId}
-          ready={item.status === "ready"}
-        />
+      {ready && (section === "overview" || section === "data") ? (
+        <DataSection projectId={projectId} databaseId={databaseId} ready />
       ) : null}
-    </div>
+    </>
   )
 }
 
 function DeletionStatusNotice({
   status,
   operationType,
+  operationErrorCode,
   recoveryExpiresAt,
 }: {
   status: string
-  operationType?: string | null
-  recoveryExpiresAt?: string | null
+  operationType: string | null | undefined
+  operationErrorCode: string | null | undefined
+  recoveryExpiresAt: string | null | undefined
 }) {
   if (status === "deleted_recoverable") {
     return (
@@ -203,8 +287,9 @@ function DeletionStatusNotice({
         <CardHeader>
           <CardTitle>Database recovery needs verification</CardTitle>
           <CardDescription>
-            Database access stays disabled while DS checks the existing Neon
-            project and its saved connections.
+            <RestoreReconciliationDescription
+              operationErrorCode={operationErrorCode}
+            />
           </CardDescription>
         </CardHeader>
       </Card>
@@ -240,6 +325,30 @@ function DeletionStatusNotice({
   }
 
   return null
+}
+
+function RestoreReconciliationDescription({
+  operationErrorCode,
+}: {
+  operationErrorCode: string | null | undefined
+}) {
+  if (operationErrorCode === "manual_reconciliation") {
+    return (
+      <>
+        Neon could not confirm the project&apos;s recovery state. Check the
+        mapped project in Neon. If it is active, refresh this page so DS can
+        verify its saved connections. If it is still listed as deleted and
+        recoverable, retry here. Contact support if it is missing, expired, or
+        its state is unclear.
+      </>
+    )
+  }
+  return (
+    <>
+      Database access stays disabled while DS checks the existing Neon project
+      and its saved connections.
+    </>
+  )
 }
 
 function ManagedDatabaseDeleteDialog({

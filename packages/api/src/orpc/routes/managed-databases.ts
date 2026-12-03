@@ -21,6 +21,7 @@ import {
   NeonApiError,
   listDatabaseSchemas,
   listNeonBranchIds,
+  listRecoverableNeonProjectIds,
   listDatabaseTables,
   neonProjectExists,
   recoverNeonProject,
@@ -735,6 +736,8 @@ type RestorePreparation = {
   mayRepeatPost: boolean
 }
 
+class RestoreNeedsManualReconciliationError extends Error {}
+
 async function expireManagedDatabaseRestore(
   resource: typeof managedDatabaseResource.$inferSelect,
   userId: string,
@@ -830,7 +833,17 @@ async function verifyManagedDatabaseRestore(
   let restoredBranches = exists
     ? await listNeonBranchIds(resource.providerProjectId, resource.providerBranchId)
     : null
-  if (!exists && (!operation.operation || operation.mayRepeatPost))
+  if (!exists && operation.operation && !operation.mayRepeatPost) {
+    const state = await listRecoverableNeonProjectIds(resource.providerProjectId)
+    if (!state.recoverable) {
+      throw new RestoreNeedsManualReconciliationError(
+        state.unavailable
+          ? "Neon could not confirm the stored project recovery state"
+          : "Neon does not list the stored project as recoverable"
+      )
+    }
+  }
+  if (!exists)
     restoredBranches = await recoverNeonProject(resource.providerProjectId)
   if (!restoredBranches?.includes(resource.providerBranchId))
     throw new Error("The stored Neon branch was not present after recovery")
@@ -846,6 +859,48 @@ async function verifyManagedDatabaseRestore(
     listDatabaseSchemas(decryptDatabaseUri(runtimeCredential.encryptedUri)),
     listDatabaseSchemas(decryptDatabaseUri(migrationCredential.encryptedUri)),
   ])
+}
+
+async function completeManagedDatabaseRestore(
+  resource: typeof managedDatabaseResource.$inferSelect,
+  preparation: RestorePreparation
+) {
+  const completedAt = new Date()
+  await db.update(managedDatabaseResource).set({
+    status: "ready", providerDeletedAt: null, recoveryExpiresAt: null, updatedAt: completedAt,
+  }).where(eq(managedDatabaseResource.id, resource.id))
+  await db.update(managedDatabaseOperation).set({
+    status: "succeeded", errorCode: null, safeErrorSummary: null, updatedAt: completedAt,
+  }).where(eq(managedDatabaseOperation.id, preparation.operationId))
+  const [ready] = await db.select().from(managedDatabaseResource).where(eq(managedDatabaseResource.id, resource.id)).limit(1)
+  const [completed] = await db.select().from(managedDatabaseOperation).where(eq(managedDatabaseOperation.id, preparation.operationId)).limit(1)
+  if (!ready || !completed) throw new Error("Managed database restore completion could not be recorded")
+  return { database: safeDatabase(ready), operation: safeOperation(completed) }
+}
+
+async function recordManagedDatabaseRestoreFailure(
+  resource: typeof managedDatabaseResource.$inferSelect,
+  preparation: RestorePreparation,
+  error: unknown
+) {
+  const retryable = error instanceof NeonApiError && (error.status === 423 || error.status === 503)
+  const manualReconciliation = error instanceof RestoreNeedsManualReconciliationError
+  const errorCode = retryable
+    ? "provider_retryable"
+    : manualReconciliation
+      ? "manual_reconciliation"
+      : "restore_needs_reconciliation"
+  const safeErrorSummary = retryable
+    ? "Neon is temporarily busy. Retry to continue recovery."
+    : manualReconciliation
+      ? "Neon could not confirm that the stored project is still recoverable. Check this exact project in Neon before retrying."
+      : "Recovery could not be verified. DS will check the existing Neon project before another attempt."
+  await db.update(managedDatabaseResource)
+    .set({ status: "needs_reconciliation", updatedAt: new Date() })
+    .where(eq(managedDatabaseResource.id, resource.id))
+  await db.update(managedDatabaseOperation).set({
+    status: "needs_reconciliation", errorCode, safeErrorSummary, updatedAt: new Date(),
+  }).where(eq(managedDatabaseOperation.id, preparation.operationId))
 }
 
 const restoreDatabase = base
@@ -880,28 +935,9 @@ const restoreDatabase = base
 
     try {
       await verifyManagedDatabaseRestore(resource, preparation)
-
-      const completedAt = new Date()
-      await db.update(managedDatabaseResource).set({
-        status: "ready", providerDeletedAt: null, recoveryExpiresAt: null, updatedAt: completedAt,
-      }).where(eq(managedDatabaseResource.id, resource.id))
-      await db.update(managedDatabaseOperation).set({
-        status: "succeeded", errorCode: null, safeErrorSummary: null, updatedAt: completedAt,
-      }).where(eq(managedDatabaseOperation.id, preparation.operationId))
-      const [ready] = await db.select().from(managedDatabaseResource).where(eq(managedDatabaseResource.id, resource.id)).limit(1)
-      const [completed] = await db.select().from(managedDatabaseOperation).where(eq(managedDatabaseOperation.id, preparation.operationId)).limit(1)
-      if (!ready || !completed) throw e.DATABASE_RESTORE_FAILED()
-      return { database: safeDatabase(ready), operation: safeOperation(completed) }
+      return await completeManagedDatabaseRestore(resource, preparation)
     } catch (error) {
-      const retryable = error instanceof NeonApiError && (error.status === 423 || error.status === 503)
-      const errorCode = retryable ? "provider_retryable" : "restore_needs_reconciliation"
-      const safeErrorSummary = retryable
-        ? "Neon is temporarily busy. Retry to continue recovery."
-        : "Recovery could not be verified. DS will check the existing Neon project before another attempt."
-      await db.update(managedDatabaseResource).set({ status: "needs_reconciliation", updatedAt: new Date() }).where(eq(managedDatabaseResource.id, resource.id))
-      await db.update(managedDatabaseOperation).set({
-        status: "needs_reconciliation", errorCode, safeErrorSummary, updatedAt: new Date(),
-      }).where(eq(managedDatabaseOperation.id, preparation.operationId))
+      await recordManagedDatabaseRestoreFailure(resource, preparation, error)
       throw e.DATABASE_RESTORE_FAILED()
     }
   })
@@ -919,7 +955,10 @@ const getDatabase = base
       input.databaseId
     )
     if (!resource) throw e.DATABASE_NOT_FOUND()
-    const [latestOperation] = await db.select({ type: managedDatabaseOperation.type })
+    const [latestOperation] = await db.select({
+      type: managedDatabaseOperation.type,
+      errorCode: managedDatabaseOperation.errorCode,
+    })
       .from(managedDatabaseOperation)
       .where(eq(managedDatabaseOperation.databaseId, resource.id))
       .orderBy(desc(managedDatabaseOperation.createdAt))
@@ -928,6 +967,7 @@ const getDatabase = base
       database: {
         ...safeDatabase(resource),
         latestOperationType: latestOperation?.type ?? null,
+        latestOperationErrorCode: latestOperation?.errorCode ?? null,
       },
     }
   })
