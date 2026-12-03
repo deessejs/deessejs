@@ -1,0 +1,1 @@
+ALTER TABLE "github_project" ADD COLUMN "display_name" text;

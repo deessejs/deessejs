@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto"
 import { and, asc, desc, eq, inArray } from "drizzle-orm"
 import { z } from "zod"
 import { hasManagingRole } from "@workspace/auth/organization/roles"
+import { ProjectDisplayNameUpdateV1 } from "@workspace/contracts/v1"
 import {
   db,
   githubAppInstallation,
@@ -374,6 +375,7 @@ const listProjects = base
     const projects = await db
       .select({
         id: githubProject.id,
+        displayName: githubProject.displayName,
         repositoryId: githubProject.repositoryId,
         repositoryFullName: githubProject.repositoryFullName,
         repositoryUrl: githubProject.repositoryUrl,
@@ -415,6 +417,7 @@ const listProjects = base
         return {
           id: project.id,
           name:
+            project.displayName ??
             project.repositoryFullName.split("/").at(-1) ??
             project.repositoryFullName,
           repositoryId: project.repositoryId,
@@ -452,6 +455,7 @@ const getProject = base
     const [project] = await db
       .select({
         id: githubProject.id,
+        displayName: githubProject.displayName,
         repositoryFullName: githubProject.repositoryFullName,
         repositoryUrl: githubProject.repositoryUrl,
         isPrivate: githubProject.isPrivate,
@@ -487,6 +491,7 @@ const getProject = base
       project: {
         ...project,
         name:
+          project.displayName ??
           project.repositoryFullName.split("/").at(-1) ??
           project.repositoryFullName,
         status: check?.status ?? ("needs_revalidation" as const),
@@ -497,6 +502,52 @@ const getProject = base
         aliasCount: check?.aliasCount ?? null,
       },
     }
+  })
+
+const updateProjectDisplayName = base
+  .input(
+    z.object({
+      slug: z.string().min(1),
+      projectId: z.string().uuid(),
+      ...ProjectDisplayNameUpdateV1.shape,
+    })
+  )
+  .errors({
+    ...deniedErrors,
+    PROJECT_NOT_FOUND: {
+      status: 404,
+      message: "This project was not found in this organization.",
+    },
+    PROJECT_MANAGEMENT_REQUIRED: {
+      status: 403,
+      message: "An organization owner or admin is required to rename projects.",
+    },
+  })
+  .use(authGuard)
+  .handler(async ({ context, input, errors }) => {
+    const organization = await findOrganizationForMember(
+      context.user.id,
+      input.slug
+    )
+    if (!organization) throw errors.ORGANIZATION_ACCESS_DENIED()
+    if (!hasManagingRole(organization.role)) {
+      throw errors.PROJECT_MANAGEMENT_REQUIRED()
+    }
+
+    const displayName = input.displayName?.trim() || null
+    const [updated] = await db
+      .update(githubProject)
+      .set({ displayName })
+      .where(
+        and(
+          eq(githubProject.id, input.projectId),
+          eq(githubProject.organizationId, organization.id)
+        )
+      )
+      .returning({ id: githubProject.id })
+    if (!updated) throw errors.PROJECT_NOT_FOUND()
+
+    return { success: true as const, displayName }
   })
 
 const importProject = base
@@ -662,5 +713,6 @@ export const githubAppRouter = {
   projects: {
     list: listProjects,
     get: getProject,
+    updateDisplayName: updateProjectDisplayName,
   },
 }
