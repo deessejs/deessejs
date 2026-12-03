@@ -1,0 +1,3 @@
+# Ship or merge
+
+Use only after an explicit user request to merge or ship. Verify the exact current patch and base independently from its author when a separate reviewer/tool is available; disclose when that is unavailable. For a PR stack, verify contiguous dependencies bottom-up. Re-run affected verification whenever the patch or base changes. Merge at most one PR at a time and re-evaluate the stack after each. Follow repository protection and release guards. Stop for a human decision at any point not authorized by the request. Never merge by initiative, and never publish as a side effect of this route.

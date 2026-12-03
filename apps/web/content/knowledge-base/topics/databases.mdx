@@ -11,3 +11,13 @@ strategies, zero-downtime schema changes, and the
 pgvector setup for embeddings. Read "Manage Postgres
 migrations" before you write your first migration in
 production.
+
+## DS-managed Neon connection strings
+
+DS-managed Neon databases provide two application-role connection strings in
+the project database dashboard. Use `DATABASE_URL` (pooled) for application
+runtime traffic and `DATABASE_URL_UNPOOLED` (direct) for Drizzle Kit schema
+migrations. Both values use the least-privilege DS application role. Provider
+owner credentials remain private to DS. Existing databases retrieve and store
+the direct URI from Neon's connection URI API when a project maintainer first
+reveals the strings.

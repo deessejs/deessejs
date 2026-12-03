@@ -1,10 +1,11 @@
 "use client"
 
 import Link from "next/link"
-import { useState } from "react"
-import { useQuery } from "@tanstack/react-query"
+import { useRef, useState } from "react"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { client } from "@/lib/client"
 import {
+  managedDatabaseListQueryOptions,
   managedDatabaseQueryOptions,
   managedDatabaseRowsQueryOptions,
   managedDatabaseSchemasQueryOptions,
@@ -19,6 +20,22 @@ import {
   CardHeader,
   CardTitle,
 } from "@workspace/ui/components/card"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@workspace/ui/components/dialog"
+import { Input } from "@workspace/ui/components/input"
+
+const recoveryDateFormatter = new Intl.DateTimeFormat("en-US", {
+  dateStyle: "medium",
+  timeStyle: "short",
+  timeZone: "UTC",
+})
 
 export function ManagedDatabaseDetail({
   projectId,
@@ -31,7 +48,9 @@ export function ManagedDatabaseDetail({
   basePath: string
   section?: "overview" | "connection" | "data"
 }) {
-  const database = useQuery(managedDatabaseQueryOptions(projectId, databaseId))
+  const databaseOptions = managedDatabaseQueryOptions(projectId, databaseId)
+  const listOptions = managedDatabaseListQueryOptions(projectId)
+  const database = useQuery(databaseOptions)
 
   if (database.isLoading) return <p role="status">Loading database…</p>
   if (database.isError || !database.data) {
@@ -45,40 +64,65 @@ export function ManagedDatabaseDetail({
   const item = database.data.database
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
-      <header>
-        <p className="text-sm text-muted-foreground">
-          {item.environment} database
-        </p>
-        <h1 className="text-3xl font-semibold tracking-tight">{item.name}</h1>
-        <div className="mt-2 flex items-center gap-2">
-          <Badge variant={item.status === "ready" ? "secondary" : "outline"}>
-            {item.status.replaceAll("_", " ")}
-          </Badge>
-          <span className="text-sm text-muted-foreground">{item.regionId}</span>
+      <header className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <p className="text-sm text-muted-foreground">
+            {item.environment} database
+          </p>
+          <h1 className="text-3xl font-semibold tracking-tight">{item.name}</h1>
+          <div className="mt-2 flex items-center gap-2">
+            <Badge variant={item.status === "ready" ? "secondary" : "outline"}>
+              {item.status.replaceAll("_", " ")}
+            </Badge>
+            <span className="text-sm text-muted-foreground">
+              {item.regionId}
+            </span>
+          </div>
         </div>
+        {item.canDelete &&
+        item.status !== "deleted_recoverable" &&
+        item.status !== "deleted" ? (
+          <ManagedDatabaseDeleteDialog
+            projectId={projectId}
+            databaseId={databaseId}
+            name={item.name}
+            environment={item.environment}
+            status={item.status}
+            databaseQueryKey={databaseOptions.queryKey}
+            databaseListQueryKey={listOptions.queryKey}
+          />
+        ) : null}
       </header>
-      <nav aria-label="Database pages" className="flex gap-2">
-        <Link
-          href={`${basePath}/data`}
-          className="rounded-md px-3 py-2 text-sm underline"
-        >
-          Data
-        </Link>
-        <Link
-          href={`${basePath}/connection`}
-          className="rounded-md px-3 py-2 text-sm underline"
-        >
-          Connection
-        </Link>
-      </nav>
-      {section === "overview" || section === "connection" ? (
+      <DeletionStatusNotice
+        status={item.status}
+        recoveryExpiresAt={item.recoveryExpiresAt}
+      />
+      {item.status === "ready" ? (
+        <nav aria-label="Database pages" className="flex gap-2">
+          <Link
+            href={`${basePath}/data`}
+            className="rounded-md px-3 py-2 text-sm underline"
+          >
+            Data
+          </Link>
+          <Link
+            href={`${basePath}/connection`}
+            className="rounded-md px-3 py-2 text-sm underline"
+          >
+            Connection
+          </Link>
+        </nav>
+      ) : null}
+      {item.status === "ready" &&
+      (section === "overview" || section === "connection") ? (
         <ConnectionSection
           projectId={projectId}
           databaseId={databaseId}
           ready={item.status === "ready"}
         />
       ) : null}
-      {section === "overview" || section === "data" ? (
+      {item.status === "ready" &&
+      (section === "overview" || section === "data") ? (
         <DataSection
           projectId={projectId}
           databaseId={databaseId}
@@ -86,6 +130,157 @@ export function ManagedDatabaseDetail({
         />
       ) : null}
     </div>
+  )
+}
+
+function DeletionStatusNotice({
+  status,
+  recoveryExpiresAt,
+}: {
+  status: string
+  recoveryExpiresAt?: string | null
+}) {
+  if (status === "deleted_recoverable") {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>Neon project deleted</CardTitle>
+          <CardDescription>
+            Its database contents are unavailable. Contact support promptly if
+            you need recovery. Neon&apos;s recovery window ends{" "}
+            {recoveryExpiresAt
+              ? recoveryDateFormatter.format(new Date(recoveryExpiresAt))
+              : "the provider recovery window expires"}
+            .
+          </CardDescription>
+        </CardHeader>
+      </Card>
+    )
+  }
+
+  if (status === "deleting") {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>Neon project deletion is being reconciled</CardTitle>
+          <CardDescription>
+            Database access is disabled while DS checks the linked Neon project
+            deletion status.
+          </CardDescription>
+        </CardHeader>
+      </Card>
+    )
+  }
+
+  return null
+}
+
+function ManagedDatabaseDeleteDialog({
+  projectId,
+  databaseId,
+  name,
+  environment,
+  status,
+  databaseQueryKey,
+  databaseListQueryKey,
+}: {
+  projectId: string
+  databaseId: string
+  name: string
+  environment: string
+  status: string
+  databaseQueryKey: readonly unknown[]
+  databaseListQueryKey: readonly unknown[]
+}) {
+  const queryClient = useQueryClient()
+  const [open, setOpen] = useState(false)
+  const [confirmation, setConfirmation] = useState("")
+  const idempotencyKey = useRef("")
+  const [deleting, setDeleting] = useState(false)
+  const [failed, setFailed] = useState(false)
+
+  async function deleteDatabase() {
+    if (confirmation !== name) return
+    const requestKey = idempotencyKey.current || crypto.randomUUID()
+    idempotencyKey.current = requestKey
+    setDeleting(true)
+    setFailed(false)
+    try {
+      await client.rpc.managedDatabases.delete({
+        projectId,
+        databaseId,
+        idempotencyKey: requestKey,
+      })
+      idempotencyKey.current = ""
+      setOpen(false)
+      setConfirmation("")
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: databaseQueryKey }),
+        queryClient.invalidateQueries({ queryKey: databaseListQueryKey }),
+      ])
+    } catch {
+      setFailed(true)
+      await queryClient.invalidateQueries({ queryKey: databaseQueryKey })
+    } finally {
+      setDeleting(false)
+    }
+  }
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(nextOpen) => {
+        setOpen(nextOpen)
+        if (!nextOpen) setConfirmation("")
+      }}
+    >
+      <DialogTrigger asChild>
+        <Button variant="destructive" size="sm">
+          {status === "deleting" || status === "needs_reconciliation"
+            ? "Retry deletion"
+            : "Delete database"}
+        </Button>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Delete {name}?</DialogTitle>
+          <DialogDescription>
+            This deletes the Neon project for the {environment} database,
+            including all its branches, databases, endpoints, roles, and
+            database contents. Neon may allow recovery for up to seven days. The
+            DS project remains.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="grid gap-2">
+          <p className="text-sm text-muted-foreground">
+            Type <strong>{name}</strong> to confirm.
+          </p>
+          <Input
+            value={confirmation}
+            onChange={(event) => setConfirmation(event.target.value)}
+            autoComplete="off"
+          />
+        </div>
+        {failed ? (
+          <p role="alert" className="text-sm text-destructive">
+            Deletion could not be confirmed. Retry to check the Neon project
+            status.
+          </p>
+        ) : null}
+        <DialogFooter>
+          <Button variant="outline" onClick={() => setOpen(false)}>
+            Cancel
+          </Button>
+          <Button
+            variant="destructive"
+            disabled={confirmation !== name || deleting}
+            onClick={() => void deleteDatabase()}
+          >
+            {deleting ? "Deleting…" : "Delete Neon project"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   )
 }
 
@@ -98,7 +293,7 @@ function ConnectionSection({
   databaseId: string
   ready: boolean
 }) {
-  const [uri, setUri] = useState<string | null>(null)
+  const [connections, setConnections] = useState<{ runtime: string; migration: string } | null>(null)
   const [revealing, setRevealing] = useState(false)
   const [revealError, setRevealError] = useState(false)
 
@@ -110,7 +305,7 @@ function ConnectionSection({
         projectId,
         databaseId,
       })
-      setUri(result.uri)
+      setConnections({ runtime: result.runtime.uri, migration: result.migration?.uri ?? "" })
     } catch {
       setRevealError(true)
     } finally {
@@ -123,25 +318,20 @@ function ConnectionSection({
       <CardHeader>
         <CardTitle>Connection</CardTitle>
         <CardDescription>
-          Set this value as DATABASE_URL in your project’s local environment or
-          deployment settings. Then run the migration command already defined by
-          your project.
+          Use DATABASE_URL for runtime connections and DATABASE_URL_UNPOOLED for migrations.
         </CardDescription>
       </CardHeader>
       <CardContent className="grid gap-3">
-        {uri ? (
+        {connections ? (
           <>
-            <div
-              className="rounded-md border bg-muted p-3 font-mono text-xs break-all"
-              aria-label="Database connection URI"
-            >
-              {uri}
-            </div>
+            {([ ["DATABASE_URL", connections.runtime], ["DATABASE_URL_UNPOOLED", connections.migration] ] as const).map(([name, value]) => (
+              <div key={name} className="grid gap-2">
+                <strong>{name}</strong>
+                {value ? <><div className="rounded-md border bg-muted p-3 font-mono text-xs break-all" aria-label={`${name} connection URI`}>{value}</div><Button onClick={() => void navigator.clipboard.writeText(value)}>Copy {name}</Button></> : <p>Direct migration connection is unavailable. Reveal again after the database finishes provisioning.</p>}
+              </div>
+            ))}
             <div className="flex gap-2">
-              <Button onClick={() => void navigator.clipboard.writeText(uri)}>
-                Copy DATABASE_URL
-              </Button>
-              <Button variant="outline" onClick={() => setUri(null)}>
+              <Button variant="outline" onClick={() => setConnections(null)}>
                 Hide
               </Button>
             </div>

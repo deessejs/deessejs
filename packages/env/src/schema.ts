@@ -175,11 +175,14 @@ export const serverInputShape = {
   NEON_API_KEY: z.string().min(1).optional(),
   NEON_DEFAULT_REGION: z
     .string()
-    .regex(/^[a-z]{3}-[a-z]+-[0-9]+$/)
+    .regex(
+      /^(?:aws|azure)-[a-z0-9]+(?:-[a-z0-9]+)*$/,
+      "NEON_DEFAULT_REGION must be a Neon region identifier"
+    )
     .default("aws-us-east-2"),
   NEON_DATABASE_ENCRYPTION_KEY: z
     .string()
-    .regex(/^[A-Za-z0-9+/]{43}=$/)
+    .regex(/^(?:[A-Fa-f0-9]{64}|[A-Za-z0-9+/]{43}=)$/)
     .optional(),
 
   // Stripe subscriptions are optional until the operator provisions the

@@ -1,0 +1,12 @@
+---
+name: deessejs-mode
+description: Route DeesseJS understanding, design, implementation, verification, and requested PR lifecycle work to focused workflows. Use for codebase investigation, architecture decisions, implementation, product evidence, or explicit PR follow-up and shipping requests.
+---
+
+# DeesseJS mode
+
+Use this skill as the entry point for understanding and engineering work in this repository. Choose the [Investigation playbook](playbooks/investigation.md) for read-only explanations, rationale, teaching, and work recaps. Choose [Design](playbooks/design.md) for design-only requests or architectural decisions, and [Build](playbooks/build.md) for implementation. Choose [Verify](playbooks/verify.md) for product evidence or verification design. Choose [Opening PR](playbooks/opening-pr.md) to prepare a requested PR, [Babysit](playbooks/babysit.md) for requested status follow-up, and [Shipping](playbooks/shipping.md) only when the user explicitly asks to merge or ship. Investigation stays read-only. These routes add no approval gate to implementation already requested.
+
+The playbooks route to focused skills: [how](../how/SKILL.md), [why](../why/SKILL.md), [teach](../teach/SKILL.md), [recall](../recall/SKILL.md), [architect](../architect/SKILL.md), [arena](../arena/SKILL.md), [swarm](../swarm/SKILL.md), [interrogate](../interrogate/SKILL.md), [tdd](../tdd/SKILL.md), [TypeScript best practices](../typescript-best-practices/SKILL.md), [verify-deessejs](../verify-deessejs/SKILL.md), [maintain-verification-skill](../maintain-verification-skill/SKILL.md), [formal verification creation](../create-formal-verification-skill/SKILL.md), [formal verification maintenance](../maintain-formal-verification-skill/SKILL.md), [blast-radius](../blast-radius/SKILL.md), and [benchmark-checklist](../benchmark-checklist/SKILL.md). Use only the skills that fit the request. Do not make each workflow run every skill.
+
+Use only the focused capabilities relevant to the request. Product behavior evidence is distinct from CI checks and architecture review. `Shipping` never authorizes a merge by itself. This structure adapts selected [Cursor PStack routing patterns](https://github.com/cursor/plugins/blob/main/pstack/skills/poteto-mode/SKILL.md) to repository-local Codex skills and available project sources. It does not depend on Cursor transcript paths, slash-command invocation, or Cursor-only agent capabilities.

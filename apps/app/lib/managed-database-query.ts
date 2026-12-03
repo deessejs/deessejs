@@ -7,7 +7,8 @@ export const managedDatabaseListQueryOptions = (projectId: string) =>
     queryFn: () => client.rpc.managedDatabases.list({ projectId }),
     refetchInterval: (query) =>
       query.state.data?.databases.some(
-        (database) => database.status === "provisioning"
+        (database) =>
+          database.status === "provisioning" || database.status === "deleting"
       )
         ? 2_000
         : false,
@@ -21,7 +22,10 @@ export const managedDatabaseQueryOptions = (
     queryKey: ["managed-database", projectId, databaseId] as const,
     queryFn: () => client.rpc.managedDatabases.get({ projectId, databaseId }),
     refetchInterval: (query) =>
-      query.state.data?.database.status === "provisioning" ? 2_000 : false,
+      query.state.data?.database.status === "provisioning" ||
+      query.state.data?.database.status === "deleting"
+        ? 2_000
+        : false,
   })
 
 export const managedDatabaseSchemasQueryOptions = (
