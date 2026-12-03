@@ -873,6 +873,7 @@ async function startManagedDatabaseRestore(input: {
       await tx.insert(managedDatabaseOperation).values({
         id: operationId, databaseId: currentResource.id, type: "restore", status: "running",
         idempotencyKey, requestedBy: userId, errorCode: "restore_claimed",
+        createdAt: claimUpdatedAt, updatedAt: claimUpdatedAt,
       })
       await tx.insert(managedDatabaseAudit).values({ id: randomUUID(), databaseId: currentResource.id, actorId: userId, action: "restore" })
     } else {
