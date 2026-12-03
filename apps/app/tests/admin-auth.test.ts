@@ -189,6 +189,15 @@ describe("getCurrentAdmin", () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
+  it("fails closed when Next has not supplied its selected PORT", async () => {
+    vi.stubEnv("PORT", "")
+
+    await expect(getCurrentAdmin()).rejects.toThrow(
+      "Cannot resolve a trusted DeesseJS local app origin. The Host header must match this Next.js server's loopback host and PORT."
+    )
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
   it("rejects an untrusted preview host instead of falling back to production", async () => {
     vi.stubEnv("VERCEL_ENV", "preview")
     vi.stubEnv(

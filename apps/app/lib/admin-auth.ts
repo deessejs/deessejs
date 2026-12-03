@@ -77,6 +77,8 @@ function resolvePreviewOrigin(requestHost: string | null): URL {
 }
 
 function getConfiguredPort(): number | null {
+  // Next sets PORT to the bound port after selecting a retry port, then
+  // exposes it to render workers. Do not infer this from the request Host.
   const configuredPort = Number(process.env.PORT)
   if (
     !Number.isInteger(configuredPort) ||
