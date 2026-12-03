@@ -2,6 +2,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 
 const state = vi.hoisted(() => ({
   primaryKey: true,
+  columns: [
+    { columnName: "id", dataType: "integer" },
+    { columnName: "label", dataType: "text" },
+  ],
   rows: [
     { id: 1, label: "synthetic-a" },
     { id: 2, label: "synthetic-b" },
@@ -21,12 +25,22 @@ function safeSyntheticPage(
 ) {
   let cumulativeBytes = 0
   return rows.slice(offset, offset + limit).map((row, index) => {
-    cumulativeBytes += Buffer.byteLength(
-      JSON.stringify(row, (_key, value: unknown) =>
-        typeof value === "bigint" ? value.toString() : value
-      ),
-      "utf8"
+    const sqlRow = Object.fromEntries(
+      Object.entries(row).map(([key, value]) => [
+        key,
+        Buffer.isBuffer(value) ? `\\x${value.toString("hex")}` : value,
+      ])
     )
+    const byteaAdjustment = Object.values(row)
+      .filter(Buffer.isBuffer)
+      .reduce((total, value) => total + value.length * 2 + 32, 0)
+    cumulativeBytes +=
+      Buffer.byteLength(
+        JSON.stringify(sqlRow, (_key, value: unknown) =>
+          typeof value === "bigint" ? value.toString() : value
+        ),
+        "utf8"
+      ) + byteaAdjustment
     const rowNumber = index + 1
     const pageBytes = cumulativeBytes + rowNumber + 1
     const lookahead = rowNumber > pageSize
@@ -48,10 +62,7 @@ vi.mock("postgres", () => ({
     const sql = (strings: TemplateStringsArray, ..._values: unknown[]) => {
       const query = strings.join("?")
       if (query.includes("information_schema.columns")) {
-        return Promise.resolve([
-          { columnName: "id", dataType: "integer" },
-          { columnName: "label", dataType: "text" },
-        ])
+        return Promise.resolve(state.columns)
       }
       if (query.includes("from pg_index")) {
         return Promise.resolve(state.primaryKey ? [{ columnName: "id" }] : [])
@@ -92,6 +103,10 @@ import { selectDatabaseRows } from "../../src/core/managed-databases/neon.js"
 describe("selectDatabaseRows", () => {
   beforeEach(() => {
     state.primaryKey = true
+    state.columns = [
+      { columnName: "id", dataType: "integer" },
+      { columnName: "label", dataType: "text" },
+    ]
     state.rows = [
       { id: 1, label: "synthetic-a" },
       { id: 2, label: "synthetic-b" },
@@ -207,6 +222,23 @@ describe("selectDatabaseRows", () => {
       selectDatabaseRows("synthetic", "public", "large_page", 0, 50)
     ).rejects.toThrow("Table response is too large")
     expect(state.transferredRows[2]?.label).toBeNull()
+    expect(state.transferredBytes).toBeLessThan(1_000_000)
+  })
+
+  it("bounds bytea using its larger Buffer JSON representation before transfer", async () => {
+    state.columns = [
+      { columnName: "id", dataType: "integer" },
+      { columnName: "payload", dataType: "bytea" },
+    ]
+    state.rows = [{ id: 1, payload: Buffer.alloc(300_000, 7) }]
+
+    await expect(
+      selectDatabaseRows("synthetic", "public", "binary", 0, 50)
+    ).rejects.toThrow("Table response is too large")
+    expect(state.statements[0]?.query).toContain(
+      'octet_length(viewer_row."payload")'
+    )
+    expect(state.transferredRows[0]?.payload).toBeNull()
     expect(state.transferredBytes).toBeLessThan(1_000_000)
   })
 })

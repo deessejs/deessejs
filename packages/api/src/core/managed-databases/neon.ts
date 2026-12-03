@@ -70,10 +70,18 @@ export async function grantMigrationPrivileges(
   databaseName: string,
   appRole: string
 ): Promise<void> {
-  const owner = postgres(ownerUri, { prepare: false, max: 1, connect_timeout: 15 })
+  const owner = postgres(ownerUri, {
+    prepare: false,
+    max: 1,
+    connect_timeout: 15,
+  })
   try {
-    await owner.unsafe(`GRANT CREATE ON DATABASE ${quoteIdentifier(databaseName)} TO ${quoteIdentifier(appRole)}`)
-    await owner.unsafe(`GRANT USAGE, CREATE ON SCHEMA public TO ${quoteIdentifier(appRole)}`)
+    await owner.unsafe(
+      `GRANT CREATE ON DATABASE ${quoteIdentifier(databaseName)} TO ${quoteIdentifier(appRole)}`
+    )
+    await owner.unsafe(
+      `GRANT USAGE, CREATE ON SCHEMA public TO ${quoteIdentifier(appRole)}`
+    )
   } finally {
     await owner.end({ timeout: 5 })
   }
@@ -141,7 +149,9 @@ export async function provisionNeonDatabase(input: {
     const viewerIdentifier = quoteIdentifier(viewerRole)
     await ensureLoginRole(owner, appRole, appPassword)
     await ensureLoginRole(owner, viewerRole, viewerPassword)
-    await owner.unsafe(`GRANT CREATE ON DATABASE ${quoteIdentifier(databaseName)} TO ${appIdentifier}`)
+    await owner.unsafe(
+      `GRANT CREATE ON DATABASE ${quoteIdentifier(databaseName)} TO ${appIdentifier}`
+    )
     await owner.unsafe("REVOKE CREATE ON SCHEMA public FROM PUBLIC")
     await owner.unsafe(
       `GRANT CONNECT, TEMP ON DATABASE ${quoteIdentifier(databaseName)} TO ${appIdentifier}`
@@ -159,11 +169,19 @@ export async function provisionNeonDatabase(input: {
     await owner.unsafe(
       `GRANT SELECT ON ALL TABLES IN SCHEMA public TO ${viewerIdentifier}`
     )
-    const appUri = await retrieveRoleUri({ ...target, projectId, branchId, databaseName }, appRole, true)
+    const appUri = await retrieveRoleUri(
+      { ...target, projectId, branchId, databaseName },
+      appRole,
+      true
+    )
     const app = new URL(appUri)
     app.username = appRole
     app.password = appPassword
-    const appDirectUri = await retrieveRoleUri({ ...target, projectId, branchId, databaseName }, appRole, false)
+    const appDirectUri = await retrieveRoleUri(
+      { ...target, projectId, branchId, databaseName },
+      appRole,
+      false
+    )
     const direct = new URL(appDirectUri)
     direct.username = appRole
     direct.password = appPassword
@@ -179,7 +197,11 @@ export async function provisionNeonDatabase(input: {
     } finally {
       await appSql.end({ timeout: 5 })
     }
-    const viewerUri = await retrieveRoleUri({ ...target, projectId, branchId, databaseName }, viewerRole, true)
+    const viewerUri = await retrieveRoleUri(
+      { ...target, projectId, branchId, databaseName },
+      viewerRole,
+      true
+    )
     const viewer = new URL(viewerUri)
     viewer.username = viewerRole
     viewer.password = viewerPassword
@@ -438,9 +460,7 @@ export async function selectDatabaseRows(
       .map(({ columnName }) => quoteIdentifier(columnName))
       .join(", ")
     const windowOrder = primaryKeyOrder ? `order by ${primaryKeyOrder}` : ""
-    const rowNumberWindow = primaryKeyOrder
-      ? `order by ${primaryKeyOrder}`
-      : ""
+    const rowNumberWindow = primaryKeyOrder ? `order by ${primaryKeyOrder}` : ""
     const internalNames = internalViewerColumnNames(
       cols.map(({ columnName }) => columnName)
     )
@@ -452,12 +472,25 @@ export async function selectDatabaseRows(
         return `case when ${internal("rowNumber")} <= $3 and ${internal("pageBytes")} <= $4 then ${identifier} else null end as ${identifier}`
       })
       .join(", ")
+    const byteaResponseAdjustment = cols
+      .filter(({ dataType }) => dataType === "bytea")
+      .map(
+        ({ columnName }) =>
+          `(coalesce(octet_length(viewer_row.${quoteIdentifier(columnName)}), 0)::bigint * 2 + 32)`
+      )
+      .join(" + ")
+    const rowResponseBytes = [
+      "octet_length(row_to_json(viewer_row)::text)::bigint",
+      byteaResponseAdjustment,
+    ]
+      .filter(Boolean)
+      .join(" + ")
     const rawRows = await sql.unsafe(
       `with viewer_window as materialized (
         select ${names} from ${tableIdentifier} ${windowOrder}
         limit $1 offset $2
       ), viewer_page as materialized (
-        select octet_length(row_to_json(viewer_row)::text)::bigint as ${internal("rowBytes")},
+        select ${rowResponseBytes} as ${internal("rowBytes")},
           row_number() over (${rowNumberWindow}) as ${internal("rowNumber")},
           viewer_row.*
         from viewer_window as viewer_row
@@ -509,7 +542,13 @@ export async function selectDatabaseRows(
 }
 
 function internalViewerColumnNames(columnNames: string[]) {
-  const keys = ["rowBytes", "rowNumber", "pageBytes", "resultRowNumber", "overflow"] as const
+  const keys = [
+    "rowBytes",
+    "rowNumber",
+    "pageBytes",
+    "resultRowNumber",
+    "overflow",
+  ] as const
   let suffix = 0
   while (
     keys.some((key) => columnNames.includes(`__ds_viewer_${suffix}_${key}`))
