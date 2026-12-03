@@ -5,7 +5,7 @@ description: Run and functionally test DeesseJS in one local worktree through it
 
 # Test DeesseJS locally as an agent
 
-Use this procedure to start and functionally test the app and CLI in one worktree. The canonical commands, prerequisites, isolated database behavior, and troubleshooting are maintained in [Local agent worktrees](../../../docs/local-agent-worktrees.md). Use that guide as the source of truth for environment mechanics.
+Use this procedure to start and functionally test the authenticated app and CLI in one worktree. The canonical commands, prerequisites, isolated database behavior, and troubleshooting are maintained in [Local agent worktrees](../../../docs/local-agent-worktrees.md). Use that guide as the source of truth for environment mechanics and to choose a web-only runtime for marketing-site changes. Do not start the full app/API stack for a change confined to `apps/web`; use the workspace-scoped commands there. Keep this full procedure for product journeys that need the authenticated app, API, database, or CLI.
 
 This skill covers functional app and CLI testing.
 
