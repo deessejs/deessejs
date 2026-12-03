@@ -1,10 +1,10 @@
-import { cliDeviceExpired } from "../../../errors/index.js"
-import { sleep } from "../../../utils/sleep.js"
+import { cliDeviceExpired } from "@/errors/index.js"
+import { sleep } from "@/utils/sleep.js"
 
-import { bearerFetch } from "../store/bearer-fetch.js"
-import { createCliAuthClient } from "../store/better-auth-client.js"
+import { bearerFetch } from "@/lib/auth/store/bearer-fetch.js"
+import { createCliAuthClient } from "@/lib/auth/store/better-auth-client.js"
 
-import { mapPollingError } from "./polling-errors.js"
+import { mapPollingError } from "@/lib/auth/flow/polling-errors.js"
 
 /**
  * Device-flow orchestration.

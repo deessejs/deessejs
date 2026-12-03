@@ -1,11 +1,50 @@
-import { Command } from "commander"
-import ora from "ora"
+import { formatError } from "@/output/index.js"
+import { command } from "@/lib/command.js"
+import {
+  commandOutput,
+  json,
+  text,
+  success,
+  type Outcome,
+  type Invocation,
+  cliError,
+  errorFields,
+  diagnostic,
+} from "@/output/lifecycle.js"
+import { formatBlockInfo } from "@/output/table.js"
+import { resolveBlockDescriptorInfo } from "@/utils/resolve-block-info.js"
 
-import { CliError, internal } from "../../errors/index.js"
-import { printBlockInfo, printError, printJson } from "../../output/index.js"
-import { resolveBlockDescriptorInfo } from "../../utils/resolve-block-info.js"
+const output = commandOutput<
+  Outcome<
+    Awaited<ReturnType<typeof resolveBlockDescriptorInfo>> & {
+      ok: true
+      command: "block info"
+    }
+  >
+>({
+  start: "Reading block details...",
+  success: { json, text: (r) => text(formatBlockInfo(r)) },
+  rejection: {
+    json: (e) => json({ ...errorFields(cliError(e)), command: "block info" }),
+    text: (e) => diagnostic(formatError(cliError(e))),
+  },
+})
 
-export const blockInfoCommand = new Command("info")
+export const blockInfoCommand = command({
+  name: "info",
+  output,
+  handler: async (
+    _context: Invocation,
+    source: string,
+    options: { ref?: string }
+  ) => {
+    const data = await resolveBlockDescriptorInfo(
+      source,
+      options.ref ? { ref: options.ref } : {}
+    )
+    return success({ ok: true, command: "block info", ...data })
+  },
+})
   .description("Show details for one block")
   .argument(
     "<directory-or-github-url>",
@@ -14,50 +53,4 @@ export const blockInfoCommand = new Command("info")
   .option(
     "--ref <git-ref>",
     "Git ref to inspect (defaults to the URL ref or repository default branch)"
-  )
-  .option("--json", "JSON output for scripting")
-  .option("--verbose", "show human-readable output")
-  .action(
-    async (
-      source: string,
-      options: { ref?: string; json?: boolean; verbose?: boolean }
-    ) => {
-      const json = !options.verbose || !!options.json
-      const spinner = json
-        ? null
-        : ora("Reading block details...").start()
-
-      try {
-        const info = await resolveBlockDescriptorInfo(source, {
-          ...(options.ref ? { ref: options.ref } : {}),
-        })
-        spinner?.succeed("Block details loaded")
-
-        if (json) {
-          printJson({
-            ok: true,
-            command: "block info",
-            ...info,
-          })
-        } else {
-          printBlockInfo(info)
-        }
-      } catch (error) {
-        spinner?.fail("Failed to read block details")
-        if (error instanceof CliError) {
-          if (json) {
-            printJson({
-              ok: false,
-              code: error.code,
-              message: error.message,
-              hint: error.hint,
-            })
-          } else {
-            printError(error)
-          }
-          process.exit(error.exitCode())
-        }
-        throw internal(error instanceof Error ? error.message : String(error))
-      }
-    }
   )

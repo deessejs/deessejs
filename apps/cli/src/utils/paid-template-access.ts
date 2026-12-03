@@ -1,5 +1,5 @@
-import { getActiveOrganizationId } from "../api/organizations.js"
-import { templateInvalid } from "../errors/index.js"
+import { getActiveOrganizationId } from "@/api/organizations.js"
+import { templateInvalid } from "@/errors/index.js"
 
 export async function ensurePaidPlatformTemplateAccess(input: {
   slug: string

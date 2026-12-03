@@ -1,8 +1,8 @@
 import { API_AUTH_PATH } from "@workspace/api/base-path"
 
-import { readPackageVersion } from "../../../api/self-version.js"
+import { readPackageVersion } from "@/api/self-version.js"
 
-import { resolveBaseURL } from "./better-auth-client.js"
+import { resolveBaseURL } from "@/lib/auth/store/better-auth-client.js"
 
 /**
  * Minimal bearer-token fetch for the CLI.

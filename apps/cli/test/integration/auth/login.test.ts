@@ -79,13 +79,14 @@ void REAL_USERPROFILE
 
 describe("deesse auth login", () => {
   beforeEach(async () => {
+    process.exitCode = undefined
     capturedOutput = []
-    stdoutSpy = vi.spyOn(process.stdout, "write").mockImplementation((
-      chunk: string | Uint8Array
-    ) => {
-      capturedOutput.push(String(chunk))
-      return true
-    })
+    stdoutSpy = vi
+      .spyOn(process.stdout, "write")
+      .mockImplementation((chunk: string | Uint8Array) => {
+        capturedOutput.push(String(chunk))
+        return true
+      })
     stderrSpy = vi.spyOn(process.stderr, "write").mockImplementation(() => true)
     fake = await startFakeAuthServer({ deviceCode: "approve" })
     process.env.DEESSEJS_API_URL = fake.url
@@ -99,6 +100,7 @@ describe("deesse auth login", () => {
     await fake?.close()
     fake = undefined
     delete process.env.DEESSEJS_API_URL
+    process.exitCode = undefined
   })
 
   it("writes the access token to ~/.deessejs/auth.json after a successful poll", async () => {
@@ -164,9 +166,9 @@ describe("deesse auth login", () => {
     fake?.setBehaviour({ deviceCode: "deny" })
     const home = join(tmpdir(), `cli-test-${Date.now()}-login-deny`)
     await withHome(home, async () => {
-      await expect(
-        runLogin(["node", "auth", "login", "--json"])
-      ).rejects.toMatchObject({ code: "cli_device_denied" })
+      await runLogin(["node", "auth", "login", "--json"])
+      expect(process.exitCode).toBe(1)
+      expect(capturedOutput.join("")).toContain('"code": "cli_device_denied"')
     })
     rmSync(home, { recursive: true, force: true })
   })
@@ -175,9 +177,9 @@ describe("deesse auth login", () => {
     fake?.setBehaviour({ deviceCode: "expire" })
     const home = join(tmpdir(), `cli-test-${Date.now()}-login-expire`)
     await withHome(home, async () => {
-      await expect(
-        runLogin(["node", "auth", "login", "--json"])
-      ).rejects.toMatchObject({ code: "cli_device_expired" })
+      await runLogin(["node", "auth", "login", "--json"])
+      expect(process.exitCode).toBe(1)
+      expect(capturedOutput.join("")).toContain('"code": "cli_device_expired"')
     })
     rmSync(home, { recursive: true, force: true })
   })
@@ -192,9 +194,9 @@ describe("deesse auth login", () => {
       // is 5s by default; the fake accumulates
       // deviceTokenRequests while slow_down is active.
       setTimeout(() => fake?.setBehaviour({ deviceCode: "expire" }), 200)
-      await expect(
-        runLogin(["node", "auth", "login", "--json"])
-      ).rejects.toMatchObject({ code: "cli_device_expired" })
+      await runLogin(["node", "auth", "login", "--json"])
+      expect(process.exitCode).toBe(1)
+      expect(capturedOutput.join("")).toContain('"code": "cli_device_expired"')
       // The polling loop must have hit slow_down at
       // least once before flipping. We assert >= 1
       // token request (the loop ran at least once).

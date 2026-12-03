@@ -6,8 +6,8 @@ import { resolve } from "node:path"
 import { c as createTar } from "tar"
 import picomatch from "picomatch"
 import { parseBlockDescriptor, parseTemplateDescriptor, inspectManagedReleaseArchive, MAX_MANAGED_ARCHIVE_BYTES } from "@workspace/registry/v1"
-import { createAuthenticatedORPCClient } from "../api/client.js"
-import { readAuth } from "../lib/auth/store/store.js"
+import { createAuthenticatedORPCClient } from "@/api/client.js"
+import { readAuth } from "@/lib/auth/store/store.js"
 
 const execFileAsync = promisify(execFile)
 const MAX_ARCHIVE_BYTES = MAX_MANAGED_ARCHIVE_BYTES

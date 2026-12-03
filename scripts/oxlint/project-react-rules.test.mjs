@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { mkdtemp, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
-import { join } from "node:path"
+import { basename, join } from "node:path"
 import { spawnSync } from "node:child_process"
 import { describe, it } from "node:test"
 import plugin from "./project-type-rules.mjs"
@@ -210,5 +210,83 @@ describe("project React effect rules", () => {
       value: { body: { type: "BlockStatement", body: [{ type: "CallExpression", callee: { type: "Identifier", name: "useMemo" } }] } },
     })
     assert.equal(reports.length, 2)
+  })
+})
+
+describe("CLI command structure rule", () => {
+  const oxlint = join(process.cwd(), "node_modules/.bin/oxlint")
+  const lint = (...files) =>
+    spawnSync(
+      oxlint,
+      ["--config", ".oxlintrc.json", "--format", "json", ...files],
+      { cwd: process.cwd(), encoding: "utf8" }
+    )
+
+  it("requires leaf commands to use the project factory and allows Commander group assembly", async () => {
+    const groupDirectory = await mkdtemp(
+      join(process.cwd(), "apps/cli/src/commands/.command-structure-rule-")
+    )
+    const indexFile = join(groupDirectory, "index.ts")
+    const leafFile = join(groupDirectory, "sample.ts")
+    try {
+      const groupName = basename(groupDirectory)
+      await writeFile(
+        leafFile,
+        `import { command as createCommand } from "@/lib/command.js"\nexport const sampleCommand = createCommand({ name: "sample", output: { success: { text: (value) => ({ kind: "text", message: String(value) }) } }, handler: async () => ({ status: "success", result: "ok", exitCode: 0 }) })\n`
+      )
+      await writeFile(
+        indexFile,
+        `import { Command } from "commander"\nimport { sampleCommand } from "@/commands/${groupName}/sample.js"\nexport const fixtureGroupCommand = new Command("${groupName}").addCommand(sampleCommand)\n`
+      )
+
+      const allowed = lint(indexFile, leafFile)
+      assert.equal(allowed.error, undefined, allowed.error?.message)
+      assert.equal(allowed.status, 0, allowed.stderr || allowed.stdout)
+
+      const invalidFixtures = [
+        {
+          source:
+            'import { Command } from "commander"\nexport const loginCommand = new Command("login")\n',
+          message: "not import Command from commander",
+        },
+        {
+          source:
+            'import { createCommand } from "another-command-factory"\nexport const login = createCommand()\n',
+          message: "created by the shared command() utility",
+        },
+        {
+          source:
+            'import { Command } from "commander"\nexport const loginCommand = new Command("login").action(() => {})\n',
+          message: "must not register Commander actions directly",
+        },
+      ]
+      for (const fixture of invalidFixtures) {
+        const directory = await mkdtemp(
+          join(
+            process.cwd(),
+            "apps/cli/src/commands/.command-structure-invalid-"
+          )
+        )
+        try {
+          const file = join(directory, "login.ts")
+          await writeFile(join(directory, "index.ts"), "export {}\n")
+          await writeFile(file, fixture.source)
+          const rejected = lint(file)
+          assert.equal(rejected.error, undefined, rejected.error?.message)
+          assert.notEqual(rejected.status, 0, rejected.stderr || rejected.stdout)
+          const diagnostics = JSON.parse(rejected.stdout).diagnostics ?? []
+          assert(
+            diagnostics.some((diagnostic) =>
+              diagnostic.message.includes(fixture.message)
+            ),
+            rejected.stderr || rejected.stdout
+          )
+        } finally {
+          await rm(directory, { recursive: true, force: true })
+        }
+      }
+    } finally {
+      await rm(groupDirectory, { recursive: true, force: true })
+    }
   })
 })

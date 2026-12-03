@@ -1,6 +1,6 @@
 import { z } from "zod"
 import type { BlockDescriptorV1 } from "@workspace/registry/v1"
-import type { PackageManagerInfo } from "./detect-pm.js"
+import type { PackageManagerInfo } from "@/utils/detect-pm.js"
 
 type AddSourceOptions = {
   target: string
@@ -11,8 +11,6 @@ type AddSourceOptions = {
 }
 type AddExecutionOptions = {
   yes?: boolean
-  json?: boolean
-  verbose?: boolean
 }
 export type AddOptions = AddSourceOptions & AddExecutionOptions
 export type PackageManifest = {

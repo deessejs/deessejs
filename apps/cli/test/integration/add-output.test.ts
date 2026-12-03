@@ -111,10 +111,11 @@ describe("add output and consent", () => {
 
   it("prints the plan in verbose mode and lets --json override verbose", async () => {
     await run(["--dry-run", "--verbose"])
-    expect(stdout.join("")).toContain("Plan Redis 1.0.0")
+    expect(stderr.join("")).toContain("Plan Redis 1.0.0")
     expect(stdout.join("")).toContain("Dry run complete")
 
     stdout = []
+    stderr = []
     log.mockClear()
     await run(["--dry-run", "--verbose", "--json"])
     expect(JSON.parse(stdout.join(""))).toMatchObject({ dryRun: true })

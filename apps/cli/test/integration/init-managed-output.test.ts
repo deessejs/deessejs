@@ -79,6 +79,7 @@ describe("organization template init output", () => {
     log = vi.spyOn(console, "log").mockImplementation((...values) => {
       stdout.push(`${values.join(" ")}\n`)
     })
+    initCommand.setOptionValue("output", undefined)
     initCommand.setOptionValue("json", undefined)
     initCommand.setOptionValue("verbose", undefined)
     initCommand.setOptionValue("organization", undefined)
@@ -145,7 +146,6 @@ describe("organization template init output", () => {
 
   it("uses human output for --verbose and keeps JSON when --json overrides it", async () => {
     await run(["--verbose"])
-    expect(stdout.join("")).toContain("Initializing starter")
     expect(stdout.join("")).toContain("Next steps")
     expect(stderr.join("")).toContain("Template source")
 
@@ -161,6 +161,15 @@ describe("organization template init output", () => {
     expect(stderr.join("")).toContain("Template source")
   })
 
+  it("keeps explicit JSON on stdout and verbose progress on stderr", async () => {
+    await run(["--output", "json", "--verbose"])
+    expect(JSON.parse(stdout.join(""))).toMatchObject({
+      ok: true,
+      installed: false,
+    })
+    expect(stderr.join("")).toContain("Template source")
+  })
+
   it("returns a JSON error and nonzero exit for managed resolution failures", async () => {
     resolveManagedTemplateInstallationPlan.mockRejectedValue(
       new Error("managed resolver unavailable")
@@ -171,7 +180,8 @@ describe("organization template init output", () => {
       throw Object.assign(new Error("exit"), { exitCode: code })
     }) as never)
     try {
-      await expect(run()).rejects.toMatchObject({ exitCode: 1 })
+      await expect(run()).resolves.toBeUndefined()
+      expect(process.exitCode).toBe(1)
       expect(JSON.parse(stdout.join(""))).toMatchObject({
         ok: false,
         code: "internal",
@@ -235,9 +245,8 @@ describe("organization template init output", () => {
       throw Object.assign(new Error("exit"), { exitCode: code })
     }) as never)
     try {
-      await expect(
-        initCommand.parseAsync(["pro", "--no-install"], { from: "user" })
-      ).rejects.toMatchObject({ exitCode: 1 })
+      await initCommand.parseAsync(["pro", "--no-install"], { from: "user" })
+      expect(process.exitCode).toBe(1)
       expect(JSON.parse(stdout.join(""))).toMatchObject({
         ok: false,
         code: "template_invalid",
@@ -272,9 +281,8 @@ describe("organization template init output", () => {
       throw Object.assign(new Error("exit"), { exitCode: code })
     }) as never)
     try {
-      await expect(
-        initCommand.parseAsync(["pro", "--no-install"], { from: "user" })
-      ).rejects.toMatchObject({ exitCode: 1 })
+      await initCommand.parseAsync(["pro", "--no-install"], { from: "user" })
+      expect(process.exitCode).toBe(1)
       expect(JSON.parse(stdout.join(""))).toMatchObject({
         ok: false,
         code: "template_invalid",
@@ -307,9 +315,8 @@ describe("organization template init output", () => {
       throw Object.assign(new Error("exit"), { exitCode: code })
     }) as never)
     try {
-      await expect(
-        initCommand.parseAsync(["pro", "--no-install"], { from: "user" })
-      ).rejects.toMatchObject({ exitCode: 1 })
+      await initCommand.parseAsync(["pro", "--no-install"], { from: "user" })
+      expect(process.exitCode).toBe(1)
       expect(JSON.parse(stdout.join(""))).toMatchObject({
         ok: false,
         code: "auth_required",
@@ -321,30 +328,23 @@ describe("organization template init output", () => {
   })
 
   it("rejects an invalid explicit package manager before resolving or detecting", async () => {
-    const exit = vi.spyOn(process, "exit").mockImplementation(((
-      code?: number
-    ) => {
-      throw Object.assign(new Error("exit"), { exitCode: code })
-    }) as never)
+    await initCommand.parseAsync(
+      ["starter", "--pm", "bunyan"],
+      { from: "user" }
+    )
 
-    try {
-      await expect(
-        initCommand.parseAsync(["starter", "--pm", "bunyan"], { from: "user" })
-      ).rejects.toMatchObject({ exitCode: 1 })
-      expect(JSON.parse(stdout.join(""))).toMatchObject({
-        ok: false,
-        code: "invalid_package_manager",
-        message: 'unsupported package manager "bunyan"',
-        hint: "choose one of: npm, pnpm, yarn, bun",
-      })
-      expect(resolveTemplateSource).not.toHaveBeenCalled()
-      expect(detectPackageManager).not.toHaveBeenCalled()
-      expect(resolveTemplateInstallationPlan).not.toHaveBeenCalled()
-      expect(materializeTemplatePlan).not.toHaveBeenCalled()
-      expect(spawn).not.toHaveBeenCalled()
-    } finally {
-      exit.mockRestore()
-    }
+    expect(process.exitCode).toBe(1)
+    expect(JSON.parse(stdout.join(""))).toMatchObject({
+      ok: false,
+      code: "invalid_package_manager",
+      message: 'unsupported package manager "bunyan"',
+      hint: "choose one of: npm, pnpm, yarn, bun",
+    })
+    expect(resolveTemplateSource).not.toHaveBeenCalled()
+    expect(detectPackageManager).not.toHaveBeenCalled()
+    expect(resolveTemplateInstallationPlan).not.toHaveBeenCalled()
+    expect(materializeTemplatePlan).not.toHaveBeenCalled()
+    expect(spawn).not.toHaveBeenCalled()
   })
 
   it.each(["npm", "pnpm", "yarn", "bun"] as const)(

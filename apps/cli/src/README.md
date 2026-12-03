@@ -12,7 +12,7 @@ This directory contains the implementation of the `deessejs` command line. For i
 | `constants/` | Defines the CLI process exit values. `EXIT_ERROR` is used when a `CliError` reaches the central handler; see the [constants guide](constants/README.md). |
 | `errors/` | Defines `CliError`, the stable error codes, and helpers for common failures such as missing templates, network errors, and invalid sources. |
 | `lib/` | Contains the authentication implementation used by login and protected organization operations. The [authentication guide](lib/auth/README.md) follows the device flow and stored session. |
-| `output/` | Formats template, block, and organization results as JSON or terminal tables, and prints CLI errors to stderr. |
+| `output/` | Defines lifecycle events, typed output matrices, and pure terminal formatters. |
 | `utils/` | Implements reusable template and block workflows, including source resolution, installation planning, safe file writes, and package-manager execution. See the [utilities guide](utils/README.md). |
 | `version/` | Calls the DeesseJS version endpoint and warns when the installed CLI is below the server's minimum supported version. Network failure in this check does not stop a command. |
 
@@ -22,4 +22,4 @@ This directory contains the implementation of the `deessejs` command line. For i
 
 ## Tracing a feature
 
-Start at the command registration in `index.ts`, follow it to a handler in `commands/`, then follow that handler into `api/` or `utils/`. Results go through `output/`; expected failures use `errors/`.
+Start at the command registration in `index.ts`, follow it to a handler in `commands/`, then follow that handler into `api/` or `utils/`. Each executable command registers its operation and output matrix with `lib/command.ts`. That runtime validates the format, dispatches events, owns the spinner, and writes the selected presentation.
