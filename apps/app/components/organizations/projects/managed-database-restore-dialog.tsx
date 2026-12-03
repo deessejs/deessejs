@@ -1,0 +1,121 @@
+"use client"
+
+import { useState } from "react"
+import { useQueryClient } from "@tanstack/react-query"
+import { client } from "@/lib/client"
+import { Button } from "@workspace/ui/components/button"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@workspace/ui/components/dialog"
+import { Input } from "@workspace/ui/components/input"
+
+export function ManagedDatabaseRestoreDialog({
+  projectId,
+  databaseId,
+  name,
+  environment,
+  databaseQueryKey,
+  databaseListQueryKey,
+}: {
+  projectId: string
+  databaseId: string
+  name: string
+  environment: string
+  databaseQueryKey: readonly unknown[]
+  databaseListQueryKey: readonly unknown[]
+}) {
+  const queryClient = useQueryClient()
+  const [open, setOpen] = useState(false)
+  const [confirmation, setConfirmation] = useState("")
+  const [idempotencyKey, setIdempotencyKey] = useState("")
+  const [restoring, setRestoring] = useState(false)
+  const [failed, setFailed] = useState(false)
+
+  async function restore() {
+    if (confirmation !== name) return
+    setRestoring(true)
+    setFailed(false)
+    const requestKey = idempotencyKey || crypto.randomUUID()
+    setIdempotencyKey(requestKey)
+    try {
+      await client.rpc.managedDatabases.restore({
+        projectId,
+        databaseId,
+        idempotencyKey: requestKey,
+      })
+      setIdempotencyKey("")
+      setConfirmation("")
+      setOpen(false)
+    } catch {
+      setFailed(true)
+    } finally {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: databaseQueryKey }),
+        queryClient.invalidateQueries({ queryKey: databaseListQueryKey }),
+      ])
+      setRestoring(false)
+    }
+  }
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(nextOpen) => {
+        setOpen(nextOpen)
+        if (!nextOpen) setConfirmation("")
+      }}
+    >
+      <DialogTrigger asChild>
+        <Button size="sm">Restore database</Button>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Restore {name}?</DialogTitle>
+          <DialogDescription>
+            This restores the existing Neon project for the {environment}
+            database in this DS project, including its recoverable branches and
+            settings. The existing database resource stays the same. Database
+            access returns after DS verifies both saved runtime and migration
+            connections. Some Neon integrations need reconfiguration after
+            recovery, including Data API, GitHub, monitoring, scoped credentials,
+            and Neon-managed Vercel connections. Vercel-managed Neon projects are
+            re-imported only while the organization integration still exists.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="grid gap-2">
+          <p className="text-sm text-muted-foreground">
+            Type <strong>{name}</strong> to confirm.
+          </p>
+          <Input
+            value={confirmation}
+            onChange={(event) => setConfirmation(event.target.value)}
+            autoComplete="off"
+          />
+        </div>
+        {failed ? (
+          <p role="alert" className="text-sm text-destructive">
+            Restore could not be verified. DS will check the existing Neon
+            project before another recovery request.
+          </p>
+        ) : null}
+        <DialogFooter>
+          <Button variant="outline" onClick={() => setOpen(false)}>
+            Cancel
+          </Button>
+          <Button
+            disabled={confirmation !== name || restoring}
+            onClick={() => void restore()}
+          >
+            {restoring ? "Restoring…" : "Restore existing Neon project"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}

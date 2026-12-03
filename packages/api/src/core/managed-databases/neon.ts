@@ -4,6 +4,13 @@ import { serverEnv } from "@workspace/env/server"
 
 const API = "https://console.neon.tech/api/v2"
 
+export class NeonApiError extends Error {
+  constructor(readonly status: number) {
+    super(`Neon request failed (${status})`)
+    this.name = "NeonApiError"
+  }
+}
+
 async function neon(
   path: string,
   init?: RequestInit
@@ -20,7 +27,7 @@ async function neon(
     cache: "no-store",
   })
   const payload: unknown = await response.json().catch(() => null)
-  if (!response.ok) throw new Error(`Neon request failed (${response.status})`)
+  if (!response.ok) throw new NeonApiError(response.status)
   if (!payload) return {}
   if (typeof payload !== "object")
     throw new Error("Neon returned an invalid response")
@@ -375,6 +382,29 @@ export async function neonProjectExists(projectId: string) {
   if (response.status === 404) return false
   if (!response.ok) throw new Error(`Neon request failed (${response.status})`)
   return true
+}
+
+export async function recoverNeonProject(projectId: string) {
+  const project = await neon(`/projects/${encodeURIComponent(projectId)}/recover`, {
+    method: "POST",
+  })
+  const recoveredProject = object(project.project)
+  const branches = project.branches
+  if (recoveredProject.id !== projectId || !Array.isArray(branches)) {
+    throw new Error("Neon recovery response did not match the stored project")
+  }
+  return branches.map((branch) => object(branch).id).filter((id): id is string => typeof id === "string")
+}
+
+export async function listNeonBranchIds(projectId: string, branchId: string) {
+  const response = await neon(
+    `/projects/${encodeURIComponent(projectId)}/branches?search=${encodeURIComponent(branchId)}&limit=10`
+  )
+  if (!Array.isArray(response.branches))
+    throw new Error("Neon returned an invalid branch list")
+  return response.branches
+    .map((branch) => object(branch).id)
+    .filter((id): id is string => typeof id === "string")
 }
 
 export async function listDatabaseSchemas(uri: string) {

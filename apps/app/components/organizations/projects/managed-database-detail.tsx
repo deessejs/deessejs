@@ -30,6 +30,7 @@ import {
   DialogTrigger,
 } from "@workspace/ui/components/dialog"
 import { Input } from "@workspace/ui/components/input"
+import { ManagedDatabaseRestoreDialog } from "./managed-database-restore-dialog"
 
 const recoveryDateFormatter = new Intl.DateTimeFormat("en-US", {
   dateStyle: "medium",
@@ -62,6 +63,19 @@ export function ManagedDatabaseDetail({
   }
 
   const item = database.data.database
+  const restoreInProgress =
+    item.latestOperationType === "restore" && item.status === "provisioning"
+  const restoreNeedsReconciliation =
+    item.latestOperationType === "restore" &&
+    item.status === "needs_reconciliation"
+  const canShowDelete =
+    item.canDelete &&
+    !["deleted_recoverable", "deleted"].includes(item.status) &&
+    !restoreInProgress &&
+    !restoreNeedsReconciliation
+  const canShowRestore =
+    item.canDelete &&
+    (item.status === "deleted_recoverable" || restoreNeedsReconciliation)
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
       <header className="flex flex-wrap items-start justify-between gap-4">
@@ -79,9 +93,7 @@ export function ManagedDatabaseDetail({
             </span>
           </div>
         </div>
-        {item.canDelete &&
-        item.status !== "deleted_recoverable" &&
-        item.status !== "deleted" ? (
+        {canShowDelete ? (
           <ManagedDatabaseDeleteDialog
             projectId={projectId}
             databaseId={databaseId}
@@ -92,9 +104,20 @@ export function ManagedDatabaseDetail({
             databaseListQueryKey={listOptions.queryKey}
           />
         ) : null}
+        {canShowRestore ? (
+          <ManagedDatabaseRestoreDialog
+            projectId={projectId}
+            databaseId={databaseId}
+            name={item.name}
+            environment={item.environment}
+            databaseQueryKey={databaseOptions.queryKey}
+            databaseListQueryKey={listOptions.queryKey}
+          />
+        ) : null}
       </header>
       <DeletionStatusNotice
         status={item.status}
+        operationType={item.latestOperationType}
         recoveryExpiresAt={item.recoveryExpiresAt}
       />
       {item.status === "ready" ? (
@@ -135,9 +158,11 @@ export function ManagedDatabaseDetail({
 
 function DeletionStatusNotice({
   status,
+  operationType,
   recoveryExpiresAt,
 }: {
   status: string
+  operationType?: string | null
   recoveryExpiresAt?: string | null
 }) {
   if (status === "deleted_recoverable") {
@@ -146,8 +171,8 @@ function DeletionStatusNotice({
         <CardHeader>
           <CardTitle>Neon project deleted</CardTitle>
           <CardDescription>
-            Its database contents are unavailable. Contact support promptly if
-            you need recovery. Neon&apos;s recovery window ends{" "}
+            Its database contents are unavailable. You can restore the existing
+            Neon project before the recovery window ends{" "}
             {recoveryExpiresAt
               ? recoveryDateFormatter.format(new Date(recoveryExpiresAt))
               : "the provider recovery window expires"}
@@ -166,6 +191,48 @@ function DeletionStatusNotice({
           <CardDescription>
             Database access is disabled while DS checks the linked Neon project
             deletion status.
+          </CardDescription>
+        </CardHeader>
+      </Card>
+    )
+  }
+
+  if (status === "needs_reconciliation") {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>Database recovery needs verification</CardTitle>
+          <CardDescription>
+            Database access stays disabled while DS checks the existing Neon
+            project and its saved connections.
+          </CardDescription>
+        </CardHeader>
+      </Card>
+    )
+  }
+
+  if (status === "provisioning" && operationType === "restore") {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>Database restore is being verified</CardTitle>
+          <CardDescription>
+            Database access stays disabled until DS confirms the saved runtime
+            and migration connections work.
+          </CardDescription>
+        </CardHeader>
+      </Card>
+    )
+  }
+
+  if (status === "deleted") {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>Neon recovery period expired</CardTitle>
+          <CardDescription>
+            This mapped Neon project can no longer be recovered. The DS
+            database record is retained, and no replacement project was created.
           </CardDescription>
         </CardHeader>
       </Card>
