@@ -36,6 +36,26 @@ function isAdminUser(
   return typeof value.role === "string" || value.role === null
 }
 
+async function getCurrentUser(): Promise<AdminSession | null> {
+  const result: unknown = await auth.api.getSession({
+    headers: await headers(),
+  })
+
+  return isAdminSession(result) ? result : null
+}
+
+/**
+ * Read the current global administrator from the trusted server session.
+ * Returns null for anonymous users and authenticated non-admins.
+ */
+export async function getCurrentAdmin(): Promise<{ userId: string } | null> {
+  const currentUser = await getCurrentUser()
+
+  if (currentUser?.user.role !== "admin") return null
+
+  return { userId: currentUser.user.id }
+}
+
 /**
  * Server-only guard for the `/admin/*` route area.
  *
@@ -71,9 +91,7 @@ function isAdminUser(
  * from the DB rather than trusting the cached session payload.
  */
 export async function requireAdmin(): Promise<{ userId: string }> {
-  const result: unknown = await auth.api.getSession({
-    headers: await headers(),
-  })
+  const result = await getCurrentUser()
 
   if (!isAdminSession(result)) {
     redirect("/login?redirect=%2Fadmin%2Fhome")
