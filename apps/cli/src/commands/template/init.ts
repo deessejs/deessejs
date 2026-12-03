@@ -9,7 +9,11 @@ import {
 } from "@/output/lifecycle.js"
 import { relative, resolve } from "node:path"
 import pc from "picocolors"
-import { installFailed, templateInvalid } from "@/errors/index.js"
+import {
+  installFailed,
+  invalidPackageManager,
+  templateInvalid,
+} from "@/errors/index.js"
 import {
   detectPackageManager,
   getInstallCommand,
@@ -85,12 +89,19 @@ export const initCommand = command({
       force?: boolean
     }
   ) => {
-    const VALID_PACKAGE_MANAGERS = ["pnpm", "npm", "yarn", "bun"] as const
-    type ValidPackageManager = (typeof VALID_PACKAGE_MANAGERS)[number]
+    const VALID_PACKAGE_MANAGERS: readonly PackageManager[] = [
+      "pnpm",
+      "npm",
+      "yarn",
+      "bun",
+    ]
     const isValidPackageManager = (
       value: string
-    ): value is ValidPackageManager =>
+    ): value is PackageManager =>
       VALID_PACKAGE_MANAGERS.some((pm) => pm === value)
+    if (options.pm !== undefined && !isValidPackageManager(options.pm)) {
+      throw invalidPackageManager(options.pm)
+    }
     const resolvePackageManager = (
       requestedPm: string | undefined,
       dir: string

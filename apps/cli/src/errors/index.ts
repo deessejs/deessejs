@@ -30,6 +30,7 @@ export type InternalCliErrorCode =
   | "organization_api_error"
   | "materialize_failed"
   | "install_failed"
+  | "invalid_package_manager"
   | "internal"
 
 export type AnyCliErrorCode = CliErrorCode | InternalCliErrorCode
@@ -122,6 +123,13 @@ export const installFailed = (
     "install_failed",
     `${pm} install exited with code ${code ?? "unknown"}`,
     `Run "${pm} install" from "${dir}" to retry after fixing the installation issue.`
+  )
+
+export const invalidPackageManager = (pm: string): CliError =>
+  new CliError(
+    "invalid_package_manager",
+    `unsupported package manager "${pm}"`,
+    "choose one of: npm, pnpm, yarn, bun"
   )
 
 export const internal = (detail: string): CliError =>

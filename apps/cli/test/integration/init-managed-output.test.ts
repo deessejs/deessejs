@@ -8,6 +8,8 @@ const {
   resolveProjectConfig,
   getActiveOrganizationId,
   resolveTemplateInstallationPlan,
+  detectPackageManager,
+  spawn,
 } = vi.hoisted(() => ({
   readAuth: vi.fn(
     () => ({ access_token: "org-token" }) as { access_token: string } | null
@@ -18,6 +20,10 @@ const {
   resolveTemplateInstallationPlan: vi.fn(),
   materializeTemplatePlan: vi.fn(),
   resolveProjectConfig: vi.fn(),
+  detectPackageManager: vi.fn(
+    () => null as { pm: "pnpm" | "npm" | "yarn" | "bun" } | null
+  ),
+  spawn: vi.fn(async () => 0),
 }))
 vi.mock("../../src/lib/auth/store/store.js", () => ({ readAuth }))
 vi.mock("../../src/utils/resolve-template.js", () => ({
@@ -30,9 +36,12 @@ vi.mock("../../src/utils/template-plan.js", () => ({
 vi.mock("../../src/api/organizations.js", () => ({ getActiveOrganizationId }))
 vi.mock("../../src/utils/materialize.js", () => ({ materializeTemplatePlan }))
 vi.mock("../../src/utils/project-config.js", () => ({ resolveProjectConfig }))
-vi.mock("../../src/utils/detect-pm.js", () => ({
-  detectPackageManager: vi.fn(() => null),
-}))
+vi.mock("../../src/utils/detect-pm.js", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("../../src/utils/detect-pm.js")>()
+  return { ...actual, detectPackageManager }
+})
+vi.mock("../../src/utils/spawn.js", () => ({ spawn }))
 vi.mock("ora", () => ({
   default: () => ({
     start() {
@@ -75,6 +84,7 @@ describe("organization template init output", () => {
     initCommand.setOptionValue("verbose", undefined)
     initCommand.setOptionValue("organization", undefined)
     initCommand.setOptionValue("install", undefined)
+    initCommand.setOptionValue("pm", undefined)
     process.exitCode = undefined
     const plan = { source: { revision: "abc123" }, files: [] }
     resolveManagedTemplateInstallationPlan
@@ -86,6 +96,8 @@ describe("organization template init output", () => {
         handlers.ok({ plan, generated: false }),
     })
     resolveTemplateSource.mockReset()
+    detectPackageManager.mockReset().mockReturnValue(null)
+    spawn.mockReset().mockResolvedValue(0)
     readAuth.mockReturnValue({ access_token: "org-token" })
     getActiveOrganizationId.mockReset().mockResolvedValue("org_1")
     resolveTemplateInstallationPlan.mockReset().mockResolvedValue(plan)
@@ -101,6 +113,14 @@ describe("organization template init output", () => {
   async function run(flags: string[] = []) {
     await initCommand.parseAsync(
       ["starter", "--organization", "acme", "--no-install", ...flags],
+      { from: "user" }
+    )
+  }
+
+  async function runWithInstall(flags: string[] = []) {
+    initCommand.setOptionValue("install", true)
+    await initCommand.parseAsync(
+      ["starter", "--organization", "acme", ...flags],
       { from: "user" }
     )
   }
@@ -305,5 +325,52 @@ describe("organization template init output", () => {
     } finally {
       exit.mockRestore()
     }
+  })
+
+  it("rejects an invalid explicit package manager before resolving or detecting", async () => {
+    await initCommand.parseAsync(
+      ["starter", "--pm", "bunyan"],
+      { from: "user" }
+    )
+
+    expect(process.exitCode).toBe(1)
+    expect(JSON.parse(stdout.join(""))).toMatchObject({
+      ok: false,
+      code: "invalid_package_manager",
+      message: 'unsupported package manager "bunyan"',
+      hint: "choose one of: npm, pnpm, yarn, bun",
+    })
+    expect(resolveTemplateSource).not.toHaveBeenCalled()
+    expect(detectPackageManager).not.toHaveBeenCalled()
+    expect(resolveTemplateInstallationPlan).not.toHaveBeenCalled()
+    expect(materializeTemplatePlan).not.toHaveBeenCalled()
+    expect(spawn).not.toHaveBeenCalled()
+  })
+
+  it.each(["npm", "pnpm", "yarn", "bun"] as const)(
+    "honors the explicit %s package manager without detection",
+    async (pm) => {
+      await runWithInstall(["--pm", pm, "--verbose"])
+
+      expect(spawn).toHaveBeenCalledWith(
+        pm,
+        ["install"],
+        expect.objectContaining({ reject: false })
+      )
+      expect(detectPackageManager).not.toHaveBeenCalled()
+    }
+  )
+
+  it("continues detecting the package manager when --pm is omitted", async () => {
+    detectPackageManager.mockReturnValue({ pm: "pnpm" })
+
+    await runWithInstall(["--verbose"])
+
+    expect(detectPackageManager).toHaveBeenCalledOnce()
+    expect(spawn).toHaveBeenCalledWith(
+      "pnpm",
+      ["install"],
+      expect.objectContaining({ reject: false })
+    )
   })
 })
