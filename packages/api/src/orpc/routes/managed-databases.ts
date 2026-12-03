@@ -733,11 +733,26 @@ type RestorePreparation = {
   operationId: string
   operation: typeof managedDatabaseOperation.$inferSelect | null
   claimUpdatedAt: Date
+  recoveryExpired: boolean
 }
 
 class RestoreNeedsManualReconciliationError extends Error {}
+class RestoreExpiredUncertainError extends RestoreNeedsManualReconciliationError {}
+class RestoreClaimLostError extends Error {}
 
 const MANAGED_DATABASE_RESTORE_LEASE_MS = 5 * 60 * 1000
+
+function restorePostMayHaveBeenSubmitted(
+  operation: typeof managedDatabaseOperation.$inferSelect | undefined
+) {
+  return operation !== undefined && operation.errorCode !== "restore_claimed"
+}
+
+function isManagedDatabaseRecoveryExpired(
+  resource: typeof managedDatabaseResource.$inferSelect
+) {
+  return resource.recoveryExpiresAt === null || resource.recoveryExpiresAt.getTime() <= Date.now()
+}
 
 async function expireManagedDatabaseRestore(
   resource: typeof managedDatabaseResource.$inferSelect,
@@ -817,6 +832,16 @@ async function recoverAbandonedRestoreLease(
   }
 }
 
+async function reconcileProvisioningRestore(
+  resource: typeof managedDatabaseResource.$inferSelect,
+  operation: typeof managedDatabaseOperation.$inferSelect | undefined,
+  failPending: () => never
+) {
+  if (resource.status !== "provisioning") return { resource, operation }
+  const runningRestore = operation?.status === "running" ? operation : failPending()
+  return recoverAbandonedRestoreLease(resource, runningRestore, failPending)
+}
+
 async function startManagedDatabaseRestore(input: {
   resource: typeof managedDatabaseResource.$inferSelect
   userId: string
@@ -839,22 +864,23 @@ async function startManagedDatabaseRestore(input: {
     .where(and(eq(managedDatabaseOperation.databaseId, currentResource.id), eq(managedDatabaseOperation.type, "restore")))
     .orderBy(desc(managedDatabaseOperation.createdAt)).limit(1)
   if (latestRestore && latestRestore.requestedBy !== userId) fail.management()
-  if (currentResource.status === "provisioning") {
-    const runningRestore = latestRestore?.status === "running"
-      ? latestRestore
-      : fail.pending()
-    const recovered = await recoverAbandonedRestoreLease(currentResource, runningRestore, fail.pending)
-    currentResource = recovered.resource
-    latestRestore = recovered.operation
-  }
+  const reconciled = await reconcileProvisioningRestore(currentResource, latestRestore, fail.pending)
+  currentResource = reconciled.resource
+  latestRestore = reconciled.operation
   if (currentResource.status === "ready" && latestRestore) {
-    return { operationId: latestRestore.id, operation: latestRestore, claimUpdatedAt: latestRestore.updatedAt }
+    return {
+      operationId: latestRestore.id,
+      operation: latestRestore,
+      claimUpdatedAt: latestRestore.updatedAt,
+      recoveryExpired: false,
+    }
   }
   if (currentResource.status !== "deleted_recoverable" && currentResource.status !== "needs_reconciliation")
     fail.missing()
   if (currentResource.status === "needs_reconciliation" && !latestRestore) fail.missing()
   const operation = byKey ?? latestRestore
-  if (!currentResource.recoveryExpiresAt || currentResource.recoveryExpiresAt.getTime() <= Date.now()) {
+  const recoveryExpired = isManagedDatabaseRecoveryExpired(currentResource)
+  if (recoveryExpired && !restorePostMayHaveBeenSubmitted(operation)) {
     await expireManagedDatabaseRestore(currentResource, userId, idempotencyKey, operation)
     fail.expired()
   }
@@ -884,7 +910,7 @@ async function startManagedDatabaseRestore(input: {
     return true
   })
   if (!claimed) fail.missing()
-  return { operationId, operation: operation ?? null, claimUpdatedAt }
+  return { operationId, operation: operation ?? null, claimUpdatedAt, recoveryExpired }
 }
 
 async function verifyManagedDatabaseRestore(
@@ -897,6 +923,11 @@ async function verifyManagedDatabaseRestore(
   let restoredBranches = exists
     ? await listNeonBranchIds(resource.providerProjectId, resource.providerBranchId)
     : null
+  if (!exists && operation.recoveryExpired) {
+    throw new RestoreExpiredUncertainError(
+      "The recovery window expired and Neon did not confirm the stored project is active"
+    )
+  }
   if (
     !exists &&
     operation.operation &&
@@ -917,12 +948,11 @@ async function verifyManagedDatabaseRestore(
       eq(managedDatabaseOperation.id, operation.operationId),
       eq(managedDatabaseOperation.status, "running"),
       eq(managedDatabaseOperation.updatedAt, operation.claimUpdatedAt)
-    )).returning({ id: managedDatabaseOperation.id })
+    )).returning({ id: managedDatabaseOperation.id, updatedAt: managedDatabaseOperation.updatedAt })
     if (!postStarted) {
-      throw new RestoreNeedsManualReconciliationError(
-        "The restore claim changed before recovery could be submitted"
-      )
+      throw new RestoreClaimLostError("The restore claim changed before recovery could be submitted")
     }
+    operation.claimUpdatedAt = postStarted.updatedAt
     restoredBranches = await recoverNeonProject(resource.providerProjectId)
   }
   if (!restoredBranches?.includes(resource.providerBranchId))
@@ -946,16 +976,29 @@ async function completeManagedDatabaseRestore(
   preparation: RestorePreparation
 ) {
   const completedAt = new Date()
-  await db.update(managedDatabaseResource).set({
-    status: "ready", providerDeletedAt: null, recoveryExpiresAt: null, updatedAt: completedAt,
-  }).where(eq(managedDatabaseResource.id, resource.id))
-  await db.update(managedDatabaseOperation).set({
-    status: "succeeded", errorCode: null, safeErrorSummary: null, updatedAt: completedAt,
-  }).where(eq(managedDatabaseOperation.id, preparation.operationId))
-  const [ready] = await db.select().from(managedDatabaseResource).where(eq(managedDatabaseResource.id, resource.id)).limit(1)
-  const [completed] = await db.select().from(managedDatabaseOperation).where(eq(managedDatabaseOperation.id, preparation.operationId)).limit(1)
-  if (!ready || !completed) throw new Error("Managed database restore completion could not be recorded")
-  return { database: safeDatabase(ready), operation: safeOperation(completed) }
+  const completed = await db.transaction(async (tx) => {
+    const [operation] = await tx.update(managedDatabaseOperation).set({
+      status: "succeeded", errorCode: null, safeErrorSummary: null, updatedAt: completedAt,
+    }).where(and(
+      eq(managedDatabaseOperation.id, preparation.operationId),
+      eq(managedDatabaseOperation.status, "running"),
+      eq(managedDatabaseOperation.updatedAt, preparation.claimUpdatedAt)
+    )).returning()
+    if (!operation) return null
+    const [ready] = await tx.update(managedDatabaseResource).set({
+      status: "ready", providerDeletedAt: null, recoveryExpiresAt: null, updatedAt: completedAt,
+    }).where(and(
+      eq(managedDatabaseResource.id, resource.id),
+      eq(managedDatabaseResource.status, "provisioning")
+    )).returning()
+    if (!ready) throw new RestoreClaimLostError("The restore resource changed before completion")
+    return { database: ready, operation }
+  })
+  if (!completed) return null
+  return {
+    database: safeDatabase(completed.database),
+    operation: safeOperation(completed.operation),
+  }
 }
 
 async function recordManagedDatabaseRestoreFailure(
@@ -964,23 +1007,42 @@ async function recordManagedDatabaseRestoreFailure(
   error: unknown
 ) {
   const retryable = error instanceof NeonApiError && (error.status === 423 || error.status === 503)
+  const expiredUncertain = error instanceof RestoreExpiredUncertainError
   const manualReconciliation = error instanceof RestoreNeedsManualReconciliationError
   const errorCode = retryable
     ? "provider_retryable"
+    : expiredUncertain
+      ? "recovery_expired_uncertain"
     : manualReconciliation
       ? "manual_reconciliation"
       : "restore_needs_reconciliation"
   const safeErrorSummary = retryable
     ? "Neon is temporarily busy. Retry to continue recovery."
+    : expiredUncertain
+      ? "The recovery window expired and the mapped project is not active. Contact support to reconcile the existing project."
     : manualReconciliation
       ? "Neon could not confirm that the stored project is still recoverable. Check this exact project in Neon before retrying."
       : "Recovery could not be verified. DS will check the existing Neon project before another attempt."
-  await db.update(managedDatabaseResource)
-    .set({ status: "needs_reconciliation", updatedAt: new Date() })
-    .where(eq(managedDatabaseResource.id, resource.id))
-  await db.update(managedDatabaseOperation).set({
-    status: "needs_reconciliation", errorCode, safeErrorSummary, updatedAt: new Date(),
-  }).where(eq(managedDatabaseOperation.id, preparation.operationId))
+  return db.transaction(async (tx) => {
+    const failedAt = new Date()
+    const [operation] = await tx.update(managedDatabaseOperation).set({
+      status: "needs_reconciliation", errorCode, safeErrorSummary, updatedAt: failedAt,
+    }).where(and(
+      eq(managedDatabaseOperation.id, preparation.operationId),
+      eq(managedDatabaseOperation.status, "running"),
+      eq(managedDatabaseOperation.updatedAt, preparation.claimUpdatedAt)
+    )).returning({ id: managedDatabaseOperation.id })
+    if (!operation) return false
+    const [released] = await tx.update(managedDatabaseResource)
+      .set({ status: "needs_reconciliation", updatedAt: failedAt })
+      .where(and(
+        eq(managedDatabaseResource.id, resource.id),
+        eq(managedDatabaseResource.status, "provisioning")
+      ))
+      .returning({ id: managedDatabaseResource.id })
+    if (!released) throw new RestoreClaimLostError("The restore resource changed before failure was recorded")
+    return true
+  })
 }
 
 const restoreDatabase = base
@@ -1016,9 +1078,13 @@ const restoreDatabase = base
 
     try {
       await verifyManagedDatabaseRestore(resource, preparation)
-      return await completeManagedDatabaseRestore(resource, preparation)
+      const completed = await completeManagedDatabaseRestore(resource, preparation)
+      if (!completed) throw new RestoreClaimLostError("The restore claim is no longer current")
+      return completed
     } catch (error) {
-      await recordManagedDatabaseRestoreFailure(resource, preparation, error)
+      if (error instanceof RestoreClaimLostError) throw e.DATABASE_OPERATION_PENDING()
+      const recorded = await recordManagedDatabaseRestoreFailure(resource, preparation, error)
+      if (!recorded) throw e.DATABASE_OPERATION_PENDING()
       throw e.DATABASE_RESTORE_FAILED()
     }
   })

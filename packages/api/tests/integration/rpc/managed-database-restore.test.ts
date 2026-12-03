@@ -140,6 +140,38 @@ describe("managed database restore", () => {
       }
     })
 
+    it("reconciles a lost successful POST after the recovery deadline before expiring the mapping", async () => {
+      let projectIsActive = false
+      provider.exists.mockImplementation(async () => projectIsActive)
+      provider.recover.mockImplementation(async () => {
+        projectIsActive = true
+        throw new Error("response lost after Neon completed recovery")
+      })
+      provider.listBranches.mockResolvedValue(["br-mapped-branch"])
+      provider.verify.mockResolvedValue([])
+      const fixture = await createFixture()
+      try {
+        await expect(call(appRouter.managedDatabases.restore, {
+          projectId: fixture.projectId,
+          databaseId: fixture.databaseId,
+          idempotencyKey: randomUUID(),
+        }, { context: fixture.context })).rejects.toBeDefined()
+        await db.update(managedDatabaseResource)
+          .set({ recoveryExpiresAt: new Date(Date.now() - 1) })
+          .where(eq(managedDatabaseResource.id, fixture.databaseId))
+        const result = await call(appRouter.managedDatabases.restore, {
+          projectId: fixture.projectId,
+          databaseId: fixture.databaseId,
+          idempotencyKey: randomUUID(),
+        }, { context: fixture.context })
+        expect(result.database.status).toBe("ready")
+        expect(provider.recover).toHaveBeenCalledTimes(1)
+        expect(provider.listBranches).toHaveBeenCalledExactlyOnceWith("ep-mapped-project", "br-mapped-branch")
+      } finally {
+        await fixture.cleanup()
+      }
+    })
+
     it("does not repeat recovery when the active-project GET is stale after a completed POST", async () => {
       provider.exists.mockResolvedValue(false)
       provider.recover.mockRejectedValueOnce(new Error("response lost after Neon completed recovery"))
@@ -202,6 +234,68 @@ describe("managed database restore", () => {
         expect(operation?.status).toBe("succeeded")
         expect(operation?.requestedBy).toBe(fixture.userId)
       } finally {
+        await fixture.cleanup()
+      }
+    })
+
+    it("does not let a stale request overwrite a newer successful lease", async () => {
+      provider.exists.mockResolvedValue(true)
+      provider.listBranches.mockResolvedValue(["br-mapped-branch"])
+      let releaseStaleVerification: ((error: Error) => void) | undefined
+      let staleVerificationStarted: (() => void) | undefined
+      const staleVerification = new Promise<unknown>((_, reject) => {
+        releaseStaleVerification = reject
+      })
+      const staleStarted = new Promise<void>((resolve) => {
+        staleVerificationStarted = resolve
+      })
+      let verificationCalls = 0
+      provider.verify.mockImplementation(() => {
+        verificationCalls += 1
+        if (verificationCalls <= 2) {
+          if (verificationCalls === 2) staleVerificationStarted?.()
+          return staleVerification
+        }
+        return Promise.resolve([])
+      })
+      const fixture = await createFixture()
+      const originalClaim = call(appRouter.managedDatabases.restore, {
+        projectId: fixture.projectId,
+        databaseId: fixture.databaseId,
+        idempotencyKey: randomUUID(),
+      }, { context: fixture.context })
+      try {
+        await staleStarted
+        const staleAt = new Date(Date.now() - 10 * 60 * 1000)
+        await db.update(managedDatabaseOperation)
+          .set({ updatedAt: staleAt })
+          .where(and(
+            eq(managedDatabaseOperation.databaseId, fixture.databaseId),
+            eq(managedDatabaseOperation.type, "restore")
+          ))
+        await db.update(managedDatabaseResource)
+          .set({ updatedAt: staleAt })
+          .where(eq(managedDatabaseResource.id, fixture.databaseId))
+        const newerResult = await call(appRouter.managedDatabases.restore, {
+          projectId: fixture.projectId,
+          databaseId: fixture.databaseId,
+          idempotencyKey: randomUUID(),
+        }, { context: fixture.context })
+        expect(newerResult.database.status).toBe("ready")
+        releaseStaleVerification?.(new Error("stale verification failed"))
+        await expect(originalClaim).rejects.toBeDefined()
+        const [resource] = await db.select().from(managedDatabaseResource)
+          .where(eq(managedDatabaseResource.id, fixture.databaseId))
+        const [operation] = await db.select().from(managedDatabaseOperation)
+          .where(and(
+            eq(managedDatabaseOperation.databaseId, fixture.databaseId),
+            eq(managedDatabaseOperation.type, "restore")
+          ))
+        expect(resource?.status).toBe("ready")
+        expect(operation?.status).toBe("succeeded")
+        expect(provider.recover).not.toHaveBeenCalled()
+      } finally {
+        releaseStaleVerification?.(new Error("test cleanup"))
         await fixture.cleanup()
       }
     })

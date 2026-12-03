@@ -337,6 +337,15 @@ function RestoreReconciliationDescription({
 }: {
   operationErrorCode: string | null | undefined
 }) {
+  if (operationErrorCode === "recovery_expired_uncertain") {
+    return (
+      <>
+        The recovery window expired while the restore outcome was uncertain.
+        DS checked the mapped Neon project, but it is not confirmed active.
+        Contact support to reconcile this existing project.
+      </>
+    )
+  }
   if (
     operationErrorCode === "manual_reconciliation" ||
     operationErrorCode === "restore_post_uncertain"
