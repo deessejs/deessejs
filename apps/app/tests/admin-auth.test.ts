@@ -39,7 +39,7 @@ function sessionResponse(body: unknown, status = 200) {
 
 function requestHeadersFor(
   values: Record<string, string> = {
-    host: "app.deessejs.com",
+    host: "localhost:3002",
     cookie: "session=1",
   }
 ) {
@@ -60,11 +60,11 @@ beforeEach(() => {
 })
 
 describe("getCurrentAdmin", () => {
-  it("returns the current global admin from the HTTP session endpoint", async () => {
+  it("uses the current local Next port to return the global admin", async () => {
     await expect(getCurrentAdmin()).resolves.toEqual({ userId: "admin-1" })
 
     const [url, options] = fetchMock.mock.calls[0] ?? []
-    expect(String(url)).toBe("https://app.deessejs.com/api/v1/auth/get-session")
+    expect(String(url)).toBe("http://localhost:3002/api/v1/auth/get-session")
     expect(options).toEqual({
       headers: { cookie: "session=1" },
       cache: "no-store",
@@ -161,6 +161,19 @@ describe("getCurrentAdmin", () => {
     await expect(getCurrentAdmin()).resolves.toEqual({ userId: "admin-1" })
     const [url] = fetchMock.mock.calls[0] ?? []
     expect(String(url)).toBe("https://app.deessejs.com/api/v1/auth/get-session")
+  })
+
+  it("rejects an untrusted local host instead of using x-forwarded-host", async () => {
+    requestHeadersFor({
+      host: "attacker.example",
+      "x-forwarded-host": "localhost:3002",
+      cookie: "session=1",
+    })
+
+    await expect(getCurrentAdmin()).rejects.toThrow(
+      "Cannot resolve a trusted DeesseJS local app origin. The Host header must use localhost, 127.0.0.1, or [::1]."
+    )
+    expect(fetchMock).not.toHaveBeenCalled()
   })
 
   it("rejects an untrusted preview host instead of falling back to production", async () => {

@@ -76,15 +76,43 @@ function resolvePreviewOrigin(requestHost: string | null): URL {
   return new URL(`https://${trustedHost}`)
 }
 
+function resolveLocalOrigin(requestHost: string | null): URL {
+  if (!requestHost || /[\\/@?#]/.test(requestHost)) {
+    throw new Error(
+      "Cannot resolve a trusted DeesseJS local app origin. The Host header must use localhost, 127.0.0.1, or [::1]."
+    )
+  }
+
+  let origin: URL
+  try {
+    origin = new URL(`http://${requestHost}`)
+  } catch {
+    throw new Error(
+      "Cannot resolve a trusted DeesseJS local app origin. The Host header must use localhost, 127.0.0.1, or [::1]."
+    )
+  }
+
+  if (!["localhost", "127.0.0.1", "[::1]"].includes(origin.hostname)) {
+    throw new Error(
+      "Cannot resolve a trusted DeesseJS local app origin. The Host header must use localhost, 127.0.0.1, or [::1]."
+    )
+  }
+
+  return origin
+}
+
 function resolveAppOrigin(requestHeaders: Headers): URL {
   switch (process.env.VERCEL_ENV) {
     case "preview":
       return resolvePreviewOrigin(requestHeaders.get("host"))
     case "production":
-    case "development":
       return new URL(APP_URL)
+    case "development":
+      return resolveLocalOrigin(requestHeaders.get("host"))
     default:
-      if (process.env.NODE_ENV !== "production") return new URL(APP_URL)
+      if (process.env.NODE_ENV !== "production") {
+        return resolveLocalOrigin(requestHeaders.get("host"))
+      }
 
       throw new Error(
         "Cannot resolve a trusted DeesseJS app origin in production because VERCEL_ENV is unset or unsupported."
