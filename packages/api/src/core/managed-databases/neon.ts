@@ -433,16 +433,60 @@ export async function selectDatabaseRows(
       where i.indisprimary and n.nspname = ${schemaName} and t.relname = ${tableName}
       order by k.ord`
     await sql`set statement_timeout = '5000ms'`
-    const rawRows = await sql.unsafe(
-      `select ${names} from ${quoteIdentifier(schemaName)}.${quoteIdentifier(tableName)}${
-        primaryKey.length
-          ? ` order by ${primaryKey.map(({ columnName }) => quoteIdentifier(columnName)).join(", ")}`
-          : ""
-      } limit $1 offset $2`,
-      [pageSize + 1, page * pageSize]
+    const tableIdentifier = `${quoteIdentifier(schemaName)}.${quoteIdentifier(tableName)}`
+    const primaryKeyOrder = primaryKey
+      .map(({ columnName }) => quoteIdentifier(columnName))
+      .join(", ")
+    const windowOrder = primaryKeyOrder ? `order by ${primaryKeyOrder}` : ""
+    const rowNumberWindow = primaryKeyOrder
+      ? `order by ${primaryKeyOrder}`
+      : ""
+    const internalNames = internalViewerColumnNames(
+      cols.map(({ columnName }) => columnName)
     )
-    const hasMore = rawRows.length > pageSize
-    const rows = rawRows.slice(0, pageSize)
+    const internal = (name: keyof typeof internalNames) =>
+      quoteIdentifier(internalNames[name])
+    const safeColumns = cols
+      .map(({ columnName }) => {
+        const identifier = quoteIdentifier(columnName)
+        return `case when ${internal("rowNumber")} <= $3 and ${internal("pageBytes")} <= $4 then ${identifier} else null end as ${identifier}`
+      })
+      .join(", ")
+    const rawRows = await sql.unsafe(
+      `with viewer_window as materialized (
+        select ${names} from ${tableIdentifier} ${windowOrder}
+        limit $1 offset $2
+      ), viewer_page as materialized (
+        select octet_length(row_to_json(viewer_row)::text)::bigint as ${internal("rowBytes")},
+          row_number() over (${rowNumberWindow}) as ${internal("rowNumber")},
+          viewer_row.*
+        from viewer_window as viewer_row
+      ), sized_page as materialized (
+        select viewer_page.*,
+          sum(${internal("rowBytes")}) over (
+            order by ${internal("rowNumber")} rows unbounded preceding
+          ) + ${internal("rowNumber")} + 1 as ${internal("pageBytes")}
+        from viewer_page
+      )
+      select ${safeColumns},
+        ${internal("rowNumber")} as ${internal("resultRowNumber")},
+        (${internal("rowNumber")} <= $3 and ${internal("pageBytes")} > $4) as ${internal("overflow")}
+      from sized_page order by ${internal("rowNumber")}`,
+      [pageSize + 1, page * pageSize, pageSize, 1_000_000]
+    )
+    if (rawRows.some((row) => row[internalNames.overflow] === true)) {
+      throw new Error("Table response is too large")
+    }
+    const hasMore = rawRows.some(
+      (row) => Number(row[internalNames.resultRowNumber]) > pageSize
+    )
+    const rows = rawRows
+      .filter((row) => Number(row[internalNames.resultRowNumber]) <= pageSize)
+      .map((row) =>
+        Object.fromEntries(
+          cols.map(({ columnName }) => [columnName, row[columnName]])
+        )
+      )
     const serialized = JSON.stringify(rows, (_key, value: unknown) =>
       typeof value === "bigint" ? value.toString() : value
     )
@@ -462,4 +506,17 @@ export async function selectDatabaseRows(
   } finally {
     await sql.end({ timeout: 5 })
   }
+}
+
+function internalViewerColumnNames(columnNames: string[]) {
+  const keys = ["rowBytes", "rowNumber", "pageBytes", "resultRowNumber", "overflow"] as const
+  let suffix = 0
+  while (
+    keys.some((key) => columnNames.includes(`__ds_viewer_${suffix}_${key}`))
+  ) {
+    suffix += 1
+  }
+  return Object.fromEntries(
+    keys.map((key) => [key, `__ds_viewer_${suffix}_${key}`])
+  ) as Record<(typeof keys)[number], string>
 }
