@@ -4,6 +4,7 @@ import ora from "ora"
 import pc from "picocolors"
 import {
   CliError,
+  invalidPackageManager,
   installFailed,
   internal,
   templateInvalid,
@@ -48,6 +49,12 @@ function resolvePackageManager(
     return { pm: requestedPm }
   }
   return detectPackageManager(dir)
+}
+
+function validatePackageManager(requestedPm: string | undefined): void {
+  if (requestedPm !== undefined && !isValidPackageManager(requestedPm)) {
+    throw invalidPackageManager(requestedPm)
+  }
 }
 
 function printNextSteps(
@@ -297,6 +304,7 @@ async function runInitCommand(
 ): Promise<void> {
   options = { ...options, json: !options.verbose || !!options.json }
   try {
+    validatePackageManager(options.pm)
     const state = await loadTemplateState(slugOrUrl, options)
     await installAndReport(state, options)
   } catch (error) {
