@@ -76,26 +76,41 @@ function resolvePreviewOrigin(requestHost: string | null): URL {
   return new URL(`https://${trustedHost}`)
 }
 
+function getConfiguredPort(): number | null {
+  const configuredPort = Number(process.env.PORT)
+  if (
+    !Number.isInteger(configuredPort) ||
+    configuredPort < 1 ||
+    configuredPort > 65535
+  ) {
+    return null
+  }
+
+  return configuredPort
+}
+
 function resolveLocalOrigin(requestHost: string | null): URL {
-  if (!requestHost || /[\\/@?#]/.test(requestHost)) {
-    throw new Error(
-      "Cannot resolve a trusted DeesseJS local app origin. The Host header must use localhost, 127.0.0.1, or [::1]."
-    )
+  const configuredPort = getConfiguredPort()
+  const errorMessage =
+    "Cannot resolve a trusted DeesseJS local app origin. The Host header must match this Next.js server's loopback host and PORT."
+
+  if (!requestHost || /[\\/@?#]/.test(requestHost) || configuredPort === null) {
+    throw new Error(errorMessage)
   }
 
   let origin: URL
   try {
     origin = new URL(`http://${requestHost}`)
   } catch {
-    throw new Error(
-      "Cannot resolve a trusted DeesseJS local app origin. The Host header must use localhost, 127.0.0.1, or [::1]."
-    )
+    throw new Error(errorMessage)
   }
 
-  if (!["localhost", "127.0.0.1", "[::1]"].includes(origin.hostname)) {
-    throw new Error(
-      "Cannot resolve a trusted DeesseJS local app origin. The Host header must use localhost, 127.0.0.1, or [::1]."
-    )
+  const requestPort = Number(origin.port || "80")
+  if (
+    !["localhost", "127.0.0.1", "[::1]"].includes(origin.hostname) ||
+    requestPort !== configuredPort
+  ) {
+    throw new Error(errorMessage)
   }
 
   return origin

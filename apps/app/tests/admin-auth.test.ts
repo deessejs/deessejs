@@ -54,6 +54,7 @@ afterEach(() => {
 beforeEach(() => {
   vi.clearAllMocks()
   vi.stubEnv("VERCEL_ENV", "development")
+  vi.stubEnv("PORT", "3002")
   requestHeadersFor()
   fetchMock.mockResolvedValue(sessionResponse(adminSession))
   vi.stubGlobal("fetch", fetchMock)
@@ -171,7 +172,19 @@ describe("getCurrentAdmin", () => {
     })
 
     await expect(getCurrentAdmin()).rejects.toThrow(
-      "Cannot resolve a trusted DeesseJS local app origin. The Host header must use localhost, 127.0.0.1, or [::1]."
+      "Cannot resolve a trusted DeesseJS local app origin. The Host header must match this Next.js server's loopback host and PORT."
+    )
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it("rejects another loopback port instead of forwarding the session cookie", async () => {
+    requestHeadersFor({
+      host: "localhost:4444",
+      cookie: "session=1",
+    })
+
+    await expect(getCurrentAdmin()).rejects.toThrow(
+      "Cannot resolve a trusted DeesseJS local app origin. The Host header must match this Next.js server's loopback host and PORT."
     )
     expect(fetchMock).not.toHaveBeenCalled()
   })
