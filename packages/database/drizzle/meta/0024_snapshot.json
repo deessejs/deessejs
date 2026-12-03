@@ -1,5 +1,5 @@
 {
-  "id": "6e52e883-9049-47c8-946b-f2da617d1f24",
+  "id": "9a08b597-ff79-45e3-8f68-57ceb200d498",
   "prevId": "e572a942-e169-4228-9fda-5e1b030f3823",
   "version": "7",
   "dialect": "postgresql",
@@ -5689,7 +5689,15 @@
       },
       "indexes": {},
       "foreignKeys": {},
-      "compositePrimaryKeys": {},
+      "compositePrimaryKeys": {
+        "feature_flag_state_pk": {
+          "name": "feature_flag_state_pk",
+          "columns": [
+            "environment",
+            "key"
+          ]
+        }
+      },
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {

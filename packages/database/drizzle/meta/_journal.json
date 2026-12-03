@@ -166,15 +166,8 @@
     {
       "idx": 24,
       "version": "7",
-      "when": 1796300893092,
-      "tag": "0024_large_maggott",
-      "breakpoints": true
-    },
-    {
-      "idx": 25,
-      "version": "7",
-      "when": 1796301919731,
-      "tag": "0025_jittery_morlocks",
+      "when": 1796305414263,
+      "tag": "0024_cold_speed_demon",
       "breakpoints": true
     }
   ]
