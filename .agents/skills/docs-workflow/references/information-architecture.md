@@ -1,6 +1,6 @@
 # Information architecture worksheet
 
-Use this as a planning and review aid, not as an approved site taxonomy or a proposed change to the live sidebar. Keep evidence and decisions in the task or PR. Recheck the sources whenever the product or docs configuration changes.
+Use this as shared reference material for documentation planning, authoring, and review, not as an approved site taxonomy or a proposed change to the live sidebar. The [Documentation playbook](../../deessejs-mode/playbooks/documentation.md) selects the stage and stop point. Keep evidence and decisions in the task or PR. Recheck the sources whenever the product or docs configuration changes.
 
 ## Inventory and coverage decisions
 
@@ -85,3 +85,13 @@ Use these as examples of organization, not as DeesseJS page taxonomy:
 - React's [Quick Start](https://react.dev/learn) introduces a learning path and leads into task-oriented learning chapters and a separate API reference.
 - Next.js [Getting Started](https://nextjs.org/docs/app/getting-started) organizes the App Router first-use path into setup and implementation topics. Use it as a framework-doc example where relevant, not a blueprint for DeesseJS categories.
 - The installed-version [Fumadocs navigation and page conventions](https://github.com/fuma-nama/fumadocs/tree/77929e752e2f22fcdd0c3adb7f8736e8bda101ea/apps/docs/content/docs) explain file slugs, metadata, ordering, page trees, and context switching. Prefer these over assumptions based on newer docs.
+
+## Independent documentation verification
+
+The Verify stage is an independent reader check, not an author self-review or a CI substitute. Give the reviewer the page and its stated starting point, but do not coach them through the intended result. For a guide, have them replay the task from that state. For reference, ask a concrete lookup and compare the answer with the cited current source. Record where they started, what they did or searched, the observed result, ambiguities, and evidence. If access or setup prevents a replay, mark it inconclusive and state why.
+
+Scale mechanical checks to the edited scope: inspect frontmatter and MDX, resolve links and anchors, confirm sidebar and breadcrumb reachability and search discovery when affected, then use relevant docs lint, typecheck, Vale, or build checks as warranted. Navigation or page-tree changes also need rendered mobile and keyboard checks. These checks do not prove that the reader's task or lookup succeeds. Apply review findings only when the user authorized fixes.
+
+## Repository source map
+
+Recheck the [docs workspace guide](../../../../apps/docs/AGENTS.md), current [docs page tree](../../../../apps/docs/content/docs/meta.json), [MDX schema](../../../../apps/docs/source.config.ts), [content directory](../../../../apps/docs/content/docs/), [source loader](../../../../apps/docs/src/lib/source.ts), [page renderer](../../../../apps/docs/src/app/docs/), and [sidebar layout](../../../../apps/docs/src/app/docs/layout.tsx). For CLI content, use the [CLI workspace guide](../../../../apps/cli/AGENTS.md), current command source, installed package version, and real `--help` output. The code and installed configuration establish current behavior; this worksheet's repository examples are evidence prompts, not permanent facts.
