@@ -403,30 +403,61 @@ export async function listDatabaseTables(uri: string, schemaName: string) {
 export async function selectDatabaseRows(
   uri: string,
   schemaName: string,
-  tableName: string
+  tableName: string,
+  page = 0,
+  pageSize = 50
 ) {
+  if (!Number.isInteger(page) || page < 0 || page > 100_000) {
+    throw new Error("Invalid table page")
+  }
+  if (![25, 50, 100].includes(pageSize)) {
+    throw new Error("Invalid table page size")
+  }
   const sql = postgres(uri, { prepare: false, max: 1, connect_timeout: 10 })
   try {
-    const cols = await sql<{ columnName: string }[]>`
-      select column_name as "columnName" from information_schema.columns
+    const cols = await sql<{ columnName: string; dataType: string }[]>`
+      select column_name as "columnName", data_type as "dataType" from information_schema.columns
       where table_schema = ${schemaName} and table_name = ${tableName}
       order by ordinal_position`
     if (!cols.length) throw new Error("Table not found")
     const names = cols
       .map((column) => quoteIdentifier(column.columnName))
       .join(", ")
+    const primaryKey = await sql<{ columnName: string }[]>`
+      select a.attname as "columnName"
+      from pg_index i
+      join pg_class t on t.oid = i.indrelid
+      join pg_namespace n on n.oid = t.relnamespace
+      join unnest(i.indkey) with ordinality as k(attnum, ord) on true
+      join pg_attribute a on a.attrelid = t.oid and a.attnum = k.attnum
+      where i.indisprimary and n.nspname = ${schemaName} and t.relname = ${tableName}
+      order by k.ord`
     await sql`set statement_timeout = '5000ms'`
-    const rows = await sql.unsafe(
-      `select ${names} from ${quoteIdentifier(schemaName)}.${quoteIdentifier(tableName)} limit 100`
+    const rawRows = await sql.unsafe(
+      `select ${names} from ${quoteIdentifier(schemaName)}.${quoteIdentifier(tableName)}${
+        primaryKey.length
+          ? ` order by ${primaryKey.map(({ columnName }) => quoteIdentifier(columnName)).join(", ")}`
+          : ""
+      } limit $1 offset $2`,
+      [pageSize + 1, page * pageSize]
     )
+    const hasMore = rawRows.length > pageSize
+    const rows = rawRows.slice(0, pageSize)
     const serialized = JSON.stringify(rows, (_key, value: unknown) =>
       typeof value === "bigint" ? value.toString() : value
     )
     if (Buffer.byteLength(serialized, "utf8") > 1_000_000)
       throw new Error("Table response is too large")
     return {
-      columns: cols.map((column) => column.columnName),
+      columns: cols.map(({ columnName, dataType }) => ({
+        name: columnName,
+        type: dataType,
+      })),
       rows: JSON.parse(serialized) as unknown[],
+      page,
+      pageSize,
+      hasMore,
+      stableOrdering: primaryKey.length > 0,
     }
   } finally {
     await sql.end({ timeout: 5 })

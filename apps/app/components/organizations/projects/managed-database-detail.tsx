@@ -7,9 +7,6 @@ import { client } from "@/lib/client"
 import {
   managedDatabaseListQueryOptions,
   managedDatabaseQueryOptions,
-  managedDatabaseRowsQueryOptions,
-  managedDatabaseSchemasQueryOptions,
-  managedDatabaseTablesQueryOptions,
 } from "@/lib/managed-database-query"
 import { Badge } from "@workspace/ui/components/badge"
 import { Button } from "@workspace/ui/components/button"
@@ -30,6 +27,7 @@ import {
   DialogTrigger,
 } from "@workspace/ui/components/dialog"
 import { Input } from "@workspace/ui/components/input"
+import { ManagedDatabaseViewer } from "./managed-database-viewer"
 
 const recoveryDateFormatter = new Intl.DateTimeFormat("en-US", {
   dateStyle: "medium",
@@ -367,180 +365,5 @@ function DataSection({
   databaseId: string
   ready: boolean
 }) {
-  const [schema, setSchema] = useState("")
-  const [table, setTable] = useState("")
-  const schemas = useQuery({
-    ...managedDatabaseSchemasQueryOptions(projectId, databaseId),
-    enabled: ready,
-  })
-  const tables = useQuery({
-    ...managedDatabaseTablesQueryOptions(projectId, databaseId, schema),
-    enabled: Boolean(schema),
-  })
-  const rows = useQuery({
-    ...managedDatabaseRowsQueryOptions(projectId, databaseId, schema, table),
-    enabled: Boolean(schema && table),
-  })
-
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Data</CardTitle>
-        <CardDescription>
-          Browse schemas and the first 100 rows in a table. Reads use a
-          read-only database role and respect PostgreSQL row-level security;
-          application-level authorization can behave differently. Schema changes
-          stay in your project’s migrations.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="grid gap-4">
-        {!schema ? (
-          <SchemaChoices
-            schemas={schemas.data?.schemas.map((item) => item.schemaName) ?? []}
-            loading={schemas.isLoading}
-            onSelect={setSchema}
-          />
-        ) : (
-          <>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-sm">Schema: {schema}</span>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => {
-                  setSchema("")
-                  setTable("")
-                }}
-              >
-                Change
-              </Button>
-            </div>
-            <TableChoices
-              tables={tables.data?.tables.map((item) => item.tableName) ?? []}
-              selected={table}
-              loading={tables.isLoading}
-              onSelect={setTable}
-            />
-            {rows.isError ? (
-              <p role="alert" className="text-destructive">
-                Rows could not be read.
-              </p>
-            ) : null}
-            {rows.data ? <RowsTable result={rows.data} /> : null}
-          </>
-        )}
-        {schemas.isError || tables.isError ? (
-          <p role="alert" className="text-sm text-destructive">
-            Database metadata could not be loaded.
-          </p>
-        ) : null}
-      </CardContent>
-    </Card>
-  )
-}
-
-function SchemaChoices({
-  schemas,
-  loading,
-  onSelect,
-}: {
-  schemas: string[]
-  loading: boolean
-  onSelect: (schema: string) => void
-}) {
-  if (loading) return <p role="status">Loading schemas…</p>
-  return (
-    <div className="flex flex-wrap gap-2">
-      {schemas.map((name) => (
-        <Button key={name} variant="outline" onClick={() => onSelect(name)}>
-          {name}
-        </Button>
-      ))}
-      {!schemas.length ? (
-        <p className="text-sm text-muted-foreground">No schemas available.</p>
-      ) : null}
-    </div>
-  )
-}
-
-function TableChoices({
-  tables,
-  selected,
-  loading,
-  onSelect,
-}: {
-  tables: string[]
-  selected: string
-  loading: boolean
-  onSelect: (table: string) => void
-}) {
-  if (loading) return <p role="status">Loading tables…</p>
-  return (
-    <div className="flex flex-wrap gap-2">
-      {tables.map((name) => (
-        <Button
-          key={name}
-          variant={name === selected ? "default" : "outline"}
-          onClick={() => onSelect(name)}
-        >
-          {name}
-        </Button>
-      ))}
-      {!tables.length ? (
-        <p className="text-sm text-muted-foreground">
-          No tables in this schema.
-        </p>
-      ) : null}
-    </div>
-  )
-}
-
-function RowsTable({
-  result,
-}: {
-  result: Awaited<
-    ReturnType<(typeof client.rpc.managedDatabases)["selectRows"]>
-  >
-}) {
-  const { columns, rows } = result
-  if (!rows.length) {
-    return (
-      <p className="text-sm text-muted-foreground">
-        No rows yet. Insert one through your project to verify the connection.
-      </p>
-    )
-  }
-
-  return (
-    <div className="overflow-x-auto rounded-md border">
-      <table className="w-full text-left text-sm">
-        <thead>
-          <tr className="border-b bg-muted">
-            {columns.map((column) => (
-              <th key={column} className="px-3 py-2 font-medium">
-                {column}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row, rowIndex) => (
-            <tr
-              key={`${rowIndex}-${JSON.stringify(row)}`}
-              className="border-b last:border-0"
-            >
-              {columns.map((column) => (
-                <td
-                  key={column}
-                  className="max-w-xs truncate px-3 py-2 font-mono text-xs"
-                >
-                  {String((row as Record<string, unknown>)[column] ?? "NULL")}
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  )
+  return <ManagedDatabaseViewer projectId={projectId} databaseId={databaseId} ready={ready} />
 }

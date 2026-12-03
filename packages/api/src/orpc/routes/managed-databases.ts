@@ -840,6 +840,8 @@ const selectRows = base
       databaseId: z.string().uuid(),
       schema: z.string().min(1).max(63),
       table: z.string().min(1).max(63),
+      page: z.number().int().min(0).max(100_000).default(0),
+      pageSize: z.union([z.literal(25), z.literal(50), z.literal(100)]).default(50),
     })
   )
   .errors(errors)
@@ -855,7 +857,9 @@ const selectRows = base
     return await selectDatabaseRows(
       await viewerUri(input.databaseId),
       input.schema,
-      input.table
+      input.table,
+      input.page,
+      input.pageSize
     )
   })
 
