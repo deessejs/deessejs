@@ -7,7 +7,10 @@ import {
   FeatureFlagUpdateV1,
   ManagedDatabasesPilotPreviewV1,
 } from "@workspace/contracts/v1"
-import { adminProcedure } from "../admin-middleware.js"
+import {
+  adminProcedure,
+  getCurrentAdminActor,
+} from "../admin-middleware.js"
 import { authGuard } from "../auth-middleware.js"
 import { base } from "../base.js"
 import { currentFeatureFlagEnvironment } from "../../core/feature-flags/environment.js"
@@ -104,7 +107,7 @@ const pilotPreview = base
       current?.enabled ?? FEATURE_FLAGS["managed-databases"].defaultEnabled
     if (
       !isFeatureAvailableToUser({
-        isAdmin: context.user.role === "admin",
+        isAdmin: Boolean(await getCurrentAdminActor(context.user.id)),
         globallyEnabled,
       })
     ) {

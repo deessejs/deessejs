@@ -1,5 +1,6 @@
 import { createHmac, randomUUID } from "node:crypto"
 import { and, eq, inArray } from "drizzle-orm"
+import { call } from "@orpc/server"
 import { afterEach, describe, expect, it, inject } from "vitest"
 import { auth } from "@workspace/auth"
 import { db } from "@workspace/database"
@@ -12,6 +13,7 @@ import {
   user,
 } from "@workspace/database/schema"
 import { api } from "../../../src/index.js"
+import { appRouter } from "../../../src/orpc/index.js"
 
 const POSTGRES_READY = inject("postgres:ready") === true
 const SESSION_COOKIE_NAME = "better-auth.session_token"
@@ -161,6 +163,53 @@ describe("feature flag pilot authorization", () => {
         userCookie
       )
       expect(standardPreviewWhenOn.status).toBe(200)
+
+      const disabled = await rpc(
+        ["featureFlags", "update"],
+        { enabled: false },
+        adminCookie
+      )
+      expect(disabled.status).toBe(200)
+
+      const adminPreviewWhenOff = await rpc(
+        ["featureFlags", "pilotPreview"],
+        { projectId },
+        adminCookie
+      )
+      expect(adminPreviewWhenOff.status).toBe(200)
+
+      const [staleAdminUser] = await db
+        .select()
+        .from(user)
+        .where(eq(user.id, `${prefix}-admin`))
+        .limit(1)
+      const [adminSession] = await db
+        .select()
+        .from(session)
+        .where(eq(session.id, `${prefix}-admin-session`))
+        .limit(1)
+      expect(staleAdminUser).toBeDefined()
+      expect(adminSession).toBeDefined()
+
+      await db
+        .update(user)
+        .set({ role: "user" })
+        .where(eq(user.id, `${prefix}-admin`))
+
+      await expect(
+        call(
+          appRouter.featureFlags.pilotPreview,
+          { projectId },
+          {
+            context: {
+              headers: new Headers(),
+              user: staleAdminUser,
+              session: adminSession,
+              requestId: `${prefix}-stale-admin-preview`,
+            },
+          }
+        )
+      ).rejects.toMatchObject({ code: "FORBIDDEN" })
 
       const unrelatedProject = await rpc(
         ["featureFlags", "pilotPreview"],
