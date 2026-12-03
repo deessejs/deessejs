@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto"
-import { and, desc, eq, inArray, lt } from "drizzle-orm"
+import { and, desc, eq, inArray, isNull, lt } from "drizzle-orm"
 import { z } from "zod"
 import { hasManagingRole } from "@workspace/auth/organization/roles"
 import {
@@ -761,24 +761,51 @@ async function expireManagedDatabaseRestore(
   operation: typeof managedDatabaseOperation.$inferSelect | undefined
 ) {
   const operationId = operation?.id ?? randomUUID()
-  if (!operation) {
-    await db.insert(managedDatabaseOperation).values({
-      id: operationId, databaseId: resource.id, type: "restore", status: "failed",
-      idempotencyKey, requestedBy: userId,
-      errorCode: "recovery_expired", safeErrorSummary: "The Neon project recovery window has expired.",
+  try {
+    return await db.transaction(async (tx) => {
+      const expiredAt = new Date()
+      const expiry = resource.recoveryExpiresAt === null
+        ? isNull(managedDatabaseResource.recoveryExpiresAt)
+        : eq(managedDatabaseResource.recoveryExpiresAt, resource.recoveryExpiresAt)
+      const [expiredResource] = await tx.update(managedDatabaseResource)
+        .set({ status: "deleted", updatedAt: expiredAt })
+        .where(and(
+          eq(managedDatabaseResource.id, resource.id),
+          eq(managedDatabaseResource.status, resource.status),
+          expiry
+        ))
+        .returning({ id: managedDatabaseResource.id })
+      if (!expiredResource) return false
+
+      if (operation) {
+        const [expiredOperation] = await tx.update(managedDatabaseOperation).set({
+          status: "failed",
+          errorCode: "recovery_expired",
+          safeErrorSummary: "The Neon project recovery window has expired.",
+          updatedAt: expiredAt,
+        }).where(and(
+          eq(managedDatabaseOperation.id, operationId),
+          eq(managedDatabaseOperation.status, operation.status),
+          eq(managedDatabaseOperation.updatedAt, operation.updatedAt)
+        )).returning({ id: managedDatabaseOperation.id })
+        if (!expiredOperation) throw new RestoreClaimLostError("The restore operation changed before expiry")
+      } else {
+        await tx.insert(managedDatabaseOperation).values({
+          id: operationId, databaseId: resource.id, type: "restore", status: "failed",
+          idempotencyKey, requestedBy: userId, errorCode: "recovery_expired",
+          safeErrorSummary: "The Neon project recovery window has expired.",
+          createdAt: expiredAt, updatedAt: expiredAt,
+        })
+        await tx.insert(managedDatabaseAudit).values({
+          id: randomUUID(), databaseId: resource.id, actorId: userId, action: "restore",
+        })
+      }
+      return true
     })
-    await db.insert(managedDatabaseAudit).values({ id: randomUUID(), databaseId: resource.id, actorId: userId, action: "restore" })
-  } else {
-    await db.update(managedDatabaseOperation).set({
-      status: "failed",
-      errorCode: "recovery_expired",
-      safeErrorSummary: "The Neon project recovery window has expired.",
-      updatedAt: new Date(),
-    }).where(eq(managedDatabaseOperation.id, operationId))
+  } catch (error) {
+    if (error instanceof RestoreClaimLostError) return false
+    throw error
   }
-  await db.update(managedDatabaseResource)
-    .set({ status: "deleted", updatedAt: new Date() })
-    .where(eq(managedDatabaseResource.id, resource.id))
 }
 
 async function abandonStaleManagedDatabaseRestore(
@@ -881,7 +908,8 @@ async function startManagedDatabaseRestore(input: {
   const operation = byKey ?? latestRestore
   const recoveryExpired = isManagedDatabaseRecoveryExpired(currentResource)
   if (recoveryExpired && !restorePostMayHaveBeenSubmitted(operation)) {
-    await expireManagedDatabaseRestore(currentResource, userId, idempotencyKey, operation)
+    const expired = await expireManagedDatabaseRestore(currentResource, userId, idempotencyKey, operation)
+    if (!expired) fail.pending()
     fail.expired()
   }
   const operationId = operation?.id ?? randomUUID()

@@ -4,6 +4,7 @@
  */
 import { randomUUID } from "node:crypto"
 import { and, eq } from "drizzle-orm"
+import postgres from "postgres"
 import { afterEach, describe, expect, inject, it, vi } from "vitest"
 import { call } from "@orpc/server"
 import { db, managedDatabaseAudit, managedDatabaseCredential, managedDatabaseOperation, managedDatabaseResource } from "@workspace/database"
@@ -11,6 +12,7 @@ import { githubProject, member, organization, user } from "@workspace/database/s
 import { appRouter } from "../../../src/orpc/index.js"
 import { encryptDatabaseUri } from "../../../src/core/managed-databases/secrets.js"
 import { NeonApiError } from "../../../src/core/managed-databases/neon.js"
+import { serverEnv } from "@workspace/env/server"
 
 const provider = vi.hoisted(() => ({
   exists: vi.fn<() => Promise<boolean>>(),
@@ -404,6 +406,46 @@ describe("managed database restore", () => {
       }
     })
 
+    it("does not expire a mapping after a concurrent restore claim wins", async () => {
+      const fixture = await createFixture({ recoveryExpiresAt: new Date(Date.now() - 1) })
+      const pool = postgres(serverEnv.DATABASE_URL, { prepare: false, max: 3 })
+      const idempotencyKey = randomUUID()
+      let expiryRequest: Promise<{ ok: boolean; error?: unknown }> | undefined
+      try {
+        await pool.begin(async (tx) => {
+          await tx`SELECT id FROM managed_database_resource WHERE id = ${fixture.databaseId} FOR UPDATE`
+          expiryRequest = call(appRouter.managedDatabases.restore, {
+            projectId: fixture.projectId,
+            databaseId: fixture.databaseId,
+            idempotencyKey,
+          }, { context: fixture.context }).then(
+            () => ({ ok: true }),
+            (error: unknown) => ({ ok: false, error })
+          )
+          await waitForBlockedRestoreExpiry(pool)
+
+          const claimedAt = new Date()
+          await tx`UPDATE managed_database_resource SET status = 'provisioning', updated_at = ${claimedAt} WHERE id = ${fixture.databaseId}`
+          await tx`INSERT INTO managed_database_operation (id, database_id, type, status, idempotency_key, requested_by, error_code, created_at, updated_at) VALUES (${randomUUID()}, ${fixture.databaseId}, 'restore', 'running', ${randomUUID()}, ${fixture.userId}, 'restore_claimed', ${claimedAt}, ${claimedAt})`
+        })
+
+        const result = await expiryRequest
+        expect(result?.ok).toBe(false)
+        const [resource] = await db.select().from(managedDatabaseResource)
+          .where(eq(managedDatabaseResource.id, fixture.databaseId))
+        const [operation] = await db.select().from(managedDatabaseOperation)
+          .where(eq(managedDatabaseOperation.databaseId, fixture.databaseId))
+        expect(resource?.status).toBe("provisioning")
+        expect(operation?.status).toBe("running")
+        expect(operation?.errorCode).toBe("restore_claimed")
+        expect(provider.exists).not.toHaveBeenCalled()
+        expect(provider.recover).not.toHaveBeenCalled()
+      } finally {
+        await pool.end()
+        await fixture.cleanup()
+      }
+    })
+
     it("claims the resource before recovery so concurrent requests cannot issue duplicate POSTs", async () => {
       provider.exists.mockResolvedValue(false)
       provider.recover.mockResolvedValue(["br-mapped-branch"])
@@ -472,4 +514,19 @@ async function createFixture(input: { recoveryExpiresAt?: Date } = {}) {
       await db.delete(user).where(eq(user.id, userId))
     },
   }
+}
+
+async function waitForBlockedRestoreExpiry(pool: ReturnType<typeof postgres>) {
+  const deadline = Date.now() + 15_000
+  while (Date.now() < deadline) {
+    const rows = await pool`
+      SELECT count(*)::int AS waiting
+      FROM pg_stat_activity
+      WHERE wait_event_type = 'Lock'
+        AND query ILIKE '%update "managed_database_resource"%'
+    `
+    if ((rows[0]?.waiting ?? 0) > 0) return
+    await new Promise((resolve) => setTimeout(resolve, 50))
+  }
+  throw new Error("The restore expiry did not wait for the resource lock.")
 }
