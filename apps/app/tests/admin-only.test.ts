@@ -41,7 +41,7 @@ describe("AdminOnly", () => {
     expect(markup).toBe("")
   })
 
-  it("uses the not-found path when requested", async () => {
+  it("calls mocked Next notFound for explicit page mode", async () => {
     vi.mocked(getCurrentAdmin).mockResolvedValue(null)
 
     await expect(

@@ -1,55 +1,194 @@
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
-const { getSession, requestHeaders } = vi.hoisted(() => ({
-  getSession: vi.fn(),
-  requestHeaders: vi
-    .fn()
-    .mockResolvedValue(new Headers({ cookie: "session=1" })),
-}))
-
-vi.mock("@workspace/auth", () => ({
-  auth: { api: { getSession } },
+const { fetchMock, requestHeaders } = vi.hoisted(() => ({
+  fetchMock: vi.fn(),
+  requestHeaders: vi.fn(),
 }))
 
 vi.mock("next/headers", () => ({
   headers: requestHeaders,
 }))
 
-import { getCurrentAdmin } from "../lib/admin-auth"
+vi.mock("next/navigation", () => ({
+  notFound: () => {
+    throw new Error("MOCK_NOT_FOUND")
+  },
+  redirect: (location: string) => {
+    throw new Error(`MOCK_REDIRECT:${location}`)
+  },
+}))
+
+vi.mock("@/lib/app-config", () => ({
+  APP_URL: "https://app.deessejs.com",
+}))
+
+import { getCurrentAdmin, requireAdmin } from "../lib/admin-auth"
+
+const adminSession = {
+  session: { id: "session-admin" },
+  user: { id: "admin-1", role: "admin" },
+}
+const standardSession = {
+  session: { id: "session-standard" },
+  user: { id: "user-1", role: "user" },
+}
+
+function sessionResponse(body: unknown, status = 200) {
+  return { ok: status >= 200 && status < 300, status, json: async () => body }
+}
+
+function requestHeadersFor(
+  values: Record<string, string> = {
+    host: "app.deessejs.com",
+    cookie: "session=1",
+  }
+) {
+  requestHeaders.mockResolvedValue(new Headers(values))
+}
+
+afterEach(() => {
+  vi.unstubAllEnvs()
+  vi.unstubAllGlobals()
+})
 
 beforeEach(() => {
   vi.clearAllMocks()
+  vi.stubEnv("VERCEL_ENV", "development")
+  requestHeadersFor()
+  fetchMock.mockResolvedValue(sessionResponse(adminSession))
+  vi.stubGlobal("fetch", fetchMock)
 })
 
 describe("getCurrentAdmin", () => {
-  it("returns the authenticated global admin from the server session", async () => {
-    getSession.mockResolvedValue({
-      session: { id: "session-1" },
-      user: { id: "admin-1", role: "admin" },
+  it("returns the current global admin from the HTTP session endpoint", async () => {
+    await expect(getCurrentAdmin()).resolves.toEqual({ userId: "admin-1" })
+
+    const [url, options] = fetchMock.mock.calls[0] ?? []
+    expect(String(url)).toBe("https://app.deessejs.com/api/v1/auth/get-session")
+    expect(options).toEqual({
+      headers: { cookie: "session=1" },
+      cache: "no-store",
+    })
+  })
+
+  it("hides admin UI and keeps the route guard's 404 for a standard user", async () => {
+    fetchMock.mockResolvedValue(sessionResponse(standardSession))
+
+    await expect(getCurrentAdmin()).resolves.toBeNull()
+    await expect(requireAdmin()).rejects.toThrow("MOCK_NOT_FOUND")
+  })
+
+  it("treats an anonymous session response as signed out", async () => {
+    fetchMock.mockResolvedValue(sessionResponse(null))
+
+    await expect(getCurrentAdmin()).resolves.toBeNull()
+    await expect(requireAdmin()).rejects.toThrow(
+      "MOCK_REDIRECT:/login?redirect=%2Fadmin%2Fhome"
+    )
+  })
+
+  it("keeps an HTTP 404 from the session endpoint distinct from anonymous and Next notFound", async () => {
+    fetchMock.mockResolvedValue(sessionResponse(null, 404))
+
+    await expect(getCurrentAdmin()).rejects.toThrow(
+      "The auth session endpoint returned HTTP 404."
+    )
+    await expect(requireAdmin()).rejects.toThrow(
+      "The auth session endpoint returned HTTP 404."
+    )
+  })
+
+  it("fails closed for malformed session payloads", async () => {
+    fetchMock.mockResolvedValue(
+      sessionResponse({
+        session: { id: "session-malformed" },
+        user: { id: "user-2", role: ["admin"] },
+      })
+    )
+
+    await expect(getCurrentAdmin()).resolves.toBeNull()
+  })
+
+  it("does not return an admin when the HTTP request fails", async () => {
+    fetchMock.mockRejectedValue(new Error("API unavailable"))
+
+    await expect(getCurrentAdmin()).rejects.toThrow("API unavailable")
+  })
+
+  it("does not cache a session between calls", async () => {
+    fetchMock
+      .mockResolvedValueOnce(sessionResponse(adminSession))
+      .mockResolvedValueOnce(sessionResponse(standardSession))
+
+    await expect(getCurrentAdmin()).resolves.toEqual({ userId: "admin-1" })
+    await expect(getCurrentAdmin()).resolves.toBeNull()
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+
+  it("uses the request host only when it matches this preview's trusted app host", async () => {
+    const previewHost =
+      "deessejs-app-feature-commit-aliiibenns-projects.vercel.app"
+    vi.stubEnv("VERCEL_ENV", "preview")
+    vi.stubEnv("VERCEL_URL", previewHost)
+    vi.stubEnv(
+      "VERCEL_BRANCH_URL",
+      "deessejs-app-git-feature-aliiibenns-projects.vercel.app"
+    )
+    requestHeadersFor({
+      host: previewHost,
+      "x-forwarded-host": "attacker.example",
+      cookie: "session=preview-session",
     })
 
     await expect(getCurrentAdmin()).resolves.toEqual({ userId: "admin-1" })
-    expect(getSession).toHaveBeenCalledWith({
-      headers: expect.any(Headers),
+
+    const [url, options] = fetchMock.mock.calls[0] ?? []
+    expect(String(url)).toBe(`https://${previewHost}/api/v1/auth/get-session`)
+    expect(options).toEqual({
+      headers: { cookie: "session=preview-session" },
+      cache: "no-store",
     })
   })
 
-  it("rejects an authenticated ordinary user as a global admin", async () => {
-    getSession.mockResolvedValue({
-      session: { id: "session-2" },
-      user: { id: "user-1", role: "user" },
+  it("uses the configured app origin for production without trusting request hosts", async () => {
+    vi.stubEnv("VERCEL_ENV", "production")
+    requestHeadersFor({
+      host: "attacker.example",
+      "x-forwarded-host": "attacker.example",
+      cookie: "session=1",
     })
 
-    await expect(getCurrentAdmin()).resolves.toBeNull()
+    await expect(getCurrentAdmin()).resolves.toEqual({ userId: "admin-1" })
+    const [url] = fetchMock.mock.calls[0] ?? []
+    expect(String(url)).toBe("https://app.deessejs.com/api/v1/auth/get-session")
   })
 
-  it("rejects anonymous and malformed session values", async () => {
-    getSession.mockResolvedValueOnce(null).mockResolvedValueOnce({
-      session: { id: "session-3" },
-      user: { id: "user-2", role: ["admin"] },
+  it("rejects an untrusted preview host instead of falling back to production", async () => {
+    vi.stubEnv("VERCEL_ENV", "preview")
+    vi.stubEnv(
+      "VERCEL_URL",
+      "deessejs-app-feature-commit-aliiibenns-projects.vercel.app"
+    )
+    requestHeadersFor({
+      host: "attacker.example",
+      "x-forwarded-host":
+        "deessejs-app-feature-commit-aliiibenns-projects.vercel.app",
+      cookie: "session=preview-session",
     })
 
-    await expect(getCurrentAdmin()).resolves.toBeNull()
-    await expect(getCurrentAdmin()).resolves.toBeNull()
+    await expect(getCurrentAdmin()).rejects.toThrow(
+      "The Host header must exactly match VERCEL_URL or VERCEL_BRANCH_URL for this deployment."
+    )
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it("rejects production requests if the deployment environment is missing", async () => {
+    vi.stubEnv("NODE_ENV", "production")
+    vi.stubEnv("VERCEL_ENV", "")
+
+    await expect(getCurrentAdmin()).rejects.toThrow(
+      "Cannot resolve a trusted DeesseJS app origin in production because VERCEL_ENV is unset or unsupported."
+    )
+    expect(fetchMock).not.toHaveBeenCalled()
   })
 })

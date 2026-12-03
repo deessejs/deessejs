@@ -2,7 +2,9 @@ import "server-only"
 
 import { headers } from "next/headers"
 import { notFound, redirect } from "next/navigation"
-import { auth } from "@workspace/auth"
+import { API_AUTH_PATH } from "@workspace/api/base-path"
+
+import { APP_URL } from "@/lib/app-config"
 
 type AdminSession = {
   session: { id: string }
@@ -36,10 +38,78 @@ function isAdminUser(
   return typeof value.role === "string" || value.role === null
 }
 
-async function getCurrentUser(): Promise<AdminSession | null> {
-  const result: unknown = await auth.api.getSession({
-    headers: await headers(),
-  })
+function normalizeHost(host: string | null): string | null {
+  if (!host || /[/:@?#\\]/.test(host)) return null
+
+  const normalizedHost = host.toLowerCase()
+  try {
+    const url = new URL(`https://${normalizedHost}`)
+    return url.hostname === normalizedHost && url.pathname === "/"
+      ? normalizedHost
+      : null
+  } catch {
+    return null
+  }
+}
+
+function resolvePreviewOrigin(requestHost: string | null): URL {
+  // Vercel preview URLs can require deployment-protection access. Accept
+  // the incoming host only when it exactly matches a Vercel-provided host
+  // for this deployment, then construct the outbound origin from that
+  // trusted value. Never use an unvalidated Host or x-forwarded-host.
+  const allowedHosts = [process.env.VERCEL_URL, process.env.VERCEL_BRANCH_URL]
+    .filter((host): host is string => typeof host === "string")
+    .map((host) => normalizeHost(host))
+    .filter((host): host is string => host !== null)
+
+  const normalizedRequestHost = normalizeHost(requestHost)
+  const trustedHost = allowedHosts.find(
+    (host) => host === normalizedRequestHost
+  )
+
+  if (!trustedHost) {
+    throw new Error(
+      "Cannot resolve a trusted DeesseJS app origin for this Vercel preview request. The Host header must exactly match VERCEL_URL or VERCEL_BRANCH_URL for this deployment."
+    )
+  }
+
+  return new URL(`https://${trustedHost}`)
+}
+
+function resolveAppOrigin(requestHeaders: Headers): URL {
+  switch (process.env.VERCEL_ENV) {
+    case "preview":
+      return resolvePreviewOrigin(requestHeaders.get("host"))
+    case "production":
+    case "development":
+      return new URL(APP_URL)
+    default:
+      if (process.env.NODE_ENV !== "production") return new URL(APP_URL)
+
+      throw new Error(
+        "Cannot resolve a trusted DeesseJS app origin in production because VERCEL_ENV is unset or unsupported."
+      )
+  }
+}
+
+async function getCurrentSession(): Promise<AdminSession | null> {
+  const requestHeaders = await headers()
+  const origin = resolveAppOrigin(requestHeaders)
+  const response = await fetch(
+    new URL(`${API_AUTH_PATH}/get-session`, origin),
+    {
+      headers: { cookie: requestHeaders.get("cookie") ?? "" },
+      cache: "no-store",
+    }
+  )
+
+  if (!response.ok) {
+    throw new Error(
+      `The auth session endpoint returned HTTP ${response.status}.`
+    )
+  }
+
+  const result: unknown = await response.json()
 
   return isAdminSession(result) ? result : null
 }
@@ -49,7 +119,7 @@ async function getCurrentUser(): Promise<AdminSession | null> {
  * Returns null for anonymous users and authenticated non-admins.
  */
 export async function getCurrentAdmin(): Promise<{ userId: string } | null> {
-  const currentUser = await getCurrentUser()
+  const currentUser = await getCurrentSession()
 
   if (currentUser?.user.role !== "admin") return null
 
@@ -62,9 +132,8 @@ export async function getCurrentAdmin(): Promise<{ userId: string } | null> {
  * Implements RFC "DeesseJS Administration Routes — V1" §6.1.
  *
  * Flow:
- *   1. Resolve the current session via the same `auth.api.getSession`
- *      pattern the rest of the app uses
- *      (see `apps/app/app/(unprotected)/(auth)/device/page.tsx`).
+ *   1. Resolve the current session through the app's HTTP API endpoint,
+ *      forwarding only the request cookie and opting out of fetch caching.
  *   2. Missing or expired session → `redirect` to the existing sign-in
  *      route with a `redirect` query so the user returns to
  *      `/admin/home` after authenticating. The post-login wiring that
@@ -84,14 +153,14 @@ export async function getCurrentAdmin(): Promise<{ userId: string } | null> {
  *      future Server Actions / Route Handlers must enforce).
  *
  * The current Better Auth install does not enable cookie caching or
- * any secondary session storage, so `auth.api.getSession` reads the
- * session joined to the current user from the database — the role
- * returned here is always the live role, not a snapshot. If cookie
- * caching is ever introduced, this helper must re-read `user.role`
- * from the DB rather than trusting the cached session payload.
+ * any secondary session storage, so the API's `/get-session` endpoint
+ * reads the session joined to the current user from the database. The
+ * role returned here is live for this render, not a snapshot. If cookie
+ * caching is introduced, this helper must re-read `user.role` from the
+ * database rather than trusting a cached session payload.
  */
 export async function requireAdmin(): Promise<{ userId: string }> {
-  const result = await getCurrentUser()
+  const result = await getCurrentSession()
 
   if (!isAdminSession(result)) {
     redirect("/login?redirect=%2Fadmin%2Fhome")
