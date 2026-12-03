@@ -24,6 +24,75 @@ test.describe("P1 /templates navigation", () => {
     await expect(templatesHeading(page)).toBeVisible()
   })
 
+  test("Products navigation keeps Templates and Ecosystem on desktop", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 900 })
+    await page.goto("/")
+
+    const primaryNav = page.getByRole("navigation", { name: "Primary" })
+    await primaryNav.getByRole("button", { name: "Products" }).click()
+
+    await expect(
+      primaryNav.getByText("Templates", { exact: true })
+    ).toBeVisible()
+    await expect(
+      primaryNav.getByText("Ecosystem", { exact: true })
+    ).toBeVisible()
+    await expect(
+      primaryNav.getByRole("link", { name: "Browse templates" })
+    ).toBeVisible()
+    await expect(primaryNav.getByRole("link", { name: "Errors" })).toBeVisible()
+    await expect(primaryNav.getByRole("link", { name: "UI" })).toHaveCount(0)
+    await expect(primaryNav.getByRole("link", { name: "Admin" })).toHaveCount(0)
+
+    await primaryNav.getByRole("button", { name: "Resources" }).click()
+    await expect(page.getByText("Learn", { exact: true })).toBeVisible()
+    await expect(
+      page.getByRole("link", { name: "Docs", exact: true })
+    ).toBeVisible()
+    await expect(
+      primaryNav.getByRole("link", { name: "Enterprise", exact: true })
+    ).toBeVisible()
+    await expect(
+      primaryNav.getByRole("link", { name: "Pricing", exact: true })
+    ).toBeVisible()
+  })
+
+  test("Products navigation keeps Templates and Ecosystem on mobile", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto("/")
+    await page.getByRole("button", { name: "Open navigation menu" }).click()
+
+    const mobileNav = page.getByRole("navigation", { name: "Primary mobile" })
+    await mobileNav
+      .getByRole("button", { name: "Templates", exact: true })
+      .click()
+    await expect(
+      mobileNav.getByRole("link", { name: "Browse templates" })
+    ).toBeVisible()
+    await expect(mobileNav.getByRole("link", { name: "Blocks" })).toBeVisible()
+    await expect(mobileNav.getByRole("link", { name: "CLI" })).toBeVisible()
+
+    await mobileNav
+      .getByRole("button", { name: "Ecosystem", exact: true })
+      .click()
+    await expect(mobileNav.getByRole("link", { name: "Errors" })).toBeVisible()
+    await expect(mobileNav.getByRole("link", { name: "DRPC" })).toBeVisible()
+    await expect(mobileNav.getByRole("link", { name: "UI" })).toHaveCount(0)
+    await expect(mobileNav.getByRole("link", { name: "Admin" })).toHaveCount(0)
+
+    await mobileNav.getByRole("button", { name: "Learn", exact: true }).click()
+    await expect(mobileNav.getByRole("link", { name: "Docs" })).toBeVisible()
+    await expect(mobileNav.getByRole("link", { name: "Blog" })).toBeVisible()
+    await expect(
+      mobileNav.getByRole("link", { name: "Enterprise" })
+    ).toBeVisible()
+    await expect(mobileNav.getByRole("link", { name: "Pricing" })).toBeVisible()
+  })
+
   test("P1-7: sidebar filter toggling changes URL and re-renders the grid", async ({
     page,
   }) => {
