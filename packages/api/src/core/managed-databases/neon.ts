@@ -65,6 +65,20 @@ export type ExistingNeonDatabase = {
   operationId?: string
 }
 
+export async function grantMigrationPrivileges(
+  ownerUri: string,
+  databaseName: string,
+  appRole: string
+): Promise<void> {
+  const owner = postgres(ownerUri, { prepare: false, max: 1, connect_timeout: 15 })
+  try {
+    await owner.unsafe(`GRANT CREATE ON DATABASE ${quoteIdentifier(databaseName)} TO ${quoteIdentifier(appRole)}`)
+    await owner.unsafe(`GRANT USAGE, CREATE ON SCHEMA public TO ${quoteIdentifier(appRole)}`)
+  } finally {
+    await owner.end({ timeout: 5 })
+  }
+}
+
 export async function provisionNeonDatabase(input: {
   name: string
   regionId: string
@@ -127,6 +141,7 @@ export async function provisionNeonDatabase(input: {
     const viewerIdentifier = quoteIdentifier(viewerRole)
     await ensureLoginRole(owner, appRole, appPassword)
     await ensureLoginRole(owner, viewerRole, viewerPassword)
+    await owner.unsafe(`GRANT CREATE ON DATABASE ${quoteIdentifier(databaseName)} TO ${appIdentifier}`)
     await owner.unsafe("REVOKE CREATE ON SCHEMA public FROM PUBLIC")
     await owner.unsafe(
       `GRANT CONNECT, TEMP ON DATABASE ${quoteIdentifier(databaseName)} TO ${appIdentifier}`

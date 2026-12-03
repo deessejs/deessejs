@@ -15,6 +15,7 @@ import { serverEnv } from "@workspace/env/server"
 
 import {
   provisionNeonDatabase,
+  grantMigrationPrivileges,
   retrieveDirectNeonUri,
   deleteNeonProject,
   listDatabaseSchemas,
@@ -739,6 +740,16 @@ const revealConnection = base
       )
       .limit(1)
     if (!credential) throw e.DATABASE_NOT_FOUND()
+    const [ownerCredential] = await db.select().from(managedDatabaseCredential).where(and(
+      eq(managedDatabaseCredential.databaseId, input.databaseId),
+      eq(managedDatabaseCredential.purpose, "owner")
+    )).limit(1)
+    if (!ownerCredential) throw e.DATABASE_NOT_FOUND()
+    await grantMigrationPrivileges(
+      decryptDatabaseUri(ownerCredential.encryptedUri),
+      resource.providerDatabaseName ?? "neondb",
+      credential.roleName
+    )
     let [directCredential] = await db
       .select()
       .from(managedDatabaseCredential)
