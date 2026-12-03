@@ -156,7 +156,9 @@ function ManagedDatabaseHeader({
     !restoreNeedsReconciliation
   const canShowRestore =
     item.canDelete &&
-    (item.status === "deleted_recoverable" || restoreNeedsReconciliation)
+    (item.status === "deleted_recoverable" ||
+      restoreNeedsReconciliation ||
+      restoreInProgress)
 
   return (
     <header className="flex flex-wrap items-start justify-between gap-4">
@@ -189,6 +191,7 @@ function ManagedDatabaseHeader({
           databaseId={databaseId}
           name={item.name}
           environment={item.environment}
+          checkStatus={restoreInProgress}
           databaseQueryKey={databaseQueryKey}
           databaseListQueryKey={databaseListQueryKey}
         />
@@ -303,7 +306,9 @@ function DeletionStatusNotice({
           <CardTitle>Database restore is being verified</CardTitle>
           <CardDescription>
             Database access stays disabled until DS confirms the saved runtime
-            and migration connections work.
+            and migration connections work. If this remains in progress for
+            more than five minutes, use Check restore status to reconcile the
+            existing project.
           </CardDescription>
         </CardHeader>
       </Card>
@@ -332,7 +337,10 @@ function RestoreReconciliationDescription({
 }: {
   operationErrorCode: string | null | undefined
 }) {
-  if (operationErrorCode === "manual_reconciliation") {
+  if (
+    operationErrorCode === "manual_reconciliation" ||
+    operationErrorCode === "restore_post_uncertain"
+  ) {
     return (
       <>
         Neon could not confirm the project&apos;s recovery state. Check the

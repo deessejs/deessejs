@@ -407,24 +407,6 @@ export async function listNeonBranchIds(projectId: string, branchId: string) {
     .filter((id): id is string => typeof id === "string")
 }
 
-export async function listRecoverableNeonProjectIds(projectId: string) {
-  const response = await neon(
-    `/projects?recoverable=true&search=${encodeURIComponent(projectId)}&limit=400`
-  )
-  if (!Array.isArray(response.projects))
-    throw new Error("Neon returned an invalid recoverable project list")
-  const projectIds = response.projects
-    .map((project) => object(project).id)
-    .filter((id): id is string => typeof id === "string")
-  const unavailableProjectIds = Array.isArray(response.unavailable_project_ids)
-    ? response.unavailable_project_ids.filter((id): id is string => typeof id === "string")
-    : []
-  return {
-    recoverable: projectIds.includes(projectId),
-    unavailable: unavailableProjectIds.includes(projectId),
-  }
-}
-
 export async function listDatabaseSchemas(uri: string) {
   const sql = postgres(uri, { prepare: false, max: 1, connect_timeout: 10 })
   try {

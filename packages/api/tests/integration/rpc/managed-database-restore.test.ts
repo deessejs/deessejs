@@ -16,7 +16,6 @@ const provider = vi.hoisted(() => ({
   exists: vi.fn<() => Promise<boolean>>(),
   recover: vi.fn<(projectId: string) => Promise<string[]>>(),
   listBranches: vi.fn<(projectId: string, branchId: string) => Promise<string[]>>(),
-  listRecoverable: vi.fn<(projectId: string) => Promise<{ recoverable: boolean; unavailable: boolean }>>(),
   delete: vi.fn<(projectId: string) => Promise<void>>(),
   verify: vi.fn<(uri: string) => Promise<unknown>>(),
 }))
@@ -42,7 +41,6 @@ vi.mock("../../../src/core/managed-databases/neon.js", async (importOriginal) =>
     neonProjectExists: (...args: Parameters<typeof original.neonProjectExists>) => provider.exists(...args),
     recoverNeonProject: (...args: Parameters<typeof original.recoverNeonProject>) => provider.recover(...args),
     listNeonBranchIds: (...args: Parameters<typeof original.listNeonBranchIds>) => provider.listBranches(...args),
-    listRecoverableNeonProjectIds: (...args: Parameters<typeof original.listRecoverableNeonProjectIds>) => provider.listRecoverable(...args),
     deleteNeonProject: (...args: Parameters<typeof original.deleteNeonProject>) => provider.delete(...args),
     listDatabaseSchemas: (...args: Parameters<typeof original.listDatabaseSchemas>) => provider.verify(...args),
   }
@@ -88,15 +86,9 @@ describe("managed database restore", () => {
       }
     })
 
-    it("reconciles a POST that did not reach Neon before retrying", async () => {
+    it("does not repeat a POST that may not have reached Neon", async () => {
       provider.exists.mockResolvedValue(false)
-      let restoreReachedNeon = false
-      provider.recover.mockImplementation(async () => {
-        if (!restoreReachedNeon) throw new Error("request timed out before reaching Neon")
-        return ["br-mapped-branch"]
-      })
-      provider.listRecoverable.mockResolvedValue({ recoverable: true, unavailable: false })
-      provider.verify.mockResolvedValue([])
+      provider.recover.mockRejectedValue(new Error("request timed out before reaching Neon"))
       const fixture = await createFixture()
       const idempotencyKey = randomUUID()
       try {
@@ -106,16 +98,14 @@ describe("managed database restore", () => {
           idempotencyKey,
         }, { context: fixture.context })).rejects.toBeDefined()
         expect(provider.recover).toHaveBeenCalledTimes(1)
-        restoreReachedNeon = true
-        const result = await call(appRouter.managedDatabases.restore, {
+        await expect(call(appRouter.managedDatabases.restore, {
           projectId: fixture.projectId,
           databaseId: fixture.databaseId,
           idempotencyKey: randomUUID(),
-        }, { context: fixture.context })
-        expect(result.database.status).toBe("ready")
-        expect(provider.listRecoverable).toHaveBeenCalledExactlyOnceWith("ep-mapped-project")
-        expect(provider.recover).toHaveBeenCalledTimes(2)
-        expect(provider.recover).toHaveBeenLastCalledWith("ep-mapped-project")
+        }, { context: fixture.context })).rejects.toBeDefined()
+        expect(provider.recover).toHaveBeenCalledTimes(1)
+        const [resource] = await db.select().from(managedDatabaseResource).where(eq(managedDatabaseResource.id, fixture.databaseId))
+        expect(resource?.status).toBe("needs_reconciliation")
       } finally {
         await fixture.cleanup()
       }
@@ -150,10 +140,15 @@ describe("managed database restore", () => {
       }
     })
 
-    it("requires manual reconciliation when the exact project is not confirmed recoverable", async () => {
+    it("does not repeat recovery when the active-project GET is stale after a completed POST", async () => {
       provider.exists.mockResolvedValue(false)
-      provider.recover.mockRejectedValue(new Error("request timed out"))
-      provider.listRecoverable.mockResolvedValue({ recoverable: false, unavailable: false })
+      provider.recover.mockRejectedValueOnce(new Error("response lost after Neon completed recovery"))
+      const staleRecoverableListing = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+        new Response(JSON.stringify({ projects: [{ id: "ep-mapped-project" }] }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        })
+      )
       const fixture = await createFixture()
       try {
         await expect(call(appRouter.managedDatabases.restore, {
@@ -166,8 +161,76 @@ describe("managed database restore", () => {
           databaseId: fixture.databaseId,
           idempotencyKey: randomUUID(),
         }, { context: fixture.context })).rejects.toBeDefined()
-        expect(provider.listRecoverable).toHaveBeenCalledExactlyOnceWith("ep-mapped-project")
         expect(provider.recover).toHaveBeenCalledTimes(1)
+        expect(provider.listBranches).not.toHaveBeenCalled()
+        expect(staleRecoverableListing).not.toHaveBeenCalled()
+      } finally {
+        staleRecoverableListing.mockRestore()
+        await fixture.cleanup()
+      }
+    })
+
+    it("recovers an abandoned pre-submission claim after its lease expires", async () => {
+      provider.exists.mockResolvedValue(false)
+      provider.recover.mockResolvedValue(["br-mapped-branch"])
+      provider.verify.mockResolvedValue([])
+      const fixture = await createFixture()
+      const operationId = randomUUID()
+      const oldUpdatedAt = new Date(Date.now() - 10 * 60 * 1000)
+      try {
+        await db.update(managedDatabaseResource).set({ status: "provisioning", updatedAt: oldUpdatedAt })
+          .where(eq(managedDatabaseResource.id, fixture.databaseId))
+        await db.insert(managedDatabaseOperation).values({
+          id: operationId,
+          databaseId: fixture.databaseId,
+          type: "restore",
+          status: "running",
+          errorCode: "restore_claimed",
+          idempotencyKey: randomUUID(),
+          requestedBy: fixture.userId,
+          createdAt: oldUpdatedAt,
+          updatedAt: oldUpdatedAt,
+        })
+        const result = await call(appRouter.managedDatabases.restore, {
+          projectId: fixture.projectId,
+          databaseId: fixture.databaseId,
+          idempotencyKey: randomUUID(),
+        }, { context: fixture.context })
+        expect(result.database.status).toBe("ready")
+        expect(provider.recover).toHaveBeenCalledTimes(1)
+        const [operation] = await db.select().from(managedDatabaseOperation).where(eq(managedDatabaseOperation.id, operationId))
+        expect(operation?.status).toBe("succeeded")
+        expect(operation?.requestedBy).toBe(fixture.userId)
+      } finally {
+        await fixture.cleanup()
+      }
+    })
+
+    it("keeps an abandoned post-submission claim uncertain if the project is not active", async () => {
+      provider.exists.mockResolvedValue(false)
+      provider.recover.mockRejectedValue(new Error("should not submit again"))
+      const fixture = await createFixture()
+      const oldUpdatedAt = new Date(Date.now() - 10 * 60 * 1000)
+      try {
+        await db.update(managedDatabaseResource).set({ status: "provisioning", updatedAt: oldUpdatedAt })
+          .where(eq(managedDatabaseResource.id, fixture.databaseId))
+        await db.insert(managedDatabaseOperation).values({
+          id: randomUUID(),
+          databaseId: fixture.databaseId,
+          type: "restore",
+          status: "running",
+          errorCode: "restore_post_started",
+          idempotencyKey: randomUUID(),
+          requestedBy: fixture.userId,
+          createdAt: oldUpdatedAt,
+          updatedAt: oldUpdatedAt,
+        })
+        await expect(call(appRouter.managedDatabases.restore, {
+          projectId: fixture.projectId,
+          databaseId: fixture.databaseId,
+          idempotencyKey: randomUUID(),
+        }, { context: fixture.context })).rejects.toBeDefined()
+        expect(provider.recover).not.toHaveBeenCalled()
         const [resource] = await db.select().from(managedDatabaseResource).where(eq(managedDatabaseResource.id, fixture.databaseId))
         expect(resource?.status).toBe("needs_reconciliation")
         await expect(call(appRouter.managedDatabases.revealConnection, {
@@ -204,7 +267,6 @@ describe("managed database restore", () => {
         }, { context: fixture.context })
         expect(result.database.status).toBe("ready")
         expect(provider.recover).toHaveBeenCalledTimes(2)
-        expect(provider.listRecoverable).not.toHaveBeenCalled()
       } finally {
         await fixture.cleanup()
       }
@@ -302,6 +364,7 @@ async function createFixture(input: { recoveryExpiresAt?: Date } = {}) {
   return {
     projectId,
     databaseId,
+    userId,
     context: {
       headers: new Headers(),
       user: { id: userId },
