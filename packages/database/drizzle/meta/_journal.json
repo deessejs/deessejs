@@ -162,6 +162,20 @@
       "when": 1796221117626,
       "tag": "0023_magenta_franklin_richards",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796300893092,
+      "tag": "0024_large_maggott",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1796301919731,
+      "tag": "0025_jittery_morlocks",
+      "breakpoints": true
     }
   ]
 }

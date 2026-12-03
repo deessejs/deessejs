@@ -23,6 +23,9 @@ export default async function AdminHomePage() {
         <Button asChild variant="outline">
           <Link href="/admin/templates">Manage templates</Link>
         </Button>
+        <Button asChild variant="outline">
+          <Link href="/admin/feature-flags">Feature flags</Link>
+        </Button>
       </div>
     </div>
   )

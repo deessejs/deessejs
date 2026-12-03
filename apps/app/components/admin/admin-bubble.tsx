@@ -52,6 +52,9 @@ export function AdminBubble() {
             <DropdownMenuItem asChild>
               <Link href="/admin/home">Admin dashboard</Link>
             </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link href="/admin/feature-flags">Feature flags</Link>
+            </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>

@@ -1,0 +1,1 @@
+ALTER TABLE "feature_flag_state" ADD CONSTRAINT "feature_flag_state_pk" PRIMARY KEY("environment","key");
