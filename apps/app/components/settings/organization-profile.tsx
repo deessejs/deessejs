@@ -2,7 +2,7 @@
 
 import { client } from "@/lib/client"
 import { useRef, useState } from "react"
-import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useRouter } from "next/navigation"
 import { useForm } from "@tanstack/react-form"
 import { z } from "zod"
@@ -16,14 +16,9 @@ import {
 import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
 import { CopyIcon } from "lucide-react"
+import { organizationAvatarQueryOptions } from "@/lib/organization-avatar-query"
 
 const avatarContentTypes = ["image/jpeg", "image/png", "image/webp"] as const
-const organizationAvatarQueryOptions = (slug: string) =>
-  queryOptions({
-    queryKey: ["organization", "avatar", slug],
-    queryFn: () => client.rpc.organization.avatar.get({ slug }),
-    retry: false,
-  })
 
 export const organizationProfileSchema = z.object({
   name: z

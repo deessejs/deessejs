@@ -2,6 +2,7 @@
 
 import { client } from "@/lib/client"
 import { useState } from "react"
+import { useQuery } from "@tanstack/react-query"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import {
@@ -35,6 +36,7 @@ import {
   workspaceSettingsPath,
 } from "@/lib/workspace-paths"
 import { CreateOrganizationDialog } from "@/components/organizations/create-organization-dialog"
+import { organizationAvatarQueryOptions } from "@/lib/organization-avatar-query"
 
 /**
  * The words the rail shows when a switch did not happen.
@@ -91,6 +93,11 @@ export function OrganizationSwitcher({
     current?.name ??
     (activeOrganization ? "Select an organization" : (slug ?? "Organization"))
   const currentSlug = current?.slug ?? slug
+  const avatar = useQuery({
+    ...organizationAvatarQueryOptions(current?.slug ?? ""),
+    enabled: current?.slug !== undefined,
+  })
+  const avatarUrl = avatar.data?.imageUrl ?? current?.logo
 
   async function switchTo(organization: { id: string; slug: string }) {
     setFailure(null)
@@ -132,7 +139,13 @@ export function OrganizationSwitcher({
             <DropdownMenuTrigger asChild>
               <SidebarMenuButton size="lg" tooltip={currentLabel}>
                 <Avatar className="size-8 shrink-0 rounded-md">
-                  {current?.logo && <AvatarImage src={current.logo} alt="" />}
+                  {avatarUrl && (
+                    <AvatarImage
+                      src={avatarUrl}
+                      alt=""
+                      referrerPolicy="no-referrer"
+                    />
+                  )}
                   <AvatarFallback className="rounded-md bg-primary/10 text-xs font-semibold text-primary">
                     {getInitials(currentLabel)}
                   </AvatarFallback>
