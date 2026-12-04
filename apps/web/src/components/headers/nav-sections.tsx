@@ -13,7 +13,7 @@ import {
 } from "@workspace/ui/components/accordion"
 import { cn } from "@workspace/ui/lib/utils"
 
-import { NAV_SECTIONS, isNavActive, externalProps, type NavCategory, type NavSection } from "./nav-sections-data"
+import { NAV_SECTIONS, isNavActive, externalProps } from "./nav-sections-data"
 export { isNavActive } from "./nav-sections-data"
 import { DesktopLink, DesktopDropdown } from "./nav-sections-desktop"
 

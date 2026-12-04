@@ -39,7 +39,7 @@ import { useCyclingDemo } from "@/hooks/marketing/use-cycling-demo"
  * rectangle - accessibility is preserved without the timer.
  */
 
-import { CYCLE_MS, SCENARIOS, type Scenario } from "./coding-agents-demo-data"
+import { CYCLE_MS, SCENARIOS } from "./coding-agents-demo-data"
 import { CodingAgentChat } from "./coding-agent-chat"
 import { CodingAgentScenarioList } from "./coding-agent-scenario-list"
 

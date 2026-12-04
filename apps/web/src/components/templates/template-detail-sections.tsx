@@ -2,13 +2,9 @@ import Link from "next/link"
 import Image from "next/image"
 import { Badge } from "@workspace/ui/components/badge"
 import { Button } from "@workspace/ui/components/button"
-import { Card } from "@workspace/ui/components/card"
-import { cn } from "@workspace/ui/lib/utils"
 import type { CatalogTemplate as Template } from "@/lib/templates/catalog"
 import { isCommunityTemplate } from "@/lib/templates/catalog"
 import { SUBMIT_TEMPLATE_URL } from "@/lib/templates/urls"
-import { CopyButton } from "./copy-button"
-import { TemplateLabels } from "./template-labels"
 
 export const CommunityTemplateBadge = ({ isCommunity }: { isCommunity: boolean }) =>
   isCommunity ? (

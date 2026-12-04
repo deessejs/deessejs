@@ -1,7 +1,7 @@
 "use client"
 
 import * as m from "motion/react-m"
-import { File, FilePlus, Folder, FolderOpen, FolderPlus, type LucideIcon } from "lucide-react"
+import { File, FilePlus, FolderOpen, FolderPlus, type LucideIcon } from "lucide-react"
 import { Button } from "@workspace/ui/components/button"
 import { cn } from "@workspace/ui/lib/utils"
 import { SAAS_STARTER_FILES, type ExplorerNode } from "@/lib/marketing/cli-workbench-data"

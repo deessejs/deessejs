@@ -16,7 +16,6 @@ import {
   FIRST_INJECTION_TICKS_MIN, FIRST_INJECTION_TICKS_MAX,
   NEXT_INJECTION_TICKS_MIN, NEXT_INJECTION_TICKS_MAX,
   type SimState, simReducer, INITIAL_SIM, seedGrid, randomInRange, pickInjection,
-  type SimAction,
 } from "./conway-grid-model"
 export * from "./conway-grid-model"
 import { LiveCells } from "./conway-grid-live-cells"
