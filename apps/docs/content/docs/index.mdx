@@ -14,7 +14,7 @@ templates can have different runtimes and setup requirements.
 - Install Node.js 22.14.0 or newer.
 - Install pnpm 10 or newer for the `package-template` example. The CLI can also scaffold templates that use npm, Yarn, or Bun.
 - Make sure your network can reach npm and GitHub. The CLI downloads template files from the template's GitHub repository.
-- You do not need a DeesseJS account to browse or create a project from a public template.
+- You don't need a DeesseJS account to browse or create a project from a public template.
 
 Check which CLI version npm will run with:
 
@@ -30,13 +30,17 @@ List the templates available in the public catalog:
 npx --yes @deessejs/cli@latest template list --verbose
 ```
 
-The command prints a table with each template's slug, name, category, and license. Use a slug from this list with the `template init` command. The catalog changes over time, so first confirm that the example slug is still listed:
+The command prints each template's slug, name, category, and license. Use a slug
+from this list with `template init`. The catalog changes over time. Confirm that
+the current list includes the example slug before continuing:
 
 ```bash
 npx --yes @deessejs/cli@latest template info package-template --verbose
 ```
 
-When verified, `package-template` described a TypeScript monorepo from `deessejs/package-template`. The details command also prints an install command. The `template` command group accepts the plural alias `templates` too.
+When verified, `package-template` described a TypeScript monorepo from
+`deessejs/package-template`. The details command also prints an install command.
+You can use either `template` or `templates` in the command.
 
 ## Create the project
 
@@ -52,7 +56,9 @@ to `./my-first-project`. The verbose output reports the resolved commit and file
 count. Look for `Template downloaded` and `Project files created`, followed by
 the printed next steps.
 
-The CLI does not clone the repository. It downloads the selected files from a resolved commit. If you omit `--no-install`, it detects a package manager from the generated project and installs dependencies as part of initialization.
+The CLI doesn't clone the repository. It downloads selected files from a
+resolved commit. If you omit `--no-install`, the CLI detects the generated
+project's package manager and installs its dependencies.
 
 ## Install dependencies and start the project
 
@@ -64,18 +70,22 @@ pnpm install
 pnpm dev
 ```
 
-The template's `pnpm dev` script starts its Next.js documentation site. The terminal prints the local URL and a `Ready` message when the server starts. Open the URL printed in your terminal; the default is `http://localhost:3000` when that port is free.
+For this template, `pnpm dev` starts a Next.js documentation site. Watch the
+terminal for a local URL and the `Ready` message. Open that URL. When Next.js
+can claim port 3000, it prints `http://localhost:3000` as the local URL.
 
-The generated project is independent of the CLI after scaffolding. Its scripts and setup come from the template repository, so read that repository's README before using a different template or adding secrets and services.
+After scaffolding, the generated project runs without the CLI. Its scripts and
+setup come from the template repository, so read that repository's README before
+using another template or adding secrets and services.
 
 ## If something goes wrong
 
-- **The template slug is missing:** run `template list` again and choose a slug in the current public catalog.
-- **The CLI cannot read template details or download files:** check your network connection and GitHub access, then retry. The CLI needs public GitHub access even when you do not sign in.
-- **The target directory already exists:** choose a new directory. `--force` is only for an existing empty directory; it does not overwrite existing files.
+- **The slug no longer appears:** run `template list` and choose a slug in the current public catalog.
+- **The CLI can't read template details or download files:** check your network connection and public GitHub access, then retry. You don't need to sign in, but the CLI still needs GitHub access.
+- **The target directory already exists:** choose a new directory. Pass `--force` only when the target directory exists and contains no files. The CLI never replaces existing files.
 - **You used `--no-install`:** change into the generated directory and run the package manager's install command before starting the project.
 - **Dependency installation fails:** use the package manager named in the error, check the template's Node.js requirements, and follow its README for any template-specific setup.
-- **The local URL does not open:** keep the development command running and use the exact URL printed by Next.js. If port 3000 is occupied, Next.js can choose another available port.
+- **The local URL doesn't open:** keep the development command running and use the exact URL printed by Next.js. If another process uses port 3000, Next.js can choose a different available port.
 
 ## Continue learning
 
