@@ -13,7 +13,11 @@ import * as schema from "@workspace/database"
 import { serverEnv } from "@workspace/env/server"
 import { sendAuthEmail, templates } from "@workspace/email"
 import { HOST_ALLOWLIST } from "./host-allowlist.js"
-import { AUTH_BASE_PATH, createAuthIssuer } from "./issuer.js"
+import {
+  AUTH_BASE_PATH,
+  createAuthIssuer,
+  getAuthIssuerProtocol,
+} from "./issuer.js"
 import { organizationPlugin } from "./organization/plugin.js"
 import { createStripePlugin } from "./stripe/config.js"
 import { isPersonalSubscriptionRequest } from "./stripe/route-guard.js"
@@ -77,7 +81,7 @@ function logEmailFailure(flow: string, userId: string, error: string): void {
 const authConfig: BetterAuthOptions = {
   baseURL: {
     allowedHosts: [...HOST_ALLOWLIST],
-    protocol: process.env.NODE_ENV === "development" ? "http" : "https",
+    protocol: getAuthIssuerProtocol(AUTH_ISSUER),
     // Fallback used only when a direct `auth.api.X()` call doesn't forward
     // request headers and no host can be resolved from `x-forwarded-host` /
     // `host` / request URL. Production requests always arrive with a `host`

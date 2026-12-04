@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest"
-import { AUTH_BASE_PATH, createAuthIssuer } from "../src/issuer.js"
+import {
+  AUTH_BASE_PATH,
+  createAuthIssuer,
+  getAuthIssuerProtocol,
+} from "../src/issuer.js"
 import { FIRST_PARTY_OIDC_CLIENT_FIXTURE } from "./fixtures/first-party-oidc-client.js"
 
 describe("first-party OIDC provider contract", () => {
@@ -13,6 +17,18 @@ describe("first-party OIDC provider contract", () => {
     expect(createAuthIssuer("https://api.example.test/old/path")).toBe(
       `https://api.example.test${AUTH_BASE_PATH}`
     )
+  })
+
+  it("uses only an HTTP or HTTPS issuer scheme for provider endpoints", () => {
+    expect(getAuthIssuerProtocol("http://localhost:3001/api/v1/auth")).toBe(
+      "http"
+    )
+    expect(
+      getAuthIssuerProtocol("https://api.example.test/api/v1/auth")
+    ).toBe("https")
+    expect(() =>
+      getAuthIssuerProtocol("ftp://api.example.test/api/v1/auth")
+    ).toThrow("Unsupported auth issuer protocol: ftp:")
   })
 
   it("keeps the synthetic local client within the first-party test policy", () => {

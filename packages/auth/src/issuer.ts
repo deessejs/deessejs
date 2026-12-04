@@ -12,3 +12,11 @@ export const AUTH_BASE_PATH = "/api/v1/auth"
 export function createAuthIssuer(apiBaseUrl: string): string {
   return new URL(AUTH_BASE_PATH, apiBaseUrl).toString()
 }
+
+/** Use the issuer's scheme when Better Auth builds request-derived URLs. */
+export function getAuthIssuerProtocol(issuer: string): "http" | "https" {
+  const { protocol } = new URL(issuer)
+  if (protocol === "http:") return "http"
+  if (protocol === "https:") return "https"
+  throw new Error(`Unsupported auth issuer protocol: ${protocol}`)
+}
