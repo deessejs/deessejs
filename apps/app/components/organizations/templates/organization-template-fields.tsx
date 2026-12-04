@@ -4,28 +4,9 @@ import { Textarea } from "@workspace/ui/components/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@workspace/ui/components/select"
 import { switchTemplateSource } from "@/lib/template-source-form"
 import { Field } from "./organization-template-form-field"
-import type { ReactFormExtendedApi } from "@tanstack/react-form"
-import type {
-  FormValues,
-  formSchema,
-} from "./create-organization-template-form"
+import type { OrganizationTemplateFieldsComponent } from "./organization-template-form-types"
 
-type OrganizationTemplateForm = ReactFormExtendedApi<
-  FormValues,
-  undefined,
-  undefined,
-  undefined,
-  undefined,
-  undefined,
-  typeof formSchema,
-  undefined,
-  undefined,
-  undefined,
-  undefined,
-  never
->
-
-export function OrganizationTemplateFields({ form }: { form: OrganizationTemplateForm }) {
+export const OrganizationTemplateFields: OrganizationTemplateFieldsComponent = ({ form }) => {
   const repositoryError = form.state.fieldMeta.repositoryUrl?.errors[0]
   return (
     <>

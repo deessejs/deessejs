@@ -15,7 +15,7 @@ export function OrganizationSwitcherMenu({
   isPending: boolean
   hasError: boolean
   activeOrganization: boolean
-  activeOrganizationId?: string | null
+  activeOrganizationId?: string | null | undefined
   slug: string | null
   onSwitch: (organization: OrganizationOption) => void | Promise<void>
   onCreate: () => void
