@@ -21,24 +21,22 @@ import {
 import { SearchIcon, PlusIcon, BlocksIcon } from "lucide-react"
 import { AddOrganizationBlockDialog } from "./add-organization-block-dialog"
 import { SubmitOrganizationBlockDialog } from "./submit-organization-block-dialog"
+import { hasManagingRole } from "@workspace/auth/organization/roles"
+import { useOrganization } from "@/hooks/workspace/use-organization"
 
 type OrganizationBlock = Awaited<
   ReturnType<RouterClient<typeof appRouter>["organization"]["blocks"]["list"]>
 >["blocks"][number]
 
 export function OrganizationBlocksPage({
-  organizationSlug,
-  organizationName,
   blocks,
-  canManage,
   error,
 }: {
-  organizationSlug: string
-  organizationName: string
   blocks: OrganizationBlock[]
-  canManage: boolean
   error: string | null
 }) {
+  const { slug: organizationSlug, name: organizationName, role } = useOrganization()
+  const canManage = hasManagingRole(role)
   const router = useRouter()
   const searchParams = useSearchParams()
   const [addOpen, setAddOpen] = useState(searchParams.get("create") === "1")

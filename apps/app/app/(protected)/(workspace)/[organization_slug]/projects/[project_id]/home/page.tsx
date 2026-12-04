@@ -1,8 +1,6 @@
 import Link from "next/link"
 import type { ReactNode } from "react"
-import { ORPCError } from "@orpc/client"
 import { ArrowLeftIcon, ExternalLinkIcon } from "lucide-react"
-import { notFound } from "next/navigation"
 
 import { Badge } from "@workspace/ui/components/badge"
 import { Button } from "@workspace/ui/components/button"
@@ -14,8 +12,8 @@ import {
   CardTitle,
 } from "@workspace/ui/components/card"
 
-import { orpc } from "@/lib/orpc"
 import { readWorkspaceOrganization } from "@/lib/workspace-organization"
+import { readWorkspaceProject } from "@/lib/workspace-project"
 import {
   workspaceProjectDatabasesPath,
   workspaceProjectsPath,
@@ -58,14 +56,7 @@ export default async function ProjectHomePage({
   const { organization_slug, project_id } = await params
   const [organization, result] = await Promise.all([
     readWorkspaceOrganization(organization_slug),
-    orpc.githubApp.projects
-      .get({ slug: organization_slug, projectId: project_id })
-      .catch((error: unknown) => {
-        if (error instanceof ORPCError && error.code === "PROJECT_NOT_FOUND") {
-          notFound()
-        }
-        throw error
-      }),
+    readWorkspaceProject(organization_slug, project_id),
   ])
   const { project } = result
   const status = projectStatus[project.status]

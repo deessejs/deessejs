@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation"
 import { ORPCError } from "@orpc/client"
 import { ManagedDatabaseDetail } from "@/components/organizations/projects/managed-database-detail"
+import { ManagedDatabaseViewerPage } from "@/components/organizations/projects/managed-database-viewer"
 import { orpc } from "@/lib/orpc"
 import { workspaceProjectDatabasesPath } from "@/lib/workspace-paths"
 
@@ -14,8 +15,9 @@ export default async function ManagedDatabaseDataPage({
   }>
 }) {
   const { organization_slug, project_id, database_id } = await params
+  let database
   try {
-    await orpc.managedDatabases.get({
+    database = await orpc.managedDatabases.get({
       projectId: project_id,
       databaseId: database_id,
     })
@@ -25,12 +27,22 @@ export default async function ManagedDatabaseDataPage({
     throw error
   }
   const basePath = `${workspaceProjectDatabasesPath(organization_slug, project_id)}/${database_id}`
+  if (database.database.status !== "ready") {
+    return (
+      <ManagedDatabaseDetail
+        projectId={project_id}
+        databaseId={database_id}
+        basePath={basePath}
+        section="data"
+      />
+    )
+  }
   return (
-    <ManagedDatabaseDetail
+    <ManagedDatabaseViewerPage
       projectId={project_id}
       databaseId={database_id}
       basePath={basePath}
-      section="data"
+      database={database.database}
     />
   )
 }

@@ -4,7 +4,6 @@ import { useRef } from "react"
 import Link from "next/link"
 import { LazyMotion, domAnimation, m, useDragControls } from "motion/react"
 import { ShieldCheckIcon } from "lucide-react"
-import { client } from "@/lib/client"
 import { Button } from "@workspace/ui/components/button"
 import {
   DropdownMenu,
@@ -14,11 +13,8 @@ import {
 } from "@workspace/ui/components/dropdown-menu"
 
 export function AdminBubble() {
-  const { data: session } = client.auth.useSession()
   const bounds = useRef<HTMLDivElement>(null)
   const dragControls = useDragControls()
-
-  if (session?.user.role !== "admin") return null
 
   return (
     <LazyMotion features={domAnimation}>
@@ -51,6 +47,9 @@ export function AdminBubble() {
           <DropdownMenuContent align="end" side="top">
             <DropdownMenuItem asChild>
               <Link href="/admin/home">Admin dashboard</Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link href="/admin/feature-flags">Feature flags</Link>
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

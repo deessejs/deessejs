@@ -42,7 +42,7 @@ The [root guide](../../AGENTS.md) holds the rules that cut across every workspac
 ```bash
 pnpm dev                    # next dev, port 3000
 pnpm build
-pnpm test                   # vitest, unit tests in test/unit
+pnpm test                   # vitest, unit tests in tests/unit
 pnpm test:e2e               # playwright, tests in tests/e2e
 pnpm test:e2e:local         # playwright against a local server
 pnpm content-collections    # regenerate the content types
@@ -53,7 +53,7 @@ pnpm format
 
 ## Tests
 
-`test/unit/` holds the Vitest suites, `tests/e2e/` holds the Playwright specs: navigation, the session-aware header, the templates index, the templates detail page and the templates cache.
+`tests/unit/` holds the Vitest suites, `tests/e2e/` holds the Playwright specs: navigation, the session-aware header, the templates index, the templates detail page and the templates cache.
 
 ## Gotchas
 

@@ -10,20 +10,18 @@ import { CreateOrganizationTemplateDialog } from "./create-organization-template
 import { RequestTemplatePublicationDialog } from "./request-template-publication-dialog"
 import { OrganizationTemplatesTable } from "./organization-templates-table"
 import type { OrganizationTemplate } from "./template-table-model"
+import { hasManagingRole } from "@workspace/auth/organization/roles"
+import { useOrganization } from "@/hooks/workspace/use-organization"
 
 export function OrganizationTemplatesPage({
-  organizationSlug,
-  organizationName,
-  canManage,
   templates,
   fetchError,
 }: {
-  organizationSlug: string
-  organizationName: string
-  canManage: boolean
   templates: OrganizationTemplate[]
   fetchError: string | null
 }) {
+  const { slug: organizationSlug, name: organizationName, role } = useOrganization()
+  const canManage = hasManagingRole(role)
   const router = useRouter()
   const searchParams = useSearchParams()
   const [dialogOpen, setDialogOpen] = useState(searchParams.get("create") === "1")

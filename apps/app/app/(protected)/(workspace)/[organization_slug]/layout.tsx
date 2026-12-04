@@ -12,6 +12,8 @@ import { AppHeader } from "@/components/headers/app-header"
 import { WorkspaceCreateMenu } from "@/components/headers/workspace-create-menu"
 import { WorkspaceSidebar } from "@/components/sidebars/workspace-sidebar"
 import { PageSkeleton } from "@/components/loading/page-skeleton"
+import { OrganizationProvider } from "@/components/providers/organization-provider"
+import { organizationContextKey } from "@/lib/dashboard-context-keys"
 
 /**
  * Resolves the organization the page belongs to.
@@ -66,11 +68,21 @@ export default async function OrganizationLayout({
           }
         />
         <div className="flex-1 px-4 py-6 sm:px-6 lg:px-8">
-          <Suspense
-            fallback={<PageSkeleton label="Loading workspace page" variant="cards" />}
+          <OrganizationProvider
+            key={organizationContextKey(organization)}
+            organization={{
+              id: organization.id,
+              slug: organization.slug,
+              name: organization.name,
+              role: organization.role,
+            }}
           >
-            {children}
-          </Suspense>
+            <Suspense
+              fallback={<PageSkeleton label="Loading workspace page" variant="cards" />}
+            >
+              {children}
+            </Suspense>
+          </OrganizationProvider>
         </div>
       </SidebarInset>
     </SidebarProvider>
