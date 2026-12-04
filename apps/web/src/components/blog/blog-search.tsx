@@ -12,6 +12,12 @@ import { useBlogHistoryPagination } from "@/hooks/blog/use-blog-history-paginati
 
 import { PostCardGrid } from "./blog-post-grid"
 
+function getTopicBarBorder(layout: "editorial" | undefined): string {
+  return layout === "editorial"
+    ? "border-y border-border"
+    : "border-x border-t border-border px-4 sm:px-6"
+}
+
 /**
  * Client root that owns the search query and renders the input next
  * to the topics nav, then the filtered results below.
@@ -94,12 +100,7 @@ export function BlogSearch({
     <div className="flex flex-col" data-blog-search-query={query}>
       {topics ? (
         <div
-          className={[
-            "flex flex-col gap-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6",
-            layout === "editorial"
-              ? "border-y border-border"
-              : "border-x border-t border-border px-4 sm:px-6",
-          ].join(" ")}
+          className={`flex flex-col gap-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6 ${getTopicBarBorder(layout)}`}
         >
           <div className="flex flex-1 flex-wrap items-center gap-2">
             {topics}
