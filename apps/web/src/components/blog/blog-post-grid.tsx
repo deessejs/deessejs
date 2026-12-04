@@ -32,7 +32,7 @@ export function PostCardGrid({
 }: {
   posts: ReadonlyArray<Post>
   featured?: ReadonlyArray<Post> | undefined
-  layout?: "editorial"
+  layout?: "editorial" | undefined
 }) {
   return layout === "editorial" ? (
     <EditorialPostGrid posts={posts} featured={featured} />
