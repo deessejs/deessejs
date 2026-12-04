@@ -13,6 +13,7 @@ export function TemplatesPageHeader() {
       title="Production-ready starters."
       description="Browse templates publicly. CLI initialization of a paid template requires an authenticated CLI session, an active organization, and an assigned Pro seat."
     />
+  )
 }
 
 export function TemplatesEmptyState() {
