@@ -5,8 +5,9 @@ import { useState } from "react"
 import { Badge } from "@workspace/ui/components/badge"
 import { Button } from "@workspace/ui/components/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@workspace/ui/components/dialog"
-import { useProjectInquiry, type InquiryStatus, type ProjectInquiry } from "@/hooks/admin/use-project-inquiries"
-import { formatDate } from "./inquiry-display-data.js"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@workspace/ui/components/select"
+import { INQUIRY_STATUSES, useProjectInquiry, type InquiryStatus, type ProjectInquiry } from "@/hooks/admin/use-project-inquiries"
+import { formatDate, projectTypeLabels, statusLabels } from "./inquiry-display-data.js"
 
 export function InquiryDetailDialog({
   id,

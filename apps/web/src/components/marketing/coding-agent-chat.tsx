@@ -1,6 +1,6 @@
 "use client"
 
-import { Plus, Image as ImageIcon, Paperclip, Telescope, Globe } from "lucide-react"
+import { ArrowUp, Plus, Image as ImageIcon, Paperclip, Telescope, Globe } from "lucide-react"
 import { AnimatePresence, LazyMotion, domAnimation } from "motion/react"
 import * as m from "motion/react-m"
 import { MessageScroller } from "@shadcn/react/message-scroller"

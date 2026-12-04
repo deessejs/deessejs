@@ -1,6 +1,7 @@
 import Image from "next/image"
 import Link from "next/link"
 import { Badge } from "@workspace/ui/components/badge"
+import { BoxesIcon, CalendarClockIcon } from "lucide-react"
 import { formatCategory, formatFetchedDate, formatLabel } from "./template-table-format.js"
 import type { OrganizationTemplate } from "./template-table-model.js"
 import { categoryStyles, labelStyle } from "./template-cell-styles.js"
