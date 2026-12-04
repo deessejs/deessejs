@@ -2,41 +2,27 @@
 
 import { client } from "@/lib/client"
 import { useState } from "react"
-import { useQuery } from "@tanstack/react-query"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@workspace/ui/components/dropdown-menu"
+import { DropdownMenu, DropdownMenuTrigger } from "@workspace/ui/components/dropdown-menu"
 import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
   useSidebar,
 } from "@workspace/ui/components/sidebar"
-import { Skeleton } from "@workspace/ui/components/skeleton"
 import {
-  BoxesIcon,
-  CheckIcon,
   ChevronsUpDownIcon,
-  PlusIcon,
 } from "lucide-react"
-import { Avatar, AvatarFallback, AvatarImage } from "@workspace/ui/components/avatar"
-import { getInitials } from "@/lib/initials"
 
 import {
-  ORGANIZATIONS_PATH,
   organizationSlugFromPathname,
   workspaceHomePath,
   workspaceSettingsPath,
 } from "@/lib/workspace-paths"
 import { CreateOrganizationDialog } from "@/components/organizations/create-organization-dialog"
-import { organizationAvatarQueryOptions } from "@/lib/organization-avatar-query"
+import { OrganizationSwitcherIdentity } from "./organization-switcher-avatar.js"
+import { OrganizationSwitcherMenu } from "./organization-switcher-menu.js"
 
 /**
  * The words the rail shows when a switch did not happen.
@@ -133,84 +119,31 @@ export function OrganizationSwitcher({
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <SidebarMenuButton size="lg" tooltip={currentLabel}>
-                <OrganizationAvatar
+                <OrganizationSwitcherIdentity
                   slug={current?.slug}
                   logo={current?.logo}
                   label={currentLabel}
+                  slugLabel={currentSlug ? `/${currentSlug}` : "Choose a workspace"}
                 />
-                <span className="flex min-w-0 flex-1 flex-col text-left leading-tight">
-                  <span className="truncate font-medium">{currentLabel}</span>
-                  <span className="truncate text-xs text-sidebar-foreground/70">
-                    {currentSlug ? `/${currentSlug}` : "Choose a workspace"}
-                  </span>
-                </span>
                 <ChevronsUpDownIcon
                   className="ml-auto size-4 shrink-0 opacity-60"
                   aria-hidden
                 />
               </SidebarMenuButton>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="min-w-56">
-              <DropdownMenuLabel>Organizations</DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              {organizations.isPending && (
-                <DropdownMenuItem disabled aria-busy="true">
-                  <Skeleton className="h-4 w-32" />
-                  <span className="sr-only">Loading organizations</span>
-                </DropdownMenuItem>
-              )}
-              {organizations.error && (
-                <DropdownMenuItem disabled>
-                  Your organizations could not be loaded.
-                </DropdownMenuItem>
-              )}
-              {!organizations.isPending &&
-                !organizations.error &&
-                list.map((organization) => {
-                  const isCurrent = activeOrganization
-                    ? organization.id === activeOrganizationId
-                    : organization.slug === slug
-                  return (
-                    <DropdownMenuItem
-                      key={organization.id}
-                      aria-current={isCurrent ? "page" : undefined}
-                      onSelect={async () => {
-                        await switchTo(organization)
-                      }}
-                    >
-                      <CheckIcon
-                        className={isCurrent ? "opacity-100" : "opacity-0"}
-                        aria-hidden
-                      />
-                      <span className="flex-1 truncate">
-                        {organization.name}
-                      </span>
-                      <span className="text-xs text-muted-foreground">
-                        /{organization.slug}
-                      </span>
-                    </DropdownMenuItem>
-                  )
-                })}
-              <DropdownMenuSeparator />
-              <DropdownMenuItem asChild>
-                <Link href={ORGANIZATIONS_PATH}>
-                  <BoxesIcon aria-hidden />
-                  All organizations
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                onSelect={() => {
-                  // The sheet closes first: on a narrow viewport the
-                  // dialog would otherwise open inside the sheet's
-                  // modal.
-                  setOpenMobile(false)
-                  setDialogOpen(true)
-                }}
-              >
-                <PlusIcon aria-hidden />
-                Create an organization
-              </DropdownMenuItem>
-            </DropdownMenuContent>
+            <OrganizationSwitcherMenu
+              organizations={list}
+              isPending={organizations.isPending}
+              hasError={Boolean(organizations.error)}
+              activeOrganization={activeOrganization}
+              activeOrganizationId={activeOrganizationId}
+              slug={slug}
+              onSwitch={switchTo}
+              onCreate={() => {
+                setOpenMobile(false)
+                setDialogOpen(true)
+              }}
+            />
           </DropdownMenu>
         </SidebarMenuItem>
       </SidebarMenu>
@@ -232,32 +165,5 @@ export function OrganizationSwitcher({
         }}
       />
     </>
-  )
-}
-
-function OrganizationAvatar({
-  slug,
-  logo,
-  label,
-}: {
-  slug: string | undefined
-  logo: string | null | undefined
-  label: string
-}) {
-  const avatar = useQuery({
-    ...organizationAvatarQueryOptions(slug ?? ""),
-    enabled: slug !== undefined,
-  })
-  const avatarUrl = avatar.data?.imageUrl ?? logo
-
-  return (
-    <Avatar className="size-8 shrink-0 rounded-md">
-      {avatarUrl ? (
-        <AvatarImage src={avatarUrl} alt="" referrerPolicy="no-referrer" />
-      ) : null}
-      <AvatarFallback className="rounded-md bg-primary/10 text-xs font-semibold text-primary">
-        {getInitials(label)}
-      </AvatarFallback>
-    </Avatar>
   )
 }

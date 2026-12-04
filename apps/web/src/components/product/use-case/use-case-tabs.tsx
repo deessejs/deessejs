@@ -1,44 +1,14 @@
 "use client"
 
-import * as React from "react"
-import Link from "next/link"
-import {
-  ArrowRight,
-  Activity,
-  Bell,
-  BellRing,
-  Boxes,
-  CreditCard,
-  Database,
-  FileCode,
-  GitBranch,
-  KeyRound,
-  Layers,
-  LineChart,
-  Lock,
-  Mail,
-  MessageSquare,
-  Package,
-  Radio,
-  RefreshCw,
-  ShieldCheck,
-  Sparkles,
-  Users,
-  Wrench,
-  Workflow,
-  type LucideIcon,
-} from "lucide-react"
-
 import {
   Tabs,
   TabsContent,
-  TabsList,
-  TabsTrigger,
 } from "@workspace/ui/components/tabs"
 import { cn } from "@workspace/ui/lib/utils"
 
 import { EcosystemCodeMockup } from "@/components/marketing/ecosystem-code-mockup"
 import { DotGrid } from "@/components/marketing/dot-grid"
+import { UseCaseTabList } from "./use-case-tab-list"
 
 /**
  * Tabbed view of four use-case pillars, used twice on every
@@ -84,44 +54,6 @@ import { DotGrid } from "@/components/marketing/dot-grid"
  * Server Components as children of Client Components.
  */
 
-/**
- * Icon registry keyed by string name. The server-rendered page
- * passes `iconName: "KeyRound"` etc. through the boundary; this
- * Client Component resolves the name to a real lucide component
- * without ever trying to serialise a React element across the
- * Server->Client boundary (which Next 16 forbids).
- *
- * The 22 entries cover every icon name the 7 use-case pages
- * (saas-apps, ai-products, api-backends, internal-tools,
- * mobile-backend, open-source, landing-pages) reference across
- * their 8 pillars. Add new entries here as the pillar list
- * grows.
- */
-const ICON_REGISTRY: Record<string, LucideIcon> = {
-  Activity,
-  Bell,
-  BellRing,
-  Boxes,
-  CreditCard,
-  Database,
-  FileCode,
-  GitBranch,
-  KeyRound,
-  Layers,
-  LineChart,
-  Lock,
-  Mail,
-  MessageSquare,
-  Package,
-  Radio,
-  RefreshCw,
-  ShieldCheck,
-  Sparkles,
-  Users,
-  Workflow,
-  Wrench,
-}
-
 export type UseCaseTab = {
   slug: string
   title: string
@@ -151,59 +83,7 @@ export function UseCaseTabs({
         className
       )}
     >
-      <TabsList
-        aria-label="Pillars"
-        className={cn(
-          // Radix's TabsList is inline-flex by default, which would
-          // let the grid auto-place it on lg+ and break the
-          // 28rem / 1fr split. Force it into the leftmost (default)
-          // or rightmost (reverse) column at lg+ via explicit grid
-          // placement. The border swaps sides to match.
-          "flex h-auto w-full flex-col divide-y divide-border rounded-none! border-b border-border bg-transparent p-0",
-          reverse
-            ? "lg:col-start-2 lg:row-start-1 lg:border-b-0 lg:border-l"
-            : "lg:col-start-1 lg:row-start-1 lg:border-r lg:border-b-0"
-        )}
-      >
-        {pillars.map((tab) => {
-          const Icon = ICON_REGISTRY[tab.iconName]
-          return (
-            <TabsTrigger
-              key={tab.slug}
-              value={tab.slug}
-              className={cn(
-                "group flex h-auto w-full flex-col items-start gap-2 rounded-none border-0 bg-transparent p-6 text-left shadow-none",
-                "text-foreground/60 hover:bg-accent/40 hover:text-foreground",
-                "data-[state=active]:bg-accent/40 data-[state=active]:text-foreground",
-                "[&:after]:hidden"
-              )}
-            >
-              <div className="flex w-full items-center gap-2">
-                {Icon ? (
-                  <Icon
-                    className="size-4 shrink-0 text-foreground"
-                    aria-hidden
-                  />
-                ) : null}
-                <h3 className="!m-0 truncate text-heading-20 tracking-tight">
-                  {tab.title}
-                </h3>
-              </div>
-              <p className="!m-0 text-copy-14 leading-6 text-balance text-muted-foreground">
-                {tab.description}
-              </p>
-              <Link
-                href={`#pillar-${tab.slug}`}
-                className="inline-flex items-center gap-1 pt-1 text-label-13 text-foreground underline-offset-4 hover:underline"
-                onClick={(event) => event.stopPropagation()}
-              >
-                Read the pillar
-                <ArrowRight className="size-3" aria-hidden />
-              </Link>
-            </TabsTrigger>
-          )
-        })}
-      </TabsList>
+      <UseCaseTabList pillars={pillars} reverse={reverse} />
 
       {pillars.map((tab) => (
         <TabsContent

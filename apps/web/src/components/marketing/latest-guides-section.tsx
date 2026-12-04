@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { useCallback, useRef } from "react"
-import { ArrowLeft, ArrowRight, ChevronRight, Clock } from "lucide-react"
+import { ArrowLeft, ArrowRight, ChevronRight } from "lucide-react"
 
 import { Button } from "@workspace/ui/components/button"
 import {
@@ -14,7 +14,8 @@ import {
 import { cn } from "@workspace/ui/lib/utils"
 
 import { SectionHeader } from "@/components/marketing/section-header"
-import { AuthorAvatarLink } from "@/components/blog/author-avatar"
+import { LatestGuideCard } from "./latest-guide-card"
+import type { CarouselGuide } from "./latest-guide-types"
 
 /**
  * Client wrapper for the homepage LatestGuides section.
@@ -68,27 +69,7 @@ import { AuthorAvatarLink } from "@/components/blog/author-avatar"
  * because the whole card is itself a `<Link>`). Reading-time uses
  * the same `Clock size-3` chrome as `PostCard`.
  */
-type CarouselGuideAuthor = {
-  name: string
-  handle: string
-  avatar?: string
-  role?: string
-}
-
-type CarouselGuide = {
-  slug: string
-  title: string
-  description: string
-  url: string
-  /** Pre-highlighted Shiki HTML for this guide's code snippet. */
-  html: string
-  /** True when a snippet entry existed for this slug in LATEST_GUIDES_SNIPPETS. */
-  hasSnippet: boolean
-  /** Author frontmatter (resolved content-collections-side). Optional. */
-  author?: CarouselGuideAuthor
-  /** Reading time in minutes (already rounded server-side). Optional. */
-  readingTime?: number
-}
+export type { CarouselGuide } from "./latest-guide-types"
 
 function ChevronButton({
   direction,
@@ -180,76 +161,7 @@ export function LatestGuidesSection({
               key={guide.slug}
               className="pl-0! md:basis-1/2 lg:basis-1/4"
             >
-              <Link
-                href={guide.url}
-                className={cn(
-                  "group flex h-full flex-col overflow-hidden border-r border-border transition-colors hover:bg-accent/40",
-                  idx === 0 && "border-l"
-                )}
-              >
-                {/* Rotated Shiki hero */}
-                <div className="border-t border-border bg-background p-4">
-                  <div
-                    aria-hidden
-                    data-slot={`hero-${guide.slug}`}
-                    className={cn(
-                      "origin-bottom-right translate-x-[10%] translate-y-[10%] -rotate-3",
-                      "aspect-video overflow-hidden rounded-md border bg-background"
-                    )}
-                  >
-                    {guide.hasSnippet ? (
-                      <div
-                        className="h-full overflow-hidden p-3 text-xs leading-relaxed [&_pre]:!bg-transparent [&_pre]:!p-0"
-                        dangerouslySetInnerHTML={{ __html: guide.html }}
-                      />
-                    ) : (
-                      <div className="grid h-full place-items-center text-xs text-muted-foreground">
-                        <span className="font-mono">
-                          {"// preview unavailable"}
-                        </span>
-                      </div>
-                    )}
-                  </div>
-                </div>
-                <div className="relative z-10 flex flex-1 flex-col gap-2 border-t border-border bg-background p-6 lg:p-8">
-                  <h3 className="!m-0 text-heading-20 tracking-tight text-balance text-foreground lg:text-heading-24">
-                    {guide.title}
-                  </h3>
-                  <p className="!m-0 text-copy-14 leading-6 text-balance text-muted-foreground">
-                    {guide.description}
-                  </p>
-                  {/* Author + reading time — same footer row as
-                      /knowledge-base GuideCard and /blog PostCard so
-                      the carousel cards read as part of the same
-                      family. mt-auto pins the row to the bottom of
-                      the slide regardless of description length. */}
-                  <div className="mt-auto flex items-center justify-between gap-3 pt-4">
-                    {guide.author ? (
-                      <span className="inline-flex items-center gap-2">
-                        <AuthorAvatarLink
-                          author={{
-                            name: guide.author.name,
-                            handle: guide.author.handle,
-                          }}
-                          size={20}
-                          asLink={false}
-                        />
-                        <span className="text-xs text-foreground">
-                          {guide.author.name}
-                        </span>
-                      </span>
-                    ) : (
-                      <span aria-hidden />
-                    )}
-                    {guide.readingTime ? (
-                      <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-                        <Clock aria-hidden className="size-3" />
-                        {guide.readingTime} min read
-                      </span>
-                    ) : null}
-                  </div>
-                </div>
-              </Link>
+              <LatestGuideCard guide={guide} index={idx} />
             </CarouselItem>
           ))}
         </CarouselContent>

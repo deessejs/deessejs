@@ -1,8 +1,6 @@
 "use client"
 
 import { useMemo, useState } from "react"
-import Link from "next/link"
-import Image from "next/image"
 import { CompassIcon, SearchIcon } from "lucide-react"
 import type {
   CommunityTemplateSummaryV1Type,
@@ -14,9 +12,7 @@ import {
   FRAMEWORK_LABELS,
   FRAMEWORK_SLUGS,
 } from "@workspace/api/templates-labels"
-import { Badge } from "@workspace/ui/components/badge"
 import { Input } from "@workspace/ui/components/input"
-import { Card } from "@workspace/ui/components/card"
 import {
   Select,
   SelectContent,
@@ -25,6 +21,7 @@ import {
   SelectValue,
 } from "@workspace/ui/components/select"
 import { WEB_URL } from "@/lib/app-config"
+import { TemplateCard } from "./browse-template-card.js"
 
 type CatalogTemplate = TemplateSummaryV1Type | CommunityTemplateSummaryV1Type
 
@@ -171,57 +168,7 @@ export function BrowseTemplatesPage({
                   : template.image
                     ? new URL(template.image, WEB_URL).toString()
                     : null
-                return (
-                  <li key={template.slug}>
-                    <Card className="h-full transition-colors hover:bg-accent/30">
-                      <Link
-                        href={`${WEB_URL}${detailPath}`}
-                        className="flex h-full flex-col rounded-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                      >
-                        <div className="relative aspect-video overflow-hidden border-b bg-muted/40">
-                          {imageSrc ? (
-                            <Image
-                              src={imageSrc}
-                              alt={`${template.name} preview`}
-                              fill
-                              unoptimized
-                              sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 33vw"
-                              className="object-cover"
-                            />
-                          ) : null}
-                        </div>
-                        <div className="flex flex-1 flex-col gap-3 p-5">
-                          <div className="flex flex-wrap items-start justify-between gap-2">
-                            <h2 className="text-lg font-semibold tracking-tight">
-                              {template.name}
-                            </h2>
-                            <div className="flex gap-1.5">
-                              {community ? (
-                                <Badge variant="secondary">Community</Badge>
-                              ) : null}
-                              {template.access === "paid" ? (
-                                <Badge variant="secondary">Pro</Badge>
-                              ) : null}
-                              <Badge variant="outline">
-                                {template.category}
-                              </Badge>
-                            </div>
-                          </div>
-                          <p className="line-clamp-3 text-sm leading-6 text-muted-foreground">
-                            {template.description}
-                          </p>
-                          <div className="mt-auto flex flex-wrap gap-1.5 pt-2">
-                            {template.labels.map((label) => (
-                              <Badge key={label} variant="secondary">
-                                {label}
-                              </Badge>
-                            ))}
-                          </div>
-                        </div>
-                      </Link>
-                    </Card>
-                  </li>
-                )
+                return <TemplateCard key={template.slug} template={template} />
               })}
             </ul>
           </>

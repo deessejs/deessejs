@@ -1,6 +1,5 @@
 "use client"
 
-import Link from "next/link"
 import { client } from "@/lib/client"
 import { useState } from "react"
 import { useRouter } from "next/navigation"
@@ -9,22 +8,8 @@ import {
   AvatarFallback,
   AvatarImage,
 } from "@workspace/ui/components/avatar"
-import { Button } from "@workspace/ui/components/button"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@workspace/ui/components/dialog"
 import {
   DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@workspace/ui/components/dropdown-menu"
 import {
@@ -33,22 +18,15 @@ import {
   SidebarMenuItem,
 } from "@workspace/ui/components/sidebar"
 import {
-  BadgeCheckIcon,
-  BookOpenIcon,
   ChevronsUpDownIcon,
-  CircleHelpIcon,
-  HistoryIcon,
-  HouseIcon,
-  LogOutIcon,
 } from "lucide-react"
 import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query"
 import { getInitials } from "@/lib/initials"
-import { SETTINGS_PATHS } from "@/lib/settings-paths"
-import { APP_URL, DOCS_URL, WEB_URL } from "@/lib/app-config"
+import { WEB_URL } from "@/lib/app-config"
+import { AccountDropdownMenu } from "./account-dropdown-menu.js"
+import { LogoutConfirmationDialog } from "./logout-confirmation-dialog.js"
 
 const VERCEL_AVATAR_BASE = "https://vercel.com/api/www/avatar"
-const HELP_URL = new URL("/help", WEB_URL).toString()
-const CHANGELOG_URL = new URL("/changelog", WEB_URL).toString()
 const profileAvatarQueryOptions = () =>
   queryOptions({
     queryKey: ["profile", "avatar"],
@@ -162,93 +140,25 @@ export function NavUser({
                 )}
               </SidebarMenuButton>
             </DropdownMenuTrigger>
-            <DropdownMenuContent
-              className="min-w-56 rounded-lg"
-              side={presentation === "sidebar" ? "top" : "bottom"}
-              align="end"
-              sideOffset={4}
-            >
-              <DropdownMenuLabel className="p-0 font-normal">
-                <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
-                  <Avatar className="h-8 w-8 rounded-lg">
-                    <AvatarImage src={avatarUrl} alt={user.name} />
-                    <AvatarFallback className="rounded-lg">
-                      {initials}
-                    </AvatarFallback>
-                  </Avatar>
-                  <div className="grid min-w-0 flex-1 text-left text-sm leading-tight">
-                    <span className="truncate font-medium">{user.name}</span>
-                    <span className="truncate text-xs">{user.email}</span>
-                  </div>
-                </div>
-              </DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              <DropdownMenuGroup>
-                <DropdownMenuItem asChild>
-                  <Link href={SETTINGS_PATHS.profile}>
-                    <BadgeCheckIcon />
-                    Account settings
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link href={DOCS_URL} target="_blank" rel="noreferrer">
-                    <BookOpenIcon />
-                    Docs
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link href={HELP_URL} target="_blank" rel="noreferrer">
-                    <CircleHelpIcon />
-                    Help
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link href={CHANGELOG_URL} target="_blank" rel="noreferrer">
-                    <HistoryIcon />
-                    Changelog
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link href={APP_URL} target="_blank" rel="noreferrer">
-                    <HouseIcon />
-                    Homepage
-                  </Link>
-                </DropdownMenuItem>
-              </DropdownMenuGroup>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                onClick={() => setLogoutDialogOpen(true)}
-                disabled={loggingOut}
-              >
-                <LogOutIcon />
-                Log out
-              </DropdownMenuItem>
-            </DropdownMenuContent>
+            <AccountDropdownMenu
+              presentation={presentation}
+              userName={user.name}
+              email={user.email}
+              avatarUrl={avatarUrl}
+              initials={initials}
+              isLoggingOut={loggingOut}
+              onLogoutClick={() => setLogoutDialogOpen(true)}
+            />
           </DropdownMenu>
         </SidebarMenuItem>
       </SidebarMenu>
 
-      <Dialog open={logoutDialogOpen} onOpenChange={setLogoutDialogOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Log out?</DialogTitle>
-            <DialogDescription>
-              You will be signed out of your account.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => setLogoutDialogOpen(false)}
-            >
-              Cancel
-            </Button>
-            <Button onClick={handleLogout} disabled={loggingOut}>
-              {loggingOut ? "Signing out…" : "Log out"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <LogoutConfirmationDialog
+        open={logoutDialogOpen}
+        onOpenChange={setLogoutDialogOpen}
+        isLoggingOut={loggingOut}
+        onLogout={() => void handleLogout()}
+      />
     </>
   )
 }

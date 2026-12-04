@@ -2,7 +2,6 @@
 
 import { useState } from "react"
 import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query"
-import { CreditCardIcon } from "lucide-react"
 import { hasManagingRole } from "@workspace/auth/organization/roles"
 import { Button } from "@workspace/ui/components/button"
 import {
@@ -12,7 +11,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@workspace/ui/components/card"
-import { Skeleton } from "@workspace/ui/components/skeleton"
 
 import {
   createOrganizationBillingPortal,
@@ -28,233 +26,18 @@ import {
 } from "@/lib/organization-billing-state"
 import { workspaceBillingSettingsPath } from "@/lib/workspace-paths"
 import { client } from "@/lib/client"
-import { Input } from "@workspace/ui/components/input"
-import { Label } from "@workspace/ui/components/label"
 
-type BillingOrganization = {
-  id: string
-  name: string
-  slug: string
-  role: string
-}
+import type { BillingOrganization } from "./organization-billing-types.js"
+
 
 const billingDateFormatter = new Intl.DateTimeFormat("en-US", {
   dateStyle: "medium",
   timeZone: "UTC",
 })
 
-function BillingDetails({
-  state,
-  canManage,
-  data,
-  onRetry,
-}: {
-  state: ReturnType<typeof organizationBillingState>
-  canManage: boolean
-  data: ReturnType<typeof useOrganizationSubscriptions>["data"]
-  onRetry: () => void
-}) {
-  if (state === "loading")
-    return (
-      <Skeleton className="h-5 w-48" aria-label="Loading billing details" />
-    )
-  if (state === "unavailable")
-    return (
-      <div className="rounded-md border border-destructive p-4" role="alert">
-        <p className="font-medium">Billing is unavailable</p>
-        <p className="text-sm text-muted-foreground">
-          Stripe may not be configured, or the billing service could not be
-          reached. You can retry in a moment.
-        </p>
-        <Button variant="outline" size="sm" onClick={onRetry}>
-          Retry
-        </Button>
-      </div>
-    )
-  if (state === "empty")
-    return (
-      <p className="text-sm text-muted-foreground">
-        {canManage
-          ? "No subscription is configured for this organization."
-          : "This organization does not include DeesseJS Pro."}
-      </p>
-    )
-  if (data?.kind === "entitlement")
-    return (
-      <p className="text-sm">
-        {data.proIncluded
-          ? "DeesseJS Pro is included for this organization."
-          : "This organization does not include DeesseJS Pro."}
-      </p>
-    )
-  return (
-    <div className="flex flex-col gap-2" aria-live="polite">
-      {(data?.subscriptions ?? []).map((subscription) => (
-        <div key={subscription.id} className="rounded-md border p-4">
-          <p className="font-medium">{subscription.plan}</p>
-          <p className="text-sm text-muted-foreground">
-            {subscription.status}
-            {subscription.cancelAtPeriodEnd ? " · Cancels at period end" : ""}
-            {subscription.periodEnd
-              ? ` · Period ends ${billingDateFormatter.format(subscription.periodEnd)}`
-              : ""}
-          </p>
-        </div>
-      ))}
-    </div>
-  )
-}
+import { BillingDetails, BillingActions } from "./organization-billing-parts.js"
 
-function BillingActions({
-  canManage,
-  state,
-  busy,
-  onCheckout,
-  onPortal,
-  seats,
-  onSeatsChange,
-}: {
-  canManage: boolean
-  state: ReturnType<typeof organizationBillingState>
-  busy: boolean
-  onCheckout: () => void
-  onPortal: () => void
-  seats: number
-  onSeatsChange: (value: number) => void
-}) {
-  if (!canManage)
-    return (
-      <p className="text-sm text-muted-foreground">
-        Only organization owners and admins can manage billing.
-      </p>
-    )
-  if (state === "loading" || state === "unavailable") return null
-  return (
-    <div className="flex flex-wrap gap-2">
-      {state === "empty" ? (
-        <div className="flex flex-wrap items-end gap-3">
-          <div className="flex flex-col gap-1">
-            <Label htmlFor="pro-seat-count">Developer seats</Label>
-            <Input
-              id="pro-seat-count"
-              type="number"
-              min={1}
-              max={100}
-              value={seats}
-              onChange={(event) => onSeatsChange(Number(event.target.value))}
-              className="w-28"
-            />
-          </div>
-          <Button disabled={busy} onClick={onCheckout}>
-            Continue to checkout
-          </Button>
-        </div>
-      ) : (
-        <Button variant="outline" disabled={busy} onClick={onPortal}>
-          <CreditCardIcon className="size-4" aria-hidden />
-          Manage billing
-        </Button>
-      )}
-    </div>
-  )
-}
-
-function ProSeatManager({
-  organization,
-  capacity,
-}: {
-  organization: BillingOrganization
-  capacity: number
-}) {
-  const [failure, setFailure] = useState<string | null>(null)
-  const members = useQuery(
-    queryOptions({
-      queryKey: ["organization-pro-seats", organization.id, organization.slug],
-      queryFn: async () => {
-        const [memberResult, assignments] = await Promise.all([
-          client.auth.organization.listMembers({
-            query: { organizationId: organization.id, limit: 100, offset: 0 },
-          }),
-          client.rpc.organization.proSeatAssignments({
-            slug: organization.slug,
-          }),
-        ])
-        if (memberResult.error) {
-          throw new Error(
-            memberResult.error.message ?? "Could not load members."
-          )
-        }
-        return {
-          members: memberResult.data?.members ?? [],
-          assigned: new Set(assignments.memberIds),
-        }
-      },
-    })
-  )
-  const assignedCount = members.data?.assigned.size ?? 0
-
-  async function setSeat(memberId: string, assigned: boolean) {
-    setFailure(null)
-    try {
-      await client.rpc.organization.setProSeatAssignment({
-        slug: organization.slug,
-        memberId,
-        assigned,
-      })
-      await members.refetch()
-    } catch (error) {
-      setFailure(
-        error instanceof Error ? error.message : "Seat assignment failed."
-      )
-    }
-  }
-
-  if (capacity < 1) return null
-  return (
-    <section className="flex flex-col gap-3 border-t pt-4">
-      <div>
-        <h3 className="font-medium">Pro seats</h3>
-        <p className="text-sm text-muted-foreground">
-          {assignedCount} of {capacity} purchased seats assigned.
-        </p>
-      </div>
-      {failure && (
-        <p className="text-sm text-destructive" role="alert">
-          {failure}
-        </p>
-      )}
-      {members.error && (
-        <p className="text-sm text-destructive" role="alert">
-          Seat assignments could not be loaded.
-        </p>
-      )}
-      {(members.data?.members ?? []).map((member) => {
-        const assigned = members.data?.assigned.has(member.id) ?? false
-        return (
-          <div
-            key={member.user.id}
-            className="flex items-center justify-between gap-4"
-          >
-            <span className="min-w-0 truncate text-sm">
-              {member.user.name}{" "}
-              <span className="text-muted-foreground">{member.user.email}</span>
-            </span>
-            <Button
-              size="sm"
-              variant={assigned ? "outline" : "secondary"}
-              disabled={
-                members.isFetching || (!assigned && assignedCount >= capacity)
-              }
-              onClick={() => void setSeat(member.id, !assigned)}
-            >
-              {assigned ? "Remove seat" : "Assign seat"}
-            </Button>
-          </div>
-        )
-      })}
-    </section>
-  )
-}
+import { ProSeatManager } from "./organization-pro-seat-manager.js"
 
 export function OrganizationBilling({
   organization,

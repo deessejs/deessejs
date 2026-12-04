@@ -10,10 +10,9 @@ import { useOrganization } from "@/hooks/workspace/use-organization"
 import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
 import { Label } from "@workspace/ui/components/label"
-
-type PendingInvitation = Awaited<
-  ReturnType<typeof client.rpc.organization.pendingInvitations>
->[number]
+import type { PendingInvitation } from "./pending-invitation-type.js"
+import { MemberRoster, PendingInvitations } from "./member-management-sections.js"
+import { MemberManagementHeader } from "./member-management-header.js"
 
 function memberManagementQueryOptions(
   organizationId: string,
@@ -140,12 +139,7 @@ export function MemberManagement() {
 
   return (
     <div className="flex flex-col gap-6">
-      <header className="flex flex-col gap-2">
-        <h1 className="text-3xl font-bold tracking-tight">Members</h1>
-        <p className="text-sm text-muted-foreground">
-          See who belongs to this organization and manage invitations.
-        </p>
-      </header>
+      <MemberManagementHeader />
 
       {displayedFailure && (
         <p className="text-sm text-destructive" role="alert">
@@ -189,105 +183,17 @@ export function MemberManagement() {
         </section>
       )}
 
-      <section className="flex flex-col gap-3">
-        <div>
-          <h2 className="text-lg font-semibold">Roster</h2>
-          <p className="text-sm text-muted-foreground">
-            {members.length} {members.length === 1 ? "member" : "members"}
-          </p>
-        </div>
-        {query.isPending ? (
-          <p className="text-sm text-muted-foreground">Loading members…</p>
-        ) : members.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No members found.</p>
-        ) : (
-          <ul className="divide-y rounded-lg border">
-            {members.map((member) => (
-              <li
-                key={member.id}
-                className="flex flex-wrap items-center justify-between gap-3 p-4"
-              >
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-medium">
-                    {member.user.name}
-                  </p>
-                  <p className="truncate text-sm text-muted-foreground">
-                    {member.user.email}
-                  </p>
-                </div>
-                <span className="rounded-full bg-muted px-2.5 py-1 text-xs text-muted-foreground capitalize">
-                  {member.role}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+      <MemberRoster members={members} loading={query.isPending} />
 
-      {canManage && (
-        <section className="flex flex-col gap-3">
-          <div>
-            <h2 className="text-lg font-semibold">Pending invitations</h2>
-            <p className="text-sm text-muted-foreground">
-              Invitations expire after 48 hours. Resending starts a new 48-hour
-              period.
-            </p>
-          </div>
-          {query.isPending ? (
-            <p className="text-sm text-muted-foreground">
-              Loading invitations…
-            </p>
-          ) : invitations.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              There are no pending invitations.
-            </p>
-          ) : (
-            <ul className="divide-y rounded-lg border">
-              {invitations.map((invitation) => {
-                return (
-                  <li
-                    key={invitation.id}
-                    className="flex flex-wrap items-center justify-between gap-4 p-4"
-                  >
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-medium">
-                        {invitation.email}
-                      </p>
-                      <p className="text-sm text-muted-foreground">
-                        Invited by {invitation.inviterName} · Expires{" "}
-                        {new Date(invitation.expiresAt).toLocaleDateString(
-                          "en-US",
-                          { timeZone: "UTC" }
-                        )}
-                      </p>
-                    </div>
-                    <div className="flex gap-2">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        disabled={busyId === invitation.id}
-                        onClick={() => void resendInvitation(invitation)}
-                      >
-                        Resend
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        disabled={busyId === invitation.id}
-                        onClick={() => void cancelInvitation(invitation.id)}
-                      >
-                        Cancel
-                      </Button>
-                    </div>
-                  </li>
-                )
-              })}
-            </ul>
-          )}
-        </section>
-      )}
+      {canManage ? (
+        <PendingInvitations
+          invitations={invitations}
+          loading={query.isPending}
+          busyId={busyId}
+          onResend={(invitation) => void resendInvitation(invitation)}
+          onCancel={(invitationId) => void cancelInvitation(invitationId)}
+        />
+      ) : null}
     </div>
   )
 }

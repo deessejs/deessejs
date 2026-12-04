@@ -1,14 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import {
-  AlertTriangle,
-  ArrowRight,
-  ListTree,
-  Radio,
-  Sigma,
-  type LucideIcon,
-} from "lucide-react"
+import { ArrowRight } from "lucide-react"
 
 import {
   Tabs,
@@ -21,6 +14,7 @@ import { cn } from "@workspace/ui/lib/utils"
 import { EcosystemCodeMockup } from "./ecosystem-code-mockup"
 import { DotGrid } from "./dot-grid"
 import type { EcosystemSlug } from "./ecosystem-snippets"
+import { ECOSYSTEM_TABS } from "./ecosystem-tabs-data"
 
 /**
  * Tabbed view of the four ecosystem tools: Errors, FP, DRPC,
@@ -49,61 +43,6 @@ import type { EcosystemSlug } from "./ecosystem-snippets"
  * through the boundary as plain strings instead of as a rendered
  * subtree.
  */
-
-type EcosystemTab = {
-  slug: EcosystemSlug
-  name: string
-  description: string
-  href: string
-  icon: LucideIcon
-  /**
-   * When true, the card stays in the list to honour the "four tools"
-   * promise but renders as a passive state: a "Coming soon" pill
-   * next to the title, the TabsTrigger is disabled (Radix's primitive
-   * + shadcn CSS handle `disabled:pointer-events-none opacity-50`),
-   * and the "Learn more" CTA becomes a muted "Coming soon" label
-   * instead of an external link. Today: only Errors and FP ship;
-   * DRPC and Collections light up once their respective packages ship.
-   */
-  comingSoon?: boolean
-}
-
-const ECOSYSTEM_TABS: ReadonlyArray<EcosystemTab> = [
-  {
-    slug: "errors",
-    name: "Errors",
-    description:
-      "Structured error tracking with full TypeScript context. Stack traces, breadcrumbs, and source maps wired into the same contracts your templates use.",
-    href: "https://errors.deessejs.com",
-    icon: AlertTriangle,
-  },
-  {
-    slug: "fp",
-    name: "FP",
-    description:
-      "Functional primitives for TypeScript. Pipes, options, results, and tasks, designed to keep the contracts readable under load.",
-    href: "https://fp.deessejs.com",
-    icon: Sigma,
-  },
-  {
-    slug: "drpc",
-    name: "DRPC",
-    description:
-      "Durable RPC for agent workflows. Long-running calls that survive restarts, with retries and replay built in.",
-    href: "https://drpc.deessejs.com",
-    icon: Radio,
-    comingSoon: true,
-  },
-  {
-    slug: "collections",
-    name: "Collections",
-    description:
-      "Type-safe data access with end-to-end inference. The schema is the source of truth, from the database to the client component.",
-    href: "https://collections.deessejs.com",
-    icon: ListTree,
-    comingSoon: true,
-  },
-]
 
 export function EcosystemTabs({
   htmlBySlug,

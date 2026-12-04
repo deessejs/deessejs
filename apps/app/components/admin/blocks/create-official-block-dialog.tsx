@@ -4,37 +4,18 @@ import { client } from "@/lib/client"
 import { useState } from "react"
 import { ORPCError } from "@orpc/client"
 import { Button } from "@workspace/ui/components/button"
+import { OfficialBlockDialogHeader } from "./official-block-dialog-header.js"
+import { OfficialBlockDialogActions } from "./official-block-dialog-actions.js"
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
 } from "@workspace/ui/components/dialog"
 import { Input } from "@workspace/ui/components/input"
-import { Label } from "@workspace/ui/components/label"
+import { OfficialBlockField as Field } from "./official-block-field.js"
 import { Textarea } from "@workspace/ui/components/textarea"
 import { useForm } from "@tanstack/react-form"
-import { z } from "zod"
 
-const schema = z.object({
-  repositoryUrl: z.string().trim().url("Enter a valid GitHub repository URL."),
-  slug: z.string().trim().min(1, "Enter a block slug.").max(100),
-  name: z.string().trim().min(1, "Enter a display name.").max(200),
-  category: z.string().trim().min(1, "Enter a category.").max(64),
-  subdirectory: z.string().trim(),
-  description: z.string().max(10000),
-})
-type FormValues = z.infer<typeof schema>
-const defaults: FormValues = {
-  repositoryUrl: "",
-  slug: "",
-  name: "",
-  category: "integration",
-  subdirectory: "",
-  description: "",
-}
+import { defaults, schema } from "./official-block-form.js"
 
 export function CreateOfficialBlockDialog({
   open,
@@ -77,14 +58,7 @@ export function CreateOfficialBlockDialog({
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
-        <DialogHeader>
-          <DialogTitle>Add an official block</DialogTitle>
-          <DialogDescription>
-            Import a public GitHub repository. The current revision is pinned
-            and published in the official catalog after its descriptor passes
-            validation.
-          </DialogDescription>
-        </DialogHeader>
+        <OfficialBlockDialogHeader />
         <form
           className="flex flex-col gap-4"
           onSubmit={(event) => {
@@ -211,50 +185,12 @@ export function CreateOfficialBlockDialog({
               {failure}
             </p>
           ) : null}
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => handleOpenChange(false)}
-              disabled={form.state.isSubmitting}
-            >
-              Cancel
-            </Button>
-            <Button type="submit" disabled={form.state.isSubmitting}>
-              {form.state.isSubmitting
-                ? "Publishing…"
-                : "Publish official block"}
-            </Button>
-          </DialogFooter>
+          <OfficialBlockDialogActions
+            isSubmitting={form.state.isSubmitting}
+            onCancel={() => handleOpenChange(false)}
+          />
         </form>
       </DialogContent>
     </Dialog>
-  )
-}
-
-function Field({
-  label,
-  id,
-  hint,
-  error,
-  children,
-}: {
-  label: string
-  id: string
-  hint?: string | undefined
-  error?: string | undefined
-  children: React.ReactNode
-}) {
-  return (
-    <div className="flex flex-col gap-2">
-      <Label htmlFor={id}>{label}</Label>
-      {children}
-      {hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
-      {error ? (
-        <p className="text-xs text-destructive" role="alert">
-          {error}
-        </p>
-      ) : null}
-    </div>
   )
 }

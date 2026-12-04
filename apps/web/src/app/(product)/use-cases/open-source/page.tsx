@@ -1,9 +1,7 @@
 import type { Metadata } from "next"
 import { codeToHtml } from "shiki"
-import Link from "next/link"
 import {
   RelatedUseCases,
-  type RelatedUseCaseItem,
 } from "@/components/product/use-case/related-use-cases"
 
 import { Section } from "@/components/marketing/section"
@@ -12,97 +10,17 @@ import { UseCaseHero } from "@/components/product/use-case/use-case-page"
 import { UseCaseStack } from "@/components/product/use-case/use-case-stack"
 import { UseCaseTabs } from "@/components/product/use-case/use-case-tabs"
 import { OPEN_SOURCE_SNIPPETS } from "@/components/product/use-case/open-source-snippets"
+import { UseCaseBuiltTemplates, UseCaseProcess } from "@/components/product/use-case/use-case-sections"
 import { FinalCta } from "@/components/pages/use-cases/final-cta"
 
 import { GROUP_1, GROUP_2 } from "./open-source-tabs"
 
+import { BUILT_TEMPLATES, RELATED, STACK, STEPS } from "./open-source-content"
 export const metadata: Metadata = {
   title: "Open source | DeesseJS",
   description:
     "Maintainer-friendly starters, MIT-licensed, versioned through the same registry.",
 }
-
-/**
- * Standards for the OSS surface — license, public roadmap, public CLI,
- * accepted registry. None of these carry a brand logo, so we render
- * them through <UseCaseStack> (which falls back to a mono-letter chip
- * for unbranded entries) instead of <TechStackGrid> (which expects a
- * /logos/<slug>.svg resolve).
- */
-const STACK = [
-  "MIT license",
-  "Public roadmap",
-  "deessejs CLI",
-  "Accepted registry",
-  "Conventional commits",
-  "CHANGELOG.md",
-  "AGENTS.md",
-  "CODEOWNERS",
-] as const
-
-const STEPS = [
-  {
-    heading: "License and changelog, day one",
-    body: "MIT license baked into every template. Changelog-driven releases, public roadmap. The boring things that make a project real.",
-  },
-  {
-    heading: "Install with the public CLI",
-    body: "Users run deessejs init. They do not need to know your internal toolchain. Updates flow back through the same registry.",
-  },
-  {
-    heading: "Community contributions, same shape",
-    body: "Templates ship with the same AGENTS.md and conventions. A contribution from outside your team lands in the same shape as one from inside.",
-  },
-] as const
-
-const RELATED = [
-  {
-    slug: "saas-apps",
-    title: "SaaS apps",
-    tagline:
-      "Multi-tenant B2B SaaS with auth, billing, and a working dashboard on day one.",
-  },
-  {
-    slug: "internal-tools",
-    title: "Internal tools",
-    tagline:
-      "Operator consoles that work behind SSO, on the same auth and contracts as your customer app.",
-  },
-  {
-    slug: "landing-pages",
-    title: "Landing pages",
-    tagline:
-      "High-converting marketing surfaces, tuned for the B2B SaaS shelf.",
-  },
-] as const satisfies ReadonlyArray<RelatedUseCaseItem>
-
-/**
- * First-party templates the org has built on this surface. Pre-launch,
- * so href="#" placeholders. Same 4-card / lg:grid-cols-4 grid as the
- * other migrated pages.
- */
-const BUILT_TEMPLATES = [
-  {
-    slug: "oss-starter",
-    title: "oss-starter",
-    body: "MIT-licensed starter, branded README + CONTRIBUTING.",
-  },
-  {
-    slug: "changelog-driven",
-    title: "changelog-driven",
-    body: "Conventional commits → CHANGELOG → GitHub release, automated.",
-  },
-  {
-    slug: "registry-submit",
-    title: "registry-submit",
-    body: "PR flow to add a new template to the public registry.",
-  },
-  {
-    slug: "versioning-rules",
-    title: "versioning-rules",
-    body: "Semver + changesets, enforced at the registry level.",
-  },
-] as const
 
 export default async function OpenSourcePage() {
   const htmlBySlug: Record<string, { tabName: string; html: string }[]> = {
@@ -185,73 +103,11 @@ export default async function OpenSourcePage() {
         </div>
       </Section>
 
-      {/* 5. Process */}
-      <div className="grid grid-cols-1 border-t border-border lg:grid-cols-12 lg:divide-x lg:divide-border">
-        <div className="flex flex-col justify-center gap-3 p-6 lg:col-span-3 lg:p-10">
-          <p className="text-label-13 tracking-wider text-muted-foreground uppercase">
-            Process
-          </p>
-          <h2 className="max-w-2xl text-heading-32 font-medium tracking-tight text-balance lg:text-heading-40">
-            How an OSS project ships.
-          </h2>
-        </div>
-        <ol className="grid grid-cols-1 divide-y divide-border border-0 !p-0 md:grid-cols-3 md:divide-x md:divide-y-0 lg:col-span-9">
-          {STEPS.map((step, idx) => (
-            <li key={step.heading} className="flex flex-col gap-3 p-6 lg:p-8">
-              <span className="font-mono text-copy-13 text-muted-foreground">
-                Step {String(idx + 1).padStart(2, "0")}
-              </span>
-              <h3 className="text-heading-20 font-medium tracking-tight text-foreground">
-                {step.heading}
-              </h3>
-              <p className="text-copy-14 leading-6 text-muted-foreground">
-                {step.body}
-              </p>
-            </li>
-          ))}
-        </ol>
-      </div>
+      <UseCaseProcess title={'How an OSS project ships.'} steps={STEPS} />
 
-      {/* 6. Built on this */}
-      <section className="flex flex-col border-t border-border">
-        <div className="flex flex-col gap-3 border-b border-border px-6 py-10 lg:px-10 lg:py-12">
-          <p className="text-label-13 tracking-wider text-muted-foreground uppercase">
-            Built on this
-          </p>
-          <h2 className="max-w-3xl text-heading-32 font-medium tracking-tight text-balance lg:text-heading-40">
-            Four templates, each on its own surface.
-          </h2>
-          <p className="max-w-3xl text-copy-16 leading-7 text-muted-foreground [&:not(:first-child)]:mt-0">
-            Production-ready starter templates, each deployed at its own URL.
-            Used as the reference set for what the registry can ship.
-          </p>
-        </div>
-        <div className="grid grid-cols-1 divide-y divide-border sm:grid-cols-2 sm:divide-x sm:divide-y-0 sm:divide-border lg:grid-cols-4">
-          {BUILT_TEMPLATES.map((tpl) => (
-            <Link
-              key={tpl.slug}
-              href="#"
-              aria-label={`Visit ${tpl.slug}`}
-              className="group flex flex-col transition-colors hover:bg-accent/40"
-            >
-              <div
-                aria-hidden
-                className="aspect-[16/10] w-full border-b border-border bg-muted/40 transition-colors group-hover:bg-muted/60"
-              />
-              <div className="flex flex-1 flex-col gap-2 p-6">
-                <h3 className="font-mono text-copy-16 font-medium text-foreground">
-                  {tpl.title}
-                </h3>
-                <p className="text-copy-14 leading-6 text-muted-foreground">
-                  {tpl.body}
-                </p>
-              </div>
-            </Link>
-          ))}
-        </div>
-      </section>
+      <UseCaseBuiltTemplates templates={BUILT_TEMPLATES} />
 
-      {/* 7. Related */}
+      {/* 6. Related */}      {/* 7. Related */}
       <RelatedUseCases items={RELATED} />
 
       <FinalCta />
