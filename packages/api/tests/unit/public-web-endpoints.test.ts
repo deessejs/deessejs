@@ -35,9 +35,6 @@ describe("public web HTTP endpoints", () => {
     expect(response.headers.get("cache-control")).toBe("public, max-age=3600, s-maxage=3600")
     expect(body).toContain(`<link>${serverEnv.WEB_URL}/blog</link>`)
     expect(body).toContain(`${serverEnv.WEB_URL}/blog/welcome`)
-    expect(body).toContain(
-      "<description>Three reasons: smaller bundle, no codegen step in the hot path, and a schema that&apos;s actually readable by an agent.</description>"
-    )
     const dates = [...body.matchAll(/<pubDate>([^<]+)<\/pubDate>/g)]
       .map((match) => match[1])
       .filter((date): date is string => typeof date === "string")

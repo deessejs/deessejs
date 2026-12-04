@@ -2,21 +2,10 @@ import { readFile, readdir, writeFile } from "node:fs/promises"
 import { join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import readingTime from "reading-time"
+import { parseFields } from "./frontmatter-fields.mjs"
 
 const base = resolve(fileURLToPath(new URL("../src", import.meta.url)))
 const now = Date.now()
-const parseFields = (text) => {
-  const opening = text.indexOf("---")
-  const closing = opening === 0 ? text.indexOf("\n---", 3) : -1
-  const block = closing === -1 ? "" : text.slice(3, closing).trim()
-  const field = (key) => {
-    const match = block.match(
-      new RegExp(`^${key}:\\s*(?:"([^"]*)"|'([^']*)'|([^\\n#]+))`, "m")
-    )
-    return (match?.[1] ?? match?.[2] ?? match?.[3])?.trim()
-  }
-  return { field, block }
-}
 const authors = new Map()
 for (const file of await readdir(join(base, "authors")).catch(() => [])) {
   if (!file.endsWith(".md")) continue
