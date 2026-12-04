@@ -3,20 +3,11 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useQuery } from "@tanstack/react-query"
-import {
-  ArrowLeftIcon,
-  HomeIcon,
-  DatabaseIcon,
-  SettingsIcon,
-} from "lucide-react"
+import { DatabaseIcon } from "lucide-react"
 import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
-  SidebarGroup,
-  SidebarGroupLabel,
-  SidebarHeader,
-  SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarRail,
@@ -24,12 +15,16 @@ import {
 } from "@workspace/ui/components/sidebar"
 
 import { NavUser } from "@/components/sidebars/nav-user"
+import {
+  ProjectSidebarHeader,
+  ProjectSidebarSettingsGroup,
+  ProjectSidebarWorkspaceGroup,
+} from "@/components/sidebars/project-sidebar-layout"
 import { organizationProjectQueryOptions } from "@/lib/github-projects-query"
 import {
   workspaceProjectHomePath,
   workspaceProjectDatabasesPath,
   workspaceProjectSettingsPath,
-  workspaceProjectsPath,
 } from "@/lib/workspace-paths"
 
 export function ProjectSidebar({
@@ -55,66 +50,28 @@ export function ProjectSidebar({
 
   return (
     <Sidebar collapsible="icon">
-      <SidebarHeader className="h-14 justify-center border-b bg-background px-2 py-1">
-        <SidebarMenu>
+      <ProjectSidebarHeader organizationSlug={organizationSlug} />
+      <SidebarContent className="bg-background">
+        <ProjectSidebarWorkspaceGroup
+          organizationSlug={organizationSlug}
+          projectId={projectId}
+          projectName={project.data?.project.name ?? "Project"}
+          isHomeActive={isHomeActive}
+        >
           <SidebarMenuItem>
-            <SidebarMenuButton asChild size="lg" tooltip="All projects">
-              <Link
-                href={workspaceProjectsPath(organizationSlug)}
-                onClick={() => setOpenMobile(false)}
-              >
-                <ArrowLeftIcon className="size-4" aria-hidden />
-                <span>All projects</span>
+            <SidebarMenuButton
+              asChild
+              isActive={pathname.startsWith(databasesHref)}
+              tooltip="Databases"
+            >
+              <Link href={databasesHref} onClick={() => setOpenMobile(false)}>
+                <DatabaseIcon className="size-4" aria-hidden />
+                <span>Databases</span>
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
-        </SidebarMenu>
-      </SidebarHeader>
-      <SidebarContent className="bg-background">
-        <SidebarGroup>
-          <SidebarGroupLabel className="truncate">
-            {project.data?.project.name ?? "Project"}
-          </SidebarGroupLabel>
-          <SidebarMenu>
-            <SidebarMenuItem>
-              <SidebarMenuButton asChild isActive={isHomeActive} tooltip="Home">
-                <Link
-                  href={homeHref}
-                  aria-current={isHomeActive ? "page" : undefined}
-                  onClick={() => setOpenMobile(false)}
-                >
-                  <HomeIcon className="size-4" aria-hidden />
-                  <span>Home</span>
-                </Link>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-            <SidebarMenuItem>
-              <SidebarMenuButton
-                asChild
-                isActive={pathname.startsWith(databasesHref)}
-                tooltip="Databases"
-              >
-                <Link href={databasesHref} onClick={() => setOpenMobile(false)}>
-                  <DatabaseIcon className="size-4" aria-hidden />
-                  <span>Databases</span>
-                </Link>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-          </SidebarMenu>
-        </SidebarGroup>
-        <SidebarGroup className="mt-auto">
-          <SidebarGroupLabel>Settings</SidebarGroupLabel>
-          <SidebarMenu>
-            <SidebarMenuItem>
-              <SidebarMenuButton asChild tooltip="General">
-                <Link href={settingsHref} onClick={() => setOpenMobile(false)}>
-                  <SettingsIcon className="size-4" aria-hidden />
-                  <span>General</span>
-                </Link>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-          </SidebarMenu>
-        </SidebarGroup>
+        </ProjectSidebarWorkspaceGroup>
+        <ProjectSidebarSettingsGroup href={settingsHref} />
       </SidebarContent>
       <SidebarFooter className="border-t bg-background">
         <NavUser />
