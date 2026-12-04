@@ -455,19 +455,28 @@ function DesktopCategoryColumn({ category }: { category: NavCategory }) {
     (item) => item.desktopColumn !== undefined
   )
   const columns = hasDesktopColumns
-    ? ([1, 2] as const).map((column) =>
-        category.items.filter((item) => item.desktopColumn === column || (column === 1 && item.desktopColumn === undefined))
-      )
-    : [category.items]
+    ? [
+        {
+          key: "shipping",
+          items: category.items.filter(
+            (item) => item.desktopColumn === 1 || item.desktopColumn === undefined
+          ),
+        },
+        {
+          key: "coming-soon",
+          items: category.items.filter((item) => item.desktopColumn === 2),
+        },
+      ]
+    : [{ key: "default", items: category.items }]
   return (
     <div className="flex flex-col gap-2">
       <span className="text-label-13 font-semibold tracking-wider text-muted-foreground uppercase">
         {category.label}
       </span>
       <div className={cn("grid gap-3", columns.length > 1 && "grid-cols-2")}>
-        {columns.map((column, index) => (
-          <ul key={index} className="flex flex-col gap-1">
-            {column.map((item) => (
+        {columns.map((column) => (
+          <ul key={column.key} className="flex flex-col gap-1">
+            {column.items.map((item) => (
               <li key={item.label}>
                 {item.comingSoon ? (
                   <div className="flex min-h-9 flex-col justify-center rounded-md px-3 py-2 text-muted-foreground">
