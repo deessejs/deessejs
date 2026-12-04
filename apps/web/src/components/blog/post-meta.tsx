@@ -66,7 +66,13 @@ function formatAuthorNames(authors: Post["authors"]): React.ReactNode {
   )
 }
 
-export function PostMeta({ post }: { post: Post }) {
+export function PostMeta({
+  post,
+  centered = false,
+}: {
+  post: Post
+  centered?: boolean
+}) {
   const authors = post.authors?.length
     ? post.authors
     : post.author
@@ -74,8 +80,20 @@ export function PostMeta({ post }: { post: Post }) {
       : []
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-muted-foreground">
+    <div
+      className={
+        centered
+          ? "mx-auto flex w-full max-w-3xl flex-col items-center gap-4"
+          : "flex flex-col gap-4"
+      }
+    >
+      <div
+        className={
+          centered
+            ? "flex flex-wrap items-center justify-center gap-3 text-sm text-muted-foreground"
+            : "flex flex-wrap items-center justify-between gap-3 text-sm text-muted-foreground"
+        }
+      >
         <span className="inline-flex items-center gap-2">
           <span className="text-foreground/90">
             by {formatAuthorNames(authors)}
@@ -94,7 +112,13 @@ export function PostMeta({ post }: { post: Post }) {
         </div>
       </div>
       {post.tags.length > 0 ? (
-        <div className="flex items-center gap-2">
+        <div
+          className={
+            centered
+              ? "flex flex-wrap items-center justify-center gap-2"
+              : "flex items-center gap-2"
+          }
+        >
           <span className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
             Tags
           </span>
