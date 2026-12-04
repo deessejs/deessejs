@@ -714,6 +714,7 @@ export const permanentlyDeleteDraft = base
           )
         )
         .limit(1)
+        .for("share", { of: member })
       if (!actor || !hasManagingRole(actor.role)) {
         throw errors.ORGANIZATION_ACCESS_DENIED()
       }

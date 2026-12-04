@@ -339,6 +339,7 @@ export const permanentlyDeleteDraft = adminProcedure
         .from(user)
         .where(and(eq(user.id, context.user.id), eq(user.role, "admin")))
         .limit(1)
+        .for("share")
 
       if (!actor) throw new ORPCError("FORBIDDEN")
 
