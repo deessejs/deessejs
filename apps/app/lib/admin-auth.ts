@@ -6,6 +6,8 @@ import { API_AUTH_PATH } from "@workspace/api/base-path"
 
 import { APP_URL } from "@/lib/app-config"
 
+const STAGING_APP_ORIGIN = "https://staging-app.deessejs.com"
+
 type AdminSession = {
   session: { id: string }
   user: { id: string; role: string | null }
@@ -57,7 +59,14 @@ function resolvePreviewOrigin(requestHost: string | null): URL {
   // the incoming host only when it exactly matches a Vercel-provided host
   // for this deployment, then construct the outbound origin from that
   // trusted value. Never use an unvalidated Host or x-forwarded-host.
-  const allowedHosts = [process.env.VERCEL_URL, process.env.VERCEL_BRANCH_URL]
+  const isCanonicalStagingDeployment =
+    process.env.VERCEL_ENV === "preview" &&
+    process.env.VERCEL_GIT_COMMIT_REF === "staging"
+  const allowedHosts = [
+    process.env.VERCEL_URL,
+    process.env.VERCEL_BRANCH_URL,
+    ...(isCanonicalStagingDeployment ? [new URL(STAGING_APP_ORIGIN).host] : []),
+  ]
     .filter((host): host is string => typeof host === "string")
     .map((host) => normalizeHost(host))
     .filter((host): host is string => host !== null)
@@ -69,7 +78,7 @@ function resolvePreviewOrigin(requestHost: string | null): URL {
 
   if (!trustedHost) {
     throw new Error(
-      "Cannot resolve a trusted DeesseJS app origin for this Vercel preview request. The Host header must exactly match VERCEL_URL or VERCEL_BRANCH_URL for this deployment."
+      "Cannot resolve a trusted DeesseJS app origin for this Vercel preview request. The Host header must exactly match VERCEL_URL or VERCEL_BRANCH_URL for this deployment, or the canonical staging host on the staging deployment."
     )
   }
 

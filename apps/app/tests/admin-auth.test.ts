@@ -151,6 +151,27 @@ describe("getCurrentAdmin", () => {
     })
   })
 
+  it("uses the canonical staging host only for the configured staging deployment", async () => {
+    vi.stubEnv("VERCEL_ENV", "preview")
+    vi.stubEnv("VERCEL_GIT_COMMIT_REF", "staging")
+    requestHeadersFor({
+      host: "staging-app.deessejs.com",
+      "x-forwarded-host": "attacker.example",
+      cookie: "session=staging-session",
+    })
+
+    await expect(getCurrentAdmin()).resolves.toEqual({ userId: "admin-1" })
+
+    const [url, options] = fetchMock.mock.calls[0] ?? []
+    expect(String(url)).toBe(
+      "https://staging-app.deessejs.com/api/v1/auth/get-session"
+    )
+    expect(options).toEqual({
+      headers: { cookie: "session=staging-session" },
+      cache: "no-store",
+    })
+  })
+
   it("uses the configured app origin for production without trusting request hosts", async () => {
     vi.stubEnv("VERCEL_ENV", "production")
     requestHeadersFor({
@@ -212,7 +233,21 @@ describe("getCurrentAdmin", () => {
     })
 
     await expect(getCurrentAdmin()).rejects.toThrow(
-      "The Host header must exactly match VERCEL_URL or VERCEL_BRANCH_URL for this deployment."
+      "The Host header must exactly match VERCEL_URL or VERCEL_BRANCH_URL for this deployment, or the canonical staging host on the staging deployment."
+    )
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it("rejects the canonical staging host on another preview branch", async () => {
+    vi.stubEnv("VERCEL_ENV", "preview")
+    vi.stubEnv("VERCEL_GIT_COMMIT_REF", "feature")
+    requestHeadersFor({
+      host: "staging-app.deessejs.com",
+      cookie: "session=preview-session",
+    })
+
+    await expect(getCurrentAdmin()).rejects.toThrow(
+      "The Host header must exactly match VERCEL_URL or VERCEL_BRANCH_URL for this deployment, or the canonical staging host on the staging deployment."
     )
     expect(fetchMock).not.toHaveBeenCalled()
   })
