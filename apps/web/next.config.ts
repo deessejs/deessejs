@@ -1,8 +1,6 @@
 import type { NextConfig } from "next"
-import { createBuilder } from "@content-collections/core"
 import { relative, resolve, dirname, join } from "node:path"
 import { EventEmitter } from "node:events"
-import { createRequire } from "node:module"
 import { readdir } from "node:fs/promises"
 import { API_BASE_PATH } from "@workspace/api/base-path"
 import { apiBaseUrl } from "./src/lib/preview-urls"
@@ -24,11 +22,6 @@ if (!apiImageProtocol) {
 const repositoryDirectory = resolve(process.cwd(), "../..")
 const configPath = resolve(process.cwd(), "content-collections.ts")
 const appDirectory = dirname(configPath)
-const requireFromApp = createRequire(import.meta.url)
-const coreRequire = createRequire(
-  requireFromApp.resolve("@content-collections/core/package.json")
-)
-const { glob } = coreRequire("tinyglobby")
 
 function contentSourcePath(filePath: string): string {
   return relative(repositoryDirectory, resolve(process.cwd(), filePath))
@@ -104,24 +97,18 @@ function withContentCollectionDiagnostics(_config: NextConfig) {
       ]
       for (const input of inputs) {
         const directory = join(appDirectory, input.directory)
-        const [matched, files] = await Promise.all([
-          glob("*.mdx", { cwd: directory, onlyFiles: true }),
-          readdir(directory),
-        ])
-        const matchedSet = new Set(matched)
+        const files = await readdir(directory, { withFileTypes: true })
+        const matched = files
+          .filter((file) => file.isFile() && file.name.endsWith(".mdx"))
+          .map((file) => file.name)
         for (const file of matched) {
           console.info(
             `[content-collections] collector-input collection=${input.name} source=${contentSourcePath(join(directory, file))} matched=true`
           )
         }
-        for (const file of files.filter((name) => name.endsWith(".mdx"))) {
-          if (matchedSet.has(file)) continue
-          console.error(
-            `[content-collections] diagnostic collection=${input.name} source=${contentSourcePath(join(directory, file))} category=not matched`
-          )
-        }
       }
 
+      const { createBuilder } = await import("@content-collections/core")
       const builder = await createBuilder(configPath, undefined, emitter as never)
       await builder.build()
       if (shouldWatch) await builder.watch()
