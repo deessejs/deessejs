@@ -12,6 +12,7 @@ import {
   workspaceBillingSettingsPath,
   workspaceOrganizationSettingsPath,
   workspaceProjectSettingsPath,
+  workspaceProjectSettingsFromPathname,
   workspacePath,
   workspaceSettingsPath,
 } from "../lib/workspace-paths"
@@ -77,6 +78,18 @@ describe("the workspace paths", () => {
     expect(workspaceProjectSettingsPath("acme", "project-id")).toBe(
       "/acme/projects/project-id/settings"
     )
+  })
+
+  it("recognizes the existing project settings section route", () => {
+    expect(
+      workspaceProjectSettingsFromPathname("/acme/projects/project-id/settings")
+    ).toEqual({ organizationSlug: "acme", projectId: "project-id" })
+    expect(
+      workspaceProjectSettingsFromPathname("/acme/projects/project-id/home")
+    ).toBeNull()
+    expect(
+      workspaceProjectSettingsFromPathname("/acme/projects/import/settings")
+    ).toBeNull()
   })
 })
 

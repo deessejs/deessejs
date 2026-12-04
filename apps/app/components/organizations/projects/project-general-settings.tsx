@@ -80,12 +80,16 @@ export function ProjectGeneralSettings({
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
-      <header className="flex flex-col gap-2">
-        <h1 className="text-3xl font-semibold tracking-tight">
+      <header className="flex flex-col gap-2 border-b pb-6">
+        <p className="text-xs font-medium tracking-wider text-muted-foreground uppercase">
           Project settings
+        </p>
+        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
+          {project.name}
         </h1>
         <p className="text-sm text-muted-foreground">
-          General settings for {project.name}.
+          Manage this project&apos;s display name. Its GitHub repository and
+          project address stay the same.
         </p>
       </header>
       <Card>

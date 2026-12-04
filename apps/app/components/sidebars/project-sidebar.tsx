@@ -91,27 +91,25 @@ export function ProjectSidebar({
             <SidebarMenuItem>
               <SidebarMenuButton
                 asChild
-                isActive={
-                  pathname === settingsHref ||
-                  pathname.startsWith(`${settingsHref}/`)
-                }
-                tooltip="Settings"
-              >
-                <Link href={settingsHref} onClick={() => setOpenMobile(false)}>
-                  <SettingsIcon className="size-4" aria-hidden />
-                  <span>Settings</span>
-                </Link>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-            <SidebarMenuItem>
-              <SidebarMenuButton
-                asChild
                 isActive={pathname.startsWith(databasesHref)}
                 tooltip="Databases"
               >
                 <Link href={databasesHref} onClick={() => setOpenMobile(false)}>
                   <DatabaseIcon className="size-4" aria-hidden />
                   <span>Databases</span>
+                </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          </SidebarMenu>
+        </SidebarGroup>
+        <SidebarGroup className="mt-auto">
+          <SidebarGroupLabel>Settings</SidebarGroupLabel>
+          <SidebarMenu>
+            <SidebarMenuItem>
+              <SidebarMenuButton asChild tooltip="General">
+                <Link href={settingsHref} onClick={() => setOpenMobile(false)}>
+                  <SettingsIcon className="size-4" aria-hidden />
+                  <span>General</span>
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
