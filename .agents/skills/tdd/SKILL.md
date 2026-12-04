@@ -19,14 +19,14 @@ Read root `AGENTS.md`, the owning workspace's `AGENTS.md`, package scripts, and 
 - Complete browser journey: the existing Playwright E2E suite for `apps/web` or the workspace's established E2E runner.
 - CLI behavior: prefer its unit, integration, or contract suite as appropriate; use `apps/cli`'s Vitest E2E suite when process, filesystem, or network-facing behavior is part of the regression.
 
-Use existing package scripts, fixtures, and test utilities. Common examples include `pnpm --filter @workspace/api test:run`, `pnpm --filter @workspace/database test:run`, `pnpm --filter web test:e2e`, and the CLI's `test:e2e` or focused `test:e2e:init` script. Confirm the current workspace script before running it.
+Use existing package scripts, fixtures, and test utilities. Common examples include `pnpm --filter @workspace/api test:run`, `pnpm --filter @workspace/database test:run`, `pnpm --filter web test:e2e`, and the CLI's `test:e2e` or focused `test:e2e:init` script. Confirm the current workspace script and the CI workflow that invokes it. Do not run these suites in a local T3 worktree; GitHub CI owns suite execution, including focused tests.
 
 ## Red, change, green
 
 1. State the observable failure or missing behavior and the smallest test that captures it.
-2. Add or adapt that test, then run only the focused test command. Confirm it fails for the expected assertion or behavior, not because setup or the test harness is broken.
+2. Add or adapt that test. Use code and failure evidence to show why it covers the regression; do not execute the suite in a local T3 worktree.
 3. Make the smallest implementation change that satisfies the behavior. Keep the test focused on the contract rather than internal structure.
-4. Rerun the same test and confirm it passes. Run broader relevant checks when the change affects additional callers, contracts, or boundaries.
-5. Report the exact fail-before and pass-after evidence. Distinguish an intended failing assertion from test-runner or environment failures.
+4. Confirm the relevant CI workflow invokes the test and report its result on the PR head. If CI has no relevant coverage, report the gap rather than waiving the test or changing CI under unrelated authorization.
+5. Report exact test changes and CI evidence. If CI has not run or is incomplete, say so; do not claim a fail-before or pass-after result that was not observed.
 
-Do not introduce a brittle mock, a new test harness, or an expensive environment solely to demonstrate red-green. If a reliable fail-before run is impractical, explain why, use the closest executable verification, and state what it proves and what remains unverified. If a test fails before the change for an unrelated reason, record that baseline instead of presenting it as regression evidence.
+Do not introduce a brittle mock, a new test harness, or an expensive environment solely to demonstrate red-green. If CI has not run, explain that the result is pending and state what remains unverified. If CI fails for an unrelated reason, record that baseline instead of presenting it as regression evidence.

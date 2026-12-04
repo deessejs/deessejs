@@ -56,6 +56,12 @@ export const workspaceProjectDatabasesPath = (
   projectId: string
 ): string => `${workspaceProjectsPath(slug)}/${projectId}/databases`
 
+/** The settings page for an imported project. */
+export const workspaceProjectSettingsPath = (
+  slug: string,
+  projectId: string
+): string => `${workspaceProjectsPath(slug)}/${projectId}/settings`
+
 /** The project named by a project-scoped workspace route, if any. */
 export const workspaceProjectFromPathname = (
   pathname: string
