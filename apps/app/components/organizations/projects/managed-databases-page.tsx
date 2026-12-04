@@ -26,6 +26,7 @@ import {
   SelectValue,
 } from "@workspace/ui/components/select"
 import { workspaceProjectDatabasesPath } from "@/lib/workspace-paths"
+import { useProject } from "@/hooks/workspace/use-project"
 
 const schema = z.object({
   name: z
@@ -40,13 +41,8 @@ const schema = z.object({
 type FormValues = z.infer<typeof schema>
 const defaults: FormValues = { name: "Main", environment: "development" }
 
-export function ManagedDatabasesPage({
-  projectId,
-  organizationSlug,
-}: {
-  projectId: string
-  organizationSlug: string
-}) {
+export function ManagedDatabasesPage() {
+  const { projectId, organizationSlug } = useProject()
   const queryClient = useQueryClient()
   const [idempotencyKey, setIdempotencyKey] = useState("")
   const [failure, setFailure] = useState<string | null>(null)
@@ -125,7 +121,6 @@ export function ManagedDatabasesPage({
               </Button>
               {database.status === "needs_reconciliation" ? (
                 <RetryManagedDatabase
-                  projectId={projectId}
                   databaseId={database.id}
                 />
               ) : null}
@@ -200,13 +195,8 @@ export function ManagedDatabasesPage({
   )
 }
 
-function RetryManagedDatabase({
-  projectId,
-  databaseId,
-}: {
-  projectId: string
-  databaseId: string
-}) {
+function RetryManagedDatabase({ databaseId }: { databaseId: string }) {
+  const { projectId } = useProject()
   const queryClient = useQueryClient()
   const [retrying, setRetrying] = useState(false)
   const [failed, setFailed] = useState(false)

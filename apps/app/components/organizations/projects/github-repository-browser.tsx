@@ -28,6 +28,7 @@ import {
 import { GitHubProjectConfigReview } from "@/components/organizations/projects/github-project-config-review"
 import { organizationProjectsQueryKey } from "@/lib/github-projects-query"
 import { workspaceProjectsPath } from "@/lib/workspace-paths"
+import { useOrganization } from "@/hooks/workspace/use-organization"
 
 type GitHubRepositoryPage = Awaited<
   ReturnType<(typeof client.rpc)["githubApp"]["repositories"]["list"]>
@@ -83,14 +84,13 @@ function githubRepositoryConfigQueryOptions(
 }
 
 export function GitHubRepositoryBrowser({
-  organizationSlug,
   installationAccount,
   settingsPath,
 }: {
-  organizationSlug: string
   installationAccount: string
   settingsPath: string
 }) {
+  const { slug: organizationSlug } = useOrganization()
   const router = useRouter()
   const queryClient = useQueryClient()
   const [page, setPage] = useState(1)

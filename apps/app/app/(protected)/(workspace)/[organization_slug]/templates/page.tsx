@@ -1,5 +1,3 @@
-import { hasManagingRole } from "@workspace/auth/organization/roles"
-import { readWorkspaceOrganization } from "@/lib/workspace-organization"
 import { orpc } from "@/lib/orpc"
 import { OrganizationTemplatesPage } from "@/components/organizations/templates/organization-templates-page"
 
@@ -9,8 +7,6 @@ export default async function OrganizationTemplatesRoute({
   params: Promise<{ organization_slug: string }>
 }) {
   const { organization_slug } = await params
-  const organization = await readWorkspaceOrganization(organization_slug)
-
   let templates: Awaited<
     ReturnType<typeof orpc.organization.templates.list>
   >["templates"] = []
@@ -26,9 +22,6 @@ export default async function OrganizationTemplatesRoute({
 
   return (
     <OrganizationTemplatesPage
-      organizationSlug={organization_slug}
-      organizationName={organization.name}
-      canManage={hasManagingRole(organization.role)}
       templates={templates}
       fetchError={fetchError}
     />

@@ -65,7 +65,6 @@ export function OrganizationProjectImportPage({
       ) : (
         <>
           <ImportContent
-            organizationSlug={organizationSlug}
             installation={installation}
             githubAccountLinked={githubAccountLinked}
             githubStatusUnavailable={githubStatusUnavailable}
@@ -78,13 +77,11 @@ export function OrganizationProjectImportPage({
 }
 
 function ImportContent({
-  organizationSlug,
   installation,
   githubAccountLinked,
   githubStatusUnavailable,
   settingsPath,
 }: {
-  organizationSlug: string
   installation: GitHubInstallation | null
   githubAccountLinked: boolean
   githubStatusUnavailable: boolean
@@ -119,7 +116,6 @@ function ImportContent({
 
   return (
     <GitHubRepositoryBrowser
-      organizationSlug={organizationSlug}
       installationAccount={installation.accountLogin}
       settingsPath={settingsPath}
     />

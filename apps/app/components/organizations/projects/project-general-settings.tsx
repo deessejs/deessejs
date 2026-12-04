@@ -2,7 +2,6 @@
 
 import { useForm } from "@tanstack/react-form"
 import { useQueryClient } from "@tanstack/react-query"
-import { useRouter } from "next/navigation"
 import { z } from "zod"
 import { toast } from "sonner"
 
@@ -17,6 +16,9 @@ import {
 import { Input } from "@workspace/ui/components/input"
 
 import { client } from "@/lib/client"
+import { useOrganization } from "@/hooks/workspace/use-organization"
+import { useProject } from "@/hooks/workspace/use-project"
+import { hasManagingRole } from "@workspace/auth/organization/roles"
 import {
   organizationProjectQueryKey,
   organizationProjectsQueryKey,
@@ -30,35 +32,30 @@ const projectDisplayNameFormSchema = z.object({
     .max(80, "Use 80 characters or fewer."),
 })
 
-type Project = Awaited<
-  ReturnType<(typeof client.rpc.githubApp.projects)["get"]>
->["project"]
-
 export function ProjectGeneralSettings({
-  organizationSlug,
-  projectId,
-  project,
-  canManage,
+  repositoryFullName,
+  configurationPath,
 }: {
-  organizationSlug: string
-  projectId: string
-  project: Project
-  canManage: boolean
+  repositoryFullName: string
+  configurationPath: string
 }) {
-  const router = useRouter()
   const queryClient = useQueryClient()
+  const { slug: organizationSlug, role } = useOrganization()
+  const { projectId, name, update, refresh } = useProject()
+  const canManage = hasManagingRole(role)
   const form = useForm({
-    defaultValues: { displayName: project.name },
+    defaultValues: { displayName: name },
     validators: { onSubmit: projectDisplayNameFormSchema },
     onSubmit: async ({ value }) => {
       const displayName = value.displayName.trim()
       try {
-        await client.rpc.githubApp.projects.updateDisplayName({
+        const result = await client.rpc.githubApp.projects.updateDisplayName({
           slug: organizationSlug,
           projectId,
           displayName:
-            displayName === repositoryProjectName(project) ? null : displayName,
+            displayName === repositoryProjectName(repositoryFullName) ? null : displayName,
         })
+        update(result.displayName ?? repositoryProjectName(repositoryFullName))
         form.reset({ displayName })
         await queryClient.invalidateQueries({
           queryKey: organizationProjectQueryKey(organizationSlug, projectId),
@@ -67,7 +64,7 @@ export function ProjectGeneralSettings({
           queryKey: organizationProjectsQueryKey(organizationSlug),
         })
         toast.success("Project settings saved")
-        router.refresh()
+        refresh()
       } catch (error) {
         toast.error(
           error instanceof Error
@@ -85,7 +82,7 @@ export function ProjectGeneralSettings({
           Project settings
         </h1>
         <p className="text-sm text-muted-foreground">
-          General settings for {project.name}.
+            General settings for {name}.
         </p>
       </header>
       <Card>
@@ -140,7 +137,7 @@ export function ProjectGeneralSettings({
                   id="project-display-name-help"
                   className="text-sm text-muted-foreground"
                 >
-                  Use “{repositoryProjectName(project)}” to clear the custom
+                  Use “{repositoryProjectName(repositoryFullName)}” to clear the custom
                   name and show the GitHub repository name.
                 </p>
               </div>
@@ -170,15 +167,15 @@ export function ProjectGeneralSettings({
           <dl className="mt-6 grid gap-4 border-t pt-5 text-sm sm:grid-cols-2">
             <div>
               <dt className="text-muted-foreground">GitHub repository</dt>
-              <dd className="font-medium">{project.repositoryFullName}</dd>
+              <dd className="font-medium">{repositoryFullName}</dd>
             </div>
             <div>
               <dt className="text-muted-foreground">Project ID</dt>
-              <dd className="font-mono text-xs break-all">{project.id}</dd>
+              <dd className="font-mono text-xs break-all">{projectId}</dd>
             </div>
             <div>
               <dt className="text-muted-foreground">Configuration file</dt>
-              <dd className="font-medium">{project.configurationPath}</dd>
+              <dd className="font-medium">{configurationPath}</dd>
             </div>
           </dl>
         </CardContent>
@@ -187,8 +184,8 @@ export function ProjectGeneralSettings({
   )
 }
 
-function repositoryProjectName(project: Project): string {
+function repositoryProjectName(repositoryFullName: string): string {
   return (
-    project.repositoryFullName.split("/").at(-1) ?? project.repositoryFullName
+    repositoryFullName.split("/").at(-1) ?? repositoryFullName
   )
 }
