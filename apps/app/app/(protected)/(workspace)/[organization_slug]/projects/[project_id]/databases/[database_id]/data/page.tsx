@@ -5,7 +5,7 @@ import { ManagedDatabaseViewerPage } from "@/components/organizations/projects/m
 import { orpc } from "@/lib/orpc"
 import { workspaceProjectDatabasesPath } from "@/lib/workspace-paths"
 
-export default async function ManagedDatabaseDataPage({
+export default async function Page({
   params,
 }: {
   params: Promise<{

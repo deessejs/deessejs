@@ -7,7 +7,7 @@ import type {
 
 type CatalogTemplate = TemplateSummaryV1Type | CommunityTemplateSummaryV1Type
 
-export default async function BrowseTemplatesRoute() {
+export default async function Page() {
   let templates: CatalogTemplate[] = []
   let error: string | null = null
   try {

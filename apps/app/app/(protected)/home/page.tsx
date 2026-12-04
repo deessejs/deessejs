@@ -16,7 +16,7 @@ import { ORGANIZATIONS_PATH, workspaceHomePath } from "@/lib/workspace-paths"
  * is a real thing, so the parameters the request had are carried into
  * the destination by hand.
  */
-export default async function HomeRedirect({
+export default async function Page({
   searchParams,
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>

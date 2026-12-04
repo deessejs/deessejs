@@ -4,10 +4,12 @@ description: Create and run a project from a public template.
 icon: Rocket
 ---
 
-Use the DeesseJS CLI to choose a public template, create its files, and start the
-project locally. This walkthrough uses `package-template`, a public TypeScript
-monorepo template whose development command starts its documentation site. Other
-templates can have different runtimes and setup requirements.
+DeesseJS maintains a curated registry of starter projects for web apps, mobile
+apps, edge functions, and AI agents. Use the CLI to browse the public catalog,
+create a project, and start it locally. This walkthrough uses
+`package-template`, a public TypeScript monorepo template whose development
+command starts its documentation site. Other templates can have different
+runtimes and setup requirements.
 
 ## Before you begin
 
@@ -15,6 +17,11 @@ templates can have different runtimes and setup requirements.
 - Install pnpm 10 or newer for the `package-template` example. The CLI can also scaffold templates that use npm, Yarn, or Bun.
 - Make sure your network can reach npm and GitHub. The CLI downloads template files from the template's GitHub repository.
 - You don't need a DeesseJS account to browse or create a project from a public template.
+
+For other templates, the CLI detects `pnpm`, `npm`, `yarn`, or `bun` from the
+generated project's lockfile or `packageManager` field. Pass `--pm <name>` to
+choose one yourself. If no package manager is detected, the CLI creates the
+project and asks you to install dependencies manually.
 
 Check which CLI version npm will run with:
 
@@ -40,7 +47,8 @@ npx --yes @deessejs/cli@latest template info package-template --verbose
 
 When verified, `package-template` described a TypeScript monorepo from
 `deessejs/package-template`. The details command also prints an install command.
-You can use either `template` or `templates` in the command.
+You can use either `template` or `templates` in the command. For command options
+and other workflows, see [CLI commands](/docs/cli-commands).
 
 ## Create the project
 
@@ -89,7 +97,16 @@ using another template or adding secrets and services.
 
 ## Continue learning
 
-- [CLI authentication](/docs/cli-auth) explains the optional sign-in flow for account-specific CLI features.
 - [Organization workspaces](/docs/organizations) explains membership, roles, and workspace navigation in the DeesseJS app.
 - [Import a project from GitHub](/docs/projects-github-import) covers the separate app workflow for linking a repository to an organization.
 - [Template authoring](/docs/template-authoring) explains the descriptor used to select files when the CLI scaffolds a template.
+
+## Common workflows
+
+- [Browse templates](/docs/cli-commands#deessejs-list) describes listing and filtering catalog entries.
+- [CLI authentication](/docs/cli-auth) explains optional device sign-in for account-specific features.
+- [What is DeesseJS?](/docs/what-is-deessejs) introduces the product and its surfaces.
+- [Comparisons](/docs/comparisons) compares DeesseJS with other scaffolds.
+
+You don't need an account to browse the public registry or scaffold a public
+template. See [CLI authentication](/docs/cli-auth) for optional sign-in.

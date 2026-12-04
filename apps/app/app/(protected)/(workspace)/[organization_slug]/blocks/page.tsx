@@ -1,7 +1,7 @@
 import { orpc } from "@/lib/orpc"
 import { OrganizationBlocksPage } from "@/components/organizations/blocks/organization-blocks-page"
 
-export default async function OrganizationBlocksRoute({
+export default async function Page({
   params,
 }: {
   params: Promise<{ organization_slug: string }>

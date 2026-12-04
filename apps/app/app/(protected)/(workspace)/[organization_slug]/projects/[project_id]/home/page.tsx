@@ -48,7 +48,7 @@ const dateFormatter = new Intl.DateTimeFormat("en-US", {
   timeZone: "UTC",
 })
 
-export default async function ProjectHomePage({
+export default async function Page({
   params,
 }: {
   params: Promise<{ organization_slug: string; project_id: string }>

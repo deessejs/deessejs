@@ -14,7 +14,7 @@ import { OrganizationList } from "@/components/organizations/organization-list"
  * gate, and a page whose content is about the caller has no business
  * being a cached document.
  */
-export default async function OrganizationsPage() {
+export default async function Page() {
   await connection()
 
   return <OrganizationList />
