@@ -44,6 +44,10 @@ jobs:
         run: pnpm test:next-routes
       - name: Test React effect and hook rules
         run: pnpm test:react-rules
+      - name: Enforce tracked TSX file line limit
+        run: pnpm lint:tsx-line-limit
+      - name: Test tracked TSX line counting
+        run: pnpm test:tsx-line-limit
       - name: Lint suppression guard
         run: pnpm lint:guard
       - run: pnpm turbo lint --summarize -- --max-warnings=0
