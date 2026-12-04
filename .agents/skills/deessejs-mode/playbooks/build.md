@@ -8,10 +8,10 @@ For user-facing documentation in `apps/docs`, route through [Documentation](docu
 
 1. Read root `AGENTS.md` and the owning workspace guide. Inspect the current behavior, relevant tests, and package scripts before changing code.
 2. If the task requires a nontrivial interface, state ownership, package boundary, or architecture decision, use the [Design playbook](design.md) first. Continue implementation after the design is clear because the user's implementation request already authorizes it. Skip Design for a clear local change.
-3. Choose verification based on risk, changed contracts, and repository precedent. Do not turn ordinary feature work into a test-first ritual.
+3. Use local preflight only: lint and typecheck scoped to the changed workspace or package, plus formatting and diff sanity. Do not run automated test suites, including focused tests, or full builds in a local T3 worktree. GitHub CI owns those checks. Do not default to a repo-wide typecheck. If the change needs regression coverage, write or update the tests and confirm that CI runs them. If CI has no relevant coverage, report the gap instead of waiving the tests.
 4. If the user asks for TDD, test-first work, or regression coverage, or the task is a bug with a clear, cheap executable test path, use [TDD](../../tdd/SKILL.md). Otherwise skip TDD while still adding or updating the tests appropriate to the task.
 5. For implementation or review that touches `.ts` or `.tsx`, read [TypeScript best practices](../../typescript-best-practices/SKILL.md). Follow the owning workspace's compiler, runtime, and schema conventions.
-6. Make the smallest complete change, run the focused verification first, and expand checks when the changed contracts or failure impact warrant it. Report exact commands and evidence, including any checks skipped and why.
+6. Make the smallest complete change and report exact local preflight commands and evidence. Launch the minimum local app only when needed to validate the changed user journey or capture requested UI evidence; an app launch is functional validation, not permission to run a local automated test suite. Report checks left to CI and any coverage gap.
 
 ## Conditional steps
 
