@@ -19,13 +19,6 @@ const profileAvatarQueryOptions = () =>
   })
 const avatarContentTypes = ["image/jpeg", "image/png", "image/webp"] as const
 
-const VERCEL_AVATAR_BASE = "https://vercel.com/api/www/avatar"
-
-function getAvatarUrl(email: string, image?: string | null): string {
-  if (image) return image
-  return `${VERCEL_AVATAR_BASE}?s=160&u=${encodeURIComponent(email)}&dpl=dpl_AS99V7XmtTzE4xdb72tYFtNTVV48`
-}
-
 /**
  * Combined "Public profile" card on /account/settings/profile: avatar
  * (with a disabled Change avatar button as V1 placeholder) and name

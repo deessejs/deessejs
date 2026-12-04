@@ -1,12 +1,10 @@
 "use client"
 
-import { useQuery, useQueryClient } from "@tanstack/react-query"
-import { client } from "@/lib/client"
+import { useQuery } from "@tanstack/react-query"
 import {
   managedDatabaseListQueryOptions,
   managedDatabaseQueryOptions,
 } from "@/lib/managed-database-query"
-import { Button } from "@workspace/ui/components/button"
 import { useOptionalProject } from "@/hooks/workspace/use-project"
 
 import { type ManagedDatabaseDetailItem, type ManagedDatabaseSection } from "./managed-database-detail-types"

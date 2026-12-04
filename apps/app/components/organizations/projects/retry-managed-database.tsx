@@ -5,7 +5,7 @@ import { useQueryClient } from "@tanstack/react-query"
 import { Button } from "@workspace/ui/components/button"
 import { client } from "@/lib/client"
 import { useProject } from "@/hooks/workspace/use-project"
-import { managedDatabaseListQueryOptions } from "@/lib/managed-databases-query"
+import { managedDatabaseListQueryOptions } from "@/lib/managed-database-query"
 
 export function RetryManagedDatabase({ databaseId }: { databaseId: string }) {
   const { projectId } = useProject()
