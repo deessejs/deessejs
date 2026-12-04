@@ -8,6 +8,9 @@ import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
+  SidebarGroup,
+  SidebarGroupLabel,
+  SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarRail,
@@ -57,20 +60,24 @@ export function ProjectSidebar({
           projectId={projectId}
           projectName={project.data?.project.name ?? "Project"}
           isHomeActive={isHomeActive}
-        >
-          <SidebarMenuItem>
-            <SidebarMenuButton
-              asChild
-              isActive={pathname.startsWith(databasesHref)}
-              tooltip="Databases"
-            >
-              <Link href={databasesHref} onClick={() => setOpenMobile(false)}>
-                <DatabaseIcon className="size-4" aria-hidden />
-                <span>Databases</span>
-              </Link>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        </ProjectSidebarWorkspaceGroup>
+        />
+        <SidebarGroup>
+          <SidebarGroupLabel>Storage</SidebarGroupLabel>
+          <SidebarMenu>
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                asChild
+                isActive={pathname.startsWith(databasesHref)}
+                tooltip="Databases"
+              >
+                <Link href={databasesHref} onClick={() => setOpenMobile(false)}>
+                  <DatabaseIcon className="size-4" aria-hidden />
+                  <span>Databases</span>
+                </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          </SidebarMenu>
+        </SidebarGroup>
         <ProjectSidebarSettingsGroup href={settingsHref} />
       </SidebarContent>
       <SidebarFooter className="border-t bg-background">
