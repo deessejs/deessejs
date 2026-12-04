@@ -50,6 +50,29 @@ Treat the implementation as in progress after the PR opens. Local checks do not 
 4. Keep working until all required checks on the latest PR head are green and all other failures have a verified resolution. If several issue PRs are part of one authorized orchestration, revisit each one and confirm all of them are green before reporting the orchestration complete. If an external outage or missing permission prevents resolution, keep the work explicitly blocked, report the evidence and needed intervention, and do not describe the PR as ready or complete.
 5. In the final handoff, list each PR's latest head commit and check results, including any check that was rerun or could not be resolved. Never merge a PR as part of this workflow.
 
+## Review record and coordinator readiness gate
+
+The issue implementation coordinator invokes [review-pr](../review-pr/SKILL.md) for the independent review. This is the authorized DeesseJS path for submitting a formal `COMMENT` review. General ad hoc reviews remain read-only unless submission was separately authorized. The reviewer must use its isolated checkout at the exact PR head, inspect current diff and previous discussions, and submit one review per reviewed head and round, including an explicit no-findings review. The reviewer reports its GitHub review ID and URL, exact reviewed SHA, verdict, findings, checks actually run, and material gaps.
+
+Before marking a PR ready, the coordinator reads back the live PR head, review record, review threads, and required CI for the same SHA. Reviewer and implementer authored comments do not trigger another review round by themselves; the coordinator starts a round explicitly and deduplicates replayed submissions. Verify all of the following from GitHub, not from chat or a local report alone:
+
+1. The repository and PR number are the intended `deessejs/deessejs` PR, the PR is open, and its base is `staging`.
+2. A submitted GitHub review exists for the current full head SHA and current review round. Record the review ID and URL, author, submitted state, commit SHA, and explicit verdict. A comment in chat or the PR conversation outside the formal Reviews record does not count.
+3. There are no unresolved blocking findings. Report any optional findings that remain open. A stale review from an earlier head, a missing readback, or an ambiguous verdict fails the gate.
+4. Every required CI check is green for that same head SHA. Pending, skipped-required, missing, or failed required checks fail the gate. Report checks by their actual GitHub result; do not infer success from an earlier commit.
+5. Read the current conflict, draft, review-thread, and branch-rule state. Keep the existing R0 conditions below; a `COMMENT` review never substitutes for a required GitHub approval. Under a shared reviewer/implementer account, do not self-approve, self-request changes, or claim identity separation through labels.
+
+Fail closed if review submission/readback fails, SHA or PR identity is missing or stale, blocking findings remain, or required CI is not green. Do not mark the PR ready or R0-eligible; state the failed condition and evidence in the handoff. No deterministic readiness hook exists in the repository today. This is a required coordinator handoff check, not an automated repository or GitHub enforcement rule.
+
+Coordinator decision examples:
+
+| GitHub evidence | Handoff |
+| --- | --- |
+| Review ID/URL or current SHA missing | Not ready. Obtain and read back the formal review on the current head. |
+| Review is tied to an earlier SHA | Not ready. Re-review the new head and read back its review. |
+| Current review has blocking findings, or required CI is pending/failed | Not ready. Keep blockers explicit; wait for fixes and green checks on the same head. |
+| Current review is submitted and clean, no blockers remain, and every required check is green on the current SHA | Ready for the applicable human or authorized workflow decision; this is not merge authorization. |
+
 ## Boundary for the R0 pilot
 
-The implementation phase never merges. An authorized R0 orchestrator may consider merging to `staging` only when all of these are true: the issue passed open, `status:ready`, R0 intake; the PR is linked to the issue and labeled with actual `risk:r0`; an independent review is clean; all required CI checks are green; there are no unresolved review threads or merge conflicts; the PR is not a draft; and GitHub branch rules and permissions allow the action. Any risk escalation, failed or incomplete check, reviewer finding, or uncertain policy stops auto-merge and must be reported or escalated. Never promote `staging` to `main` or change release policy.
+The implementation phase never merges. An authorized R0 orchestrator may consider merging to `staging` only when all of these are true: the issue passed open, `status:ready`, R0 intake; the PR is linked to the issue and labeled with actual `risk:r0`; the coordinator readiness gate above passes and the independent review is clean; all required CI checks are green for the same current head; there are no unresolved review threads or merge conflicts; the PR is not a draft; and GitHub branch rules and permissions allow the action. Any risk escalation, finding, failed or incomplete check, stale or missing review record, or uncertain policy stops auto-merge and must be reported or escalated. Never promote `staging` to `main` or change release policy.
