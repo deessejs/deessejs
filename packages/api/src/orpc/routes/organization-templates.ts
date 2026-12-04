@@ -1,4 +1,5 @@
 import { and, asc, desc, eq, inArray } from "drizzle-orm"
+import { ORPCError } from "@orpc/server"
 import { z } from "zod"
 import {
   OrganizationTemplateCreateInputV1,
@@ -32,6 +33,10 @@ import { API_BASE_PATH } from "../../constants/base-path.js"
 import { serverEnv } from "@workspace/env/server"
 import { getManagedTemplateReleaseSummaries } from "../../core/managed-releases/template-previews.js"
 import { storeRepositoryPreview } from "../../core/templates/repository-preview.js"
+import {
+  deleteUnreferencedTemplateDraft,
+  TemplateDeleteUnavailableError,
+} from "../../core/templates/lifecycle.js"
 
 const accessDeniedErrors = {
   ORGANIZATION_ACCESS_DENIED: {
@@ -665,4 +670,76 @@ export const withdraw = base
     })
   })
 
-export const organizationTemplatesRouter = { list, create, submit, withdraw }
+export const permanentlyDeleteDraft = base
+  .input(
+    z.object({
+      organizationSlug: z.string().min(1),
+      templateId: z.string().uuid(),
+    })
+  )
+  .errors({
+    ...accessDeniedErrors,
+    TEMPLATE_DELETE_UNAVAILABLE: {
+      status: 409,
+      message:
+        "Only an unpublished managed draft with no publication history or stored dependencies can be permanently deleted.",
+    },
+  })
+  .use(authGuard)
+  .use(async (options, input) => {
+    const org = await resolveOrganizationForInput(
+      options.context.user.id,
+      input.organizationSlug
+    )
+    if (!org) throw options.errors.ORGANIZATION_ACCESS_DENIED()
+    return options.next({
+      context: { ...options.context, organization: org },
+    })
+  })
+  .output(z.object({ id: z.string().uuid() }))
+  .handler(async ({ context, input, errors }) => {
+    if (!hasManagingRole(context.organization.role)) {
+      throw errors.ORGANIZATION_ACCESS_DENIED()
+    }
+
+    return db.transaction(async (tx) => {
+      const [actor] = await tx
+        .select({ role: member.role })
+        .from(member)
+        .innerJoin(organization, eq(member.organizationId, organization.id))
+        .where(
+          and(
+            eq(member.userId, context.user.id),
+            eq(organization.id, context.organization.id)
+          )
+        )
+        .limit(1)
+        .for("share", { of: member })
+      if (!actor || !hasManagingRole(actor.role)) {
+        throw errors.ORGANIZATION_ACCESS_DENIED()
+      }
+
+      try {
+        const id = await deleteUnreferencedTemplateDraft(tx, {
+          templateId: input.templateId,
+          ownerType: "organization",
+          organizationId: context.organization.id,
+        })
+        if (!id) throw new ORPCError("NOT_FOUND")
+        return { id }
+      } catch (error) {
+        if (error instanceof TemplateDeleteUnavailableError) {
+          throw errors.TEMPLATE_DELETE_UNAVAILABLE()
+        }
+        throw error
+      }
+    })
+  })
+
+export const organizationTemplatesRouter = {
+  list,
+  create,
+  submit,
+  withdraw,
+  permanentlyDeleteDraft,
+}
