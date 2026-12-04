@@ -2,6 +2,10 @@
 
 import Link from "next/link"
 import { useMemo, useState } from "react"
+import { useRouter } from "next/navigation"
+import { ORPCError } from "@orpc/client"
+import { toast } from "sonner"
+import { client } from "@/lib/client"
 import {
   createColumnHelper,
   createSortedRowModel,
@@ -14,6 +18,14 @@ import {
 import type { RouterClient } from "@orpc/server"
 import type { appRouter } from "@workspace/api/router"
 import { Button } from "@workspace/ui/components/button"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@workspace/ui/components/dialog"
 import Image from "next/image"
 import {
   InputGroup,
@@ -27,6 +39,7 @@ import {
   PlusIcon,
   SearchIcon,
   PencilIcon,
+  Trash2Icon,
 } from "lucide-react"
 import { CreateTemplateDialog } from "./create-template-dialog"
 
@@ -34,6 +47,18 @@ type AdminClient = RouterClient<typeof appRouter>
 type AdminTemplate = Awaited<
   ReturnType<AdminClient["admin"]["templates"]["list"]>
 >["templates"][number]
+
+function canDeleteTemplateDraft(template: AdminTemplate) {
+  return [
+    template.sourceType === "managed",
+    template.access === "free",
+    !template.installable,
+    !template.imageUrl,
+    !template.previewImageUrl,
+    !template.canonicalUrl,
+    !template.hasPublicationHistory,
+  ].every(Boolean)
+}
 
 const fetchedAtFormatter = new Intl.DateTimeFormat("en-US", {
   dateStyle: "medium",
@@ -168,6 +193,12 @@ export function AdminTemplatesPage({
     null
   )
   const [sorting, setSorting] = useState<{ id: string; desc: boolean }[]>([])
+  const [deleteTemplate, setDeleteTemplate] = useState<AdminTemplate | null>(
+    null
+  )
+  const [deleteSubmitting, setDeleteSubmitting] = useState(false)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
+  const router = useRouter()
   const needle = query.trim().toLocaleLowerCase()
   const filtered = useMemo(
     () =>
@@ -188,6 +219,29 @@ export function AdminTemplatesPage({
     state: { sorting },
     onSortingChange: setSorting,
   })
+
+  async function permanentlyDeleteDraft() {
+    if (!deleteTemplate) return
+    setDeleteError(null)
+    setDeleteSubmitting(true)
+    try {
+      await client.rpc.admin.templates.permanentlyDeleteDraft({
+        id: deleteTemplate.id,
+      })
+      setDeleteTemplate(null)
+      toast.success("Draft permanently deleted")
+      router.refresh()
+    } catch (error) {
+      setDeleteError(
+        error instanceof ORPCError &&
+          error.code === "TEMPLATE_DELETE_UNAVAILABLE"
+          ? "This draft has publication history or stored dependencies, so it cannot be deleted."
+          : "The draft could not be deleted. Refresh and try again."
+      )
+    } finally {
+      setDeleteSubmitting(false)
+    }
+  }
 
   return (
     <div className="flex w-full flex-col gap-6">
@@ -299,18 +353,34 @@ export function AdminTemplatesPage({
                     </td>
                   ))}
                   <td className="px-4 py-3 text-right">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => {
-                        setEditingTemplate(row.original)
-                        setDialogOpen(true)
-                      }}
-                    >
-                      <PencilIcon aria-hidden />
-                      Edit
-                    </Button>
+                    <div className="flex justify-end gap-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          setEditingTemplate(row.original)
+                          setDialogOpen(true)
+                        }}
+                      >
+                        <PencilIcon aria-hidden />
+                        Edit
+                      </Button>
+                      {canDeleteTemplateDraft(row.original) ? (
+                        <Button
+                          type="button"
+                          variant="destructive"
+                          size="sm"
+                          onClick={() => {
+                            setDeleteError(null)
+                            setDeleteTemplate(row.original)
+                          }}
+                        >
+                          <Trash2Icon aria-hidden />
+                          Delete draft
+                        </Button>
+                      ) : null}
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -325,6 +395,46 @@ export function AdminTemplatesPage({
         onOpenChange={setDialogOpen}
         template={editingTemplate}
       />
+      <Dialog
+        open={deleteTemplate !== null}
+        onOpenChange={(open) => {
+          if (!open && !deleteSubmitting) setDeleteTemplate(null)
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Permanently delete draft?</DialogTitle>
+            <DialogDescription>
+              {deleteTemplate
+                ? `${deleteTemplate.name} will be permanently deleted. Only managed drafts without publication history, releases, images, uploads, repository snapshots, or other stored references can be deleted.`
+                : "Permanently delete this eligible managed draft."}
+            </DialogDescription>
+          </DialogHeader>
+          {deleteError ? (
+            <p className="text-sm text-destructive" role="alert">
+              {deleteError}
+            </p>
+          ) : null}
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={deleteSubmitting}
+              onClick={() => setDeleteTemplate(null)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              disabled={deleteSubmitting || !deleteTemplate}
+              onClick={() => void permanentlyDeleteDraft()}
+            >
+              {deleteSubmitting ? "Deleting…" : "Delete permanently"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }
