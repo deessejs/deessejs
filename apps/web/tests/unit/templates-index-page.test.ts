@@ -54,7 +54,9 @@ import TemplatesIndexPage from "../../src/app/(product)/templates/page.js"
 
 const renderPage = async (type?: string) =>
   renderToStaticMarkup(
-    await TemplatesIndexPage({ searchParams: Promise.resolve({ type }) })
+    await TemplatesIndexPage({
+      searchParams: Promise.resolve(type ? { type } : {}),
+    })
   )
 
 describe("/templates index request rendering", () => {
