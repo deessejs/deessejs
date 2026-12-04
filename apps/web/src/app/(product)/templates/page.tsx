@@ -1,9 +1,9 @@
 import Link from "next/link"
+import { connection } from "next/server"
 import type { Metadata } from "next"
 
 import { ArrowRight, ChevronRight } from "lucide-react"
 
-import type { CatalogTemplate } from "@/lib/templates/catalog"
 import { Button } from "@workspace/ui/components/button"
 
 import { FlickeringGrid } from "@/components/marketing/flickering-grid"
@@ -32,16 +32,12 @@ const TemplateCatalogIntro = () => (
 /**
  * Index page at /templates.
  *
- * RSC: fetches both public catalogs through the persistent web cache.
+ * RSC: renders on each request and fetches both public catalogs through
+ * their existing persistent data-cache entries.
  * Failed upstream requests are not cached; runtime errors propagate to
  * the segment's `error.tsx` client boundary, which renders a retry state.
- * We deliberately do NOT swallow errors as `[]` here, which was the source of the
- * 10-minute pinned empty-state in issue #81.
- *
- * During `next build` (`NEXT_PHASE === "phase-production-build"`) the
- * API may not be reachable from the build worker. In that phase only,
- * we fall back to an empty list so the page can still be prerendered
- * without network access; production runtime always re-throws.
+ * The request boundary sits outside the cached functions, so it avoids
+ * prerendering catalog output without disabling their TTLs.
  *
  * Visual structure matches the marketing site (`/`, `/pricing`,
  * `/blog`, `/changelog`, `/knowledge-base`):
@@ -70,33 +66,13 @@ const TemplatesIndexPage = async ({
     framework?: string | string[]
   }>
 }) => {
-  let templates: CatalogTemplate[] = []
-  try {
-    const [result, communityResult] = await Promise.all([
-      getPlatformTemplateCatalog(),
-      getCommunityTemplateCatalog(),
-    ])
-    // Defensive: `result.templates` may be undefined if the upstream
-    // returns a malformed payload (the oRPC route handler already
-    // defaults to `[]` in templates.ts, but the wire contract does
-    // not enforce non-undefined). Coalesce here so the page never
-    // blows up on `templates.length`. Matches the same defensive
-    // pattern used in TemplateLabels (digest `551940582`).
-    templates = [
-      ...(result.templates ?? []),
-      ...(communityResult.templates ?? []),
-    ]
-  } catch (error) {
-    // Build-time fallback: when the build worker has no network
-    // access to the API, swallow the error so the page can still be
-    // prerendered. Production runtime always re-throws so the
-    // segment's error.tsx renders. See issue #81.
-    if (process.env.NEXT_PHASE === "phase-production-build") {
-      templates = []
-    } else {
-      throw error
-    }
-  }
+  await connection()
+
+  const [result, communityResult] = await Promise.all([
+    getPlatformTemplateCatalog(),
+    getCommunityTemplateCatalog(),
+  ])
+  const templates = [...result.templates, ...communityResult.templates]
 
   // When the catalog is empty, render the empty state inside the
   // shared-border grid so the page still carries the GlobalLayout
