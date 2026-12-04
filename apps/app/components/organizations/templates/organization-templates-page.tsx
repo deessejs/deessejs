@@ -6,15 +6,8 @@ import { useRouter, useSearchParams } from "next/navigation"
 import { ORPCError } from "@orpc/client"
 import { toast } from "sonner"
 import { Button } from "@workspace/ui/components/button"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@workspace/ui/components/dialog"
 import { PlusIcon } from "lucide-react"
+import { ConfirmManagedDraftDeletionDialog } from "@/components/templates/confirm-managed-draft-deletion-dialog"
 import { CreateOrganizationTemplateDialog } from "./create-organization-template-dialog"
 import { RequestTemplatePublicationDialog } from "./request-template-publication-dialog"
 import { OrganizationTemplatesTable } from "./organization-templates-table"
@@ -134,46 +127,16 @@ export function OrganizationTemplatesPage({
         />
       ) : null}
       {canManage ? (
-        <Dialog
+        <ConfirmManagedDraftDeletionDialog
           open={deleteTemplate !== null}
           onOpenChange={(open) => {
             if (!open && !deleteSubmitting) setDeleteTemplate(null)
           }}
-        >
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Permanently delete draft?</DialogTitle>
-              <DialogDescription>
-                {deleteTemplate
-                  ? `${deleteTemplate.name} will be permanently deleted. Only managed drafts without publication history, releases, images, uploads, or other stored references can be deleted.`
-                  : "Permanently delete this eligible managed draft."}
-              </DialogDescription>
-            </DialogHeader>
-            {deleteError ? (
-              <p className="text-sm text-destructive" role="alert">
-                {deleteError}
-              </p>
-            ) : null}
-            <DialogFooter>
-              <Button
-                type="button"
-                variant="outline"
-                disabled={deleteSubmitting}
-                onClick={() => setDeleteTemplate(null)}
-              >
-                Cancel
-              </Button>
-              <Button
-                type="button"
-                variant="destructive"
-                disabled={deleteSubmitting || !deleteTemplate}
-                onClick={() => void permanentlyDeleteDraft()}
-              >
-                {deleteSubmitting ? "Deleting…" : "Delete permanently"}
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+          templateName={deleteTemplate?.name ?? null}
+          submitting={deleteSubmitting}
+          error={deleteError}
+          onConfirm={permanentlyDeleteDraft}
+        />
       ) : null}
     </div>
   )
