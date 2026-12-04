@@ -23,6 +23,7 @@ export const OrganizationTemplateV1 = z.object({
   imageUrl: z.string().url().optional(),
   previewImageUrl: z.string().url().nullable().optional(),
   currentlyPublished: z.boolean(),
+  currentPublicationId: z.string().uuid().nullable(),
   publication: z
     .object({
       reviewStatus: z.enum(["pending", "approved", "rejected", "withdrawn"]),

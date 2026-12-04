@@ -18,6 +18,7 @@ export function OrganizationTemplatesTable({
   canManage,
   onRequestPublication,
   onWithdrawPublication,
+  onUnpublishPublication,
   actionError,
 }: {
   templates: OrganizationTemplate[]
@@ -25,6 +26,7 @@ export function OrganizationTemplatesTable({
   canManage: boolean
   onRequestPublication: (template: OrganizationTemplate) => void
   onWithdrawPublication: (templateId: string) => void
+  onUnpublishPublication: (template: OrganizationTemplate) => void
   actionError: string | null
 }) {
   const [filters, setFilters] = useState<TemplateFilters>({
@@ -101,6 +103,7 @@ export function OrganizationTemplatesTable({
           canManage={canManage}
           onRequestPublication={onRequestPublication}
           onWithdrawPublication={onWithdrawPublication}
+          onUnpublishPublication={onUnpublishPublication}
         />
       )}
     </div>
