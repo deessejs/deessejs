@@ -4,12 +4,13 @@ import { client } from "@/lib/client"
 import { useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { ORPCError } from "@orpc/client"
-import { Button } from "@workspace/ui/components/button"
-import { PlusIcon } from "lucide-react"
+import { toast } from "sonner"
 import { CreateOrganizationTemplateDialog } from "./create-organization-template-dialog"
 import { RequestTemplatePublicationDialog } from "./request-template-publication-dialog"
-import { OrganizationTemplatesTable } from "./organization-templates-table"
 import type { OrganizationTemplate } from "./template-table-model"
+import { OrganizationTemplatesHeader } from "./organization-templates-header.js"
+import { OrganizationTemplatesContent } from "./organization-templates-content.js"
+import { UnpublishTemplateDialog } from "./organization-template-unpublish-dialog.js"
 import { hasManagingRole } from "@workspace/auth/organization/roles"
 import { useOrganization } from "@/hooks/workspace/use-organization"
 
@@ -29,6 +30,9 @@ export function OrganizationTemplatesPage({
   const [selectedTemplate, setSelectedTemplate] =
     useState<OrganizationTemplate | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
+  const [unpublishTemplate, setUnpublishTemplate] =
+    useState<OrganizationTemplate | null>(null)
+  const [unpublishSubmitting, setUnpublishSubmitting] = useState(false)
 
   async function withdrawPublication(templateId: string) {
     setActionError(null)
@@ -47,14 +51,39 @@ export function OrganizationTemplatesPage({
     }
   }
 
+  async function unpublish() {
+    if (!unpublishTemplate?.currentPublicationId) return
+    setActionError(null)
+    setUnpublishSubmitting(true)
+    try {
+      await client.rpc.organization.templates.unpublish({
+        organizationSlug,
+        templateId: unpublishTemplate.id,
+        publicationId: unpublishTemplate.currentPublicationId,
+      })
+      setUnpublishTemplate(null)
+      toast.success("Template unpublished")
+      router.refresh()
+    } catch (error) {
+      setActionError(
+        error instanceof ORPCError &&
+          error.code === "TEMPLATE_PUBLICATION_NOT_CURRENT"
+          ? "This publication has changed. Refresh and try again."
+          : "The template could not be unpublished. Try again."
+      )
+    } finally {
+      setUnpublishSubmitting(false)
+    }
+  }
+
   return (
     <div className="flex w-full flex-col gap-6">
-      <TemplatesHeader
+      <OrganizationTemplatesHeader
         organizationName={organizationName}
         canManage={canManage}
         onAdd={() => setDialogOpen(true)}
       />
-      <TemplateContent
+      <OrganizationTemplatesContent
         templates={templates}
         organizationName={organizationName}
         canManage={canManage}
@@ -67,6 +96,7 @@ export function OrganizationTemplatesPage({
         onWithdrawPublication={(templateId) =>
           void withdrawPublication(templateId)
         }
+        onUnpublishPublication={setUnpublishTemplate}
         actionError={actionError}
       />
       {canManage && (
@@ -86,105 +116,17 @@ export function OrganizationTemplatesPage({
           onSubmitted={() => router.refresh()}
         />
       ) : null}
+      <UnpublishTemplateDialog
+        open={canManage && unpublishTemplate !== null}
+        onOpenChange={(open) => {
+          if (!open && !unpublishSubmitting) setUnpublishTemplate(null)
+        }}
+        template={unpublishTemplate}
+        actionError={actionError}
+        submitting={unpublishSubmitting}
+        onCancel={() => setUnpublishTemplate(null)}
+        onConfirm={() => void unpublish()}
+      />
     </div>
-  )
-}
-
-function TemplatesHeader({
-  organizationName,
-  canManage,
-  onAdd,
-}: {
-  organizationName: string
-  canManage: boolean
-  onAdd: () => void
-}) {
-  return (
-    <header className="flex flex-wrap items-start justify-between gap-4">
-      <div className="flex flex-col gap-2">
-        <h1 className="text-3xl font-bold tracking-tight">Templates</h1>
-        <p className="text-sm text-muted-foreground">
-          Private templates for {organizationName}. Only members of this
-          organization can see them.
-        </p>
-      </div>
-      {canManage && (
-        <Button onClick={onAdd}>
-          <PlusIcon aria-hidden />
-          Add template
-        </Button>
-      )}
-    </header>
-  )
-}
-
-function TemplateContent({
-  templates,
-  organizationName,
-  canManage,
-  fetchError,
-  onAdd,
-  onRequestPublication,
-  onWithdrawPublication,
-  actionError,
-}: {
-  templates: OrganizationTemplate[]
-  organizationName: string
-  canManage: boolean
-  fetchError: string | null
-  onAdd: () => void
-  onRequestPublication: (template: OrganizationTemplate) => void
-  onWithdrawPublication: (templateId: string) => void
-  actionError: string | null
-}) {
-  if (fetchError) {
-    return (
-      <p
-        className="rounded-md border border-destructive/30 p-4 text-sm text-destructive"
-        role="alert"
-      >
-        {fetchError}
-      </p>
-    )
-  }
-
-  if (templates.length === 0) {
-    return <EmptyTemplates canManage={canManage} onAdd={onAdd} />
-  }
-
-  return (
-    <OrganizationTemplatesTable
-      templates={templates}
-      organizationName={organizationName}
-      canManage={canManage}
-      onRequestPublication={onRequestPublication}
-      onWithdrawPublication={onWithdrawPublication}
-      actionError={actionError}
-    />
-  )
-}
-
-function EmptyTemplates({
-  canManage,
-  onAdd,
-}: {
-  canManage: boolean
-  onAdd: () => void
-}) {
-  return (
-    <section className="flex flex-col items-center gap-3 rounded-lg border border-dashed px-6 py-16 text-center">
-      <h2 className="text-lg font-semibold">No templates yet</h2>
-      <p className="max-w-md text-sm text-muted-foreground">
-        {canManage
-          ? "Add a public GitHub repository to create the first private template for this organization."
-          : "An organization owner or admin can add the first private template."}
-      </p>
-      {canManage && (
-        <Button onClick={onAdd}>
-          <PlusIcon aria-hidden />
-          Add your first template
-        </Button>
-      )}
-    </section>
   )
 }

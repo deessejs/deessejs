@@ -108,13 +108,20 @@ export function NavSections({
                   <ul className="flex flex-col gap-2 pb-1">
                     {category.items.map((item) => (
                       <li key={item.label}>
-                        <Link
-                          href={item.href}
-                          className="text-sm text-foreground transition-colors hover:text-foreground/70"
-                          {...externalProps(item.external)}
-                        >
-                          {item.label}
-                        </Link>
+                        {item.comingSoon ? (
+                          <span className="flex items-center justify-between gap-2 text-sm text-muted-foreground">
+                            {item.label}
+                            <span className="text-xs">Coming soon</span>
+                          </span>
+                        ) : (
+                          <Link
+                            href={item.href}
+                            className="text-sm text-foreground transition-colors hover:text-foreground/70"
+                            {...externalProps(item.external)}
+                          >
+                            {item.label}
+                          </Link>
+                        )}
                       </li>
                     ))}
                   </ul>
@@ -144,13 +151,20 @@ export function NavSections({
                   <ul className="flex flex-col gap-2 pb-1">
                     {category.items.map((item) => (
                       <li key={item.label}>
-                        <Link
-                          href={item.href}
-                          className="text-sm text-foreground transition-colors hover:text-foreground/70"
-                          {...externalProps(item.external)}
-                        >
-                          {item.label}
-                        </Link>
+                        {item.comingSoon ? (
+                          <span className="flex items-center justify-between gap-2 text-sm text-muted-foreground">
+                            {item.label}
+                            <span className="text-xs">Coming soon</span>
+                          </span>
+                        ) : (
+                          <Link
+                            href={item.href}
+                            className="text-sm text-foreground transition-colors hover:text-foreground/70"
+                            {...externalProps(item.external)}
+                          >
+                            {item.label}
+                          </Link>
+                        )}
                       </li>
                     ))}
                   </ul>

@@ -1,6 +1,6 @@
 import { Button } from "@workspace/ui/components/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@workspace/ui/components/dropdown-menu"
-import { CircleCheckIcon, EllipsisIcon, HistoryIcon, Undo2Icon } from "lucide-react"
+import { ArchiveXIcon, CircleCheckIcon, EllipsisIcon, HistoryIcon, Undo2Icon } from "lucide-react"
 import type { OrganizationTemplate } from "./template-table-model.js"
 
 export function TemplateActions({
@@ -8,11 +8,13 @@ export function TemplateActions({
   canManage,
   onRequestPublication,
   onWithdrawPublication,
+  onUnpublishPublication,
 }: {
   template: OrganizationTemplate
   canManage: boolean
   onRequestPublication: (template: OrganizationTemplate) => void
   onWithdrawPublication: (templateId: string) => void
+  onUnpublishPublication: (template: OrganizationTemplate) => void
 }) {
   if (!canManage) {
     return <span className="sr-only">No management actions available</span>
@@ -62,6 +64,15 @@ export function TemplateActions({
           )}
           {actionLabel}
         </DropdownMenuItem>
+        {template.currentPublicationId ? (
+          <DropdownMenuItem
+            onSelect={() => onUnpublishPublication(template)}
+            className="whitespace-nowrap text-destructive focus:text-destructive"
+          >
+            <ArchiveXIcon aria-hidden />
+            Unpublish from community catalog
+          </DropdownMenuItem>
+        ) : null}
       </DropdownMenuContent>
     </DropdownMenu>
   )

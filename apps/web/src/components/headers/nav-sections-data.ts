@@ -3,6 +3,8 @@ export type NavItem = {
   href: string
   description?: string
   external?: boolean
+  comingSoon?: boolean
+  desktopColumn?: 1 | 2
 }
 
 /** A vertical category inside a section dropdown (header + stacked items). */
@@ -63,22 +65,27 @@ export const NAV_SECTIONS: ReadonlyArray<NavSection> = [
             external: true,
           },
           {
+            label: "FP",
+            href: "https://fp.deessejs.com",
+            description: "Functional primitives",
+            external: true,
+            desktopColumn: 1,
+          },
+          {
             label: "DRPC",
             href: "https://drpc.deessejs.com",
             description: "Durable RPC for agent workflows",
             external: true,
+            comingSoon: true,
+            desktopColumn: 2,
           },
           {
             label: "Collections",
             href: "https://collections.deessejs.com",
             description: "Type-safe data access",
             external: true,
-          },
-          {
-            label: "FP",
-            href: "https://fp.deessejs.com",
-            description: "Functional primitives",
-            external: true,
+            comingSoon: true,
+            desktopColumn: 2,
           },
         ],
       },
