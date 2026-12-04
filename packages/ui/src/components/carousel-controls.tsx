@@ -2,7 +2,7 @@ import * as React from "react"
 import { ArrowLeft, ArrowRight } from "lucide-react"
 import { Button } from "@workspace/ui/components/button"
 import { cn } from "@workspace/ui/lib/utils"
-import { useCarousel } from "@workspace/ui/components/carousel-context"
+import { useCarousel } from "@workspace/ui/hooks/use-carousel"
 
 export function CarouselPrevious({
   className,

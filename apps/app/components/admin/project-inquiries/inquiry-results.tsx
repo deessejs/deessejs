@@ -1,7 +1,11 @@
 import { Button } from "@workspace/ui/components/button"
 import { Badge } from "@workspace/ui/components/badge"
 import { useProjectInquiries, type InquiryStatus } from "@/hooks/admin/use-project-inquiries"
-import { formatDate, projectTypeLabels } from "./inquiry-display-data"
+import {
+  formatDate,
+  projectTypeLabels,
+  statusLabels,
+} from "./inquiry-display-data"
 
 export function InquiryResults({
   query,

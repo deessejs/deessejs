@@ -1,11 +1,12 @@
 "use client"
 
 import { useMemo, useState } from "react"
+import { useTable } from "@tanstack/react-table"
 import { Button } from "@workspace/ui/components/button"
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@workspace/ui/components/input-group"
 import { ArrowDownIcon, ArrowUpDownIcon, ArrowUpIcon, PlusIcon, SearchIcon, PencilIcon } from "lucide-react"
 import { CreateTemplateDialog } from "./create-template-dialog"
-import { columns, type AdminTemplate } from "./admin-template-columns"
+import { columns, features, type AdminTemplate } from "./admin-template-columns"
 
 export function AdminTemplatesPage({
   templates,

@@ -6,7 +6,7 @@ import { DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuS
 import { Skeleton } from "@workspace/ui/components/skeleton"
 import { ORGANIZATIONS_PATH } from "@/lib/workspace-paths"
 
-type OrganizationOption = { id: string; name: string; slug: string; logo?: string | null }
+type OrganizationOption = { id: string; name: string; slug: string; logo?: string | null | undefined }
 
 export function OrganizationSwitcherMenu({
   organizations, isPending, hasError, activeOrganization, activeOrganizationId, slug, onSwitch, onCreate,

@@ -3,7 +3,7 @@
 import * as React from "react"
 import useEmblaCarousel from "embla-carousel-react"
 
-import { CarouselContext, useCarousel, type CarouselApi, type CarouselProps } from "@workspace/ui/components/carousel-context"
+import { CarouselContext, useCarousel, type CarouselApi, type CarouselProps } from "@workspace/ui/hooks/use-carousel"
 import { cn } from "@workspace/ui/lib/utils"
 export { CarouselPrevious, CarouselNext } from "@workspace/ui/components/carousel-controls"
 

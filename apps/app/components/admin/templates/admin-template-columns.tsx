@@ -3,8 +3,11 @@
 import Link from "next/link"
 import {
   createColumnHelper,
+  createSortedRowModel,
+  rowSortingFeature,
   sortFn_alphanumeric,
   sortFn_basic,
+  tableFeatures,
 } from "@tanstack/react-table"
 import type { RouterClient } from "@orpc/server"
 import type { appRouter } from "@workspace/api/router"
@@ -19,7 +22,7 @@ const fetchedAtFormatter = new Intl.DateTimeFormat("en-US", {
   dateStyle: "medium",
   timeZone: "UTC",
 })
-const features = tableFeatures({
+export const features = tableFeatures({
   rowSortingFeature,
   sortedRowModel: createSortedRowModel(),
   sortFns: {
