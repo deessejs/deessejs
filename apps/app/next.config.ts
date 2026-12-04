@@ -1,7 +1,14 @@
+import { dirname, resolve } from "node:path"
+import { fileURLToPath } from "node:url"
 import type { NextConfig } from "next";
 import { API_BASE_PATH } from "@workspace/api/base-path";
 
+const appDirectory = dirname(fileURLToPath(import.meta.url))
+
 const nextConfig: NextConfig = {
+  turbopack: {
+    root: resolve(appDirectory, "../.."),
+  },
   async rewrites() {
     return {
       beforeFiles: [

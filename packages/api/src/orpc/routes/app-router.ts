@@ -16,6 +16,7 @@ import {
   projectInquiriesRouter,
 } from "./project-inquiries.js"
 import { managedDatabasesRouter } from "./managed-databases.js"
+import { featureFlagsRouter } from "./feature-flags.js"
 
 export const appRouter = {
   blocks: blocksRouter,
@@ -40,6 +41,7 @@ export const appRouter = {
   profile: { avatar: profileAvatarRouter },
   githubApp: githubAppRouter,
   managedDatabases: managedDatabasesRouter,
+  featureFlags: featureFlagsRouter,
   playbook: playbookRouter,
 }
 
