@@ -2,7 +2,7 @@
 import { OrganizationProjectsPage } from "@/components/organizations/projects/organization-projects-page"
 import { orpc } from "@/lib/orpc"
 
-export default async function OrganizationProjectsRoute({
+export default async function Page({
   params,
 }: {
   params: Promise<{ organization_slug: string }>

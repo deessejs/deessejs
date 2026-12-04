@@ -1,7 +1,7 @@
 import { AuthContainer, SignupForm } from "@/components/auth"
 import { safeRedirect } from "@workspace/utils/safe-redirect"
 
-export default async function SignupPage({
+export default async function Page({
 	searchParams,
 }: {
 	searchParams: Promise<{ redirect?: string | string[] }>

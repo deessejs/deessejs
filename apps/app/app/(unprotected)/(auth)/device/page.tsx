@@ -58,7 +58,7 @@ import { userCodeSchema } from "@/components/auth/schemas"
  * explicitly) is unchanged; the
  * device page is not a protected prefix.
  */
-export default async function DevicePage({
+export default async function Page({
 	searchParams,
 }: {
 	// The page reads exactly one query param, `user_code`. The

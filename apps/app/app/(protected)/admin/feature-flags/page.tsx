@@ -1,7 +1,7 @@
 import { requireAdmin } from "@/lib/admin-auth"
 import { FeatureFlagsPage } from "@/components/admin/feature-flags-page"
 
-export default async function AdminFeatureFlagsPage() {
+export default async function Page() {
   await requireAdmin()
   return <FeatureFlagsPage />
 }

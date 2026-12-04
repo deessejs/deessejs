@@ -35,25 +35,55 @@ function callIdentifier(name) {
 
 describe("project React effect rules", () => {
   it("rejects raw anchors in Next.js apps and leaves email anchors allowed", async () => {
-    const appDirectory = await mkdtemp(join(process.cwd(), "apps/app/components/.raw-anchor-rule-"))
-    const emailDirectory = await mkdtemp(join(process.cwd(), "packages/email/src/.raw-anchor-rule-"))
+    const appDirectory = await mkdtemp(
+      join(process.cwd(), "apps/app/components/.raw-anchor-rule-")
+    )
+    const emailDirectory = await mkdtemp(
+      join(process.cwd(), "packages/email/src/.raw-anchor-rule-")
+    )
     const appFile = join(appDirectory, "fixture.tsx")
     const emailFile = join(emailDirectory, "fixture.tsx")
     try {
-      await writeFile(appFile, 'export const Fixture = () => <a href="/">Home</a>\n')
-      await writeFile(emailFile, 'export const Fixture = () => <a href="https://example.com">Open</a>\n')
+      await writeFile(
+        appFile,
+        'export const Fixture = () => <a href="/">Home</a>\n'
+      )
+      await writeFile(
+        emailFile,
+        'export const Fixture = () => <a href="https://example.com">Open</a>\n'
+      )
       const oxlint = join(process.cwd(), "node_modules/.bin/oxlint")
-      const lint = (file) => spawnSync(oxlint, ["--config", ".oxlintrc.json", "--format", "json", file], { cwd: process.cwd(), encoding: "utf8" })
+      const lint = (file) =>
+        spawnSync(
+          oxlint,
+          ["--config", ".oxlintrc.json", "--format", "json", file],
+          { cwd: process.cwd(), encoding: "utf8" }
+        )
       const appResult = lint(appFile)
       assert.equal(appResult.error, undefined, appResult.error?.message)
       assert.notEqual(appResult.status, 0)
       const appDiagnostics = JSON.parse(appResult.stdout).diagnostics ?? []
-      assert.equal(appDiagnostics.filter((diagnostic) => diagnostic.code === "project(no-raw-jsx-anchor)").length, 1, appResult.stderr || appResult.stdout)
+      assert.equal(
+        appDiagnostics.filter(
+          (diagnostic) => diagnostic.code === "project(no-raw-jsx-anchor)"
+        ).length,
+        1,
+        appResult.stderr || appResult.stdout
+      )
 
       const emailResult = lint(emailFile)
       assert.equal(emailResult.error, undefined, emailResult.error?.message)
-      assert.equal(emailResult.status, 0, emailResult.stderr || emailResult.stdout)
-      assert.equal((JSON.parse(emailResult.stdout).diagnostics ?? []).filter((diagnostic) => diagnostic.code === "project(no-raw-jsx-anchor)").length, 0)
+      assert.equal(
+        emailResult.status,
+        0,
+        emailResult.stderr || emailResult.stdout
+      )
+      assert.equal(
+        (JSON.parse(emailResult.stdout).diagnostics ?? []).filter(
+          (diagnostic) => diagnostic.code === "project(no-raw-jsx-anchor)"
+        ).length,
+        0
+      )
     } finally {
       await Promise.all([
         rm(appDirectory, { recursive: true, force: true }),
@@ -66,16 +96,28 @@ describe("project React effect rules", () => {
     const node = {
       type: "JSXOpeningElement",
       name: { type: "JSXIdentifier", name: "a" },
-      attributes: [{ type: "JSXAttribute", name: { type: "JSXIdentifier", name: "href" }, value: { type: "Literal", value: "mailto:team@example.com" } }],
+      attributes: [
+        {
+          type: "JSXAttribute",
+          name: { type: "JSXIdentifier", name: "href" },
+          value: { type: "Literal", value: "mailto:team@example.com" },
+        },
+      ],
     }
-    const readme = anchorRule("/repo/apps/web/src/components/templates/template-readme.tsx")
+    const readme = anchorRule(
+      "/repo/apps/web/src/components/templates/template-readme.tsx"
+    )
     assert.equal(Object.keys(readme.visitor).length, 0)
 
-    const mailto = anchorRule("/repo/apps/web/src/app/(marketing)/customers/page.tsx")
+    const mailto = anchorRule(
+      "/repo/apps/web/src/app/(marketing)/customers/page.tsx"
+    )
     mailto.visitor.JSXOpeningElement(node)
     assert.equal(mailto.reports.length, 0)
 
-    const otherFileMailto = anchorRule("/repo/apps/web/src/components/contact.tsx")
+    const otherFileMailto = anchorRule(
+      "/repo/apps/web/src/components/contact.tsx"
+    )
     otherFileMailto.visitor.JSXOpeningElement(node)
     assert.equal(otherFileMailto.reports.length, 1)
   })
@@ -89,7 +131,18 @@ describe("project React effect rules", () => {
     visitor.FunctionDeclaration({
       type: "FunctionDeclaration",
       id: { name: "useCardState" },
-      body: { type: "BlockStatement", body: [{ type: "ExpressionStatement", expression: { type: "CallExpression", callee: { type: "Identifier", name: "useState" } } }] },
+      body: {
+        type: "BlockStatement",
+        body: [
+          {
+            type: "ExpressionStatement",
+            expression: {
+              type: "CallExpression",
+              callee: { type: "Identifier", name: "useState" },
+            },
+          },
+        ],
+      },
     })
     assert.equal(reports.length, 1)
 
@@ -118,7 +171,10 @@ describe("project React effect rules", () => {
       node: { type: "ImportSpecifier", imported: { name: "useEffect" } },
       parent: { source: { value: "react" } },
     })
-    const { visitor, reports } = effectRule("/repo/apps/web/src/components/card.tsx", scope)
+    const { visitor, reports } = effectRule(
+      "/repo/apps/web/src/components/card.tsx",
+      scope
+    )
     visitor.CallExpression(callIdentifier("useEffect"))
     assert.equal(reports.length, 1)
   })
@@ -128,18 +184,39 @@ describe("project React effect rules", () => {
       node: { type: "ImportSpecifier", imported: { name: "useEffect" } },
       parent: { source: { value: "react" } },
     })
-    const { visitor, reports } = effectRule("/repo/apps/app/components/card.tsx", scope)
+    const { visitor, reports } = effectRule(
+      "/repo/apps/app/components/card.tsx",
+      scope
+    )
     visitor.CallExpression(callIdentifier("effect"))
     assert.equal(reports.length, 1)
   })
 
   it("recognizes a local alias of a namespace effect member", () => {
-    const react = { defs: [{ node: { type: "ImportNamespaceSpecifier" }, parent: { source: { value: "react" } } }] }
+    const react = {
+      defs: [
+        {
+          node: { type: "ImportNamespaceSpecifier" },
+          parent: { source: { value: "react" } },
+        },
+      ],
+    }
     const scope = { set: new Map([["React", react]]), upper: null }
-    const init = { type: "MemberExpression", computed: false, object: { type: "Identifier", name: "React" }, property: { type: "Identifier", name: "useEffect" } }
-    const alias = { defs: [{ node: { type: "VariableDeclarator", init } }], scope }
+    const init = {
+      type: "MemberExpression",
+      computed: false,
+      object: { type: "Identifier", name: "React" },
+      property: { type: "Identifier", name: "useEffect" },
+    }
+    const alias = {
+      defs: [{ node: { type: "VariableDeclarator", init } }],
+      scope,
+    }
     scope.set.set("effect", alias)
-    const { visitor, reports } = effectRule("/repo/apps/web/src/components/card.tsx", scope)
+    const { visitor, reports } = effectRule(
+      "/repo/apps/web/src/components/card.tsx",
+      scope
+    )
     visitor.CallExpression(callIdentifier("effect"))
     assert.equal(reports.length, 1)
   })
@@ -149,22 +226,44 @@ describe("project React effect rules", () => {
       node: { type: "ImportDefaultSpecifier" },
       parent: { source: { value: "react" } },
     })
-    const { visitor, reports } = effectRule("/repo/apps/web/src/components/card.tsx", scope)
-    visitor.CallExpression({ type: "CallExpression", callee: { type: "MemberExpression", computed: true, object: { type: "Identifier", name: "React" }, property: { type: "Literal", value: "useLayoutEffect" } } })
+    const { visitor, reports } = effectRule(
+      "/repo/apps/web/src/components/card.tsx",
+      scope
+    )
+    visitor.CallExpression({
+      type: "CallExpression",
+      callee: {
+        type: "MemberExpression",
+        computed: true,
+        object: { type: "Identifier", name: "React" },
+        property: { type: "Literal", value: "useLayoutEffect" },
+      },
+    })
     assert.equal(reports.length, 1)
   })
 
   it("checks imported aliases and static member indirections with the Oxlint parser", async () => {
-    const directory = await mkdtemp(join(process.cwd(), "apps/web/src/components/.react-effect-rule-"))
+    const directory = await mkdtemp(
+      join(process.cwd(), "apps/web/src/components/.react-effect-rule-")
+    )
     const file = join(directory, "fixture.tsx")
     try {
-      await writeFile(file, `import React from "react"\nimport * as R from "react"\nimport { useEffect as namedEffect } from "react"\nconst firstAlias = React.useEffect\nconst secondAlias = firstAlias\nfunction sample() { secondAlias(() => {}); namedEffect(() => {}); R["useLayoutEffect"](() => {}) }\nfunction shadowed(React: { useEffect: (fn: () => void) => void }) { React.useEffect(() => {}) }\n`)
+      await writeFile(
+        file,
+        `import React from "react"\nimport * as R from "react"\nimport { useEffect as namedEffect } from "react"\nconst firstAlias = React.useEffect\nconst secondAlias = firstAlias\nfunction sample() { secondAlias(() => {}); namedEffect(() => {}); R["useLayoutEffect"](() => {}) }\nfunction shadowed(React: { useEffect: (fn: () => void) => void }) { React.useEffect(() => {}) }\n`
+      )
       const oxlint = join(process.cwd(), "node_modules/.bin/oxlint")
-      const result = spawnSync(oxlint, ["--config", ".oxlintrc.json", "--format", "json", file], { cwd: process.cwd(), encoding: "utf8" })
+      const result = spawnSync(
+        oxlint,
+        ["--config", ".oxlintrc.json", "--format", "json", file],
+        { cwd: process.cwd(), encoding: "utf8" }
+      )
       assert.equal(result.error, undefined, result.error?.message)
       assert.notEqual(result.status, 0)
       const output = JSON.parse(result.stdout)
-      const diagnostics = (output.diagnostics ?? []).filter((diagnostic) => diagnostic.code === "project(no-raw-react-effects)")
+      const diagnostics = (output.diagnostics ?? []).filter(
+        (diagnostic) => diagnostic.code === "project(no-raw-react-effects)"
+      )
       assert.equal(diagnostics.length, 3, result.stderr || result.stdout)
     } finally {
       await rm(directory, { recursive: true, force: true })
@@ -172,21 +271,55 @@ describe("project React effect rules", () => {
   })
 
   it("recognizes namespace imports and ignores a shadowed local", () => {
-    const imported = { node: { type: "ImportNamespaceSpecifier" }, parent: { source: { value: "react" } } }
-    const scope = { set: new Map([["React", { defs: [imported] }]]), upper: null }
-    const { visitor, reports } = effectRule("/repo/apps/web/src/components/card.tsx", scope)
-    visitor.CallExpression({ type: "CallExpression", callee: { type: "MemberExpression", computed: false, object: { type: "Identifier", name: "React" }, property: { type: "Identifier", name: "useLayoutEffect" } } })
+    const imported = {
+      node: { type: "ImportNamespaceSpecifier" },
+      parent: { source: { value: "react" } },
+    }
+    const scope = {
+      set: new Map([["React", { defs: [imported] }]]),
+      upper: null,
+    }
+    const { visitor, reports } = effectRule(
+      "/repo/apps/web/src/components/card.tsx",
+      scope
+    )
+    visitor.CallExpression({
+      type: "CallExpression",
+      callee: {
+        type: "MemberExpression",
+        computed: false,
+        object: { type: "Identifier", name: "React" },
+        property: { type: "Identifier", name: "useLayoutEffect" },
+      },
+    })
     assert.equal(reports.length, 1)
 
     const shadowed = binding("React", { node: { type: "VariableDeclarator" } })
-    const ignored = effectRule("/repo/apps/web/src/components/card.tsx", shadowed)
-    ignored.visitor.CallExpression({ type: "CallExpression", callee: { type: "MemberExpression", computed: false, object: { type: "Identifier", name: "React" }, property: { type: "Identifier", name: "useEffect" } } })
+    const ignored = effectRule(
+      "/repo/apps/web/src/components/card.tsx",
+      shadowed
+    )
+    ignored.visitor.CallExpression({
+      type: "CallExpression",
+      callee: {
+        type: "MemberExpression",
+        computed: false,
+        object: { type: "Identifier", name: "React" },
+        property: { type: "Identifier", name: "useEffect" },
+      },
+    })
     assert.equal(ignored.reports.length, 0)
   })
 
   it("allows raw effects only in app hook directories", () => {
-    const scope = binding("useEffect", { node: { type: "ImportSpecifier", imported: { name: "useEffect" } }, parent: { source: { value: "react" } } })
-    const { visitor, reports } = effectRule("/repo/apps/web/src/hooks/search/use-search.ts", scope)
+    const scope = binding("useEffect", {
+      node: { type: "ImportSpecifier", imported: { name: "useEffect" } },
+      parent: { source: { value: "react" } },
+    })
+    const { visitor, reports } = effectRule(
+      "/repo/apps/web/src/hooks/search/use-search.ts",
+      scope
+    )
     assert.equal(Object.keys(visitor).length, 0)
   })
 
@@ -199,7 +332,13 @@ describe("project React effect rules", () => {
     visitor.VariableDeclarator({
       type: "VariableDeclarator",
       id: { name: "useWrongPlace" },
-      init: { type: "ArrowFunctionExpression", body: { type: "CallExpression", callee: { type: "Identifier", name: "useState" } } },
+      init: {
+        type: "ArrowFunctionExpression",
+        body: {
+          type: "CallExpression",
+          callee: { type: "Identifier", name: "useState" },
+        },
+      },
     })
     assert.equal(reports.length, 1)
 
@@ -207,7 +346,17 @@ describe("project React effect rules", () => {
       type: "MethodDefinition",
       kind: "method",
       key: { name: "useAnotherState" },
-      value: { body: { type: "BlockStatement", body: [{ type: "CallExpression", callee: { type: "Identifier", name: "useMemo" } }] } },
+      value: {
+        body: {
+          type: "BlockStatement",
+          body: [
+            {
+              type: "CallExpression",
+              callee: { type: "Identifier", name: "useMemo" },
+            },
+          ],
+        },
+      },
     })
     assert.equal(reports.length, 2)
   })
@@ -273,7 +422,11 @@ describe("CLI command structure rule", () => {
           await writeFile(file, fixture.source)
           const rejected = lint(file)
           assert.equal(rejected.error, undefined, rejected.error?.message)
-          assert.notEqual(rejected.status, 0, rejected.stderr || rejected.stdout)
+          assert.notEqual(
+            rejected.status,
+            0,
+            rejected.stderr || rejected.stdout
+          )
           const diagnostics = JSON.parse(rejected.stdout).diagnostics ?? []
           assert(
             diagnostics.some((diagnostic) =>
@@ -287,6 +440,137 @@ describe("CLI command structure rule", () => {
       }
     } finally {
       await rm(groupDirectory, { recursive: true, force: true })
+    }
+  })
+})
+
+describe("Next.js async page component name rule", () => {
+  it("checks async page exports, resolves local declarations, and ignores other files and sync pages", async () => {
+    const appDirectory = await mkdtemp(
+      join(process.cwd(), "apps/app/app/page-component-name-rule-")
+    )
+    const componentDirectory = await mkdtemp(
+      join(process.cwd(), "apps/app/components/.page-component-name-rule-")
+    )
+    const routePage = join(appDirectory, "page.tsx")
+    const nonPageModule = join(componentDirectory, "card.tsx")
+    const oxlint = join(process.cwd(), "node_modules/.bin/oxlint")
+    const lint = (file) =>
+      spawnSync(
+        oxlint,
+        ["--config", ".oxlintrc.json", "--format", "json", file],
+        { cwd: process.cwd(), encoding: "utf8" }
+      )
+
+    try {
+      const cases = [
+        {
+          name: "valid named declaration",
+          file: routePage,
+          source: "export default async function Page() { return null }\n",
+          invalid: false,
+        },
+        {
+          name: "valid named async function expression",
+          file: routePage,
+          source:
+            "const Page = async function Page() { return null }\nexport default Page\n",
+          invalid: false,
+        },
+        {
+          name: "valid local function alias",
+          file: routePage,
+          source:
+            "async function Page() { return null }\nconst Alias = Page\nexport default Alias\n",
+          invalid: false,
+        },
+        {
+          name: "valid local async arrow export",
+          file: routePage,
+          source: "const Page = async () => null\nexport default Page\n",
+          invalid: false,
+        },
+        {
+          name: "valid separately exported declaration",
+          file: routePage,
+          source:
+            "async function Page() { return null }\nexport { Page as default }\n",
+          invalid: false,
+        },
+        {
+          name: "invalid prefixed declaration",
+          file: routePage,
+          source:
+            "export default async function OrganizationsPage() { return null }\n",
+          invalid: true,
+        },
+        {
+          name: "invalid anonymous async arrow export",
+          file: routePage,
+          source: "export default async () => null\n",
+          invalid: true,
+        },
+        {
+          name: "invalid anonymous async function export",
+          file: routePage,
+          source: "export default async function () { return null }\n",
+          invalid: true,
+        },
+        {
+          name: "invalid prefixed local async arrow export",
+          file: routePage,
+          source:
+            "const OrganizationsPage = async () => null\nexport default OrganizationsPage\n",
+          invalid: true,
+        },
+        {
+          name: "ignored synchronous page",
+          file: routePage,
+          source:
+            "export default function OrganizationsPage() { return null }\n",
+          invalid: false,
+        },
+        {
+          name: "ignored async non-page module",
+          file: nonPageModule,
+          source:
+            "export default async function OrganizationsPage() { return null }\n",
+          invalid: false,
+        },
+        {
+          name: "unresolved imported page binding is outside syntax-only scope",
+          file: routePage,
+          source: 'import Page from "./shared.js"\nexport default Page\n',
+          invalid: false,
+        },
+        {
+          name: "module default re-export is outside syntax-only scope",
+          file: routePage,
+          source: 'export { default } from "./shared.js"\n',
+          invalid: false,
+        },
+      ]
+
+      for (const fixture of cases) {
+        await writeFile(fixture.file, fixture.source)
+        const result = lint(fixture.file)
+        assert.equal(result.error, undefined, result.error?.message)
+        const diagnostics = JSON.parse(result.stdout).diagnostics ?? []
+        const ruleDiagnostics = diagnostics.filter(
+          (diagnostic) =>
+            diagnostic.code === "project(next-page-component-name)"
+        )
+        assert.equal(
+          ruleDiagnostics.length,
+          fixture.invalid ? 1 : 0,
+          `${fixture.name}: ${result.stderr || result.stdout}`
+        )
+      }
+    } finally {
+      await Promise.all([
+        rm(appDirectory, { recursive: true, force: true }),
+        rm(componentDirectory, { recursive: true, force: true }),
+      ])
     }
   })
 })

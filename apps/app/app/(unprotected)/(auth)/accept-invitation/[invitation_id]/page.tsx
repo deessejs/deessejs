@@ -1,7 +1,7 @@
 import { AuthContainer } from "@/components/auth/container"
 import { AcceptInvitation } from "@/components/organizations/accept-invitation"
 
-export default async function AcceptInvitationPage({
+export default async function Page({
   params,
 }: {
   params: Promise<{ invitation_id: string }>
