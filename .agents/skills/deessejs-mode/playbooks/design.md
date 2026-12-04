@@ -4,6 +4,7 @@ Choose the smallest useful design workflow for the user's request. This playbook
 
 ## Route by need
 
+- For user-facing work, use [product-design](../../product-design/SKILL.md) as the design and implementation entry point. When implementation changes a rendered interface, also use [visual-review](../../visual-review/SKILL.md) for screenshot evidence and the independent visual review stop/go. CI and functional checks do not replace that review. Design-only and documentation-only requests do not need fabricated UI evidence.
 - Use [architect](../../architect/SKILL.md) when a nontrivial task has interface, state ownership, package, or module-boundary decisions. Ground it in [how](../../how/SKILL.md) and [why](../../why/SKILL.md) evidence when those sources affect the design. Skip it for a clear local change.
 - Use [arena](../../arena/SKILL.md) only when materially different structures remain plausible and choosing the wrong one would be costly. It compares designs against task-specific criteria. It does not run competing implementations.
 - Use [swarm](../../swarm/SKILL.md) when research or implementation can be divided into independent slices and current session tools support safe coordination. A worker-free sequential path is required when they do not.
