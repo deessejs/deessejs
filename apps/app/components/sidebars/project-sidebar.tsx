@@ -3,7 +3,12 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useQuery } from "@tanstack/react-query"
-import { ArrowLeftIcon, HomeIcon, DatabaseIcon } from "lucide-react"
+import {
+  ArrowLeftIcon,
+  HomeIcon,
+  DatabaseIcon,
+  SettingsIcon,
+} from "lucide-react"
 import {
   Sidebar,
   SidebarContent,
@@ -23,6 +28,7 @@ import { organizationProjectQueryOptions } from "@/lib/github-projects-query"
 import {
   workspaceProjectHomePath,
   workspaceProjectDatabasesPath,
+  workspaceProjectSettingsPath,
   workspaceProjectsPath,
 } from "@/lib/workspace-paths"
 
@@ -43,6 +49,7 @@ export function ProjectSidebar({
     organizationSlug,
     projectId
   )
+  const settingsHref = workspaceProjectSettingsPath(organizationSlug, projectId)
   const isHomeActive =
     pathname === homeHref || pathname.startsWith(`${homeHref}/`)
 
@@ -66,7 +73,7 @@ export function ProjectSidebar({
       <SidebarContent className="bg-background">
         <SidebarGroup>
           <SidebarGroupLabel className="truncate">
-            {project.data?.project.repositoryFullName ?? "Project"}
+            {project.data?.project.name ?? "Project"}
           </SidebarGroupLabel>
           <SidebarMenu>
             <SidebarMenuItem>
@@ -78,6 +85,21 @@ export function ProjectSidebar({
                 >
                   <HomeIcon className="size-4" aria-hidden />
                   <span>Home</span>
+                </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                asChild
+                isActive={
+                  pathname === settingsHref ||
+                  pathname.startsWith(`${settingsHref}/`)
+                }
+                tooltip="Settings"
+              >
+                <Link href={settingsHref} onClick={() => setOpenMobile(false)}>
+                  <SettingsIcon className="size-4" aria-hidden />
+                  <span>Settings</span>
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>

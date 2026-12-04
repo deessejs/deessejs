@@ -1,0 +1,194 @@
+"use client"
+
+import { useForm } from "@tanstack/react-form"
+import { useQueryClient } from "@tanstack/react-query"
+import { useRouter } from "next/navigation"
+import { z } from "zod"
+import { toast } from "sonner"
+
+import { Button } from "@workspace/ui/components/button"
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@workspace/ui/components/card"
+import { Input } from "@workspace/ui/components/input"
+
+import { client } from "@/lib/client"
+import {
+  organizationProjectQueryKey,
+  organizationProjectsQueryKey,
+} from "@/lib/github-projects-query"
+
+const projectDisplayNameFormSchema = z.object({
+  displayName: z
+    .string()
+    .trim()
+    .min(1, "Enter a project name.")
+    .max(80, "Use 80 characters or fewer."),
+})
+
+type Project = Awaited<
+  ReturnType<(typeof client.rpc.githubApp.projects)["get"]>
+>["project"]
+
+export function ProjectGeneralSettings({
+  organizationSlug,
+  projectId,
+  project,
+  canManage,
+}: {
+  organizationSlug: string
+  projectId: string
+  project: Project
+  canManage: boolean
+}) {
+  const router = useRouter()
+  const queryClient = useQueryClient()
+  const form = useForm({
+    defaultValues: { displayName: project.name },
+    validators: { onSubmit: projectDisplayNameFormSchema },
+    onSubmit: async ({ value }) => {
+      const displayName = value.displayName.trim()
+      try {
+        await client.rpc.githubApp.projects.updateDisplayName({
+          slug: organizationSlug,
+          projectId,
+          displayName:
+            displayName === repositoryProjectName(project) ? null : displayName,
+        })
+        form.reset({ displayName })
+        await queryClient.invalidateQueries({
+          queryKey: organizationProjectQueryKey(organizationSlug, projectId),
+        })
+        await queryClient.invalidateQueries({
+          queryKey: organizationProjectsQueryKey(organizationSlug),
+        })
+        toast.success("Project settings saved")
+        router.refresh()
+      } catch (error) {
+        toast.error(
+          error instanceof Error
+            ? error.message
+            : "Could not save project settings"
+        )
+      }
+    },
+  })
+
+  return (
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
+      <header className="flex flex-col gap-2">
+        <h1 className="text-3xl font-semibold tracking-tight">
+          Project settings
+        </h1>
+        <p className="text-sm text-muted-foreground">
+          General settings for {project.name}.
+        </p>
+      </header>
+      <Card>
+        <CardHeader>
+          <CardTitle>General</CardTitle>
+          <CardDescription>
+            Choose a display name for this project. The GitHub repository and
+            project address stay the same.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {canManage ? (
+            <form
+              className="flex flex-col gap-4"
+              onSubmit={(event) => {
+                event.preventDefault()
+                void form.handleSubmit()
+              }}
+              noValidate
+            >
+              <div className="flex flex-col gap-2">
+                <label
+                  htmlFor="project-display-name"
+                  className="text-sm font-medium"
+                >
+                  Display name
+                </label>
+                <form.Field name="displayName">
+                  {(field) => (
+                    <>
+                      <Input
+                        id="project-display-name"
+                        name={field.name}
+                        value={field.state.value}
+                        onBlur={field.handleBlur}
+                        onChange={(event) =>
+                          field.handleChange(event.target.value)
+                        }
+                        maxLength={80}
+                        required
+                        aria-describedby="project-display-name-help"
+                      />
+                      {field.state.meta.errors.length > 0 ? (
+                        <p className="text-sm text-destructive" role="alert">
+                          {field.state.meta.errors.join(", ")}
+                        </p>
+                      ) : null}
+                    </>
+                  )}
+                </form.Field>
+                <p
+                  id="project-display-name-help"
+                  className="text-sm text-muted-foreground"
+                >
+                  Use “{repositoryProjectName(project)}” to clear the custom
+                  name and show the GitHub repository name.
+                </p>
+              </div>
+              <form.Subscribe
+                selector={(state) =>
+                  [state.isDirty, state.isSubmitting] as const
+                }
+              >
+                {([isDirty, isSubmitting]) => (
+                  <div className="flex justify-end">
+                    <Button
+                      type="submit"
+                      disabled={!isDirty || isSubmitting}
+                      aria-busy={isSubmitting}
+                    >
+                      {isSubmitting ? "Saving..." : "Save changes"}
+                    </Button>
+                  </div>
+                )}
+              </form.Subscribe>
+            </form>
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              Only organization owners and admins can edit this project.
+            </p>
+          )}
+          <dl className="mt-6 grid gap-4 border-t pt-5 text-sm sm:grid-cols-2">
+            <div>
+              <dt className="text-muted-foreground">GitHub repository</dt>
+              <dd className="font-medium">{project.repositoryFullName}</dd>
+            </div>
+            <div>
+              <dt className="text-muted-foreground">Project ID</dt>
+              <dd className="font-mono text-xs break-all">{project.id}</dd>
+            </div>
+            <div>
+              <dt className="text-muted-foreground">Configuration file</dt>
+              <dd className="font-medium">{project.configurationPath}</dd>
+            </div>
+          </dl>
+        </CardContent>
+      </Card>
+    </div>
+  )
+}
+
+function repositoryProjectName(project: Project): string {
+  return (
+    project.repositoryFullName.split("/").at(-1) ?? project.repositoryFullName
+  )
+}
