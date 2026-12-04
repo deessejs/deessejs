@@ -44,6 +44,11 @@ export const canonicalUrl = z
       "Call sites use new URL(path, base) which already normalises.",
   })
 
+/** API endpoints are composed from this value, so it must be a bare origin. */
+const apiOrigin = canonicalUrl.refine((value) => new URL(value).origin === value, {
+  message: "API base URL must be a bare origin without a path, query, or fragment.",
+})
+
 const csv = z.string().transform((s) =>
   s
     .split(",")
@@ -200,7 +205,7 @@ export const serverInputShape = {
   WEB_URL: canonicalUrl.default("http://localhost:3000"),
   APP_URL: canonicalUrl.default("http://localhost:3001"),
   DOCS_URL: canonicalUrl.default("http://localhost:3002"),
-  API_BASE_URL: canonicalUrl.default("http://localhost:3001"),
+  API_BASE_URL: apiOrigin.default("http://localhost:3001"),
 
   PARENT_DOMAIN: z.string().min(1).optional(),
 
@@ -462,7 +467,7 @@ export const clientSchema = z.object({
   NEXT_PUBLIC_WEB_URL: canonicalUrl.default("http://localhost:3000"),
   NEXT_PUBLIC_APP_URL: canonicalUrl.default("http://localhost:3001"),
   NEXT_PUBLIC_DOCS_URL: canonicalUrl.default("http://localhost:3002"),
-  NEXT_PUBLIC_API_BASE_URL: canonicalUrl.default("http://localhost:3001"),
+  NEXT_PUBLIC_API_BASE_URL: apiOrigin.default("http://localhost:3001"),
   NEXT_PUBLIC_ANALYTICS_PROVIDER: z.enum(["none", "vercel"]).default("none"),
   NEXT_PUBLIC_VERCEL_ANALYTICS_DSN: z.string().optional(),
 })
