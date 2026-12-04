@@ -15,25 +15,35 @@ function parseFrontmatter(source) {
 
   return new Map(
     block.split(/\r?\n/).flatMap((line) => {
-      const field = line.match(/^([\w-]+):\s*(.*?)\s*$/)
-      if (!field) return []
-      return [[field[1], field[2].replace(/^(?:"(.*)"|'(.*)')$/, "$1$2")]]
+      const separator = line.indexOf(":")
+      if (separator < 1) return []
+      const key = line.slice(0, separator).trim()
+      if (!/^[\w-]+$/.test(key)) return []
+      let value = line.slice(separator + 1).trim()
+      const quote = value[0]
+      if ((quote === '"' || quote === "'") && value.endsWith(quote)) {
+        value = value.slice(1, -1)
+      }
+      return [[key, value]]
     })
   )
 }
 
 async function sourceSlugs(directory, extension, excluded) {
   const files = await readdir(directory, { withFileTypes: true })
-  const slugs = []
+  const contentFiles = files.filter(
+    (file) => file.isFile() && file.name.endsWith(extension)
+  )
+  const slugs = await Promise.all(
+    contentFiles.map(async (file) => {
+      const source = await readFile(join(directory, file.name), "utf8")
+      return excluded(parseFrontmatter(source))
+        ? null
+        : basename(file.name, extension)
+    })
+  )
 
-  for (const file of files) {
-    if (!file.isFile() || !file.name.endsWith(extension)) continue
-    const slug = basename(file.name, extension)
-    const source = await readFile(join(directory, file.name), "utf8")
-    if (!excluded(parseFrontmatter(source))) slugs.push(slug)
-  }
-
-  return slugs.sort()
+  return slugs.filter((slug) => slug !== null).sort()
 }
 
 function expectSameSlugs(name, expected, documents, documentKey = "slug") {
@@ -105,20 +115,26 @@ const collections = [
   },
 ]
 
-for (const collection of collections) {
-  const expected = await sourceSlugs(
-    collection.directory,
-    collection.extension ?? ".mdx",
-    collection.excluded
-  )
-  const actual = expectSameSlugs(
-    collection.name,
-    expected,
-    collection.documents,
-    collection.documentKey
-  )
-  expectSlugRoutes(collection.name, collection.routeBase, actual)
+const collectionCounts = await Promise.all(
+  collections.map(async (collection) => {
+    const expected = await sourceSlugs(
+      collection.directory,
+      collection.extension ?? ".mdx",
+      collection.excluded
+    )
+    const actual = expectSameSlugs(
+      collection.name,
+      expected,
+      collection.documents,
+      collection.documentKey
+    )
+    expectSlugRoutes(collection.name, collection.routeBase, actual)
+    return { name: collection.name, sources: expected.length, generated: actual.length }
+  })
+)
+
+for (const counts of collectionCounts) {
   console.info(
-    `[content-collections] ${collection.name}: sources=${expected.length}, generated=${actual.length}, prerendered=${actual.length}`
+    `[content-collections] ${counts.name}: sources=${counts.sources}, generated=${counts.generated}, prerendered=${counts.generated}`
   )
 }
