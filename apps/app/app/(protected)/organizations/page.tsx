@@ -1,6 +1,6 @@
 import { connection } from "next/server"
 
-import { OrganizationList } from "@/components/organizations/organization-list"
+import { OrganizationsClient } from "./_components/organizations-client"
 
 /**
  * The organizations.
@@ -17,5 +17,10 @@ import { OrganizationList } from "@/components/organizations/organization-list"
 export default async function OrganizationsPage() {
   await connection()
 
-  return <OrganizationList />
+  return (
+    <div className="mx-auto w-full max-w-[1200px] px-4 lg:px-6 xl:px-10">
+      <h1 className="sr-only">Organizations</h1>
+      <OrganizationsClient />
+    </div>
+  )
 }
