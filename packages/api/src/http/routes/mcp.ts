@@ -6,7 +6,7 @@ import {
 } from "better-auth/oauth2"
 import { HTTPException } from "hono/http-exception"
 import { and, eq } from "drizzle-orm"
-import { auth } from "@workspace/auth"
+import { AUTH_ISSUER, auth } from "@workspace/auth"
 import { db, user } from "@workspace/database"
 import {
   createProductMcpHandler,
@@ -15,7 +15,7 @@ import {
 } from "@workspace/mcp"
 import { serverEnv } from "@workspace/env/server"
 import type { Hono } from "hono"
-import { API_BASE_PATH, API_AUTH_PATH } from "../../constants/base-path.js"
+import { API_BASE_PATH } from "../../constants/base-path.js"
 import { appRouter } from "../../orpc/index.js"
 import {
   createTemplateInput,
@@ -201,13 +201,12 @@ async function isCurrentGlobalAdmin(userId: string | null): Promise<boolean> {
   return actor !== undefined
 }
 
-const authIssuer = `${serverEnv.API_BASE_URL}${API_AUTH_PATH}`
 const protectedHandler = auth.$context.then((authContext) =>
   createMcpProtectedRequestHandler(
     {
-      issuer: authIssuer,
+      issuer: AUTH_ISSUER,
       audience: resource,
-      jwksUrl: `${authIssuer}/jwks`,
+      jwksUrl: `${AUTH_ISSUER}/jwks`,
       jwtVerifyOptions: { typ: "at+jwt", requiredClaims: ["azp"] },
       challengeScopes: ["templates:read", "organizations:read"],
       dpop: { replayStore: createDpopReplayStore(authContext) },
