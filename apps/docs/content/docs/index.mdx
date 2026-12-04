@@ -1,41 +1,85 @@
 ---
 title: Quick Start
-description: Ship a DeesseJS-flavored starter in under a minute.
+description: Create and run a project from a public template.
 icon: Rocket
 ---
 
-## Pick a template
+Use the DeesseJS CLI to choose a public template, create its files, and start the
+project locally. This walkthrough uses `package-template`, a public TypeScript
+monorepo template whose development command starts its documentation site. Other
+templates can have different runtimes and setup requirements.
 
-DeesseJS ships a curated registry of starter projects (web apps, mobile apps, edge functions, AI agents) that all share the same auth, database, email, and storage contracts. Pick one, scaffold it, run it.
+## Before you begin
+
+- Install Node.js 22.14.0 or newer.
+- Install pnpm 10 or newer for the `package-template` example. The CLI can also scaffold templates that use npm, Yarn, or Bun.
+- Make sure your network can reach npm and GitHub. The CLI downloads template files from the template's GitHub repository.
+- You do not need a DeesseJS account to browse or create a project from a public template.
+
+Check which CLI version npm will run with:
 
 ```bash
-npx --yes @deessejs/cli@latest init <slug>
+npx --yes @deessejs/cli@latest --version
 ```
 
-Replace `<slug>` with an identifier from the [template list](/docs/cli-commands#deessejs-list), or pass a GitHub repository URL. Both forms need a valid root `deesse-template.json` to select the project files. For catalog entries, the CLI creates `./<slug>`, detects your package manager from the lockfile or `packageManager` field, and installs dependencies. If the CLI can't detect a package manager, it creates the project and asks you to install dependencies manually.
+## Choose a public template
 
-## Common workflows
+List the templates available in the public catalog:
 
-<Cards>
-  <Card title="Browse templates" href="/docs/cli-commands#deessejs-list">
-    `deessejs list` shows every template, filters by category, or pipes to
-    scripts.
-  </Card>
-  <Card title="Sign in from the CLI" href="/docs/cli-auth">
-    `deessejs auth login` walks you through a browser-based device flow.
-  </Card>
-  <Card title="Understand the model" href="/docs/what-is-deessejs">
-    Surfaces and contracts, in plain language.
-  </Card>
-  <Card title="See how it compares" href="/docs/comparisons">
-    DeesseJS versus Create-T3-App, SaaS template, and similar scaffolds.
-  </Card>
-</Cards>
+```bash
+npx --yes @deessejs/cli@latest template list --verbose
+```
 
-## Requirements
+The command prints a table with each template's slug, name, category, and license. Use a slug from this list with the `template init` command. The catalog changes over time, so first confirm that the example slug is still listed:
 
-- **Node.js 22.14.0 or newer**: the CLI's `engines` field enforces this. Older versions fail fast at install time.
-- **GitHub access**: every `init` downloads the selected GitHub repository archive.
-- **A package manager**: `pnpm`, `npm`, `yarn`, or `bun`. The CLI picks one based on the generated project's lockfile or `packageManager` field. Pass `--pm <name>` to choose one yourself. If none appears, `init` skips installation.
+```bash
+npx --yes @deessejs/cli@latest template info package-template --verbose
+```
 
-You don't need an account to use the public registry or scaffold a template. See [CLI: Authentication](/docs/cli-auth) for optional device sign-in commands.
+When verified, `package-template` described a TypeScript monorepo from `deessejs/package-template`. The details command also prints an install command. The `template` command group accepts the plural alias `templates` too.
+
+## Create the project
+
+Choose a new target directory. This example skips dependency installation so you can install and start the generated project as separate steps:
+
+```bash
+npx --yes @deessejs/cli@latest template init package-template --dir ./my-first-project --no-install --verbose
+```
+
+The CLI resolves the public catalog entry to its GitHub repository, validates
+the root `deesse-template.json`, selects the files it declares, and writes them
+to `./my-first-project`. The verbose output reports the resolved commit and file
+count. Look for `Template downloaded` and `Project files created`, followed by
+the printed next steps.
+
+The CLI does not clone the repository. It downloads the selected files from a resolved commit. If you omit `--no-install`, it detects a package manager from the generated project and installs dependencies as part of initialization.
+
+## Install dependencies and start the project
+
+For this template, run the commands printed by the CLI:
+
+```bash
+cd my-first-project
+pnpm install
+pnpm dev
+```
+
+The template's `pnpm dev` script starts its Next.js documentation site. The terminal prints the local URL and a `Ready` message when the server starts. Open the URL printed in your terminal; the default is `http://localhost:3000` when that port is free.
+
+The generated project is independent of the CLI after scaffolding. Its scripts and setup come from the template repository, so read that repository's README before using a different template or adding secrets and services.
+
+## If something goes wrong
+
+- **The template slug is missing:** run `template list` again and choose a slug in the current public catalog.
+- **The CLI cannot read template details or download files:** check your network connection and GitHub access, then retry. The CLI needs public GitHub access even when you do not sign in.
+- **The target directory already exists:** choose a new directory. `--force` is only for an existing empty directory; it does not overwrite existing files.
+- **You used `--no-install`:** change into the generated directory and run the package manager's install command before starting the project.
+- **Dependency installation fails:** use the package manager named in the error, check the template's Node.js requirements, and follow its README for any template-specific setup.
+- **The local URL does not open:** keep the development command running and use the exact URL printed by Next.js. If port 3000 is occupied, Next.js can choose another available port.
+
+## Continue learning
+
+- [CLI authentication](/docs/cli-auth) explains the optional sign-in flow for account-specific CLI features.
+- [Organization workspaces](/docs/organizations) explains membership, roles, and workspace navigation in the DeesseJS app.
+- [Import a project from GitHub](/docs/projects-github-import) covers the separate app workflow for linking a repository to an organization.
+- [Template authoring](/docs/template-authoring) explains the descriptor used to select files when the CLI scaffolds a template.
