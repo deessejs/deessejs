@@ -3,6 +3,11 @@
 import { Button } from "@workspace/ui/components/button"
 import { useSessions } from "@/hooks/use-sessions"
 
+const sessionExpiryFormatter = new Intl.DateTimeFormat("en-US", {
+  dateStyle: "medium",
+  timeZone: "UTC",
+})
+
 export type AccountSession = NonNullable<
   ReturnType<typeof useSessions>["data"]
 >[number]
@@ -31,7 +36,7 @@ function SessionRow({
         </div>
         <p className="text-xs text-muted-foreground">
           {session.ipAddress} · Expires{" "}
-          {new Date(session.expiresAt).toLocaleDateString()}
+          {sessionExpiryFormatter.format(new Date(session.expiresAt))}
         </p>
       </div>
       {!session.isCurrent && (
