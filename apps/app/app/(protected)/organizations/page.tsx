@@ -18,9 +18,9 @@ export default async function OrganizationsPage() {
   await connection()
 
   return (
-    <main className="mx-auto w-full max-w-[1200px] px-4 lg:px-6 xl:px-10">
+    <div className="mx-auto w-full max-w-[1200px] px-4 lg:px-6 xl:px-10">
       <h1 className="sr-only">Organizations</h1>
       <OrganizationsClient />
-    </main>
+    </div>
   )
 }
