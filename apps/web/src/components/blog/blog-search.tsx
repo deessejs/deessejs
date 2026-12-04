@@ -25,11 +25,13 @@ export function BlogSearch({
   featured,
   topics,
   page = 1,
+  layout,
 }: {
   posts: ReadonlyArray<Post>
   featured?: ReadonlyArray<Post> | undefined
   topics?: ReactNode
   page?: number
+  layout?: "editorial"
 }) {
   const [query, setQuery] = useState("")
   const deferred = useDeferredValue(query)
@@ -91,7 +93,14 @@ export function BlogSearch({
   return (
     <div className="flex flex-col" data-blog-search-query={query}>
       {topics ? (
-        <div className="flex flex-col gap-4 border-x border-t border-border px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6 sm:px-6">
+        <div
+          className={[
+            "flex flex-col gap-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6",
+            layout === "editorial"
+              ? "border-y border-border"
+              : "border-x border-t border-border px-4 sm:px-6",
+          ].join(" ")}
+        >
           <div className="flex flex-1 flex-wrap items-center gap-2">
             {topics}
           </div>
@@ -148,6 +157,7 @@ export function BlogSearch({
         <PostCardGrid
           posts={visible}
           featured={isSearching ? undefined : featured}
+          layout={layout}
         />
       )}
       {!isSearching && !showEmpty && visibleCount < filtered.length ? (
