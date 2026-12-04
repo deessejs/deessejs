@@ -1,5 +1,3 @@
-import { hasManagingRole } from "@workspace/auth/organization/roles"
-import { readWorkspaceOrganization } from "@/lib/workspace-organization"
 import { orpc } from "@/lib/orpc"
 import { OrganizationBlocksPage } from "@/components/organizations/blocks/organization-blocks-page"
 
@@ -9,7 +7,6 @@ export default async function OrganizationBlocksRoute({
   params: Promise<{ organization_slug: string }>
 }) {
   const { organization_slug } = await params
-  const organization = await readWorkspaceOrganization(organization_slug)
   let blocks: Awaited<
     ReturnType<typeof orpc.organization.blocks.list>
   >["blocks"] = []
@@ -25,10 +22,7 @@ export default async function OrganizationBlocksRoute({
   }
   return (
     <OrganizationBlocksPage
-      organizationSlug={organization_slug}
-      organizationName={organization.name}
       blocks={blocks}
-      canManage={hasManagingRole(organization.role)}
       error={error}
     />
   )

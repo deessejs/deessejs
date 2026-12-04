@@ -27,7 +27,6 @@ export default async function ManagedDatabasePage({
   const basePath = `${workspaceProjectDatabasesPath(organization_slug, project_id)}/${database_id}`
   return (
     <ManagedDatabaseDetail
-      projectId={project_id}
       databaseId={database_id}
       basePath={basePath}
     />

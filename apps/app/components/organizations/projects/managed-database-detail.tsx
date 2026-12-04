@@ -29,6 +29,7 @@ import {
 import { Input } from "@workspace/ui/components/input"
 import { ManagedDatabaseViewer } from "./managed-database-viewer"
 import { ManagedDatabaseRestoreDialog } from "./managed-database-restore-dialog"
+import { useOptionalProject } from "@/hooks/workspace/use-project"
 
 const recoveryDateFormatter = new Intl.DateTimeFormat("en-US", {
   dateStyle: "medium",
@@ -49,16 +50,20 @@ type ManagedDatabaseDetailItem = {
 type ManagedDatabaseSection = "overview" | "connection" | "data"
 
 export function ManagedDatabaseDetail({
-  projectId,
+  projectId: projectIdFallback,
   databaseId,
   basePath,
   section = "overview",
 }: {
-  projectId: string
+  projectId?: string
   databaseId: string
   basePath: string
   section?: ManagedDatabaseSection
 }) {
+  const projectId = useOptionalProject()?.projectId ?? projectIdFallback
+  if (!projectId) {
+    throw new Error("ManagedDatabaseDetail needs a project context or projectId")
+  }
   const databaseOptions = managedDatabaseQueryOptions(projectId, databaseId)
   const listOptions = managedDatabaseListQueryOptions(projectId)
   const database = useQuery(databaseOptions)
