@@ -206,6 +206,7 @@ function TemplateContent({
   onAdd,
   onRequestPublication,
   onWithdrawPublication,
+  onUnpublishPublication,
   actionError,
 }: {
   templates: OrganizationTemplate[]
@@ -215,6 +216,7 @@ function TemplateContent({
   onAdd: () => void
   onRequestPublication: (template: OrganizationTemplate) => void
   onWithdrawPublication: (templateId: string) => void
+  onUnpublishPublication: (template: OrganizationTemplate) => void
   actionError: string | null
 }) {
   if (fetchError) {
@@ -239,6 +241,7 @@ function TemplateContent({
       canManage={canManage}
       onRequestPublication={onRequestPublication}
       onWithdrawPublication={onWithdrawPublication}
+      onUnpublishPublication={onUnpublishPublication}
       actionError={actionError}
     />
   )
