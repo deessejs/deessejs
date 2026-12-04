@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import Link from "next/link"
 import { useQuery } from "@tanstack/react-query"
 import type { client } from "@/lib/client"
 import {
@@ -12,6 +13,83 @@ import { Badge } from "@workspace/ui/components/badge"
 import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
 import { cn } from "@workspace/ui/lib/utils"
+
+type ManagedDatabasePageItem = {
+  environment: string
+  name: string
+  status: string
+  regionId: string
+}
+
+export function ManagedDatabaseViewerPage({
+  projectId,
+  databaseId,
+  basePath,
+  database,
+}: {
+  projectId: string
+  databaseId: string
+  basePath: string
+  database: ManagedDatabasePageItem
+}) {
+  return (
+    <div className="-mx-4 -my-6 flex min-h-[calc(100dvh-4rem)] min-w-0 flex-col border bg-background sm:-mx-6 md:h-[calc(100dvh-4rem)] md:min-h-[32rem] md:overflow-hidden lg:-mx-8">
+      <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b px-4 py-3 sm:px-6">
+        <div className="min-w-0">
+          <nav
+            aria-label="Database location"
+            className="text-xs text-muted-foreground"
+          >
+            <Link href={basePath} className="hover:text-foreground">
+              {database.name}
+            </Link>
+            <span aria-hidden="true" className="px-2">
+              /
+            </span>
+            <span aria-current="page">Data</span>
+          </nav>
+          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+            <h1 className="text-lg font-semibold tracking-tight">
+              {database.name} data
+            </h1>
+            <span className="text-xs text-muted-foreground">
+              {database.environment} · {database.regionId} ·{" "}
+              {database.status.replaceAll("_", " ")}
+            </span>
+          </div>
+        </div>
+        <nav
+          aria-label="Database sections"
+          className="flex shrink-0 items-center gap-1 text-sm"
+        >
+          <Link
+            href={basePath}
+            className="rounded-md px-3 py-2 text-muted-foreground hover:bg-accent hover:text-foreground"
+          >
+            Overview
+          </Link>
+          <Link
+            href={`${basePath}/connection`}
+            className="rounded-md px-3 py-2 text-muted-foreground hover:bg-accent hover:text-foreground"
+          >
+            Connection
+          </Link>
+          <span
+            aria-current="page"
+            className="rounded-md bg-accent px-3 py-2 font-medium"
+          >
+            Data
+          </span>
+        </nav>
+      </header>
+      <ManagedDatabaseViewer
+        projectId={projectId}
+        databaseId={databaseId}
+        ready={database.status === "ready"}
+      />
+    </div>
+  )
+}
 
 const PAGE_SIZE = 50
 
@@ -88,28 +166,11 @@ export function ManagedDatabaseViewer({
   }
 
   return (
-    <section aria-labelledby="database-data-title" className="space-y-4">
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 id="database-data-title" className="text-xl font-semibold">
-            Data explorer
-          </h2>
-          <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
-            Read-only table browsing. Results follow PostgreSQL row-level
-            security (RLS) for the viewer role. Application-level access rules
-            can differ.
-          </p>
-        </div>
-        <Button
-          variant="outline"
-          disabled={!table || rows.isFetching}
-          onClick={() => void rows.refetch()}
-        >
-          {rows.isFetching ? "Refreshing…" : "Refresh rows"}
-        </Button>
-      </header>
-
-      <div className="grid min-h-[32rem] overflow-hidden rounded-lg border lg:grid-cols-[15rem_minmax(0,1fr)]">
+    <section
+      aria-label="Database data viewer"
+      className="flex min-h-0 min-w-0 flex-1 flex-col"
+    >
+      <div className="grid min-h-0 min-w-0 flex-1 overflow-hidden md:grid-cols-[15rem_minmax(0,1fr)]">
         <SchemaExplorer
           schemas={schemas.data}
           schemaNames={schemaNames}
@@ -127,7 +188,26 @@ export function ManagedDatabaseViewer({
           schemasLoading={schemas.isLoading}
           schemasError={schemas.isError}
         />
-        <div className="min-w-0 p-4 sm:p-6">
+        <div className="flex min-h-[20rem] min-w-0 flex-col overflow-hidden p-4 sm:p-6">
+          <header className="mb-5 flex shrink-0 flex-wrap items-start justify-between gap-3">
+            <div className="min-w-0">
+              <h2 id="database-data-title" className="text-xl font-semibold">
+                Data explorer
+              </h2>
+              <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
+                Read-only table browsing. Results follow PostgreSQL row-level
+                security (RLS) for the viewer role. Application-level access
+                rules can differ.
+              </p>
+            </div>
+            <Button
+              variant="outline"
+              disabled={!table || rows.isFetching}
+              onClick={() => void rows.refetch()}
+            >
+              {rows.isFetching ? "Refreshing…" : "Refresh rows"}
+            </Button>
+          </header>
           <TableResults
             schema={schema}
             table={table}
@@ -180,7 +260,7 @@ function SchemaExplorer({
   return (
     <aside
       aria-label="Schema and table explorer"
-      className="border-b bg-muted/30 p-4 lg:border-r lg:border-b-0"
+      className="flex min-h-0 flex-col overflow-hidden border-b bg-muted/30 p-4 md:border-r md:border-b-0"
     >
       <label
         htmlFor="database-explorer-search"
@@ -195,7 +275,7 @@ function SchemaExplorer({
         onChange={(event) => onSearch(event.target.value)}
         placeholder="Search visible names"
       />
-      <div className="mt-4 max-h-[28rem] space-y-4 overflow-y-auto">
+      <div className="mt-4 max-h-48 min-h-0 flex-1 space-y-4 overflow-y-auto md:max-h-none">
         {schemasLoading ? (
           <p role="status" className="text-sm text-muted-foreground">
             Loading schemas…
@@ -338,39 +418,41 @@ function TableResults({
 
   return (
     <>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="min-w-0">
-          <p className="truncate text-xs text-muted-foreground">{schema}</p>
-          <h3 className="truncate text-lg font-semibold">{table}</h3>
+      <div className="flex min-h-0 flex-1 flex-col">
+        <div className="mb-4 flex shrink-0 flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="truncate text-xs text-muted-foreground">{schema}</p>
+            <h3 className="truncate text-lg font-semibold">{table}</h3>
+          </div>
+          {rows ? (
+            <Badge variant="outline">
+              Page {page + 1} · {rows.rows.length} rows
+            </Badge>
+          ) : null}
         </div>
+        {loading ? (
+          <p
+            role="status"
+            className="shrink-0 py-12 text-center text-sm text-muted-foreground"
+          >
+            Loading table rows…
+          </p>
+        ) : null}
+        {error ? <RowsError /> : null}
+        {rows && !rows.stableOrdering ? <UnstableOrderNotice /> : null}
+        {rows?.rows.length === 0 ? <EmptyRows /> : null}
+        {rows && rows.rows.length > 0 ? (
+          <RowsGrid schema={schema} table={table} page={page} rows={rows} />
+        ) : null}
         {rows ? (
-          <Badge variant="outline">
-            Page {page + 1} · {rows.rows.length} rows
-          </Badge>
+          <PageControls
+            page={page}
+            rows={rows}
+            fetching={fetching}
+            onPageChange={onPageChange}
+          />
         ) : null}
       </div>
-      {loading ? (
-        <p
-          role="status"
-          className="py-12 text-center text-sm text-muted-foreground"
-        >
-          Loading table rows…
-        </p>
-      ) : null}
-      {error ? <RowsError /> : null}
-      {rows && !rows.stableOrdering ? <UnstableOrderNotice /> : null}
-      {rows?.rows.length === 0 ? <EmptyRows /> : null}
-      {rows && rows.rows.length > 0 ? (
-        <RowsGrid schema={schema} table={table} page={page} rows={rows} />
-      ) : null}
-      {rows ? (
-        <PageControls
-          page={page}
-          rows={rows}
-          fetching={fetching}
-          onPageChange={onPageChange}
-        />
-      ) : null}
     </>
   )
 }
@@ -425,7 +507,7 @@ function RowsGrid({
   rows: RowsPage
 }) {
   return (
-    <div className="overflow-x-auto rounded-md border">
+    <div className="min-h-0 flex-1 overflow-auto rounded-md border">
       <table className="w-full min-w-max text-left text-sm">
         <caption className="sr-only">
           Rows from {schema}.{table}, page {page + 1}
