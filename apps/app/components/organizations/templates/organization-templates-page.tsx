@@ -4,7 +4,16 @@ import { client } from "@/lib/client"
 import { useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { ORPCError } from "@orpc/client"
+import { toast } from "sonner"
 import { Button } from "@workspace/ui/components/button"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@workspace/ui/components/dialog"
 import { PlusIcon } from "lucide-react"
 import { CreateOrganizationTemplateDialog } from "./create-organization-template-dialog"
 import { RequestTemplatePublicationDialog } from "./request-template-publication-dialog"
@@ -29,6 +38,9 @@ export function OrganizationTemplatesPage({
   const [selectedTemplate, setSelectedTemplate] =
     useState<OrganizationTemplate | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
+  const [unpublishTemplate, setUnpublishTemplate] =
+    useState<OrganizationTemplate | null>(null)
+  const [unpublishSubmitting, setUnpublishSubmitting] = useState(false)
 
   async function withdrawPublication(templateId: string) {
     setActionError(null)
@@ -44,6 +56,31 @@ export function OrganizationTemplatesPage({
           ? "The request is no longer pending. Refresh and try again."
           : "The request could not be withdrawn. Try again."
       )
+    }
+  }
+
+  async function unpublish() {
+    if (!unpublishTemplate?.currentPublicationId) return
+    setActionError(null)
+    setUnpublishSubmitting(true)
+    try {
+      await client.rpc.organization.templates.unpublish({
+        organizationSlug,
+        templateId: unpublishTemplate.id,
+        publicationId: unpublishTemplate.currentPublicationId,
+      })
+      setUnpublishTemplate(null)
+      toast.success("Template unpublished")
+      router.refresh()
+    } catch (error) {
+      setActionError(
+        error instanceof ORPCError &&
+          error.code === "TEMPLATE_PUBLICATION_NOT_CURRENT"
+          ? "This publication has changed. Refresh and try again."
+          : "The template could not be unpublished. Try again."
+      )
+    } finally {
+      setUnpublishSubmitting(false)
     }
   }
 
@@ -67,6 +104,7 @@ export function OrganizationTemplatesPage({
         onWithdrawPublication={(templateId) =>
           void withdrawPublication(templateId)
         }
+        onUnpublishPublication={setUnpublishTemplate}
         actionError={actionError}
       />
       {canManage && (
@@ -85,6 +123,48 @@ export function OrganizationTemplatesPage({
           template={selectedTemplate}
           onSubmitted={() => router.refresh()}
         />
+      ) : null}
+      {canManage ? (
+        <Dialog
+          open={unpublishTemplate !== null}
+          onOpenChange={(open) => {
+            if (!open && !unpublishSubmitting) setUnpublishTemplate(null)
+          }}
+        >
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Unpublish template?</DialogTitle>
+              <DialogDescription>
+                {unpublishTemplate
+                  ? `${unpublishTemplate.name} will be removed from the community catalog. Its organization template and review history stay intact, and you can request publication again later.`
+                  : "Remove this template from the community catalog."}
+              </DialogDescription>
+            </DialogHeader>
+            {actionError ? (
+              <p className="text-sm text-destructive" role="alert">
+                {actionError}
+              </p>
+            ) : null}
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={unpublishSubmitting}
+                onClick={() => setUnpublishTemplate(null)}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="button"
+                variant="destructive"
+                disabled={unpublishSubmitting || !unpublishTemplate}
+                onClick={() => void unpublish()}
+              >
+                {unpublishSubmitting ? "Unpublishing…" : "Unpublish template"}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       ) : null}
     </div>
   )
