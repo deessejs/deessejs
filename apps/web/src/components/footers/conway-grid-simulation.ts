@@ -1,6 +1,6 @@
-import { canPlaceEmpty, injectPattern, type ConwayPattern } from "./conway-grid-patterns.js"
-import { createTopology, gridsEqual, stepWithTopology, type ConwayTopology } from "./conway-grid-core.js"
-import { INJECTION_MARGIN } from "./conway-grid-config.js"
+import { canPlaceEmpty, injectPattern, type ConwayPattern } from "./conway-grid-patterns"
+import { createTopology, gridsEqual, stepWithTopology, type ConwayTopology } from "./conway-grid-core"
+import { INJECTION_MARGIN } from "./conway-grid-config"
 
 export type SimState = {
   cols: number

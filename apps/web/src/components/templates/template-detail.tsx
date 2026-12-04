@@ -14,6 +14,8 @@ import type { CatalogTemplate as Template } from "@/lib/templates/catalog"
 import { isCommunityTemplate } from "@/lib/templates/catalog"
 import { TemplateReadme } from "./template-readme"
 import { TemplateProBadge } from "./template-pro-badge"
+import { CopyButton } from "./copy-button"
+import { TemplateLabels } from "./template-labels"
 
 export type TemplateDetailProps = {
   template: Template
@@ -25,7 +27,7 @@ import {
   TemplateAboutSection, TemplateSourceSection, SubmitTemplateCta,
   PublisherDetail, OwnerDetail, RepoDetail, TemplateHeroPreview,
   TemplateInstallAccessNote,
-} from "./template-detail-sections.js"
+} from "./template-detail-sections"
 
 /**
  * Single-template detail view at /templates/[template_slug].

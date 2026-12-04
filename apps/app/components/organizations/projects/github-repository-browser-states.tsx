@@ -2,8 +2,8 @@ import Link from "next/link"
 import type { Dispatch, SetStateAction } from "react"
 import { Button } from "@workspace/ui/components/button"
 import { RowsSkeleton } from "@/components/loading/page-skeleton"
-import type { GitHubRepository, RepositoryQuery } from "./github-repository-browser-types.js"
-import { RepositoryResults } from "./github-repository-browser-results.js"
+import type { GitHubRepository, RepositoryQuery } from "./github-repository-browser-types"
+import { RepositoryResults } from "./github-repository-browser-results"
 
 export function ImportSteps({ currentStep }: { currentStep: 1 | 2 | 3 }) {
   const steps = [

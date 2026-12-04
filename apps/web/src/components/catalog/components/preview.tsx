@@ -7,7 +7,7 @@ import { cn } from "@workspace/ui/lib/utils"
 
 import { ButtonPreviewDemo } from "./button-preview-demo"
 import type { CatalogueComponent } from "./catalogue"
-import { SearchPreview, OtpPreview, TagsPreview } from "./preview-interaction-demos.js"
+import { SearchPreview, OtpPreview, TagsPreview } from "./preview-interaction-demos"
 
 type Props = {
   slug: CatalogueComponent["slug"]
@@ -29,8 +29,8 @@ export function ComponentPreview({ slug }: Props) {
   )
 }
 
-import { renderPreview } from "./preview-renderer.js"
+import { renderPreview } from "./preview-renderer"
 
 // ── small interactive sub-components ───────────────────────────
 
-export { SearchPreview, OtpPreview, TagsPreview } from "./preview-interaction-demos.js"
+export { SearchPreview, OtpPreview, TagsPreview } from "./preview-interaction-demos"

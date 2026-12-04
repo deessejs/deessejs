@@ -1,5 +1,5 @@
 import { ArchiveXIcon, CircleAlertIcon, CircleCheckIcon, Clock3Icon, HistoryIcon, LockKeyholeIcon, Undo2Icon } from "lucide-react"
-import type { TemplateStatusFilter } from "./template-table-model.js"
+import type { TemplateStatusFilter } from "./template-table-model"
 
 export function labelStyle(label: string) {
   let hash = 0

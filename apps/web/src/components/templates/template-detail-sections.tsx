@@ -7,8 +7,8 @@ import { cn } from "@workspace/ui/lib/utils"
 import type { CatalogTemplate as Template } from "@/lib/templates/catalog"
 import { isCommunityTemplate } from "@/lib/templates/catalog"
 import { SUBMIT_TEMPLATE_URL } from "@/lib/templates/urls"
-import { CopyButton } from "./copy-button.js"
-import { TemplateLabels } from "./template-labels.js"
+import { CopyButton } from "./copy-button"
+import { TemplateLabels } from "./template-labels"
 
 export const CommunityTemplateBadge = ({ isCommunity }: { isCommunity: boolean }) =>
   isCommunity ? (

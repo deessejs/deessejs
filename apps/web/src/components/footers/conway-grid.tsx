@@ -17,10 +17,10 @@ import {
   NEXT_INJECTION_TICKS_MIN, NEXT_INJECTION_TICKS_MAX,
   type SimState, simReducer, INITIAL_SIM, seedGrid, randomInRange, pickInjection,
   type SimAction,
-} from "./conway-grid-model.js"
-export * from "./conway-grid-model.js"
-import { LiveCells } from "./conway-grid-live-cells.js"
-import { handleKeyDown, handlePointerDown, handlePointerEnd, handlePointerMove } from "./conway-grid-interactions.js"
+} from "./conway-grid-model"
+export * from "./conway-grid-model"
+import { LiveCells } from "./conway-grid-live-cells"
+import { handleKeyDown, handlePointerDown, handlePointerEnd, handlePointerMove } from "./conway-grid-interactions"
 
 export function ConwayGrid({ className }: { className?: string }) {
   const wrapperRef = useRef<HTMLDivElement>(null)
@@ -197,4 +197,4 @@ export function ConwayGrid({ className }: { className?: string }) {
     </div>
   )
 }
-export { ConwayBand } from "./conway-band.js"
+export { ConwayBand } from "./conway-band"

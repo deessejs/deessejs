@@ -4,18 +4,18 @@ import { client } from "@/lib/client"
 import { useState } from "react"
 import { ORPCError } from "@orpc/client"
 import { Button } from "@workspace/ui/components/button"
-import { OfficialBlockDialogHeader } from "./official-block-dialog-header.js"
-import { OfficialBlockDialogActions } from "./official-block-dialog-actions.js"
+import { OfficialBlockDialogHeader } from "./official-block-dialog-header"
+import { OfficialBlockDialogActions } from "./official-block-dialog-actions"
 import {
   Dialog,
   DialogContent,
 } from "@workspace/ui/components/dialog"
 import { Input } from "@workspace/ui/components/input"
-import { OfficialBlockField as Field } from "./official-block-field.js"
+import { OfficialBlockField as Field } from "./official-block-field"
 import { Textarea } from "@workspace/ui/components/textarea"
 import { useForm } from "@tanstack/react-form"
 
-import { defaults, schema } from "./official-block-form.js"
+import { defaults, schema } from "./official-block-form"
 
 export function CreateOfficialBlockDialog({
   open,

@@ -1,7 +1,7 @@
 import { Badge } from "@workspace/ui/components/badge"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@workspace/ui/components/tooltip"
-import { getTemplateStatuses, type OrganizationTemplate, type TemplateStatusFilter } from "./template-table-model.js"
-import { statusConfig } from "./template-cell-styles.js"
+import { getTemplateStatuses, type OrganizationTemplate, type TemplateStatusFilter } from "./template-table-model"
+import { statusConfig } from "./template-cell-styles"
 
 export function TemplateStatus({
   template,

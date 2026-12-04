@@ -5,7 +5,7 @@ import { Badge } from "@workspace/ui/components/badge"
 import { Button } from "@workspace/ui/components/button"
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@workspace/ui/components/input-group"
 import { SearchIcon } from "lucide-react"
-import type { OrganizationBlock } from "./organization-block-types.js"
+import type { OrganizationBlock } from "./organization-block-types"
 
 export function BlocksTable({
   blocks,

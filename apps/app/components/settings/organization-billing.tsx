@@ -27,7 +27,7 @@ import {
 import { workspaceBillingSettingsPath } from "@/lib/workspace-paths"
 import { client } from "@/lib/client"
 
-import type { BillingOrganization } from "./organization-billing-types.js"
+import type { BillingOrganization } from "./organization-billing-types"
 
 
 const billingDateFormatter = new Intl.DateTimeFormat("en-US", {
@@ -35,9 +35,9 @@ const billingDateFormatter = new Intl.DateTimeFormat("en-US", {
   timeZone: "UTC",
 })
 
-import { BillingDetails, BillingActions } from "./organization-billing-parts.js"
+import { BillingDetails, BillingActions } from "./organization-billing-parts"
 
-import { ProSeatManager } from "./organization-pro-seat-manager.js"
+import { ProSeatManager } from "./organization-pro-seat-manager"
 
 export function OrganizationBilling({
   organization,

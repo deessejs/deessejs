@@ -5,7 +5,7 @@ import { File, FilePlus, Folder, FolderOpen, FolderPlus, type LucideIcon } from 
 import { Button } from "@workspace/ui/components/button"
 import { cn } from "@workspace/ui/lib/utils"
 import { SAAS_STARTER_FILES, type ExplorerNode } from "@/lib/marketing/cli-workbench-data"
-import { PaneHeader } from "./cli-workbench-pane-header.js"
+import { PaneHeader } from "./cli-workbench-pane-header"
 
 function ExplorerActionButton({
   label,

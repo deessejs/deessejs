@@ -1,7 +1,7 @@
 import { Button } from "@workspace/ui/components/button"
 import { PlusIcon } from "lucide-react"
-import { OrganizationTemplatesTable } from "./organization-templates-table.js"
-import type { OrganizationTemplate } from "./template-table-model.js"
+import { OrganizationTemplatesTable } from "./organization-templates-table"
+import type { OrganizationTemplate } from "./template-table-model"
 
 export function OrganizationTemplatesContent({
   templates,

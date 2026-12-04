@@ -7,7 +7,7 @@ import { Button } from "@workspace/ui/components/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@workspace/ui/components/dialog"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@workspace/ui/components/select"
 import { INQUIRY_STATUSES, useProjectInquiry, type InquiryStatus, type ProjectInquiry } from "@/hooks/admin/use-project-inquiries"
-import { formatDate, projectTypeLabels, statusLabels } from "./inquiry-display-data.js"
+import { formatDate, projectTypeLabels, statusLabels } from "./inquiry-display-data"
 
 export function InquiryDetailDialog({
   id,

@@ -1,7 +1,7 @@
 import { Badge } from "@workspace/ui/components/badge"
-import { ManagedDatabaseDeleteDialog } from "./managed-database-delete-dialog.js"
-import { ManagedDatabaseRestoreDialog } from "./managed-database-restore-dialog.js"
-import type { ManagedDatabaseDetailItem } from "./managed-database-detail-types.js"
+import { ManagedDatabaseDeleteDialog } from "./managed-database-delete-dialog"
+import { ManagedDatabaseRestoreDialog } from "./managed-database-restore-dialog"
+import type { ManagedDatabaseDetailItem } from "./managed-database-detail-types"
 
 export function ManagedDatabaseHeader({
   item,

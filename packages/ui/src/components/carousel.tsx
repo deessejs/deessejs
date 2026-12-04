@@ -3,10 +3,9 @@
 import * as React from "react"
 import useEmblaCarousel from "embla-carousel-react"
 
-import { CarouselContext, useCarousel, type CarouselApi, type CarouselProps } from "./carousel-context.js"
+import { CarouselContext, useCarousel, type CarouselApi, type CarouselProps } from "@workspace/ui/components/carousel-context"
 import { cn } from "@workspace/ui/lib/utils"
-import { CarouselPrevious, CarouselNext } from "./carousel-controls.js"
-export { CarouselPrevious, CarouselNext } from "./carousel-controls.js"
+export { CarouselPrevious, CarouselNext } from "@workspace/ui/components/carousel-controls"
 
 function subscribeToCarousel(api: CarouselApi, onChange: () => void) {
   if (!api) return () => undefined
@@ -156,6 +155,4 @@ export {
   Carousel,
   CarouselContent,
   CarouselItem,
-  CarouselPrevious,
-  CarouselNext,
 }

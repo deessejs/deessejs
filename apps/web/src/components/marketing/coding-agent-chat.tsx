@@ -6,8 +6,8 @@ import * as m from "motion/react-m"
 import { MessageScroller } from "@shadcn/react/message-scroller"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@workspace/ui/components/dropdown-menu"
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupTextarea } from "@workspace/ui/components/input-group"
-import type { Scenario } from "./coding-agents-demo-data.js"
-import { ChatMessage, CliCard } from "./coding-agent-turns.js"
+import type { Scenario } from "./coding-agents-demo-data"
+import { ChatMessage, CliCard } from "./coding-agent-turns"
 
 export function CodingAgentChat({ scenario, reduceMotion }: { scenario: Scenario; reduceMotion: boolean }) {
   return (

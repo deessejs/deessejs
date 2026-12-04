@@ -1,4 +1,4 @@
-import type { TemplateStatusFilter } from "./template-table-model.js"
+import type { TemplateStatusFilter } from "./template-table-model"
 
 export const statusLabels: Record<TemplateStatusFilter, string> = {
   published: "Published",

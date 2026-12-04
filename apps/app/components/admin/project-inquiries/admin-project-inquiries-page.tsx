@@ -8,9 +8,9 @@ import {
   useUpdateProjectInquiryStatus,
 } from "@/hooks/admin/use-project-inquiries"
 
-import { InquiryFilters } from "./inquiry-filters.js"
-import { InquiryResults } from "./inquiry-results.js"
-import { InquiryDetailDialog } from "./inquiry-detail-dialog.js"
+import { InquiryFilters } from "./inquiry-filters"
+import { InquiryResults } from "./inquiry-results"
+import { InquiryDetailDialog } from "./inquiry-detail-dialog"
 
 export function AdminProjectInquiriesPage() {
   const [status, setStatus] = useState<InquiryStatus | "all">("all")

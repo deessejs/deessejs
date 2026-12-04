@@ -1,4 +1,4 @@
-import { ManagedDatabaseViewer } from "./managed-database-viewer.js"
+import { ManagedDatabaseViewer } from "./managed-database-viewer"
 
 export function DataSection({
   projectId,

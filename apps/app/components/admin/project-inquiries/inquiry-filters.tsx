@@ -1,7 +1,7 @@
 import { Label } from "@workspace/ui/components/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@workspace/ui/components/select"
 import { INQUIRY_PROJECT_TYPES, INQUIRY_STATUSES, type InquiryProjectType, type InquiryStatus } from "@/hooks/admin/use-project-inquiries"
-import { projectTypeLabels, statusLabels } from "./inquiry-display-data.js"
+import { projectTypeLabels, statusLabels } from "./inquiry-display-data"
 
 export function InquiryFilters({
   status,

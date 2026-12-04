@@ -1,9 +1,9 @@
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@workspace/ui/components/input-group"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@workspace/ui/components/select"
 import { ArrowDownUpIcon, SearchIcon } from "lucide-react"
-import { type TemplateFilters, type TemplateSort, type TemplateStatusFilter } from "./template-table-model.js"
-import { formatCategory, formatLabel } from "./template-table-format.js"
-import { statusLabels } from "./template-filter-labels.js"
+import { type TemplateFilters, type TemplateSort, type TemplateStatusFilter } from "./template-table-model"
+import { formatCategory, formatLabel } from "./template-table-format"
+import { statusLabels } from "./template-filter-labels"
 
 export function TemplateSearchFilter({
   value,

@@ -23,8 +23,8 @@ import {
 import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query"
 import { getInitials } from "@/lib/initials"
 import { WEB_URL } from "@/lib/app-config"
-import { AccountDropdownMenu } from "./account-dropdown-menu.js"
-import { LogoutConfirmationDialog } from "./logout-confirmation-dialog.js"
+import { AccountDropdownMenu } from "./account-dropdown-menu"
+import { LogoutConfirmationDialog } from "./logout-confirmation-dialog"
 
 const VERCEL_AVATAR_BASE = "https://vercel.com/api/www/avatar"
 const profileAvatarQueryOptions = () =>

@@ -1,7 +1,7 @@
 import { Button } from "@workspace/ui/components/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@workspace/ui/components/dropdown-menu"
 import { ArchiveXIcon, CircleCheckIcon, EllipsisIcon, HistoryIcon, Undo2Icon } from "lucide-react"
-import type { OrganizationTemplate } from "./template-table-model.js"
+import type { OrganizationTemplate } from "./template-table-model"
 
 export function TemplateActions({
   template,

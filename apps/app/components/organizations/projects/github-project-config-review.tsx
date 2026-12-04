@@ -1,1 +1,1 @@
-export { GitHubProjectConfigReview } from "./github-project-config-review-card.js"
+export { GitHubProjectConfigReview } from "./github-project-config-review-card"

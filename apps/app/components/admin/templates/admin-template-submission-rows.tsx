@@ -3,7 +3,7 @@ import Image from "next/image"
 import { Badge } from "@workspace/ui/components/badge"
 import { Button } from "@workspace/ui/components/button"
 import { CheckIcon, ExternalLinkIcon, XIcon } from "lucide-react"
-import type { Submission } from "./admin-template-submission-types.js"
+import type { Submission } from "./admin-template-submission-types"
 
 const submittedAtFormatter = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" })
 

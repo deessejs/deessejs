@@ -13,9 +13,9 @@ import {
   DialogTitle,
 } from "@workspace/ui/components/dialog"
 
-import { genericFailure, refusals } from "./create-organization-template-form.js"
-import { OrganizationTemplateFields } from "./organization-template-fields.js"
-import { useOrganizationTemplateForm } from "./use-organization-template-form.js"
+import { genericFailure, refusals } from "./create-organization-template-form"
+import { OrganizationTemplateFields } from "./organization-template-fields"
+import { useOrganizationTemplateForm } from "./use-organization-template-form"
 import { repositoryUrlForSource } from "@/lib/template-source-form"
 
 export function CreateOrganizationTemplateDialog({

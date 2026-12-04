@@ -1,5 +1,5 @@
 import { Card, CardDescription, CardHeader, CardTitle } from "@workspace/ui/components/card"
-import { recoveryDateFormatter } from "./managed-database-detail-types.js"
+import { recoveryDateFormatter } from "./managed-database-detail-types"
 
 export function DeletionStatusNotice({
   status,

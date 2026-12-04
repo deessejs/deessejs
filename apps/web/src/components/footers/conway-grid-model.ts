@@ -1,9 +1,9 @@
-export { CELL_SIZE, ROWS, TICK_MS, INJECTION_RETRY_TICKS, FIRST_INJECTION_TICKS_MIN, FIRST_INJECTION_TICKS_MAX, NEXT_INJECTION_TICKS_MIN, NEXT_INJECTION_TICKS_MAX } from "./conway-grid-config.js"
-export * from "./conway-grid-core.js"
-export * from "./conway-grid-drawing.js"
-export * from "./conway-grid-grid-utils.js"
-export * from "./conway-grid-patterns.js"
-export * from "./conway-grid-simulation.js"
+export { CELL_SIZE, ROWS, TICK_MS, INJECTION_RETRY_TICKS, FIRST_INJECTION_TICKS_MIN, FIRST_INJECTION_TICKS_MAX, NEXT_INJECTION_TICKS_MIN, NEXT_INJECTION_TICKS_MAX } from "./conway-grid-config"
+export * from "./conway-grid-core"
+export * from "./conway-grid-drawing"
+export * from "./conway-grid-grid-utils"
+export * from "./conway-grid-patterns"
+export * from "./conway-grid-simulation"
 
 export function randomInRange(min: number, max: number, rng: () => number): number {
   return min + Math.floor(rng() * (max - min + 1))

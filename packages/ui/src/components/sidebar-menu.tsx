@@ -6,7 +6,7 @@ import { Slot } from "radix-ui"
 import { Skeleton } from "@workspace/ui/components/skeleton"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@workspace/ui/components/tooltip"
 import { cn, cssVariables } from "@workspace/ui/lib/utils"
-import { useSidebarContext } from "./sidebar-context.js"
+import { useSidebarContext } from "@workspace/ui/components/sidebar-context"
 
 export function SidebarMenu({ className, ...props }: React.ComponentProps<"ul">) {
   return (

@@ -9,7 +9,7 @@ import { InputGroup, InputGroupAddon, InputGroupInput } from "@workspace/ui/comp
 import { Tabs, TabsList, TabsTrigger } from "@workspace/ui/components/tabs"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@workspace/ui/components/card"
 import { workspaceProjectHomePath, workspaceProjectImportPath } from "@/lib/workspace-paths"
-import type { OrganizationProject } from "./organization-project-types.js"
+import type { OrganizationProject } from "./organization-project-types"
 
 export const projectStatus: Record<
   OrganizationProject["status"],

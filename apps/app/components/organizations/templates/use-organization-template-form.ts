@@ -1,5 +1,5 @@
 import { useForm } from "@tanstack/react-form"
-import { defaults, formSchema, type FormValues } from "./create-organization-template-form.js"
+import { defaults, formSchema, type FormValues } from "./create-organization-template-form"
 
 export function useOrganizationTemplateForm(onSubmit: (value: FormValues) => Promise<void>) {
   return useForm({

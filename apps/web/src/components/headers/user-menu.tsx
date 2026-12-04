@@ -1,12 +1,13 @@
 "use client"
 
 import { useState } from "react"
+import Link from "next/link"
 import { Button } from "@workspace/ui/components/button"
 import { ChevronRight } from "lucide-react"
 
 import { useAuthClient } from "@/hooks/auth/auth-client-provider"
 import { getAvatarUrl, getInitials } from "./user-menu-helpers"
-import { UserMenuAuthenticated } from "./user-menu-authenticated.js"
+import { UserMenuAuthenticated } from "./user-menu-authenticated"
 
 /**
  * Session-aware right-side header control.

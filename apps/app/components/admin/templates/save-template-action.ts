@@ -2,7 +2,7 @@ import { toast } from "sonner"
 import { TEMPLATE_IMAGE_FILENAMES } from "@workspace/api/templates-images"
 import { client } from "@/lib/client"
 import { repositoryUrlForSource } from "@/lib/template-source-form"
-import type { EditableTemplate, TemplateFormValues } from "./template-form-fields.js"
+import type { EditableTemplate, TemplateFormValues } from "./template-form-fields"
 
 export async function saveTemplate(
   value: TemplateFormValues,

@@ -10,9 +10,9 @@ import { useOrganization } from "@/hooks/workspace/use-organization"
 import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
 import { Label } from "@workspace/ui/components/label"
-import type { PendingInvitation } from "./pending-invitation-type.js"
-import { MemberRoster, PendingInvitations } from "./member-management-sections.js"
-import { MemberManagementHeader } from "./member-management-header.js"
+import type { PendingInvitation } from "./pending-invitation-type"
+import { MemberRoster, PendingInvitations } from "./member-management-sections"
+import { MemberManagementHeader } from "./member-management-header"
 
 function memberManagementQueryOptions(
   organizationId: string,

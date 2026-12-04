@@ -6,7 +6,7 @@ import {
 } from "@workspace/api/templates-labels"
 import { TEMPLATE_IMAGE_FILENAMES } from "@workspace/api/templates-images"
 import { Input } from "@workspace/ui/components/input"
-import { Field } from "./template-form-field.js"
+import { Field } from "./template-form-field"
 import { Textarea } from "@workspace/ui/components/textarea"
 import {
   Select,
@@ -16,8 +16,8 @@ import {
   SelectValue,
 } from "@workspace/ui/components/select"
 
-import { templateFormSchema, type EditableTemplate, type TemplateFormValues } from "./template-form-schema.js"
-export { templateFormSchema, type EditableTemplate, type TemplateFormValues } from "./template-form-schema.js"
+import { templateFormSchema, type EditableTemplate, type TemplateFormValues } from "./template-form-schema"
+export { templateFormSchema, type EditableTemplate, type TemplateFormValues } from "./template-form-schema"
 
 type TemplateFormFieldsProps = {
   values: TemplateFormValues

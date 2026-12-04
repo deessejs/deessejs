@@ -11,7 +11,7 @@ import {
 import {
   LinkedAccountsStatus, LinkedAccountsListItems, LinkAccountButtons,
   UnlinkAccountDialog, type UnlinkConfirmation,
-} from "./connected-account-parts.js"
+} from "./connected-account-parts"
 
 export function ConnectedAccountsList() {
   const { data: session, isPending: sessionPending } = client.auth.useSession()

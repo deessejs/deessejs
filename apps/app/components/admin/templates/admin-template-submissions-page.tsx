@@ -18,8 +18,8 @@ import {
 import { Label } from "@workspace/ui/components/label"
 import { Textarea } from "@workspace/ui/components/textarea"
 
-import type { Submission } from "./admin-template-submission-types.js"
-import { SubmissionRow, SubmissionReviewDetails } from "./admin-template-submission-rows.js"
+import type { Submission } from "./admin-template-submission-types"
+import { SubmissionRow, SubmissionReviewDetails } from "./admin-template-submission-rows"
 
 type Decision = "approve" | "reject"
 

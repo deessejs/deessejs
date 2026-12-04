@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { Button } from "@workspace/ui/components/button"
-import type { InvitationDetails } from "./invitation-types.js"
+import type { InvitationDetails } from "./invitation-types"
 
 export function InvitationPresentation({
   invitationId,

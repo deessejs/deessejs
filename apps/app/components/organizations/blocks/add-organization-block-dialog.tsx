@@ -6,13 +6,13 @@ import { ORPCError } from "@orpc/client"
 import { Button } from "@workspace/ui/components/button"
 import { Dialog, DialogContent } from "@workspace/ui/components/dialog"
 import { Input } from "@workspace/ui/components/input"
-import { Field } from "./add-organization-block-field.js"
-import { AddOrganizationBlockHeader } from "./add-organization-block-header.js"
-import { AddOrganizationBlockActions } from "./add-organization-block-actions.js"
+import { Field } from "./add-organization-block-field"
+import { AddOrganizationBlockHeader } from "./add-organization-block-header"
+import { AddOrganizationBlockActions } from "./add-organization-block-actions"
 import { Textarea } from "@workspace/ui/components/textarea"
 import { useForm } from "@tanstack/react-form"
 
-import { defaults, failures, schema, type FormValues } from "./add-organization-block-form.js"
+import { defaults, failures, schema, type FormValues } from "./add-organization-block-form"
 export function AddOrganizationBlockDialog({
   open,
   onOpenChange,

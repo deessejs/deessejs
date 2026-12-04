@@ -4,7 +4,7 @@ import { useState } from "react"
 import { queryOptions, useQuery } from "@tanstack/react-query"
 import { Button } from "@workspace/ui/components/button"
 import { client } from "@/lib/client"
-import type { BillingOrganization } from "./organization-billing-types.js"
+import type { BillingOrganization } from "./organization-billing-types"
 
 export function ProSeatManager({
   organization,

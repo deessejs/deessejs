@@ -6,8 +6,7 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "@workspace/ui/lib/utils"
 import { Label } from "@workspace/ui/components/label"
 import { Separator } from "@workspace/ui/components/separator"
-import { FieldGroup, FieldLegend, FieldSet } from "./field-layout.js"
-export { FieldGroup, FieldLegend, FieldSet } from "./field-layout.js"
+export { FieldGroup, FieldLegend, FieldSet } from "@workspace/ui/components/field-layout"
 
 const fieldVariants = cva(
   "group/field flex w-full gap-3 data-[invalid=true]:text-destructive",

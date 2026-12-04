@@ -7,7 +7,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@workspace/ui/components/dialog"
-import type { OrganizationTemplate } from "./template-table-model.js"
+import type { OrganizationTemplate } from "./template-table-model"
 
 export function UnpublishTemplateDialog({
   open,

@@ -1,6 +1,6 @@
 import * as React from "react"
 import { useMemo } from "react"
-import { CELL_SIZE } from "./conway-grid-model.js"
+import { CELL_SIZE } from "./conway-grid-model"
 
 type LiveCellsProps = {
   grid: Uint8Array

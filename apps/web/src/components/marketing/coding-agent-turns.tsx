@@ -2,7 +2,7 @@ import Image from "next/image"
 import { Avatar, AvatarFallback, AvatarImage } from "@workspace/ui/components/avatar"
 import { Bubble, BubbleContent } from "@workspace/ui/components/bubble"
 import { Message, MessageAvatar, MessageContent } from "@workspace/ui/components/message"
-import type { CliTurn, MessageTurn } from "./coding-agents-demo-data.js"
+import type { CliTurn, MessageTurn } from "./coding-agents-demo-data"
 
 const VERCEL_AVATAR_BASE = "https://vercel.com/api/www/avatar"
 const VERCEL_AVATAR_DPL = "dpl_AS99V7XmtTzE4xdb72tYFtNTVV48" as const

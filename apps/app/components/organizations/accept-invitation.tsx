@@ -8,8 +8,7 @@ import { toast } from "sonner"
 
 import { workspaceHomePath } from "@/lib/workspace-paths"
 
-import type { InvitationDetails } from "./invitation-types.js"
-
+import { InvitationPresentation } from "./invitation-presentation"
 
 function invitationQueryOptions(invitationId: string, userId?: string) {
   return queryOptions({
@@ -102,7 +101,3 @@ export function AcceptInvitation({ invitationId }: { invitationId: string }) {
     />
   )
 }
-
-function InvitationPresentation({
-  invitationId,
-  iimport { InvitationPresentation } from "./invitation-presentation.js"

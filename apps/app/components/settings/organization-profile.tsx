@@ -9,7 +9,7 @@ import { z } from "zod"
 import { toast } from "sonner"
 import { hasManagingRole } from "@workspace/auth/organization/roles"
 import { Button } from "@workspace/ui/components/button"
-import { OrganizationAvatar, CopyButton, hasControlCharacters } from "./organization-profile-header.js"
+import { OrganizationAvatar, CopyButton, hasControlCharacters } from "./organization-profile-header"
 
 export const organizationProfileSchema = z.object({
   name: z

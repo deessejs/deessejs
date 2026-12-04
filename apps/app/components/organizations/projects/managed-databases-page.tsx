@@ -193,4 +193,4 @@ export function ManagedDatabasesPage() {
   )
 }
 
-import { RetryManagedDatabase } from "./retry-managed-database.js"
+import { RetryManagedDatabase } from "./retry-managed-database"

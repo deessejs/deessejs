@@ -1,5 +1,5 @@
 import { Button } from "@workspace/ui/components/button"
-import type { PendingInvitation } from "./pending-invitation-type.js"
+import type { PendingInvitation } from "./pending-invitation-type"
 
 export function MemberRoster({ members, loading }: { members: Array<{ id: string; user: { name: string; email: string }; role: string }>; loading: boolean }) {
   return (

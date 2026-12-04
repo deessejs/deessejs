@@ -5,7 +5,7 @@ import { Button } from "@workspace/ui/components/button"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@workspace/ui/components/sheet"
 import { PanelLeftIcon } from "lucide-react"
 import { cn, cssVariables } from "@workspace/ui/lib/utils"
-import { SIDEBAR_WIDTH, SIDEBAR_WIDTH_MOBILE, SIDEBAR_WIDTH_ICON, useSidebar } from "./sidebar-context.js"
+import { SIDEBAR_WIDTH_MOBILE, useSidebar } from "@workspace/ui/components/sidebar-context"
 
 export function Sidebar({
   side = "left",

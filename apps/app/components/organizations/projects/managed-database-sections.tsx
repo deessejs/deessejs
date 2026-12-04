@@ -1,7 +1,7 @@
 import Link from "next/link"
-import type { ManagedDatabaseSection } from "./managed-database-detail-types.js"
-import { ConnectionSection } from "./managed-database-connection-section.js"
-import { DataSection } from "./managed-database-data-section.js"
+import type { ManagedDatabaseSection } from "./managed-database-detail-types"
+import { ConnectionSection } from "./managed-database-connection-section"
+import { DataSection } from "./managed-database-data-section"
 
 export function ManagedDatabaseSections({
   projectId,

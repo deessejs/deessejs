@@ -8,11 +8,11 @@ import {
   useCookieConsentStore,
 } from "@workspace/cookies"
 
-import { ConsentGatedVercelScripts } from "./consent-gated-scripts.js"
+import { ConsentGatedVercelScripts } from "./consent-gated-scripts"
 import {
   type AnalyticsProperties,
   sanitizeEventProperties,
-} from "./sanitize.js"
+} from "./sanitize"
 
 /**
  * Provider-agnostic event API. Vercel Web Analytics currently supports

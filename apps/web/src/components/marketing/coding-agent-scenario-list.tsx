@@ -1,4 +1,4 @@
-import type { Scenario } from "./coding-agents-demo-data.js"
+import type { Scenario } from "./coding-agents-demo-data"
 
 export function CodingAgentScenarioList({ scenarios, activeIndex, progress, onSelect }: {
   scenarios: ReadonlyArray<Scenario>

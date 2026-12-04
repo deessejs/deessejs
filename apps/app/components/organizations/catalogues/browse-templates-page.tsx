@@ -21,7 +21,7 @@ import {
   SelectValue,
 } from "@workspace/ui/components/select"
 import { WEB_URL } from "@/lib/app-config"
-import { TemplateCard } from "./browse-template-card.js"
+import { TemplateCard } from "./browse-template-card"
 
 type CatalogTemplate = TemplateSummaryV1Type | CommunityTemplateSummaryV1Type
 

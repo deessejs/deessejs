@@ -3,7 +3,7 @@ import { Badge } from "@workspace/ui/components/badge"
 import { Button } from "@workspace/ui/components/button"
 import { CheckIcon, ExternalLinkIcon } from "lucide-react"
 import type { Dispatch, SetStateAction } from "react"
-import type { GitHubRepository, GitHubRepositoryPage } from "./github-repository-browser-types.js"
+import type { GitHubRepository, GitHubRepositoryPage } from "./github-repository-browser-types"
 
 export function RepositoryResults({
   pageData,

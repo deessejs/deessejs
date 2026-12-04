@@ -11,13 +11,13 @@ import { Button } from "@workspace/ui/components/button"
 import { CardGridSkeleton } from "@/components/loading/page-skeleton"
 
 import { workspaceProjectImportPath } from "@/lib/workspace-paths"
-import { EmptyProjects, ProjectList } from "./organization-project-list.js"
+import { EmptyProjects, ProjectList } from "./organization-project-list"
 import { organizationProjectsQueryOptions } from "@/lib/github-projects-query"
 import { hasManagingRole } from "@workspace/auth/organization/roles"
 import { useOrganization } from "@/hooks/workspace/use-organization"
 
-export { type OrganizationProject } from "./organization-project-types.js"
-import type { OrganizationProject } from "./organization-project-types.js"
+export { type OrganizationProject } from "./organization-project-types"
+import type { OrganizationProject } from "./organization-project-types"
 
 type OrganizationProjectsResult = Awaited<
   ReturnType<(typeof client.rpc)["githubApp"]["projects"]["list"]>

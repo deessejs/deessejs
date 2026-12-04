@@ -1,7 +1,9 @@
 "use client"
 
+import { useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { Button } from "@workspace/ui/components/button"
+import { Badge } from "@workspace/ui/components/badge"
 import { PlusIcon, BlocksIcon } from "lucide-react"
 import {
   Card,
@@ -16,9 +18,9 @@ import { SubmitOrganizationBlockDialog } from "./submit-organization-block-dialo
 import { hasManagingRole } from "@workspace/auth/organization/roles"
 import { useOrganization } from "@/hooks/workspace/use-organization"
 
-export { type OrganizationBlock } from "./organization-block-types.js"
-import type { OrganizationBlock } from "./organization-block-types.js"
-import { BlocksTable } from "./organization-blocks-table.js"
+export { type OrganizationBlock } from "./organization-block-types"
+import type { OrganizationBlock } from "./organization-block-types"
+import { BlocksTable } from "./organization-blocks-table"
 
 
 export function OrganizationBlocksPage({

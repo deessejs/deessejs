@@ -4,8 +4,8 @@ import { Button } from "@workspace/ui/components/button"
 import { File, FilePlus, Folder, FolderOpen, FolderPlus, TerminalSquare } from "lucide-react"
 import { cn } from "@workspace/ui/lib/utils"
 import { SAAS_STARTER_FILES, type EditorTabId, type ExplorerNode } from "@/lib/marketing/cli-workbench-data"
-import { EditorPane } from "./cli-workbench-editor.js"
-import { PaneHeader } from "./cli-workbench-pane-header.js"
+import { EditorPane } from "./cli-workbench-editor"
+import { PaneHeader } from "./cli-workbench-pane-header"
 
 export function StaticWorkbench({
   editorHtml,

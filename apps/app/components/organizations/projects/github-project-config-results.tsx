@@ -1,6 +1,6 @@
 import { Badge } from "@workspace/ui/components/badge"
 import { Button } from "@workspace/ui/components/button"
-import type { InvalidProjectConfig, ProjectConfigInspection } from "./github-project-config-types.js"
+import type { InvalidProjectConfig, ProjectConfigInspection } from "./github-project-config-types"
 
 export function ValidConfigurationResult({
   result,

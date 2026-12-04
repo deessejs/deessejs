@@ -1,6 +1,6 @@
 import { Button } from "@workspace/ui/components/button"
-import type { RowsPage } from "./managed-database-viewer-types.js"
-import { PAGE_SIZE } from "./managed-database-viewer-types.js"
+import type { RowsPage } from "./managed-database-viewer-types"
+import { PAGE_SIZE } from "./managed-database-viewer-types"
 
 export function RowsGrid({
   schema,

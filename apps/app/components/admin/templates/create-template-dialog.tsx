@@ -22,8 +22,8 @@ import type {
 import {
   getDefaultValues, getFailureMessage, changeTemplateField,
   closeTemplateDialog, getSubmitLabel, getFieldError,
-} from "./create-template-dialog-helpers.js"
-import { saveTemplate } from "./save-template-action.js"
+} from "./create-template-dialog-helpers"
+import { saveTemplate } from "./save-template-action"
 
 export function CreateTemplateDialog({
   open,

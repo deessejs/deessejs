@@ -3,8 +3,8 @@
 import Link from "next/link"
 import { NavigationMenuContent, NavigationMenuItem, NavigationMenuLink, NavigationMenuTrigger, navigationMenuTriggerStyle } from "@workspace/ui/components/navigation-menu"
 import { cn } from "@workspace/ui/lib/utils"
-import { isNavActive, externalProps } from "./nav-sections-data.js"
-import type { NavCategory, NavSection } from "./nav-sections-data.js"
+import { isNavActive, externalProps } from "./nav-sections-data"
+import type { NavCategory, NavSection } from "./nav-sections-data"
 
 export function DesktopLink({
   section,

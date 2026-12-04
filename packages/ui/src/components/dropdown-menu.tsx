@@ -4,7 +4,7 @@ import * as React from "react"
 import { DropdownMenu as DropdownMenuPrimitive } from "radix-ui"
 
 import { cn } from "@workspace/ui/lib/utils"
-import { CheckIcon, ChevronRightIcon } from "lucide-react"
+import { CheckIcon } from "lucide-react"
 
 function DropdownMenu({
   ...props
@@ -162,7 +162,7 @@ function DropdownMenuRadioItem({
 export {
   DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuShortcut,
   DropdownMenuSub, DropdownMenuSubTrigger, DropdownMenuSubContent,
-} from "./dropdown-menu-extras.js"
+} from "@workspace/ui/components/dropdown-menu-extras"
 
 export {
   DropdownMenu,
