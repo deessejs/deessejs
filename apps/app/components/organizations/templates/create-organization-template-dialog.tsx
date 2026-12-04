@@ -18,6 +18,7 @@ import { genericFailure, refusals } from "./create-organization-template-form"
 import { OrganizationTemplateFields } from "./organization-template-fields"
 import { defaults, formSchema } from "./create-organization-template-form"
 import { repositoryUrlForSource } from "@/lib/template-source-form"
+import { handleTanStackFormSubmit } from "@/lib/handle-tanstack-form-submit"
 
 export function CreateOrganizationTemplateDialog({
   open,
@@ -72,10 +73,11 @@ export function CreateOrganizationTemplateDialog({
     onOpenChange(next)
   }
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    submissionSucceeded.current = false
-    void form.handleSubmit().then(() => {
-      if (submissionSucceeded.current) form.reset()
+    handleTanStackFormSubmit(event, () => {
+      submissionSucceeded.current = false
+      void form.handleSubmit().then(() => {
+        if (submissionSucceeded.current) form.reset()
+      })
     })
   }
 
