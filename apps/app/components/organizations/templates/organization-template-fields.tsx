@@ -4,12 +4,16 @@ import { Textarea } from "@workspace/ui/components/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@workspace/ui/components/select"
 import { switchTemplateSource } from "@/lib/template-source-form"
 import { Field } from "./organization-template-form-field"
-import type { OrganizationTemplateForm } from "./use-organization-template-form"
+import { useForm } from "@tanstack/react-form"
+import type { FormValues } from "./create-organization-template-form"
+
+type OrganizationTemplateForm = ReturnType<typeof useForm<FormValues>>
 
 export function OrganizationTemplateFields({ form }: { form: OrganizationTemplateForm }) {
   const repositoryError = form.state.fieldMeta.repositoryUrl?.errors[0]
   return (
-          <div className="grid gap-4 sm:grid-cols-2">
+    <>
+      <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Source" controlId="organization-template-source">
               <Select
                 value={form.getFieldValue("sourceType")}
@@ -158,8 +162,8 @@ export function OrganizationTemplateFields({ form }: { form: OrganizationTemplat
                 )}
               </form.Field>
             </Field>
-          </div>
-          <Field
+      </div>
+      <Field
             label="Description override"
             controlId="organization-template-description"
             hint="Leave blank to use the GitHub repository description."
@@ -174,7 +178,7 @@ export function OrganizationTemplateFields({ form }: { form: OrganizationTemplat
                 />
               )}
             </form.Field>
-          </Field>
-
+      </Field>
+    </>
   )
 }

@@ -10,14 +10,6 @@ import { Button } from "@workspace/ui/components/button"
 import { useOptionalProject } from "@/hooks/workspace/use-project"
 
 import { type ManagedDatabaseDetailItem, type ManagedDatabaseSection } from "./managed-database-detail-types"
-import { ManagedDatabaseHeader } from "./managed-database-header"
-import { DeletionStatusNotice } from "./managed-database-status-notice"
-import { ManagedDatabaseSections } from "./managed-database-sections"
-import { ManagedDatabaseHeader } from "./managed-database-header"
-import { DeletionStatusNotice } from "./managed-database-status-notice"
-import { ManagedDatabaseSections } from "./managed-database-sections"
-
-
 export function ManagedDatabaseDetail({
   projectId: projectIdFallback,
   databaseId,

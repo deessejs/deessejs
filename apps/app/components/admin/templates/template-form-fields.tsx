@@ -16,7 +16,7 @@ import {
   SelectValue,
 } from "@workspace/ui/components/select"
 
-import { templateFormSchema, type EditableTemplate, type TemplateFormValues } from "./template-form-schema"
+import type { EditableTemplate, TemplateFormValues } from "./template-form-schema"
 export { templateFormSchema, type EditableTemplate, type TemplateFormValues } from "./template-form-schema"
 
 type TemplateFormFieldsProps = {

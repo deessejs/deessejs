@@ -1,7 +1,8 @@
 "use client"
 
 import { client } from "@/lib/client"
-import { useState } from "react"
+import { useRef, useState } from "react"
+import { useForm } from "@tanstack/react-form"
 import { ORPCError } from "@orpc/client"
 import { Button } from "@workspace/ui/components/button"
 import {
@@ -15,7 +16,7 @@ import {
 
 import { genericFailure, refusals } from "./create-organization-template-form"
 import { OrganizationTemplateFields } from "./organization-template-fields"
-import { useOrganizationTemplateForm } from "./use-organization-template-form"
+import { defaults, formSchema } from "./create-organization-template-form"
 import { repositoryUrlForSource } from "@/lib/template-source-form"
 
 export function CreateOrganizationTemplateDialog({
@@ -30,7 +31,11 @@ export function CreateOrganizationTemplateDialog({
   onCreated: () => void
 }) {
   const [failure, setFailure] = useState<string | null>(null)
-  const form = useOrganizationTemplateForm(async (value) => {
+  const submissionSucceeded = useRef(false)
+  const form = useForm({
+    defaultValues: defaults,
+    validators: { onSubmit: formSchema },
+    onSubmit: async ({ value }) => {
       setFailure(null)
       try {
         await client.rpc.organization.templates.create({
@@ -47,7 +52,7 @@ export function CreateOrganizationTemplateDialog({
             .filter(Boolean),
           licenseFallback: value.licenseFallback.trim() || null,
         })
-        form.reset()
+        submissionSucceeded.current = true
         onOpenChange(false)
         onCreated()
       } catch (error) {
@@ -57,13 +62,21 @@ export function CreateOrganizationTemplateDialog({
             : genericFailure
         )
       }
+    },
   })
-    function handleOpenChange(next: boolean) {
+  function handleOpenChange(next: boolean) {
     if (!next && !form.state.isSubmitting) {
       setFailure(null)
       form.reset()
     }
     onOpenChange(next)
+  }
+  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    submissionSucceeded.current = false
+    void form.handleSubmit().then(() => {
+      if (submissionSucceeded.current) form.reset()
+    })
   }
 
   return (
@@ -78,10 +91,7 @@ export function CreateOrganizationTemplateDialog({
         </DialogHeader>
         <form
           className="flex flex-col gap-4"
-          onSubmit={(event) => {
-            event.preventDefault()
-            void form.handleSubmit()
-          }}
+          onSubmit={handleSubmit}
         >
           <OrganizationTemplateFields form={form} />
           {failure && (

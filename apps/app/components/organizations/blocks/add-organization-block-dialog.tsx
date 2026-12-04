@@ -3,7 +3,6 @@
 import { client } from "@/lib/client"
 import { useState } from "react"
 import { ORPCError } from "@orpc/client"
-import { Button } from "@workspace/ui/components/button"
 import { Dialog, DialogContent } from "@workspace/ui/components/dialog"
 import { Input } from "@workspace/ui/components/input"
 import { Field } from "./add-organization-block-field"
@@ -12,7 +11,7 @@ import { AddOrganizationBlockActions } from "./add-organization-block-actions"
 import { Textarea } from "@workspace/ui/components/textarea"
 import { useForm } from "@tanstack/react-form"
 
-import { defaults, failures, schema, type FormValues } from "./add-organization-block-form"
+import { defaults, failures, schema } from "./add-organization-block-form"
 export function AddOrganizationBlockDialog({
   open,
   onOpenChange,

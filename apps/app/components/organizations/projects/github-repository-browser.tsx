@@ -10,7 +10,6 @@ import {
   useQuery,
 } from "@tanstack/react-query"
 
-import { Button } from "@workspace/ui/components/button"
 import { Badge } from "@workspace/ui/components/badge"
 import {
   Card,
@@ -25,7 +24,7 @@ import { organizationProjectsQueryKey } from "@/lib/github-projects-query"
 import { workspaceProjectsPath } from "@/lib/workspace-paths"
 import { useOrganization } from "@/hooks/workspace/use-organization"
 
-import type { GitHubRepositoryPage, GitHubRepository, RepositorySelection } from "./github-repository-browser-types"
+import type { RepositorySelection } from "./github-repository-browser-types"
 import { ImportSteps, RepositoryQueryState } from "./github-repository-browser-states"
 
 

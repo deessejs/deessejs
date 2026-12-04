@@ -158,18 +158,9 @@ export function BrowseTemplatesPage({
               {visible.length} {visible.length === 1 ? "template" : "templates"}
             </p>
             <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-              {visible.map((template) => {
-                const community = "community" in template && template.community
-                const detailPath = community
-                  ? `/templates/community/${encodeURIComponent(template.organizationSlug)}/${encodeURIComponent(template.templateSlug)}`
-                  : `/templates/${encodeURIComponent(template.slug)}`
-                const imageSrc = template.previewImageUrl
-                  ? template.previewImageUrl
-                  : template.image
-                    ? new URL(template.image, WEB_URL).toString()
-                    : null
-                return <TemplateCard key={template.slug} template={template} />
-              })}
+              {visible.map((template) => (
+                <TemplateCard key={template.slug} template={template} />
+              ))}
             </ul>
           </>
         )}

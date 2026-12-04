@@ -1,6 +1,5 @@
 "use client"
 
-import { client } from "@/lib/client"
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { Button } from "@workspace/ui/components/button"
@@ -16,7 +15,6 @@ import { useForm } from "@tanstack/react-form"
 import { TemplateFormFields, templateFormSchema } from "./template-form-fields"
 import type {
   EditableTemplate,
-  TemplateFormValues,
 } from "./template-form-fields"
 
 import {

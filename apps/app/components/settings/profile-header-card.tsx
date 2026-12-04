@@ -115,7 +115,6 @@ export function ProfileHeaderCard() {
   const name = user?.name ?? ""
   const email = user?.email ?? ""
   const initials = getInitials(name, email)
-  const avatarUrl = avatar.data?.imageUrl ?? getAvatarUrl(email, user?.image)
 
   return (
     <div className="flex flex-col gap-6 sm:flex-row sm:items-start">

@@ -1,9 +1,8 @@
 "use client"
 
 import { useState } from "react"
-import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useQueryClient } from "@tanstack/react-query"
 import { hasManagingRole } from "@workspace/auth/organization/roles"
-import { Button } from "@workspace/ui/components/button"
 import {
   Card,
   CardContent,
@@ -25,15 +24,9 @@ import {
   organizationProSeatCapacity,
 } from "@/lib/organization-billing-state"
 import { workspaceBillingSettingsPath } from "@/lib/workspace-paths"
-import { client } from "@/lib/client"
 
 import type { BillingOrganization } from "./organization-billing-types"
 
-
-const billingDateFormatter = new Intl.DateTimeFormat("en-US", {
-  dateStyle: "medium",
-  timeZone: "UTC",
-})
 
 import { BillingDetails, BillingActions } from "./organization-billing-parts"
 

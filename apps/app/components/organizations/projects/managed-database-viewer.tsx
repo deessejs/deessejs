@@ -7,13 +7,6 @@ export type { ManagedDatabasePageItem } from "./managed-database-viewer-types"
 
 import Link from "next/link"
 
-type ManagedDatabasePageItem = {
-  environment: string
-  name: string
-  status: string
-  regionId: string
-}
-
 export function ManagedDatabaseViewerPage({
   projectId,
   databaseId,
@@ -83,16 +76,3 @@ export function ManagedDatabaseViewerPage({
     </div>
   )
 }
-
-const PAGE_SIZE = 50
-
-type SchemaList = Awaited<
-  ReturnType<(typeof client.rpc.managedDatabases)["listSchemas"]>
->
-type TableList = Awaited<
-  ReturnType<(typeof client.rpc.managedDatabases)["listTables"]>
->
-type TableMetadata = TableList["tables"][number]
-type RowsPage = Awaited<
-  ReturnType<(typeof client.rpc.managedDatabases)["selectRows"]>
->

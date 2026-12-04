@@ -3,7 +3,6 @@
 import { client } from "@/lib/client"
 import { useState } from "react"
 import { ORPCError } from "@orpc/client"
-import { Button } from "@workspace/ui/components/button"
 import { OfficialBlockDialogHeader } from "./official-block-dialog-header"
 import { OfficialBlockDialogActions } from "./official-block-dialog-actions"
 import {

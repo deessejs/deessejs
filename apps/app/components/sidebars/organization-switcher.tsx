@@ -2,7 +2,6 @@
 
 import { client } from "@/lib/client"
 import { useState } from "react"
-import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { DropdownMenu, DropdownMenuTrigger } from "@workspace/ui/components/dropdown-menu"
 import {

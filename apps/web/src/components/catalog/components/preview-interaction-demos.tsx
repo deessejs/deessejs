@@ -1,3 +1,5 @@
+"use client"
+
 import { useState } from "react"
 import { Bell, Check, CircleAlert, Plus, Search, X } from "lucide-react"
 import { Badge } from "@workspace/ui/components/badge"
@@ -6,6 +8,7 @@ import { Input } from "@workspace/ui/components/input"
 import { Textarea } from "@workspace/ui/components/textarea"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@workspace/ui/components/dropdown-menu"
 import { cn } from "@workspace/ui/lib/utils"
+import { useDebouncedValue } from "@/hooks/catalog/use-debounced-value"
 
 export function SearchPreview() {
   const [query, setQuery] = useState("")

@@ -1,4 +1,3 @@
-import type { UseQueryResult } from "@tanstack/react-query"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@workspace/ui/components/card"
 import type { ProjectConfigInspectionQuery } from "./github-project-config-types"
 import { ProjectConfigInspectionState } from "./github-project-config-inspection"

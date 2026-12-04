@@ -4,8 +4,6 @@ import { client } from "@/lib/client"
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { ORPCError } from "@orpc/client"
-import type { RouterClient } from "@orpc/server"
-import type { appRouter } from "@workspace/api/router"
 import { Button } from "@workspace/ui/components/button"
 import {
   Dialog,

@@ -1,5 +1,4 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
-import { Home, Settings } from "lucide-react"
 import {
   Sidebar,
   SidebarContent,
@@ -28,15 +27,11 @@ export const Default: Story = {
             <SidebarGroupLabel>Workspace</SidebarGroupLabel>
             <SidebarMenu>
               <SidebarMenuItem>
-                <SidebarMenuButton isActive>
-                  <Home />
-                  <span>Overview</span>
-                </SidebarMenuButton>
+                <SidebarMenuButton isActive>Overview</SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>
                 <SidebarMenuButton>
-                  <Settings />
-                  <span>Settings</span>
+                  Settings
                 </SidebarMenuButton>
               </SidebarMenuItem>
             </SidebarMenu>

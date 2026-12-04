@@ -22,7 +22,6 @@ import {
 } from "lucide-react"
 import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query"
 import { getInitials } from "@/lib/initials"
-import { WEB_URL } from "@/lib/app-config"
 import { AccountDropdownMenu } from "./account-dropdown-menu"
 import { LogoutConfirmationDialog } from "./logout-confirmation-dialog"
 

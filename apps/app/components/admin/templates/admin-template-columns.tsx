@@ -1,34 +1,14 @@
 "use client"
 
 import Link from "next/link"
-import { useMemo, useState } from "react"
 import {
   createColumnHelper,
-  createSortedRowModel,
-  rowSortingFeature,
   sortFn_alphanumeric,
   sortFn_basic,
-  tableFeatures,
-  useTable,
 } from "@tanstack/react-table"
 import type { RouterClient } from "@orpc/server"
 import type { appRouter } from "@workspace/api/router"
-import { Button } from "@workspace/ui/components/button"
 import Image from "next/image"
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-} from "@workspace/ui/components/input-group"
-import {
-  ArrowDownIcon,
-  ArrowUpDownIcon,
-  ArrowUpIcon,
-  PlusIcon,
-  SearchIcon,
-  PencilIcon,
-} from "lucide-react"
-import { CreateTemplateDialog } from "./create-template-dialog"
 
 type AdminClient = RouterClient<typeof appRouter>
 export type AdminTemplate = Awaited<

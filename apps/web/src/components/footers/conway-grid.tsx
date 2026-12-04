@@ -10,7 +10,7 @@ import {
 } from "react"
 import { useReducedMotion } from "motion/react"
 import { useConwayGridEffects } from "@/hooks/footers/use-conway-grid-effects"
-
+import { cn } from "@workspace/ui/lib/utils"
 import {
   CELL_SIZE, ROWS, TICK_MS, INJECTION_RETRY_TICKS,
   FIRST_INJECTION_TICKS_MIN, FIRST_INJECTION_TICKS_MAX,

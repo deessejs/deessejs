@@ -56,10 +56,10 @@ export function sanitizeAnalyticsEvent(
   }
 }
 
-export function sanitizeSpeedInsightsEvent(
-  event: { url: string; route?: string },
+export function sanitizeSpeedInsightsEvent<TEvent extends { url: string; route?: string }>(
+  event: TEvent,
   isProductApp: boolean,
-) {
+): (TEvent & { url: string; route: string }) | null {
   if (!useCookieConsentStore.getState().consent.analytics) return null
 
   try {
