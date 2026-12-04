@@ -1,9 +1,19 @@
 import assert from "node:assert/strict";
+import {
+  mkdtempSync,
+  mkdirSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import test from "node:test";
 import {
   checkTsxLineLimit,
   countPhysicalLines,
   isTrackedTsxPath,
+  readTrackedTsxFile,
 } from "./check-tsx-line-limit.mjs";
 
 function sourceWithLines(count, lineEnding = "\n", finalNewline = false) {
@@ -40,4 +50,27 @@ test("only TSX paths are subject to this check", () => {
   assert.equal(isTrackedTsxPath("components/view.tsx"), true);
   assert.equal(isTrackedTsxPath("components/view.ts"), false);
   assert.equal(checkTsxLineLimit("example.ts", sourceWithLines(201)), null);
+});
+
+test("rejects symlinked and non-regular tracked TSX paths", () => {
+  const directory = mkdtempSync(join(tmpdir(), "tsx-line-limit-"));
+  const target = join(directory, "oversized.tsx");
+  const link = join(directory, "linked.tsx");
+  const nestedDirectory = join(directory, "directory.tsx");
+  writeFileSync(target, sourceWithLines(201));
+  mkdirSync(nestedDirectory);
+  symlinkSync(target, link);
+
+  try {
+    assert.throws(
+      () => readTrackedTsxFile(link),
+      /tracked TSX symbolic links are not allowed/,
+    );
+    assert.throws(
+      () => readTrackedTsxFile(nestedDirectory),
+      /tracked TSX path is not a regular file/,
+    );
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
 });

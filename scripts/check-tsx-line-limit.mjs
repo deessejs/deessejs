@@ -1,7 +1,14 @@
 import { execFileSync } from "node:child_process";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { readFileSync } from "node:fs";
+import {
+  closeSync,
+  constants,
+  fstatSync,
+  lstatSync,
+  openSync,
+  readFileSync,
+} from "node:fs";
 
 export const MAX_TSX_LINES = 200;
 
@@ -33,23 +40,68 @@ export function checkTsxLineLimit(path, contents, maxLines = MAX_TSX_LINES) {
   return lines > maxLines ? { path, lines, maxLines } : null;
 }
 
+export function readTrackedTsxFile(path) {
+  const pathStats = lstatSync(path);
+  if (pathStats.isSymbolicLink()) {
+    throw new Error("tracked TSX symbolic links are not allowed");
+  }
+  if (!pathStats.isFile()) {
+    throw new Error("tracked TSX path is not a regular file");
+  }
+
+  const noFollow = constants.O_NOFOLLOW ?? 0;
+  const descriptor = openSync(path, constants.O_RDONLY | noFollow);
+  try {
+    const descriptorStats = fstatSync(descriptor);
+    if (
+      !descriptorStats.isFile() ||
+      descriptorStats.dev !== pathStats.dev ||
+      descriptorStats.ino !== pathStats.ino
+    ) {
+      throw new Error("tracked TSX path changed while it was being checked");
+    }
+    return readFileSync(descriptor);
+  } finally {
+    closeSync(descriptor);
+  }
+}
+
 function main() {
-  const paths = execFileSync("git", ["ls-files", "-z", "--cached"], {
+  const entries = execFileSync("git", ["ls-files", "--stage", "-z", "--cached"], {
     encoding: "utf8",
   })
     .split("\0")
-    .filter(isTrackedTsxPath);
+    .filter(Boolean);
+  const paths = [];
+  let failed = false;
+  for (const entry of entries) {
+    const separator = entry.indexOf("\t");
+    const mode = entry.slice(0, separator).split(" ", 1)[0];
+    const path = entry.slice(separator + 1);
+    if (!isTrackedTsxPath(path)) continue;
+    if (mode !== "100644" && mode !== "100755") {
+      process.stderr.write(
+        `${path}: tracked TSX path has non-regular Git mode ${mode}\n`,
+      );
+      failed = true;
+      continue;
+    }
+    paths.push(path);
+  }
+
   const violations = paths.flatMap((path) => {
     try {
-      const violation = checkTsxLineLimit(path, readFileSync(path));
+      const violation = checkTsxLineLimit(path, readTrackedTsxFile(path));
       return violation ? [violation] : [];
     } catch (error) {
       if (error && typeof error === "object" && "code" in error && error.code === "ENOENT") {
         process.stderr.write(`${path}: tracked TSX file is missing from the working tree\n`);
-        process.exitCode = 1;
-        return [];
+      } else {
+        const message = error instanceof Error ? error.message : String(error);
+        process.stderr.write(`${path}: ${message}\n`);
       }
-      throw error;
+      failed = true;
+      return [];
     }
   });
 
@@ -57,10 +109,13 @@ function main() {
     for (const { path, lines, maxLines } of violations) {
       process.stderr.write(`${path}: ${lines} physical lines (maximum ${maxLines})\n`);
     }
+    failed = true;
+  }
+
+  if (failed) {
     process.exitCode = 1;
     return;
   }
-
   process.stdout.write(`Checked ${paths.length} tracked TSX files; maximum ${MAX_TSX_LINES} physical lines.\n`);
 }
 
