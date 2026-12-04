@@ -82,6 +82,22 @@ export const workspaceProjectFromPathname = (
   return { organizationSlug, projectId }
 }
 
+/** Whether a project-scoped workspace path is inside its settings section. */
+export const workspaceProjectSettingsFromPathname = (
+  pathname: string
+): { organizationSlug: string; projectId: string } | null => {
+  const project = workspaceProjectFromPathname(pathname)
+  if (!project) return null
+
+  const settingsPath = workspaceProjectSettingsPath(
+    project.organizationSlug,
+    project.projectId
+  )
+  return pathname === settingsPath || pathname.startsWith(`${settingsPath}/`)
+    ? project
+    : null
+}
+
 /** The GitHub project import flow for the organization. */
 export const workspaceProjectImportPath = (slug: string): string =>
   `${workspaceProjectsPath(slug)}/import`

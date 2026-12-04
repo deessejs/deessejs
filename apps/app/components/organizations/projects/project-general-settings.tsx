@@ -53,7 +53,9 @@ export function ProjectGeneralSettings({
           slug: organizationSlug,
           projectId,
           displayName:
-            displayName === repositoryProjectName(repositoryFullName) ? null : displayName,
+            displayName === repositoryProjectName(repositoryFullName)
+              ? null
+              : displayName,
         })
         update(result.displayName ?? repositoryProjectName(repositoryFullName))
         form.reset({ displayName })
@@ -77,12 +79,16 @@ export function ProjectGeneralSettings({
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
-      <header className="flex flex-col gap-2">
-        <h1 className="text-3xl font-semibold tracking-tight">
+      <header className="flex flex-col gap-2 border-b pb-6">
+        <p className="text-xs font-medium tracking-wider text-muted-foreground uppercase">
           Project settings
+        </p>
+        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
+          {name}
         </h1>
         <p className="text-sm text-muted-foreground">
-            General settings for {name}.
+          Manage this project&apos;s display name. Its GitHub repository and
+          project address stay the same.
         </p>
       </header>
       <Card>
@@ -137,8 +143,8 @@ export function ProjectGeneralSettings({
                   id="project-display-name-help"
                   className="text-sm text-muted-foreground"
                 >
-                  Use “{repositoryProjectName(repositoryFullName)}” to clear the custom
-                  name and show the GitHub repository name.
+                  Use “{repositoryProjectName(repositoryFullName)}” to clear the
+                  custom name and show the GitHub repository name.
                 </p>
               </div>
               <form.Subscribe
@@ -185,7 +191,5 @@ export function ProjectGeneralSettings({
 }
 
 function repositoryProjectName(repositoryFullName: string): string {
-  return (
-    repositoryFullName.split("/").at(-1) ?? repositoryFullName
-  )
+  return repositoryFullName.split("/").at(-1) ?? repositoryFullName
 }
