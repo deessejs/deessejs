@@ -9,6 +9,8 @@ import {
 } from "react"
 import { useRouter } from "next/navigation"
 
+import { projectContextKey } from "@/lib/dashboard-context-keys"
+
 export type ProjectContextData = {
   organizationId: string
   organizationSlug: string
@@ -18,7 +20,7 @@ export type ProjectContextData = {
 
 export type ProjectContextValue = ProjectContextData & {
   refresh: () => void
-  update: (patch: Partial<Pick<ProjectContextData, "name">>) => void
+  update: (name: string) => void
 }
 
 export const ProjectContext = createContext<ProjectContextValue | null>(null)
@@ -31,17 +33,31 @@ export function ProjectProvider({
   children: ReactNode
 }) {
   const router = useRouter()
-  const [current, setCurrent] = useState(project)
+  const scopeKey = projectContextKey(project)
+  const [nameOverride, setNameOverride] = useState<{
+    scopeKey: string
+    name: string
+  } | null>(null)
+  const name =
+    nameOverride?.scopeKey === scopeKey ? nameOverride.name : project.name
   const refresh = useCallback(() => router.refresh(), [router])
   const update = useCallback(
-    (patch: Partial<Pick<ProjectContextData, "name">>) => {
-      setCurrent((previous) => ({ ...previous, ...patch }))
+    (nextName: string) => {
+      setNameOverride({ scopeKey, name: nextName })
     },
-    [],
+    [scopeKey],
   )
+  const { organizationId, organizationSlug, projectId } = project
   const value = useMemo(
-    () => ({ ...current, refresh, update }),
-    [current, refresh, update],
+    () => ({
+      organizationId,
+      organizationSlug,
+      projectId,
+      name,
+      refresh,
+      update,
+    }),
+    [organizationId, organizationSlug, projectId, name, refresh, update],
   )
 
   return (

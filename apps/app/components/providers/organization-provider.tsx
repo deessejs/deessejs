@@ -9,6 +9,8 @@ import {
 } from "react"
 import { useRouter } from "next/navigation"
 
+import { organizationContextKey } from "@/lib/dashboard-context-keys"
+
 export type OrganizationContextData = {
   id: string
   slug: string
@@ -18,7 +20,7 @@ export type OrganizationContextData = {
 
 export type OrganizationContextValue = OrganizationContextData & {
   refresh: () => void
-  update: (patch: Partial<Pick<OrganizationContextData, "name">>) => void
+  update: (name: string) => void
 }
 
 export const OrganizationContext =
@@ -32,17 +34,24 @@ export function OrganizationProvider({
   children: ReactNode
 }) {
   const router = useRouter()
-  const [current, setCurrent] = useState(organization)
+  const scopeKey = organizationContextKey(organization)
+  const [nameOverride, setNameOverride] = useState<{
+    scopeKey: string
+    name: string
+  } | null>(null)
+  const name =
+    nameOverride?.scopeKey === scopeKey ? nameOverride.name : organization.name
   const refresh = useCallback(() => router.refresh(), [router])
   const update = useCallback(
-    (patch: Partial<Pick<OrganizationContextData, "name">>) => {
-      setCurrent((previous) => ({ ...previous, ...patch }))
+    (nextName: string) => {
+      setNameOverride({ scopeKey, name: nextName })
     },
-    [],
+    [scopeKey],
   )
+  const { id, slug, role } = organization
   const value = useMemo(
-    () => ({ ...current, refresh, update }),
-    [current, refresh, update],
+    () => ({ id, slug, name, role, refresh, update }),
+    [id, slug, name, role, refresh, update],
   )
 
   return (

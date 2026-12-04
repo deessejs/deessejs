@@ -55,9 +55,7 @@ export function ProjectGeneralSettings({
           displayName:
             displayName === repositoryProjectName(repositoryFullName) ? null : displayName,
         })
-        update({
-          name: result.displayName ?? repositoryProjectName(repositoryFullName),
-        })
+        update(result.displayName ?? repositoryProjectName(repositoryFullName))
         form.reset({ displayName })
         await queryClient.invalidateQueries({
           queryKey: organizationProjectQueryKey(organizationSlug, projectId),
