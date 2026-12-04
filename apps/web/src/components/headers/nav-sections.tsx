@@ -23,6 +23,8 @@ type NavItem = {
   href: string
   description?: string
   external?: boolean
+  comingSoon?: boolean
+  desktopColumn?: 1 | 2
 }
 
 /** A vertical category inside a section dropdown (header + stacked items). */
@@ -83,22 +85,27 @@ const NAV_SECTIONS: ReadonlyArray<NavSection> = [
             external: true,
           },
           {
+            label: "FP",
+            href: "https://fp.deessejs.com",
+            description: "Functional primitives",
+            external: true,
+            desktopColumn: 1,
+          },
+          {
             label: "DRPC",
             href: "https://drpc.deessejs.com",
             description: "Durable RPC for agent workflows",
             external: true,
+            comingSoon: true,
+            desktopColumn: 2,
           },
           {
             label: "Collections",
             href: "https://collections.deessejs.com",
             description: "Type-safe data access",
             external: true,
-          },
-          {
-            label: "FP",
-            href: "https://fp.deessejs.com",
-            description: "Functional primitives",
-            external: true,
+            comingSoon: true,
+            desktopColumn: 2,
           },
         ],
       },
@@ -300,13 +307,20 @@ export function NavSections({
                   <ul className="flex flex-col gap-2 pb-1">
                     {category.items.map((item) => (
                       <li key={item.label}>
-                        <Link
-                          href={item.href}
-                          className="text-sm text-foreground transition-colors hover:text-foreground/70"
-                          {...externalProps(item.external)}
-                        >
-                          {item.label}
-                        </Link>
+                        {item.comingSoon ? (
+                          <span className="flex items-center justify-between gap-2 text-sm text-muted-foreground">
+                            {item.label}
+                            <span className="text-xs">Coming soon</span>
+                          </span>
+                        ) : (
+                          <Link
+                            href={item.href}
+                            className="text-sm text-foreground transition-colors hover:text-foreground/70"
+                            {...externalProps(item.external)}
+                          >
+                            {item.label}
+                          </Link>
+                        )}
                       </li>
                     ))}
                   </ul>
@@ -437,31 +451,50 @@ function DesktopDropdown({ section }: { section: NavSection }) {
 
 /** Single category column inside the desktop dropdown. */
 function DesktopCategoryColumn({ category }: { category: NavCategory }) {
+  const hasDesktopColumns = category.items.some(
+    (item) => item.desktopColumn !== undefined
+  )
+  const columns = hasDesktopColumns
+    ? ([1, 2] as const).map((column) =>
+        category.items.filter((item) => item.desktopColumn === column || (column === 1 && item.desktopColumn === undefined))
+      )
+    : [category.items]
   return (
     <div className="flex flex-col gap-2">
       <span className="text-label-13 font-semibold tracking-wider text-muted-foreground uppercase">
         {category.label}
       </span>
-      <ul className="flex flex-col gap-1">
-        {category.items.map((item) => (
-          <li key={item.label}>
-            <NavigationMenuLink asChild>
-              <Link
-                href={item.href}
-                className="text-foreground hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:text-accent-foreground"
-                {...externalProps(item.external)}
-              >
-                <span className="text-sm font-medium">{item.label}</span>
-                {item.description ? (
-                  <span className="text-xs text-muted-foreground group-hover:text-accent-foreground/80">
-                    {item.description}
-                  </span>
-                ) : null}
-              </Link>
-            </NavigationMenuLink>
-          </li>
+      <div className={cn("grid gap-3", columns.length > 1 && "grid-cols-2")}>
+        {columns.map((column, index) => (
+          <ul key={index} className="flex flex-col gap-1">
+            {column.map((item) => (
+              <li key={item.label}>
+                {item.comingSoon ? (
+                  <div className="flex min-h-9 flex-col justify-center rounded-md px-3 py-2 text-muted-foreground">
+                    <span className="text-sm font-medium">{item.label}</span>
+                    <span className="text-xs">Coming soon</span>
+                  </div>
+                ) : (
+                  <NavigationMenuLink asChild>
+                    <Link
+                      href={item.href}
+                      className="text-foreground hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:text-accent-foreground"
+                      {...externalProps(item.external)}
+                    >
+                      <span className="text-sm font-medium">{item.label}</span>
+                      {item.description ? (
+                        <span className="text-xs text-muted-foreground group-hover:text-accent-foreground/80">
+                          {item.description}
+                        </span>
+                      ) : null}
+                    </Link>
+                  </NavigationMenuLink>
+                )}
+              </li>
+            ))}
+          </ul>
         ))}
-      </ul>
+      </div>
     </div>
   )
 }
