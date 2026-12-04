@@ -4,14 +4,12 @@ import { ORPCError } from "@orpc/client"
 
 import { readWorkspaceOrganization } from "@/lib/workspace-organization"
 import { hasManagingRole } from "@workspace/auth/organization/roles"
-import { Suspense } from "react"
 import { cookies } from "next/headers"
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@workspace/ui/components/sidebar"
 import { SIDEBAR_COOKIE_NAME } from "@workspace/ui/lib/sidebar"
 import { AppHeader } from "@/components/headers/app-header"
 import { WorkspaceCreateMenu } from "@/components/headers/workspace-create-menu"
 import { WorkspaceSidebar } from "@/components/sidebars/workspace-sidebar"
-import { PageSkeleton } from "@/components/loading/page-skeleton"
 import { OrganizationProvider } from "@/components/providers/organization-provider"
 import { organizationContextKey } from "@/lib/dashboard-context-keys"
 
@@ -77,11 +75,7 @@ export default async function OrganizationLayout({
               role: organization.role,
             }}
           >
-            <Suspense
-              fallback={<PageSkeleton label="Loading workspace page" variant="cards" />}
-            >
-              {children}
-            </Suspense>
+            {children}
           </OrganizationProvider>
         </div>
       </SidebarInset>
