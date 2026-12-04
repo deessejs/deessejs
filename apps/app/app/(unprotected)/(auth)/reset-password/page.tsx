@@ -1,6 +1,6 @@
 import { AuthContainer, ResetPasswordForm } from "@/components/auth"
 
-export default async function ResetPasswordPage({
+export default async function Page({
 	searchParams,
 }: {
 	searchParams: Promise<{ token?: string }>

@@ -1,7 +1,7 @@
 import { OrganizationBilling } from "@/components/settings/organization-billing"
 import { readWorkspaceOrganization } from "@/lib/workspace-organization"
 
-export default async function OrganizationBillingPage({
+export default async function Page({
   params,
   searchParams,
 }: {
