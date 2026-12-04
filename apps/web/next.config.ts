@@ -25,7 +25,9 @@ const repositoryDirectory = resolve(process.cwd(), "../..")
 const configPath = resolve(process.cwd(), "content-collections.ts")
 const appDirectory = dirname(configPath)
 const requireFromApp = createRequire(import.meta.url)
-const coreRequire = createRequire(requireFromApp.resolve("@content-collections/core"))
+const coreRequire = createRequire(
+  requireFromApp.resolve("@content-collections/core/package.json")
+)
 const { glob } = coreRequire("tinyglobby")
 
 function contentSourcePath(filePath: string): string {
