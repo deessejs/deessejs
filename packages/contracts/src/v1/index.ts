@@ -1,5 +1,9 @@
 export { TemplateV1, type TemplateV1 as TemplateV1Type } from "./template.js"
 export {
+  ProjectDisplayNameUpdateV1,
+  type ProjectDisplayNameUpdateV1 as ProjectDisplayNameUpdateV1Type,
+} from "./project.js"
+export {
   MyOrganizationsListResponseV1,
   type MyOrganizationsListResponseV1 as MyOrganizationsListResponseV1Type,
 } from "./my-organizations.js"

@@ -46,7 +46,7 @@ type NavSection = {
  *
  * Categories mirror the pattern at vercel.com: a top-level section
  * opens a dropdown with vertical category headers (Learn / Use Cases /
- * Explore, Templates / Ecosystem / Surface). Enterprise and Pricing are
+ * Explore, Templates / Ecosystem). Enterprise and Pricing are
  * plain links because they have a single destination.
  */
 const NAV_SECTIONS: ReadonlyArray<NavSection> = [
@@ -98,23 +98,6 @@ const NAV_SECTIONS: ReadonlyArray<NavSection> = [
             label: "FP",
             href: "https://fp.deessejs.com",
             description: "Functional primitives",
-            external: true,
-          },
-        ],
-      },
-      {
-        label: "DeesseJS surface",
-        items: [
-          {
-            label: "UI",
-            href: "https://ui.deessejs.com",
-            description: "Component library",
-            external: true,
-          },
-          {
-            label: "Admin",
-            href: "https://admin.deessejs.com",
-            description: "Operator console",
             external: true,
           },
         ],

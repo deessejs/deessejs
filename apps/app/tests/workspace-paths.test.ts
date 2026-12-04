@@ -11,6 +11,7 @@ import {
   workspaceHomePath,
   workspaceBillingSettingsPath,
   workspaceOrganizationSettingsPath,
+  workspaceProjectSettingsPath,
   workspacePath,
   workspaceSettingsPath,
 } from "../lib/workspace-paths"
@@ -70,6 +71,12 @@ describe("the workspace paths", () => {
       "/acme/settings/organization"
     )
     expect(workspaceBillingSettingsPath("acme")).toBe("/acme/settings/billing")
+  })
+
+  it("builds project settings without changing project identity", () => {
+    expect(workspaceProjectSettingsPath("acme", "project-id")).toBe(
+      "/acme/projects/project-id/settings"
+    )
   })
 })
 

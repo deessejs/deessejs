@@ -1,5 +1,5 @@
 {
-  "id": "9a08b597-ff79-45e3-8f68-57ceb200d498",
+  "id": "54b959d0-56e0-41ba-955a-c84d24b56a16",
   "prevId": "e572a942-e169-4228-9fda-5e1b030f3823",
   "version": "7",
   "dialect": "postgresql",
@@ -2463,6 +2463,12 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
+        },
+        "display_name": {
+          "name": "display_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         },
         "repository_url": {
           "name": "repository_url",
@@ -5655,61 +5661,6 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.feature_flag_state": {
-      "name": "feature_flag_state",
-      "schema": "",
-      "columns": {
-        "environment": {
-          "name": "environment",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "key": {
-          "name": "key",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "enabled": {
-          "name": "enabled",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {
-        "feature_flag_state_pk": {
-          "name": "feature_flag_state_pk",
-          "columns": [
-            "environment",
-            "key"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "feature_flag_state_key_check": {
-          "name": "feature_flag_state_key_check",
-          "value": "\"feature_flag_state\".\"key\" = 'managed-databases'"
-        },
-        "feature_flag_state_environment_check": {
-          "name": "feature_flag_state_environment_check",
-          "value": "\"feature_flag_state\".\"environment\" IN ('development', 'test', 'preview', 'production')"
-        }
-      },
       "isRLSEnabled": false
     }
   },
