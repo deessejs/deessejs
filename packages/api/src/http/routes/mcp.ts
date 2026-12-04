@@ -236,7 +236,7 @@ export const mountMcpRoutes = (api: Hono<ApiEnv>): void => {
 
     return c.json({
       resource,
-      authorization_servers: [authIssuer],
+      authorization_servers: [AUTH_ISSUER],
       bearer_methods_supported: ["header"],
       scopes_supported: ["templates:read", "organizations:read"],
     })
