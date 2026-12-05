@@ -175,6 +175,39 @@ jobs:
       - name: Test local agent worktree URL selection
         run: pnpm test:dev-agent
 
+  test-unit-affected:
+    name: Test (Affected Unit Feedback)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      NODE_ENV: test
+      BETTER_AUTH_SECRET: ci-test-secret-which-is-long-enough-to-pass-the-32-char-validation
+      AFFECTED_TEST_BASE: ${{ github.event.pull_request.base.sha }}
+      AFFECTED_TEST_HEAD: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+      - uses: vercel/setup-turborepo-remote-cache-action@v1.1.0
+        with:
+          team: ${{ vars.TURBO_TEAM }}
+      # Match the existing test task's ^build prerequisite before invoking Vitest directly.
+      - run: pnpm turbo build
+      - name: Run related Vitest tests or safely fall back to the full suite
+        run: node scripts/affected-vitest.mjs
+
   cli-init-e2e:
     name: CLI init consumer E2E
     runs-on: ubuntu-latest
