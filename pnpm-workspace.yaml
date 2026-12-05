@@ -114,7 +114,8 @@ catalog:
 
   # Motion (apps/web, homepage contract cell animations)
   motion: ^13.1.1
-  "next": ^16.4.6
+  "next": 16.5.0
+  next-peer: ^16.4.6
   open: ^11.0.1
   oxfmt: ^0.75.0
 
