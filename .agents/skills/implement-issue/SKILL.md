@@ -35,10 +35,12 @@ An implementation that raises actual risk above R0, or whose issue did not enter
 
 ## Commit and open the PR
 
-1. Commit and push the completed implementation branch. Do not push to `staging` or `main`.
-2. Use the canonical `.agents/skills/create-pr/SKILL.md` workflow. Follow its duplicate checks, PR template, changeset rules, applicable PR labels, and `staging` target. For an issue-driven PR, link it in GitHub's Development panel using the documented GraphQL `addCloseIssueReferences` workflow. A PR targeting `staging` does not close the issue. Do not invent a different linking convention.
-3. Apply the actual `risk:*` label to the PR, along with other applicable labels confirmed to exist. Never replace the issue's triage risk label with the implementation assessment.
-4. Do not merge the PR. Report the issue and PR URLs, branch and commit, original issue risk, actual PR risk and evidence, whether it is outside the R0 automatic lane, changeset status, and the final CI status after monitoring.
+1. Check for an open PR already tracking this issue or the same outcome before creating another. If one exists, use it as the single live work record and follow its current head and review state. If prior work is paused without a useful diff or PR, continue that branch/worktree when available; do not create an empty PR. If it is unavailable, state the missing artifact and concrete next step before restarting elsewhere.
+2. Do not wait for the full implementation or exhaustive verification. As soon as the branch has a coherent first useful diff that communicates the goal and gives reviewers meaningful progress, commit and push it, then open a draft PR toward `staging` in the same work sequence. Never push to `staging` or `main`. Follow the canonical `.agents/skills/create-pr/SKILL.md` workflow for duplicate checks, template, changeset rules, labels, and issue link. A PR targeting `staging` does not close the issue.
+3. Use that one PR as the live work record. Its description must state the goal, completed scope, incomplete scope, verification already performed, and next verification. Push incremental commits to it, read CI and GitHub reviewer feedback for the matching head, and keep the description current. Do not create a replacement PR to reset or avoid review history.
+4. Apply the actual `risk:*` label to the PR, along with other applicable labels confirmed to exist. Never replace the issue's triage risk label with the implementation assessment.
+5. Keep the PR draft until required CI, independent exact-head native review, and the coordinator readiness gate pass. Preserve the formal GitHub `COMMENT` review procedure in [review-pr](../review-pr/SKILL.md), including exact-SHA submission and readback. The coordinator must verify current head, review identity/URL/state/SHA, complete review threads, and required CI for the same SHA immediately before reporting ready. Human merge authority remains distinct. This implementation workflow never merges or deploys.
+6. Report the issue and PR URLs, branch and commit, original issue risk, actual PR risk and evidence, whether it is outside the R0 automatic lane, changeset status, and the final exact-head review and CI status. If the work pauses before a useful diff or any gate remains incomplete, report that plainly and identify the next step.
 
 ## Monitor checks after opening the PR
 
@@ -77,4 +79,4 @@ Coordinator decision examples:
 
 ## Boundary for the R0 pilot
 
-The implementation phase never merges. An authorized R0 orchestrator may consider merging to `staging` only when all of these are true: the issue passed open, `status:ready`, R0 intake; the PR is linked to the issue and labeled with actual `risk:r0`; the coordinator readiness gate above passes and the independent review is clean; all required CI checks are green for the same current head; there are no unresolved review threads or merge conflicts; the PR is not a draft; and GitHub branch rules and permissions allow the action. Any risk escalation, finding, failed or incomplete check, stale or missing review record, or uncertain policy stops auto-merge and must be reported or escalated. Never promote `staging` to `main` or change release policy.
+R0 is an intake and readiness classification, not merge authority. The implementation and coordinator workflows never merge, enable auto-merge, or deploy. A separate human retains merge authority and makes any release decision under repository branch protection. Never promote `staging` to `main` or change release policy.
