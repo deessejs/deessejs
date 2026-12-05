@@ -83,7 +83,7 @@ Start with this reduced version of the first-party manifest. The `$schema` and `
 }
 ```
 
-The schema requires `$schema`, `formatVersion: 1`, a lowercase hyphenated `name`, a SemVer `version`, a non-empty `description`, `provides`, and `install.packages` and `install.files` arrays. Unknown keys are rejected. Each package id must be unique and each package must map a `package.json`. File `from` and `to` paths must be safe relative paths. A `to` target can refer to an output package by id or to an existing package path with `packagePath`.
+The schema requires `$schema`, `formatVersion: 1`, a lowercase hyphenated `name`, a SemVer `version`, a non-empty `description`, and `install.packages` and `install.files` arrays. `provides` defaults to an empty array. Unknown keys are rejected. Each package id must be unique and each package must map a `package.json`. File `from` and `to` paths must be safe relative paths. A `to` target can refer to an output package by id or to an existing package path with `packagePath`.
 
 Optional manifest fields are:
 
