@@ -130,8 +130,8 @@ On success, the CLI reports `Added upstash-redis to target web.` and, when `--in
 
 An integration targets an existing file using `target.packagePath` and `target.path`. Its package directory must have a readable `package.json`. The CLI supports these operation types:
 
-- `registerRuntimePlugin` targets an existing JavaScript or TypeScript file, imports a named plugin factory, and calls it in the target's `plugins` array. The array must be unambiguous and flat.
-- `mergeAdminPages` targets an existing JavaScript or TypeScript file, imports a named page export, and appends it to a simple `admin({ pages: [...] })` registration. The `admin()` call must be unambiguous; an existing options object must contain a simple `pages` array.
+- `registerRuntimePlugin` targets an existing JavaScript or TypeScript file, imports a named plugin factory, and calls it in the target's `plugins` array. Use one unambiguous, flat array.
+- `mergeAdminPages` targets an existing JavaScript or TypeScript file, imports a named page export, and appends it to a simple `admin({ pages: [...] })` registration. Use one unambiguous `admin()` call. Its existing options object must include a simple `pages` array.
 - `addCssImport` targets an existing CSS file and inserts an `@import` line if that exact import is not already present.
 
 For example, a block that includes an output package exporting `featurePlugin` and its stylesheet can register the plugin and import its CSS in one `install.integrations` array:
