@@ -102,7 +102,7 @@ Run the check from the block directory or pass its path:
 deessejs block check ./upstash-redis --json
 ```
 
-For this block, success returns `"ok": true`, five declared and checked files, the `@workspace/cache` package, and an empty `"diagnostics": []`. Human-readable output shows the block name, file and package counts, and `result: valid`. A non-zero exit status means the descriptor or an asset failed validation.
+For this block, success returns `"ok": true`, five declared and checked files, the `@workspace/cache` package, and an empty `"diagnostics": []`. Human-readable output shows the block name, file and package counts, and `result: valid`. A non-zero exit means the check failed. Inspect diagnostics for descriptor, file, package, or source retrieval errors.
 
 The same command accepts a public HTTPS GitHub repository or supported directory URL. Use `--ref <git-ref>` to select a GitHub ref. The [CLI block inspection guide](../../cli-blocks) documents `block info`.
 
