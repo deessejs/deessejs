@@ -1,19 +1,15 @@
 "use client"
 
 import { client } from "@/lib/client"
-import { useRef, useState } from "react"
+import { useState } from "react"
 import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from "@workspace/ui/components/avatar"
 import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
 
 import { getInitials } from "@/lib/initials"
 import { useForm } from "@tanstack/react-form"
+import { ProfileAvatarControls } from "./profile-avatar-controls"
 
 const profileAvatarQueryOptions = () =>
   queryOptions({
@@ -23,13 +19,6 @@ const profileAvatarQueryOptions = () =>
   })
 const avatarContentTypes = ["image/jpeg", "image/png", "image/webp"] as const
 
-const VERCEL_AVATAR_BASE = "https://vercel.com/api/www/avatar"
-
-function getAvatarUrl(email: string, image?: string | null): string {
-  if (image) return image
-  return `${VERCEL_AVATAR_BASE}?s=160&u=${encodeURIComponent(email)}&dpl=dpl_AS99V7XmtTzE4xdb72tYFtNTVV48`
-}
-
 /**
  * Combined "Public profile" card on /account/settings/profile: avatar
  * (with a disabled Change avatar button as V1 placeholder) and name
@@ -38,7 +27,6 @@ function getAvatarUrl(email: string, image?: string | null): string {
  */
 export function ProfileHeaderCard() {
   const queryClient = useQueryClient()
-  const avatarInputRef = useRef<HTMLInputElement>(null)
   const { data: session } = client.auth.useSession()
   const avatar = useQuery({
     ...profileAvatarQueryOptions(),
@@ -120,56 +108,20 @@ export function ProfileHeaderCard() {
   const name = user?.name ?? ""
   const email = user?.email ?? ""
   const initials = getInitials(name, email)
-  const avatarUrl = avatar.data?.imageUrl ?? getAvatarUrl(email, user?.image)
 
   return (
     <div className="flex flex-col gap-6 sm:flex-row sm:items-start">
-      <div className="flex flex-col items-center gap-3 sm:w-48">
-        <Avatar className="size-24 rounded-lg">
-          {(avatar.data?.imageUrl || user?.image) && (
-            <AvatarImage src={avatarUrl} alt={name || email} />
-          )}
-          <AvatarFallback className="rounded-lg text-2xl">
-            {initials}
-          </AvatarFallback>
-        </Avatar>
-        <Input
-          ref={avatarInputRef}
-          className="sr-only"
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          disabled={avatarBusy}
-          aria-label="Choose an avatar image"
-          onChange={(event) => {
-            void handleAvatarChange(event.currentTarget.files?.[0]).then(
-              () => undefined
-            )
-            event.currentTarget.value = ""
-          }}
-        />
-        <div className="flex flex-wrap justify-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            type="button"
-            disabled={avatarBusy}
-            onClick={() => avatarInputRef.current?.click()}
-          >
-            {avatarBusy ? "Saving..." : "Change avatar"}
-          </Button>
-          {avatar.data?.imageUrl && (
-            <Button
-              variant="ghost"
-              size="sm"
-              type="button"
-              disabled={avatarBusy}
-              onClick={() => void handleAvatarRemove().then(() => undefined)}
-            >
-              Remove upload
-            </Button>
-          )}
-        </div>
-      </div>
+      <ProfileAvatarControls
+        avatarUrl={avatar.data?.imageUrl ?? user?.image ?? ""}
+        showAvatarImage={Boolean(avatar.data?.imageUrl || user?.image)}
+        uploadedAvatar={Boolean(avatar.data?.imageUrl)}
+        name={name}
+        email={email}
+        initials={initials}
+        busy={avatarBusy}
+        onChange={(file) => void handleAvatarChange(file)}
+        onRemove={() => void handleAvatarRemove()}
+      />
       <form
         onSubmit={(e) => {
           e.preventDefault()
