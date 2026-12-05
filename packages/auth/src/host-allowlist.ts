@@ -4,7 +4,7 @@
  * trusted origins, so Vercel preview hosts are limited to project aliases
  * in our Vercel team. Do not replace these patterns with *.vercel.app.
  *
- * Localhost entries are available only in development.
+ * Localhost entries are available only in development and tests.
  */
 
 const PRODUCTION_HOSTS = [
@@ -32,7 +32,9 @@ const VERCEL_PREVIEW_HOSTS =
 export const HOST_ALLOWLIST = [
   ...PRODUCTION_HOSTS,
   ...VERCEL_PREVIEW_HOSTS,
-  ...(process.env.NODE_ENV === "development" ? DEV_HOSTS : []),
+  ...(process.env.NODE_ENV === "development" || process.env.NODE_ENV === "test"
+    ? DEV_HOSTS
+    : []),
 ] as const
 
 /**
