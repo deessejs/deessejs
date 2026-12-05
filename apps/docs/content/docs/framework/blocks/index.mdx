@@ -1,0 +1,187 @@
+---
+title: Blocks
+description: Author and install copy-first DeesseJS blocks with a versioned manifest.
+---
+
+A block is a versioned `deesse-block.json` manifest plus source files. It declares package outputs and file mappings, and can describe environment variables and manual steps. The CLI validates the descriptor and assets, previews an installation plan, then copies files and applies the supported integration operations.
+
+Choose a block when you want to distribute project setup that a CLI can copy into a consumer repository. Choose a [plugin](../plugins) when you are implementing runtime behavior that an application registers with `createDeesse`. A block can install a plugin package and register it, but either can be used without the other.
+
+## Before you begin
+
+- Use the published `@deessejs/cli` `latest` version. It resolves to `3.6.1` as of December 5, 2026.
+- For a local block, put `deesse-block.json` at the block directory root and keep every declared `from` file inside that directory.
+- To install a block, run the CLI from a consumer project with a valid root `deesse.json`. Its `packageTargets` must include the target id you pass to `--target`, and that target must resolve to an existing package directory with a `package.json`.
+- Use a package manager supported by the CLI. If the block adds a workspace package, ensure the workspace includes that package path.
+
+## Inspect a real block
+
+The first-party [`upstash-redis` block](https://github.com/deessejs/blocks/tree/main/upstash-redis) adds a cache package. Its source layout is:
+
+```text
+upstash-redis/
+├── deesse-block.json
+└── files/
+    └── cache/
+        ├── package.json
+        ├── tsconfig.json
+        └── src/
+            ├── cache.ts
+            ├── client.ts
+            └── index.ts
+```
+
+Its manifest declares a `cache` output at `packages/cache`, maps source files into that package, and describes two required environment variables. The public [manifest](https://raw.githubusercontent.com/deessejs/blocks/main/upstash-redis/deesse-block.json) and [package manifest](https://raw.githubusercontent.com/deessejs/blocks/main/upstash-redis/files/cache/package.json) show the complete first-party files.
+
+## Write the manifest
+
+Start with this reduced version of the first-party manifest. The `$schema` and `formatVersion` select the public block descriptor contract:
+
+```json
+{
+  "$schema": "https://app.deessejs.com/schema/block/v1.json",
+  "formatVersion": 1,
+  "name": "upstash-redis",
+  "version": "0.1.0",
+  "description": "Adds an Upstash Redis-backed cache package.",
+  "provides": [
+    { "capability": "redis", "provider": "upstash", "package": "cache" },
+    { "capability": "cache", "provider": "upstash", "package": "cache" }
+  ],
+  "install": {
+    "packages": [{ "id": "cache", "path": "packages/cache" }],
+    "files": [
+      {
+        "from": "files/cache/package.json",
+        "to": { "package": "cache", "path": "package.json" }
+      },
+      {
+        "from": "files/cache/tsconfig.json",
+        "to": { "package": "cache", "path": "tsconfig.json" }
+      },
+      {
+        "from": "files/cache/src/client.ts",
+        "to": { "package": "cache", "path": "src/client.ts" }
+      },
+      {
+        "from": "files/cache/src/cache.ts",
+        "to": { "package": "cache", "path": "src/cache.ts" }
+      },
+      {
+        "from": "files/cache/src/index.ts",
+        "to": { "package": "cache", "path": "src/index.ts" }
+      }
+    ],
+    "environment": [
+      { "name": "UPSTASH_REDIS_REST_URL", "required": true, "secret": false },
+      { "name": "UPSTASH_REDIS_REST_TOKEN", "required": true, "secret": true }
+    ],
+    "manualSteps": [
+      "Set the required Upstash Redis environment variables in the consuming application."
+    ]
+  }
+}
+```
+
+The schema requires `$schema`, `formatVersion: 1`, a lowercase hyphenated `name`, a SemVer `version`, a non-empty `description`, `provides`, and `install.packages` and `install.files` arrays. Unknown keys are rejected. Each package id must be unique and each package must map a `package.json`. File `from` and `to` paths must be safe relative paths. A `to` target can refer to an output package by id or to an existing package path with `packagePath`.
+
+Optional manifest fields are:
+
+- `provides`: capability, provider, and declared output package. The package id must exist in `install.packages`.
+- `install.integrations`: edits to existing project files through one or more supported operations, described below.
+- `install.environment`: names and metadata for required or secret values. For `upstash-redis`, the CLI also ensures both Upstash variables appear in `.env.example`.
+- `install.manualSteps`: instructions the consumer must perform outside the automated file plan.
+
+The block schema validates descriptor shape and safe relative paths. `block check` also reads each declared source asset and each output `package.json`. It does not confirm that an environment service exists or that the consumer has configured secret values.
+
+## Validate the source
+
+Run the check from the block directory or pass its path:
+
+```sh
+deessejs block check ./upstash-redis --json
+```
+
+For the first-party block, a successful result has `"ok": true`, `"filesDeclared": 5`, `"filesChecked": 5`, `"packages": [{ "id": "cache", "path": "packages/cache", "name": "@workspace/cache" }]`, and an empty `"diagnostics": []` array. The human-readable output reports the block name, the checked file count, package count, and `result: valid`. A non-zero exit status and diagnostics indicate an invalid descriptor, unreadable asset, or invalid package manifest.
+
+The same command accepts a public HTTPS GitHub repository or supported directory URL. Use `--ref <git-ref>` to select a GitHub ref. See [CLI block inspection](../../cli-blocks) for `block info` and its output.
+
+## Preview and install the block
+
+From the consumer project root, choose the id declared in `deesse.json` `packageTargets`. For example, with a target named `web`:
+
+```sh
+deessejs add upstash-redis --target web --dry-run --verbose
+```
+
+The dry run prints the planned output package, the files and project changes, the manual step, and finishes with `Dry run complete. No files were changed.` It does not modify the project or install dependencies.
+
+After reviewing the plan, apply it and ask the detected package manager to install dependencies:
+
+```sh
+deessejs add upstash-redis --target web --yes --install
+```
+
+On success, the CLI reports `Added upstash-redis to target web.` and, when `--install` succeeds, `Dependencies installed.` The plan adds the `packages/cache` files, links the output package from the selected target, records the installation in `.deesse/blocks.json`, and adds the declared environment variable names to `.env.example`. The user must create an Upstash Redis database and set actual values locally. The CLI does not read or write `.env`, store secret values, or provision an account.
+
+`--yes` applies without an interactive prompt. Without `--yes`, the CLI asks for confirmation in a TTY. If `--install` is omitted, the files and dependency declarations are still applied, but dependencies are not installed. Existing file conflicts, incompatible dependency ranges, missing workspace prerequisites, and an already-installed different revision stop the plan. There is no block update command; a newer revision requires a future explicit update workflow.
+
+## Use supported integration operations
+
+An integration targets an existing file using `target.packagePath` and `target.path`. Its package directory must have a readable `package.json`. The CLI supports these operation types:
+
+- `registerRuntimePlugin` targets an existing JavaScript or TypeScript file, imports a named plugin factory, and calls it in the target's `plugins` array. The array must be unambiguous and flat.
+- `mergeAdminPages` targets an existing JavaScript or TypeScript file, imports a named page export, and appends it to a simple `admin({ pages: [...] })` registration. The `admin()` call must be unambiguous; an existing options object must contain a simple `pages` array.
+- `addCssImport` targets an existing CSS file and inserts an `@import` line if that exact import is not already present.
+
+For example, a block that includes an output package exporting `featurePlugin` and its stylesheet can register the plugin and import its CSS in one `install.integrations` array:
+
+```json
+{
+  "install": {
+    "packages": [{ "id": "feature", "path": "packages/feature" }],
+    "files": [
+      {
+        "from": "files/feature/package.json",
+        "to": { "package": "feature", "path": "package.json" }
+      },
+      {
+        "from": "files/feature/src/index.ts",
+        "to": { "package": "feature", "path": "src/index.ts" }
+      },
+      {
+        "from": "files/feature/styles.css",
+        "to": { "package": "feature", "path": "styles.css" }
+      }
+    ],
+    "integrations": [
+      {
+        "target": { "packagePath": "apps/web", "path": "deesse.config.ts" },
+        "operations": [
+          {
+            "type": "registerRuntimePlugin",
+            "importPath": "@workspace/feature",
+            "exportName": "featurePlugin"
+          }
+        ]
+      },
+      {
+        "target": { "packagePath": "apps/web", "path": "src/app/globals.css" },
+        "operations": [
+          { "type": "addCssImport", "importPath": "@workspace/feature/styles.css" }
+        ]
+      }
+    ]
+  }
+}
+```
+
+The first operation imports `featurePlugin` and adds `featurePlugin()` to the existing `plugins` array passed to `createDeesse`. The second adds an import for the package's stylesheet to the consumer's existing global CSS file.
+
+These are block manifest integration entries, not plugin API fields. The block must also declare and provide the output package, `package.json`, plugin source, and stylesheet. The consumer must already have the target package and files, and the referenced package import must resolve after installation. The CLI inserts the CSS import string; it does not install CSS on its own or verify that `importPath` resolves. Plugin registration and CSS import are separate optional operations. A plugin can be registered directly in application code without a block, and a block can install files without registering a plugin.
+
+## Next steps
+
+- See the [plugin guide](../plugins) for authoring and registering runtime behavior.
+- See [template authoring](../../template-authoring) for the separate whole-project template descriptor.
+- Review the public [block V1 schema](https://app.deessejs.com/schema/block/v1.json) and [first-party block sources](https://github.com/deessejs/blocks).
