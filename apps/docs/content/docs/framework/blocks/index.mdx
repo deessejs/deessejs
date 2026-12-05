@@ -83,7 +83,7 @@ Start with this reduced version of the first-party manifest. The `$schema` and `
 }
 ```
 
-The schema requires `$schema`, `formatVersion: 1`, a lowercase hyphenated `name`, a SemVer `version`, a non-empty `description`, and `install.packages` and `install.files` arrays. `provides` defaults to an empty array. Unknown keys are rejected. Each package id must be unique and each package must map a `package.json`. File `from` and `to` paths must be safe relative paths. A `to` target can refer to an output package by id or to an existing package path with `packagePath`.
+Required fields: `$schema`, `formatVersion: 1`, a lowercase hyphenated `name`, a SemVer `version`, a non-empty `description`, and the `install.packages` and `install.files` arrays. The parser defaults `provides` to an empty array. Unknown keys fail validation. Package ids must be unique, and every output needs a `package.json`. Use safe relative paths for `from` and `to`. A `to` target accepts an output package id or an existing package path in `packagePath`.
 
 Optional manifest fields are:
 
@@ -178,7 +178,7 @@ For example, a block that includes an output package exporting `featurePlugin` a
 
 The first operation imports `featurePlugin` and adds `featurePlugin()` to the existing `plugins` array passed to `createDeesse`. The second adds an import for the package's stylesheet to the consumer's existing global CSS file.
 
-These are block manifest integration entries, not plugin API fields. The block must also declare and provide the output package, `package.json`, plugin source, and stylesheet. The consumer must already have the target package and files, and the referenced package import must resolve after installation. The CLI inserts the CSS import string; it doesn't install CSS on its own or verify that `importPath` resolves. Plugin registration and CSS import are separate optional operations. A plugin can be registered directly in application code without a block, and a block can install files without registering a plugin.
+These entries belong to the block manifest, not the plugin API. Declare the output package, `package.json`, plugin source, and stylesheet. The consumer needs the target package and files in place. The package import must resolve after installation. The CLI inserts the CSS import string but doesn't install CSS or verify `importPath`. Registration and CSS imports remain optional. Applications can register plugins without blocks. Blocks can install files without registering plugins.
 
 ## Next steps
 
