@@ -205,6 +205,10 @@ jobs:
           team: ${{ vars.TURBO_TEAM }}
       # Match the existing test task's ^build prerequisite before invoking Vitest directly.
       - run: pnpm turbo build
+      - name: Verify Vitest related selection fixture
+        run: |
+          pnpm --filter app exec vitest related --reporter=json --outputFile=/tmp/affected-selection.json tests/fixtures/selection-source.ts
+          node -e 'const report = require("/tmp/affected-selection.json"); const paths = report.testResults.map(({ name }) => name); if (paths.length !== 1 || !paths[0].endsWith("related-selection.test.ts") || paths.some((path) => path.endsWith("unrelated-selection.test.ts"))) { console.error(paths); process.exit(1) } console.log(`Selected ${paths[0]}; unrelated fixture excluded.`)'
       - name: Run related Vitest tests or safely fall back to the full suite
         run: node scripts/affected-vitest.mjs
 

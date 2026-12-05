@@ -23,7 +23,7 @@ try {
     if (/^[RC]/.test(status)) { i += 2; throw new Error("rename or copy detected") }
     const path = entries[i++]
     if (status !== "A" && status !== "M") throw new Error(`uncertain change status ${status}`)
-    changes.push(path)
+    changes.push({ status, path })
   }
   if (changes.length === 0) {
     console.log("No changed files in the merge-base comparison; no Vitest files selected.")
@@ -40,7 +40,7 @@ try {
     }
   }
   const grouped = new Map()
-  for (const path of changes) {
+  for (const { status, path } of changes) {
     const owner = [...packageFiles.keys()].find(prefix => path.startsWith(prefix))
     // Package entrypoints may be imported by other workspaces; without a
     // repository-wide dependency graph, those changes require the full suite.
@@ -48,7 +48,7 @@ try {
     if (!owner || /(^|\/)(package\.json|[^/]*vitest[^/]*|vite\.config\.[^/]+|tsconfig[^/]*|[^/]*setup[^/]*)$/.test(path) || /(^|\/)(dist|generated|\.turbo)\//.test(path) || !/\.(?:[cm]?[jt]sx?)$/.test(path)) throw new Error(`unsupported or shared impact: ${path}`)
     const relative = path.slice(owner.length)
     if (!relative.startsWith("src/") && !relative.startsWith("tests/") && !relative.startsWith("test/")) throw new Error(`unsupported path: ${path}`)
-    if (status === "M" && /\bimport\s*\(\s*(?!["'`])/.test(readFileSync(`${repo}/${path}`, "utf8"))) throw new Error(`computed dynamic import may hide impact: ${path}`)
+    if (/\bimport\s*\(\s*(?!["'`])/.test(readFileSync(`${repo}/${path}`, "utf8"))) throw new Error(`computed dynamic import may hide impact: ${path}`)
     if (!grouped.has(owner)) grouped.set(owner, { name: packageFiles.get(owner), files: [] })
     grouped.get(owner).files.push(relative)
   }
