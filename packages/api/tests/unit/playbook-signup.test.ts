@@ -10,13 +10,19 @@ import type { BaseContext } from "../../src/orpc/base-context.js"
  * them keeps the test off the network and lets it assert on exactly
  * what the route sent.
  */
-const { subscribeToPlaybookUpdates, mailerSend, envMock, loggerWarn } =
-  vi.hoisted(() => ({
-    subscribeToPlaybookUpdates: vi.fn(),
-    mailerSend: vi.fn(),
-    envMock: { WEB_URL: "https://deessejs.com" },
-    loggerWarn: vi.fn(),
-  }))
+const {
+  subscribeToPlaybookUpdates,
+  mailerSend,
+  envMock,
+  loggerWarn,
+  loggerError,
+} = vi.hoisted(() => ({
+  subscribeToPlaybookUpdates: vi.fn(),
+  mailerSend: vi.fn(),
+  envMock: { WEB_URL: "https://deessejs.com" },
+  loggerWarn: vi.fn(),
+  loggerError: vi.fn(),
+}))
 
 vi.mock("@workspace/email", () => ({
   subscribeToPlaybookUpdates,
@@ -27,7 +33,7 @@ vi.mock("@workspace/email", () => ({
 vi.mock("@workspace/env/server", () => ({ serverEnv: envMock }))
 
 vi.mock("../../src/constants/logger.js", () => ({
-  logger: { info: vi.fn(), warn: loggerWarn, error: vi.fn() },
+  logger: { info: vi.fn(), warn: loggerWarn, error: loggerError },
 }))
 
 /**
@@ -51,14 +57,14 @@ const contextFor = (): BaseContext => {
 const signupWith = async (input: {
   email: string
   consentMarketing?: boolean
-}) =>
-  call(signup, input, { context: contextFor() })
+}) => call(signup, input, { context: contextFor() })
 
 describe("playbook signup: consent and delivery are independent", () => {
   beforeEach(() => {
     subscribeToPlaybookUpdates.mockReset()
     mailerSend.mockReset()
     loggerWarn.mockReset()
+    loggerError.mockReset()
     subscribeToPlaybookUpdates.mockResolvedValue({ ok: true })
     mailerSend.mockResolvedValue({ id: "email_1" })
   })
@@ -105,7 +111,7 @@ describe("playbook signup: consent and delivery are independent", () => {
     expect(mailerSend).toHaveBeenCalledTimes(1)
     expect(loggerWarn).toHaveBeenCalledWith(
       "playbook_topic_subscribe_skipped",
-      expect.objectContaining({ reason: "api_error" }),
+      expect.objectContaining({ reason: "api_error" })
     )
   })
 
@@ -124,5 +130,25 @@ describe("playbook signup: consent and delivery are independent", () => {
     expect(args.subject).toBe("Your playbook from DeesseJS")
     expect(args.react.pdfUrl).toBe("https://deessejs.com/playbook.pdf")
     expect(args.react.consentMarketing).toBe(false)
+  })
+
+  it("logs a safe mailer failure summary before returning an error", async () => {
+    mailerSend.mockResolvedValue({ error: "provider rejected the message" })
+
+    await expect(
+      signupWith({
+        email: "failed@example.com",
+        consentMarketing: false,
+      })
+    ).rejects.toMatchObject({ code: "EMAIL_SEND_FAILED" })
+
+    expect(loggerError).toHaveBeenCalledWith(
+      "playbook_email_send_failed",
+      expect.objectContaining({ message: "Playbook PDF delivery failed" }),
+      {
+        requestId: expect.stringMatching(/^req_test_/),
+        delivery: "playbook_pdf",
+      }
+    )
   })
 })
