@@ -3,7 +3,7 @@ title: Plugins
 description: author and register code that contributes behavior to the DeesseJS runtime.
 ---
 
-A plugin is a typed code extension for a running `deesse` instance. It has a stable `id` and a handler that returns contributions such as an API router, database schema, authentication plugins, or extension values. `createDeesse` composes the registered plugins when the application creates its runtime.
+Plugins extend a running `deesse` instance through typed code. Each plugin has a stable `id` and a handler that returns contributions such as an API router, database schema, authentication plugins, or extension values. `createDeesse` composes registered plugins when it creates the runtime.
 
 Use a plugin for reusable behavior in the application runtime. Use a [block](../blocks) to distribute project files, dependencies, environment declarations, or supported configuration edits. A block can install and register a plugin. Plugins also work on their own.
 
@@ -46,7 +46,7 @@ export const deesse = createDeesse({
 })
 ```
 
-Keep the configured `database` and `auth` values in this object. Add the registration to `plugins`. The runtime uses the plugin id as the router namespace, so clients call `status.get`. The typed API also exposes the plugin router. Plugin ids must be unique. Register every dependency declared in `requires`. The runtime rejects dependency cycles.
+Keep the configured `database` and `auth` values in this object. Add the registration to `plugins`. The runtime names the router with the plugin id, so clients call `status.get`. The typed API exposes the plugin router too. Give each plugin a unique id. Register every dependency declared in `requires`. The runtime rejects dependency cycles.
 
 ## Contribute database models
 
@@ -56,7 +56,7 @@ The adapter must support the contributed schema and operations. Runtime composit
 
 ## Add the built-in Admin interface
 
-The built-in Admin plugin is optional. `admin({ pages })` registers Better Auth Admin and adds an Overview page. Feature plugins can export Admin page definitions. The application passes those definitions to `admin`; the framework doesn't collect them automatically. See the first-party [Blog plugin](https://github.com/deessejs/deessejs/blob/31a506620bb5579fa45c0c4b2b705e73a22b26ac/apps/deesse/src/plugins/blog/index.ts) and [Admin page export](https://github.com/deessejs/deessejs/blob/31a506620bb5579fa45c0c4b2b705e73a22b26ac/apps/deesse/src/plugins/blog/admin/index.ts).
+Applications opt in to built-in Admin with `admin({ pages })`, which registers Better Auth Admin and adds an Overview page. Feature plugins can export Admin page definitions. The application passes definitions to `admin`; the framework doesn't collect them automatically. See the first-party [Blog plugin](https://github.com/deessejs/deessejs/blob/31a506620bb5579fa45c0c4b2b705e73a22b26ac/apps/deesse/src/plugins/blog/index.ts) and [Admin page export](https://github.com/deessejs/deessejs/blob/31a506620bb5579fa45c0c4b2b705e73a22b26ac/apps/deesse/src/plugins/blog/admin/index.ts).
 
 For built-in Admin pages in a Next.js App Router app, install the optional React, React DOM, Next.js, and `@deessejs/ui` peers. Use `deesse/plugins/admin/next` from a server route. Its stylesheet exports register Admin component source for Tailwind CSS v4. Import Tailwind first in global CSS, then the UI and Admin source registrations:
 

@@ -3,7 +3,7 @@ title: Blocks
 description: author and install copy-first DeesseJS blocks with a versioned manifest.
 ---
 
-A block contains a versioned `deesse-block.json` manifest and source files. The manifest declares package outputs and file mappings, with optional environment variables and manual steps. The CLI checks the manifest and assets, previews the plan, then copies files and applies supported integration operations.
+A block contains a versioned `deesse-block.json` manifest and source files. The manifest declares package outputs and file mappings, plus optional environment variables and manual steps. The CLI checks the manifest and assets, previews the plan, then copies files and applies supported integration operations.
 
 Use a block to distribute project setup that the CLI copies into a consumer repository. Use a [plugin](../plugins) for runtime behavior that an application registers with `createDeesse`. A block can install and register a plugin. Either can work on its own.
 
@@ -94,7 +94,7 @@ Optional manifest fields are:
 
 The block schema checks descriptor shape and safe relative paths. `block check` reads each declared source asset and output `package.json`. It doesn't check for an environment service or configured secret values.
 
-## Validate the source
+## Check the source
 
 Run the check from the block directory or pass its path:
 
@@ -114,7 +114,7 @@ From the consumer project root, choose the id declared in `deesse.json` `package
 deessejs add upstash-redis --target web --dry-run --verbose
 ```
 
-The dry run prints the output package, files, project changes, and manual steps. It ends with `Dry run complete. No files were changed.` It doesn't modify the project or install dependencies.
+The dry run prints the output package, files, project changes, and manual steps. It ends with `Dry run complete. No files were changed.` It leaves project files and dependencies unchanged.
 
 After reviewing the plan, apply it and ask the detected package manager to install dependencies:
 
@@ -122,7 +122,7 @@ After reviewing the plan, apply it and ask the detected package manager to insta
 deessejs add upstash-redis --target web --yes --install
 ```
 
-On success, the CLI reports `Added upstash-redis to target web.` and, when `--install` succeeds, `Dependencies installed.` The plan adds the `packages/cache` files, links the output package from the selected target, records the installation in `.deesse/blocks.json`, and adds the declared environment variable names to `.env.example`. The user must create a Redis database and set actual values locally. The CLI doesn't read or write `.env`, store secret values, or provision an account.
+On success, the CLI reports `Added upstash-redis to target web.` It reports `Dependencies installed.` after a successful `--install`. The plan copies `packages/cache`, links the package from the selected target, records the installation in `.deesse/blocks.json`, and adds variable names to `.env.example`. Create a Redis database and set actual values locally. The CLI doesn't read or write `.env`, store secrets, or provision an account.
 
 `--yes` skips the interactive prompt. Otherwise, the CLI asks for confirmation in a TTY. The CLI still applies files and dependency declarations when you omit `--install`, but skips dependency installation. File conflicts, incompatible dependency ranges, missing workspace prerequisites, or a different installed revision stop the plan. The CLI has no block update command.
 
