@@ -131,14 +131,17 @@ export const signup = base
         pdfUrl,
         consentMarketing: input.consentMarketing,
       }),
-      tags: [{ name: "playbook", value: "v0.1" }],
     })
 
     if ("error" in sendResult) {
-      logger.error("playbook_email_send_failed", {
-        requestId,
-        error: sendResult.error,
-      })
+      logger.error(
+        "playbook_email_send_failed",
+        new Error("Playbook PDF delivery failed"),
+        {
+          requestId,
+          delivery: "playbook_pdf",
+        }
+      )
       throw new ORPCError("EMAIL_SEND_FAILED", { status: 502 })
     }
 
