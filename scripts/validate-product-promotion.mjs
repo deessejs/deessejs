@@ -1,23 +1,5 @@
-import { readdir, readFile } from "node:fs/promises"
-import { join } from "node:path"
 import { draftDirectory, validatePromotion } from "./product-promotion.mjs"
-
-async function readMarkdownDirectory(root, directory) {
-  const physicalDirectory = join(root, directory)
-  let names
-  try {
-    names = await readdir(physicalDirectory)
-  } catch (error) {
-    if (error.code === "ENOENT") return []
-    throw error
-  }
-  return Promise.all(
-    names.filter((name) => name.endsWith(".mdx")).map(async (name) => {
-      const path = `${directory}/${name}`
-      return { path, content: await readFile(join(physicalDirectory, name), "utf8") }
-    })
-  )
-}
+import { readMarkdownDirectory } from "./product-promotion-files.mjs"
 
 const baseRef = process.env.BASE_REF
 if (baseRef !== "main") {

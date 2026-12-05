@@ -1,6 +1,10 @@
 import assert from "node:assert/strict"
+import { mkdtemp, mkdir, rm, symlink, writeFile } from "node:fs/promises"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
 import test from "node:test"
 import { validatePromotion } from "./product-promotion.mjs"
+import { readMarkdownDirectory } from "./product-promotion-files.mjs"
 
 const draftPath = "packages/content/src/release-drafts/1.2.3.mdx"
 const draft = {
@@ -64,6 +68,20 @@ test("keeps public release content out of the promotion diff", () => {
     () => validatePromotion({ body: block("deploy-only"), drafts: [], publishedReleases: [], changedPublicReleasePaths: ["packages/content/src/releases/new.mdx"] }),
     /cannot change in a promotion PR/
   )
+})
+
+test("rejects symlinked release files instead of comparing their target content", async (context) => {
+  const root = await mkdtemp(join(tmpdir(), "product-promotion-"))
+  context.after(() => rm(root, { recursive: true, force: true }))
+
+  const directory = "packages/content/src/releases"
+  const releasesDirectory = join(root, directory)
+  await mkdir(releasesDirectory, { recursive: true })
+  const target = join(root, "base-release.mdx")
+  await writeFile(target, "---\nversion: 0.1.0\n---\nExisting release.")
+  await symlink(target, join(releasesDirectory, "0.1.0.mdx"))
+
+  await assert.rejects(readMarkdownDirectory(root, directory), /must be a regular file/)
 })
 
 test("accepts one product release with matching roadmap and draft metadata", () => {
