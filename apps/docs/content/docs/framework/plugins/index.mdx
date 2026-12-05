@@ -56,7 +56,7 @@ The adapter must support the contributed schema and operations. Runtime composit
 
 ## Add the built-in Admin interface
 
-Applications opt in to built-in Admin with `admin({ pages })`, which registers Better Auth Admin and adds an Overview page. Feature plugins can export Admin page definitions. The application passes definitions to `admin`; the framework doesn't collect them automatically. See the first-party [Blog plugin](https://github.com/deessejs/deessejs/blob/31a506620bb5579fa45c0c4b2b705e73a22b26ac/apps/deesse/src/plugins/blog/index.ts) and [Admin page export](https://github.com/deessejs/deessejs/blob/31a506620bb5579fa45c0c4b2b705e73a22b26ac/apps/deesse/src/plugins/blog/admin/index.ts).
+Applications opt in to built-in Admin with `admin({ pages })`, which registers Better Auth Admin and adds an Overview page. Feature plugins can export Admin page definitions. The application passes definitions to `admin`. The framework doesn't collect them automatically. See the first-party [Blog plugin](https://github.com/deessejs/deessejs/blob/31a506620bb5579fa45c0c4b2b705e73a22b26ac/apps/deesse/src/plugins/blog/index.ts) and [Admin page export](https://github.com/deessejs/deessejs/blob/31a506620bb5579fa45c0c4b2b705e73a22b26ac/apps/deesse/src/plugins/blog/admin/index.ts).
 
 For built-in Admin pages in a Next.js App Router app, install the optional React, React DOM, Next.js, and `@deessejs/ui` peers. Use `deesse/plugins/admin/next` from a server route. Its stylesheet exports register Admin component source for Tailwind CSS v4. Import Tailwind first in global CSS, then the UI and Admin source registrations:
 

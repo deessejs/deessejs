@@ -3,7 +3,7 @@ title: Blocks
 description: author and install copy-first DeesseJS blocks with a versioned manifest.
 ---
 
-A block contains a versioned `deesse-block.json` manifest and source files. The manifest declares package outputs and file mappings, plus optional environment variables and manual steps. The CLI checks the manifest and assets, previews the plan, then copies files and applies supported integration operations.
+A block contains a versioned `deesse-block.json` manifest and source files. The manifest declares package outputs and file mappings. It can also declare environment variables and manual steps. The CLI checks the manifest and assets, previews the plan, then copies files and applies supported integration operations.
 
 Use a block to distribute project setup that the CLI copies into a consumer repository. Use a [plugin](../plugins) for runtime behavior that an application registers with `createDeesse`. A block can install and register a plugin. Either can work on its own.
 
@@ -16,7 +16,7 @@ Use a block to distribute project setup that the CLI copies into a consumer repo
 
 ## Inspect a real block
 
-The first-party [`upstash-redis` block](https://github.com/deessejs/blocks/tree/main/upstash-redis) adds a cache package. Its source layout is:
+The first-party [`upstash-redis` block](https://github.com/deessejs/blocks/tree/main/upstash-redis) adds a cache package. Its source files follow this layout:
 
 ```text
 upstash-redis/
@@ -83,9 +83,9 @@ Start with this reduced version of the first-party manifest. The `$schema` and `
 }
 ```
 
-Required fields: `$schema`, `formatVersion: 1`, a lowercase hyphenated `name`, a SemVer `version`, a non-empty `description`, and the `install.packages` and `install.files` arrays. The parser defaults `provides` to an empty array. Unknown keys fail validation. Package ids must be unique, and every output needs a `package.json`. Use safe relative paths for `from` and `to`. A `to` target accepts an output package id or an existing package path in `packagePath`.
+Required fields: `$schema`, `formatVersion: 1`, a lowercase hyphenated `name`, a SemVer `version`, a non-empty `description`, and the `install.packages` and `install.files` arrays. The parser defaults `provides` to an empty array. Unknown keys fail validation. Use unique package ids. Each output package includes a `package.json`. Use safe relative paths for `from` and `to`. A `to` target accepts an output package id or an existing package path in `packagePath`.
 
-Optional manifest fields are:
+Optional manifest fields:
 
 - `provides`: capability, provider, and declared output package. The package id must exist in `install.packages`.
 - `install.integrations`: edits to existing project files through one or more supported operations, described below.
