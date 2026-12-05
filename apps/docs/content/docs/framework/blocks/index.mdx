@@ -132,7 +132,7 @@ An integration targets an existing file using `target.packagePath` and `target.p
 
 - `registerRuntimePlugin` targets an existing JavaScript or TypeScript file, imports a named plugin factory, and calls it in the target's `plugins` array. Use one unambiguous, flat array.
 - `mergeAdminPages` targets an existing JavaScript or TypeScript file, imports a named page export, and appends it to a simple `admin({ pages: [...] })` registration. Use one unambiguous `admin()` call. Its existing options object must include a simple `pages` array.
-- `addCssImport` targets an existing CSS file and inserts an `@import` line if that exact import is not already present.
+- `addCssImport` targets an existing CSS file and inserts an `@import` line unless that exact import already exists.
 
 For example, a block that includes an output package exporting `featurePlugin` and its stylesheet can register the plugin and import its CSS in one `install.integrations` array:
 
