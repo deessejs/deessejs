@@ -124,7 +124,7 @@ deessejs add upstash-redis --target web --yes --install
 
 On success, the CLI reports `Added upstash-redis to target web.` It reports `Dependencies installed.` after a successful `--install`. The plan copies `packages/cache`, links the package from the selected target, records the installation in `.deesse/blocks.json`, and adds variable names to `.env.example`. Create a Redis database and set actual values locally. The CLI doesn't read or write `.env`, store secrets, or provision an account.
 
-`--yes` skips the interactive prompt. Otherwise, the CLI asks for confirmation in a TTY. The CLI still applies files and dependency declarations when you omit `--install`, but skips dependency installation. File conflicts, incompatible dependency ranges, missing workspace prerequisites, or a different installed revision stop the plan. The CLI has no block update command.
+`--yes` skips the interactive prompt. Otherwise, the CLI asks for confirmation in an interactive terminal. The CLI still applies files and dependency declarations when you omit `--install`, but skips dependency installation. File conflicts, incompatible dependency ranges, missing workspace prerequisites, or a different installed revision stop the plan. The CLI has no block update command.
 
 ## Use supported integration operations
 
