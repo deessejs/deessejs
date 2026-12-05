@@ -5,7 +5,7 @@ description: author and register code that contributes behavior to the DeesseJS 
 
 A plugin is a typed code extension for a running `deesse` instance. It has a stable `id` and a handler that returns contributions such as an API router, database schema, authentication plugins, or extension values. `createDeesse` composes the registered plugins when the application creates its runtime.
 
-Use a plugin for behavior that belongs in the application runtime and should be reused as code. Use a [block](../blocks) when you need to distribute project files, package dependencies, environment declarations, or supported edits to existing configuration. A block can install and register a plugin, but a plugin doesn't require a block.
+Use a plugin for reusable behavior in the application runtime. Use a [block](../blocks) to distribute project files, dependencies, environment declarations, or supported configuration edits. A block can install and register a plugin. Plugins also work on their own.
 
 ## Before you begin
 
@@ -46,19 +46,19 @@ export const deesse = createDeesse({
 })
 ```
 
-Keep the application's configured `database` and `auth` values in this object. The example shows only where the new registration goes. The router is composed under the plugin id, so the client API path is `status.get`; the runtime also exposes the plugin router through its typed API. Plugin ids must be unique. If a plugin declares `requires`, each dependency must be registered, and dependency cycles are rejected during composition.
+Keep the configured `database` and `auth` values in this object. Add the registration to `plugins`. The runtime uses the plugin id as the router namespace, so clients call `status.get`. The typed API also exposes the plugin router. Plugin ids must be unique. Register every dependency declared in `requires`. The runtime rejects dependency cycles.
 
 ## Contribute database models
 
 For database-backed features, define the model schema in the plugin and use `createPluginApi(schema)` to build procedures with typed database operations. The first-party [Posts plugin](https://github.com/deessejs/deessejs/blob/31a506620bb5579fa45c0c4b2b705e73a22b26ac/examples/next-shadcn-monorepo/apps/web/plugins/posts.ts) contributes a `posts` model and router. The application adds `postsPlugin()` to its plugin list.
 
-The adapter must support the contributed schema and operations. Runtime composition validates the plugin registrations and model definitions, then passes the composed schema to the adapter's `initializeSchema` hook. That hook registers schema; it doesn't run database definition statements. Generate and review migrations with the consuming application's database workflow before deployment.
+The adapter must support the contributed schema and operations. Runtime composition checks plugin registrations and model definitions, then passes the schema to the adapter's `initializeSchema` hook. The hook registers schema but doesn't create tables. Generate and review migrations with the application's database workflow before deployment.
 
 ## Add the built-in Admin interface
 
-The built-in Admin plugin is optional. `admin({ pages })` registers its Better Auth Admin server plugin and provides an Overview page. A feature plugin can export Admin page definitions, and the application passes them to `admin`; the framework doesn't discover or collect page definitions automatically. The first-party [Blog plugin](https://github.com/deessejs/deessejs/blob/31a506620bb5579fa45c0c4b2b705e73a22b26ac/apps/deesse/src/plugins/blog/index.ts) and its [Admin page export](https://github.com/deessejs/deessejs/blob/31a506620bb5579fa45c0c4b2b705e73a22b26ac/apps/deesse/src/plugins/blog/admin/index.ts) show this split.
+The built-in Admin plugin is optional. `admin({ pages })` registers Better Auth Admin and adds an Overview page. Feature plugins can export Admin page definitions. The application passes those definitions to `admin`; the framework doesn't collect them automatically. See the first-party [Blog plugin](https://github.com/deessejs/deessejs/blob/31a506620bb5579fa45c0c4b2b705e73a22b26ac/apps/deesse/src/plugins/blog/index.ts) and [Admin page export](https://github.com/deessejs/deessejs/blob/31a506620bb5579fa45c0c4b2b705e73a22b26ac/apps/deesse/src/plugins/blog/admin/index.ts).
 
-To render the built-in Admin pages in a Next.js App Router application, install the optional React, React DOM, Next.js, and `@deessejs/ui` peer packages and use the `deesse/plugins/admin/next` entry point from a server route. Its stylesheet exports register the Admin component source for Tailwind CSS v4. In the application's global CSS, import Tailwind first, then the UI and Admin source registrations:
+For built-in Admin pages in a Next.js App Router app, install the optional React, React DOM, Next.js, and `@deessejs/ui` peers. Use `deesse/plugins/admin/next` from a server route. Its stylesheet exports register Admin component source for Tailwind CSS v4. Import Tailwind first in global CSS, then the UI and Admin source registrations:
 
 ```css
 @import "tailwindcss";
@@ -66,7 +66,7 @@ To render the built-in Admin pages in a Next.js App Router application, install 
 @import "deesse/plugins/admin/styles.css";
 ```
 
-`@deessejs/ui/tailwind.css` and `deesse/plugins/admin/styles.css` register component files with Tailwind. They don't define your application's theme or replace its global styles. The `@deessejs/ui` import is needed when using the Admin renderer because it imports UI components. A headless plugin or API-only plugin such as the example above needs no CSS import.
+`@deessejs/ui/tailwind.css` and `deesse/plugins/admin/styles.css` register component files with Tailwind. They don't define your theme or replace global styles. Include the `@deessejs/ui` import with the Admin renderer because it imports UI components. Headless and API-only plugins need no CSS imports.
 
 For the complete Admin route setup, optional Blog pages, and migration ownership, see the [framework package README](https://github.com/deessejs/deessejs/blob/31a506620bb5579fa45c0c4b2b705e73a22b26ac/apps/deesse/README.md).
 

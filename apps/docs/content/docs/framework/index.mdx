@@ -5,7 +5,7 @@ description: Extend the DeesseJS runtime with code plugins or install project ch
 
 The `deesse` package provides a server runtime, a typed React client, host bridges, and framework plugins. A plugin contributes code and capabilities to a running DeesseJS instance. A block is a versioned installation recipe that copies files and can make a small set of declared changes to an existing project.
 
-Choose a **plugin** when you are building reusable runtime behavior, such as an API router, a database schema contribution, or an authentication integration. Choose a **block** when a project needs files, dependencies, environment declarations, or a supported integration edit. A block may install a plugin package and register it, but the plugin and block remain independently usable.
+Use a **plugin** for reusable runtime behavior, such as an API router, schema contribution, or authentication integration. Use a **block** to distribute files, dependencies, environment declarations, or supported configuration edits. A block can install and register a plugin. Plugins also work on their own.
 
 ## Start with the task
 
@@ -14,12 +14,12 @@ Choose a **plugin** when you are building reusable runtime behavior, such as an 
 
 ## Published packages and examples
 
-The examples on these pages use `deesse@1.1.0` and `@deessejs/cli@3.6.1`, the current npm `latest` versions checked on December 5, 2026. The plugin and block commands shown here are available in those stable package versions. The current repository source is on `staging`; check npm before relying on behavior introduced after the package version shown in your project.
+These examples target `deesse@1.1.0` and `@deessejs/cli@3.6.1`, the npm `latest` versions checked on December 5, 2026. The documented plugin and block commands exist in those releases. Repository source tracks `staging`; check npm for changes added after your installed version.
 
 The [`deesse` package exports](https://github.com/deessejs/deessejs/blob/31a506620bb5579fa45c0c4c2b705e73a22b26ac/apps/deesse/package.json) list the supported entry points. The [first-party Posts plugin](https://github.com/deessejs/deessejs/blob/31a506620bb5579fa45c0c4b2b705e73a22b26ac/examples/next-shadcn-monorepo/apps/web/plugins/posts.ts) shows a database-backed plugin with an oRPC router. The [CLI block guide](/docs/cli-blocks) covers block inspection commands. This section focuses on authoring and installation.
 
 ## Current boundaries
 
-Plugin database contributions register schema with the adapter when the runtime is composed. Startup doesn't create database tables or run migrations. The application owns schema generation, migration review, and migration execution. Block installation copies the declared files and applies only the manifest's supported integration operations. It doesn't execute arbitrary scripts, provision accounts, or manage block updates.
+When the runtime starts, plugin database contributions pass schema to the adapter. Startup doesn't create tables or run migrations. The application generates schema, reviews migrations, and runs them. Block installation copies declared files and applies supported manifest operations. It doesn't execute arbitrary scripts, provision accounts, or update blocks.
 
 The [DeesseJS overview](/docs/what-is-deessejs) still says the product has no framework. This section describes the published framework package. Updating the overview remains an outstanding documentation correction.
