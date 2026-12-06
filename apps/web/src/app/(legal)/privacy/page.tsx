@@ -55,10 +55,15 @@ export default function PrivacyPage() {
         submission time and request reference, your optional marketing consent
         as submitted, and the email processing outcome. We store the email
         provider reference when one is available. We use this information to
-        send the requested PDF and administer the request. The stored consent
-        value records the choice made on the form; it is not itself a newsletter
-        enrollment record. An accepted email request means the provider accepted
-        it for processing, not that it reached your inbox.
+        send the requested PDF and administer the request. Checking the optional
+        Playbook updates box adds your address to the Playbook updates topic for
+        occasional updates. Leaving it unchecked still permits the requested PDF
+        email, and you can unsubscribe from updates using the link in any
+        updates email. The stored consent boolean records your form choice; it
+        is distinct from the email provider subscription state and does not
+        indicate whether your address is currently subscribed. An accepted email
+        request means the provider accepted it for processing, not that it
+        reached your inbox.
       </P>
       <P>
         You can request deletion of your Playbook signup history by contacting
