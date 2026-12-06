@@ -5,13 +5,13 @@ import { APP_CONFIG } from "@/lib/app-config"
 export const metadata: Metadata = {
   title: "Privacy Policy",
   description:
-    "How DeesseJS handles data: auth email, optional GitHub username, and nothing else by default.",
+    "How DeesseJS handles account, Playbook signup, and other service data.",
   robots: { index: false, follow: false },
   alternates: { canonical: "/privacy" },
   openGraph: {
     title: "Privacy Policy",
     description:
-      "How DeesseJS handles data: auth email, optional GitHub username, and nothing else by default.",
+      "How DeesseJS handles account, Playbook signup, and other service data.",
     siteName: APP_CONFIG.name,
     locale: "en_US",
     url: "/privacy",
@@ -20,7 +20,7 @@ export const metadata: Metadata = {
     card: "summary",
     title: "Privacy Policy",
     description:
-      "How DeesseJS handles data: auth email, optional GitHub username, and nothing else by default.",
+      "How DeesseJS handles account, Playbook signup, and other service data.",
   },
 }
 
@@ -30,10 +30,11 @@ export default function PrivacyPage() {
       <H1>Privacy Policy</H1>
       <P>
         DeesseJS only stores the data needed to operate the service. We do not
-        use third-party advertising trackers or social pixels. Optional Vercel Analytics
-        and Speed Insights load only after you opt in via the cookie consent banner.
-        Review this section with your counsel before going to production in
-        jurisdictions with specific privacy regulations (GDPR, CCPA, LGPD, ...).
+        use third-party advertising trackers or social pixels. Optional Vercel
+        Analytics and Speed Insights load only after you opt in via the cookie
+        consent banner. Review this section with your counsel before going to
+        production in jurisdictions with specific privacy regulations (GDPR,
+        CCPA, LGPD, ...).
       </P>
 
       <H2>Data we collect</H2>
@@ -42,9 +43,27 @@ export default function PrivacyPage() {
         better-auth session cookie). Optional GitHub or GitLab username (only if
         you apply for the Open Source or Pro Education programs). Billing data
         for active Pro subscriptions is handled by Stripe and never stored on
-        our servers beyond a subscription reference. Optional page-view analytics via Vercel Analytics and aggregated performance
-        metrics via Vercel Speed Insights, both enabled only after consent. We do
-        not log IPs in a way that can identify a user across sessions.
+        our servers beyond a subscription reference. Optional page-view
+        analytics via Vercel Analytics and aggregated performance metrics via
+        Vercel Speed Insights, both enabled only after consent. We do not log
+        IPs in a way that can identify a user across sessions.
+      </P>
+
+      <H2>Playbook signup history</H2>
+      <P>
+        When you request the Playbook PDF, we store your email address, the
+        submission time and request reference, your optional marketing consent
+        as submitted, and the email processing outcome. We store the email
+        provider reference when one is available. We use this information to
+        send the requested PDF and administer the request. The stored consent
+        value records the choice made on the form; it is not itself a newsletter
+        enrollment record. An accepted email request means the provider accepted
+        it for processing, not that it reached your inbox.
+      </P>
+      <P>
+        You can request deletion of your Playbook signup history by contacting
+        the privacy support address below. This is a request route only: no
+        automatic expiry schedule is currently configured.
       </P>
 
       <H2>How we use data</H2>
