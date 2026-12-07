@@ -1,18 +1,17 @@
-import { and, desc, eq } from "drizzle-orm"
 import { ORPCError } from "@orpc/server"
 import { z } from "zod"
 import {
   parseBlockDescriptor,
   createGitHubTemplateSourceAdapter,
 } from "@workspace/registry"
-import {
-  db,
-  blockPublications,
-  member,
-  organization,
-} from "@workspace/database"
 import { hasManagingRole } from "@workspace/auth/organization/roles"
 import { parseGitHubRepositoryUrl } from "@workspace/core/templates"
+import {
+  createOrganizationBlockDraft,
+  findOrganizationBlockPublication,
+  listOrganizationBlockPublications,
+  submitOrganizationBlockRevision,
+} from "@workspace/core/blocks"
 import { findOrganizationForMember } from "@workspace/core/organization"
 import { authGuard } from "../../auth-middleware.js"
 import { base } from "../../base.js"
@@ -38,11 +37,7 @@ export const list = base
   .use(authGuard)
   .handler(async ({ input, context }) => {
     const org = await resolve(context.user.id, input.organizationSlug)
-    const rows = await db
-      .select()
-      .from(blockPublications)
-      .where(eq(blockPublications.organizationId, org.id))
-      .orderBy(desc(blockPublications.submittedAt))
+    const rows = await listOrganizationBlockPublications(org.id)
     return {
       blocks: rows.map((row) => ({
         ...row,
@@ -96,41 +91,21 @@ export const create = base
       throw new ORPCError("BAD_REQUEST", {
         message: result.diagnostics.map((d) => d.message).join(" "),
       })
-    return db.transaction(async (tx) => {
-      const [actor] = await tx
-        .select({ role: member.role })
-        .from(member)
-        .innerJoin(organization, eq(member.organizationId, organization.id))
-        .where(
-          and(eq(member.userId, context.user.id), eq(organization.id, org.id))
-        )
-        .limit(1)
-      if (!actor || !hasManagingRole(actor.role))
-        throw new ORPCError("FORBIDDEN")
-
-      const [row] = await tx
-        .insert(blockPublications)
-        .values({
-          organizationId: org.id,
-          organizationSlug: org.slug,
-          submittedBy: context.user.id,
-          slug: input.slug,
-          name: input.name,
-          description: input.description,
-          category: input.category,
-          repositoryUrl,
-          subdirectory: input.subdirectory,
-          sourceCommit: snapshot.revision,
-          descriptor: JSON.stringify(result.data),
-          reviewStatus: "draft",
-          publicationState: "private",
-        })
-        .returning({
-          id: blockPublications.id,
-          sourceCommit: blockPublications.sourceCommit,
-        })
-      return row
+    const created = await createOrganizationBlockDraft({
+      userId: context.user.id,
+      organizationId: org.id,
+      organizationSlug: org.slug,
+      slug: input.slug,
+      name: input.name,
+      description: input.description,
+      category: input.category,
+      repositoryUrl,
+      subdirectory: input.subdirectory,
+      sourceCommit: snapshot.revision,
+      descriptor: JSON.stringify(result.data),
     })
+    if (created.kind === "forbidden") throw new ORPCError("FORBIDDEN")
+    return created.row
   })
 
 export const submit = base
@@ -144,15 +119,10 @@ export const submit = base
   .use(authGuard)
   .handler(async ({ input, context }) => {
     const org = await manageableOrg(context.user.id, input.organizationSlug)
-    const [previous] = await db
-      .select()
-      .from(blockPublications)
-      .where(
-        and(
-          eq(blockPublications.id, input.blockId),
-          eq(blockPublications.organizationId, org.id)
-        )
-      )
+    const previous = await findOrganizationBlockPublication({
+      blockId: input.blockId,
+      organizationId: org.id,
+    })
     if (!previous) throw new ORPCError("NOT_FOUND")
     const source = createGitHubTemplateSourceAdapter()
     const revision = await source.resolveRevision(
@@ -171,41 +141,16 @@ export const submit = base
       throw new ORPCError("BAD_REQUEST", {
         message: result.diagnostics.map((d) => d.message).join(" "),
       })
-    return db.transaction(async (tx) => {
-      const [actor] = await tx
-        .select({ role: member.role })
-        .from(member)
-        .innerJoin(organization, eq(member.organizationId, organization.id))
-        .where(
-          and(eq(member.userId, context.user.id), eq(organization.id, org.id))
-        )
-        .limit(1)
-      if (!actor || !hasManagingRole(actor.role))
-        throw new ORPCError("FORBIDDEN")
-
-      const [row] = await tx
-        .insert(blockPublications)
-        .values({
-          organizationId: org.id,
-          organizationSlug: org.slug,
-          submittedBy: context.user.id,
-          slug: previous.slug,
-          name: previous.name,
-          description: previous.description,
-          category: previous.category,
-          repositoryUrl: previous.repositoryUrl,
-          subdirectory: previous.subdirectory,
-          sourceCommit: snapshot.revision,
-          descriptor: JSON.stringify(result.data),
-          reviewStatus: "pending",
-          publicationState: "private",
-        })
-        .returning({
-          id: blockPublications.id,
-          sourceCommit: blockPublications.sourceCommit,
-        })
-      return row
+    const submitted = await submitOrganizationBlockRevision({
+      userId: context.user.id,
+      organizationId: org.id,
+      organizationSlug: org.slug,
+      previous,
+      sourceCommit: snapshot.revision,
+      descriptor: JSON.stringify(result.data),
     })
+    if (submitted.kind === "forbidden") throw new ORPCError("FORBIDDEN")
+    return submitted.row
   })
 
 export const organizationBlocksRouter = { list, create, submit }

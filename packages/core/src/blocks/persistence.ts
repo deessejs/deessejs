@@ -1,12 +1,16 @@
 import {
   approveBlockPublicationRow,
+  findOrganizationBlockPublicationRow,
   findPublishedBlockRow,
   insertOfficialBlockPublicationRow,
   listOfficialBlockPublicationRows,
+  listOrganizationBlockPublicationRows,
   listPendingBlockPublicationRows,
   listPublishedBlockRows,
   rejectBlockPublicationRow,
+  withOrganizationBlockDraftTransaction,
 } from "@workspace/database/queries/blocks"
+import { hasManagingRole } from "@workspace/auth/organization/roles"
 
 export interface BlockPublicationRecord {
   id: string
@@ -43,6 +47,94 @@ export interface PublicBlockRecord {
   subdirectory: string
   sourceCommit: string
   descriptor: string
+}
+
+export async function listOrganizationBlockPublications(
+  organizationId: string
+): Promise<BlockPublicationRecord[]> {
+  return listOrganizationBlockPublicationRows(organizationId)
+}
+
+export async function findOrganizationBlockPublication(input: {
+  blockId: string
+  organizationId: string
+}): Promise<BlockPublicationRecord | null> {
+  return findOrganizationBlockPublicationRow(input)
+}
+
+export async function createOrganizationBlockDraft(input: {
+  userId: string
+  organizationId: string
+  organizationSlug: string
+  slug: string
+  name: string
+  description: string
+  category: string
+  repositoryUrl: string
+  subdirectory: string
+  sourceCommit: string
+  descriptor: string
+}): Promise<
+  | { kind: "forbidden" }
+  | { kind: "created"; row: { id: string; sourceCommit: string } | undefined }
+> {
+  return withOrganizationBlockDraftTransaction(async (transaction) => {
+    const role = await transaction.findManagingRole(
+      input.userId,
+      input.organizationId
+    )
+    if (!role || !hasManagingRole(role)) return { kind: "forbidden" }
+    const row = await transaction.insertDraft({
+      organizationId: input.organizationId,
+      organizationSlug: input.organizationSlug,
+      submittedBy: input.userId,
+      slug: input.slug,
+      name: input.name,
+      description: input.description,
+      category: input.category,
+      repositoryUrl: input.repositoryUrl,
+      subdirectory: input.subdirectory,
+      sourceCommit: input.sourceCommit,
+      descriptor: input.descriptor,
+      reviewStatus: "draft",
+    })
+    return { kind: "created", row }
+  })
+}
+
+export async function submitOrganizationBlockRevision(input: {
+  userId: string
+  organizationId: string
+  organizationSlug: string
+  previous: BlockPublicationRecord
+  sourceCommit: string
+  descriptor: string
+}): Promise<
+  | { kind: "forbidden" }
+  | { kind: "submitted"; row: { id: string; sourceCommit: string } | undefined }
+> {
+  return withOrganizationBlockDraftTransaction(async (transaction) => {
+    const role = await transaction.findManagingRole(
+      input.userId,
+      input.organizationId
+    )
+    if (!role || !hasManagingRole(role)) return { kind: "forbidden" }
+    const row = await transaction.insertDraft({
+      organizationId: input.organizationId,
+      organizationSlug: input.organizationSlug,
+      submittedBy: input.userId,
+      slug: input.previous.slug,
+      name: input.previous.name,
+      description: input.previous.description,
+      category: input.previous.category,
+      repositoryUrl: input.previous.repositoryUrl,
+      subdirectory: input.previous.subdirectory,
+      sourceCommit: input.sourceCommit,
+      descriptor: input.descriptor,
+      reviewStatus: "pending",
+    })
+    return { kind: "submitted", row }
+  })
 }
 
 export async function listPublishedBlocks(
