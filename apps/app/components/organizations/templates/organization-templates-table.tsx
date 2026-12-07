@@ -18,6 +18,7 @@ export function OrganizationTemplatesTable({
   canManage,
   onRequestPublication,
   onWithdrawPublication,
+  onDeleteDraft,
   onUnpublishPublication,
   actionError,
 }: {
@@ -26,6 +27,7 @@ export function OrganizationTemplatesTable({
   canManage: boolean
   onRequestPublication: (template: OrganizationTemplate) => void
   onWithdrawPublication: (templateId: string) => void
+  onDeleteDraft: (template: OrganizationTemplate) => void
   onUnpublishPublication: (template: OrganizationTemplate) => void
   actionError: string | null
 }) {
@@ -103,6 +105,7 @@ export function OrganizationTemplatesTable({
           canManage={canManage}
           onRequestPublication={onRequestPublication}
           onWithdrawPublication={onWithdrawPublication}
+          onDeleteDraft={onDeleteDraft}
           onUnpublishPublication={onUnpublishPublication}
         />
       )}

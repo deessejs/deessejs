@@ -16,6 +16,7 @@ type ResultsProps = {
   canManage: boolean
   onRequestPublication: (template: OrganizationTemplate) => void
   onWithdrawPublication: (templateId: string) => void
+  onDeleteDraft: (template: OrganizationTemplate) => void
   onUnpublishPublication: (template: OrganizationTemplate) => void
 }
 
@@ -124,6 +125,7 @@ function MobileTemplateCards({
   canManage,
   onRequestPublication,
   onWithdrawPublication,
+  onDeleteDraft,
   onUnpublishPublication,
 }: ResultsProps) {
   return templates.map((template) => (
@@ -135,6 +137,7 @@ function MobileTemplateCards({
           canManage={canManage}
           onRequestPublication={onRequestPublication}
           onWithdrawPublication={onWithdrawPublication}
+          onDeleteDraft={onDeleteDraft}
           onUnpublishPublication={onUnpublishPublication}
         />
       </div>
