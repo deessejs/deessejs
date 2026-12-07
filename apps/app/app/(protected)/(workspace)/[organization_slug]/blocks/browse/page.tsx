@@ -1,5 +1,6 @@
 import { orpc, type ORPCClient } from "@/lib/orpc"
 import { BrowseBlocksPage } from "@/components/organizations/catalogues/browse-blocks-page"
+import { BlocksIcon } from "lucide-react"
 
 type PublicBlock = Awaited<
   ReturnType<ORPCClient["blocks"]["list"]>

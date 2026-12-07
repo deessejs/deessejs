@@ -33,72 +33,74 @@ export function BrowseBlocksPage({
   }, [blocks, query])
 
   return (
-    <section aria-label="Public blocks catalogue" className="space-y-5">
-      <div className="relative max-w-xl">
-        <SearchIcon
-          aria-hidden
-          className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-        />
-        <Input
-          type="search"
-          aria-label="Search public blocks"
-          placeholder="Search blocks"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          className="pl-9"
-        />
-      </div>
-      {error ? (
-        <p
-          role="alert"
-          className="rounded-md border border-destructive/40 px-5 py-8 text-center text-sm text-muted-foreground"
-        >
-          {error}
-        </p>
-      ) : blocks.length === 0 ? (
-        <p className="rounded-md border border-dashed px-5 py-12 text-center text-sm text-muted-foreground">
-          No public blocks are available yet.
-        </p>
-      ) : visible.length === 0 ? (
-        <p className="rounded-md border border-dashed px-5 py-12 text-center text-sm text-muted-foreground">
-          No blocks match your search.
-        </p>
-      ) : (
-        <>
-          <p className="text-sm text-muted-foreground" aria-live="polite">
-            {visible.length} {visible.length === 1 ? "block" : "blocks"}
+    <div className="space-y-8">
+      <section aria-label="Public blocks catalogue" className="space-y-5">
+        <div className="relative max-w-xl">
+          <SearchIcon
+            aria-hidden
+            className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+          />
+          <Input
+            type="search"
+            aria-label="Search public blocks"
+            placeholder="Search blocks"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            className="pl-9"
+          />
+        </div>
+        {error ? (
+          <p
+            role="alert"
+            className="rounded-md border border-destructive/40 px-5 py-8 text-center text-sm text-muted-foreground"
+          >
+            {error}
           </p>
-          <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {visible.map((block) => {
-              const owner =
-                block.ownerType === "platform"
-                  ? "official"
-                  : block.organizationSlug
-              const path = `/blocks/${encodeURIComponent(block.category)}/${encodeURIComponent(`${owner}--${block.slug}`)}`
-              return (
-                <li key={block.id}>
-                  <Card className="h-full p-5 transition-colors hover:bg-accent/30">
-                    <Link
-                      href={`${WEB_URL}${path}`}
-                      className="flex h-full flex-col gap-3 rounded-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                    >
-                      <div className="flex items-start justify-between gap-3">
-                        <h2 className="text-lg font-semibold tracking-tight">
-                          {block.name}
-                        </h2>
-                        <Badge variant="outline">{block.category}</Badge>
-                      </div>
-                      <p className="text-sm leading-6 text-muted-foreground">
-                        {block.description}
-                      </p>
-                    </Link>
-                  </Card>
-                </li>
-              )
-            })}
-          </ul>
-        </>
-      )}
-    </section>
+        ) : blocks.length === 0 ? (
+          <p className="rounded-md border border-dashed px-5 py-12 text-center text-sm text-muted-foreground">
+            No public blocks are available yet.
+          </p>
+        ) : visible.length === 0 ? (
+          <p className="rounded-md border border-dashed px-5 py-12 text-center text-sm text-muted-foreground">
+            No blocks match your search.
+          </p>
+        ) : (
+          <>
+            <p className="text-sm text-muted-foreground" aria-live="polite">
+              {visible.length} {visible.length === 1 ? "block" : "blocks"}
+            </p>
+            <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {visible.map((block) => {
+                const owner =
+                  block.ownerType === "platform"
+                    ? "official"
+                    : block.organizationSlug
+                const path = `/blocks/${encodeURIComponent(block.category)}/${encodeURIComponent(`${owner}--${block.slug}`)}`
+                return (
+                  <li key={block.id}>
+                    <Card className="h-full p-5 transition-colors hover:bg-accent/30">
+                      <Link
+                        href={`${WEB_URL}${path}`}
+                        className="flex h-full flex-col gap-3 rounded-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                      >
+                        <div className="flex items-start justify-between gap-3">
+                          <h2 className="text-lg font-semibold tracking-tight">
+                            {block.name}
+                          </h2>
+                          <Badge variant="outline">{block.category}</Badge>
+                        </div>
+                        <p className="text-sm leading-6 text-muted-foreground">
+                          {block.description}
+                        </p>
+                      </Link>
+                    </Card>
+                  </li>
+                )
+              })}
+            </ul>
+          </>
+        )}
+      </section>
+    </div>
   )
 }
