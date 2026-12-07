@@ -1,0 +1,78 @@
+---
+title: Install and integrate a block
+description: Preview a block installation and apply its supported plugin, Admin page, and CSS integrations.
+---
+
+Run installation from the consumer project root. Declare a `packageTargets` entry for the selected target in the root `deesse.json`. Point that target to an existing package directory with a `package.json`. If the block adds a workspace package, add its path to the workspace configuration.
+
+## Preview and install
+
+For a target named `web`, preview the first-party `upstash-redis` block:
+
+```sh
+deessejs add upstash-redis --target web --dry-run --verbose
+```
+
+The dry run prints packages, files, project changes, and manual steps, then reports `Dry run complete. No files were changed.` Review the plan before applying it:
+
+```sh
+deessejs add upstash-redis --target web --yes --install
+```
+
+On success, the CLI reports `Added upstash-redis to target web.` After a successful package install, it also reports `Dependencies installed.` The CLI copies the cache package and links it from the selected target. It records the block in `.deesse/blocks.json` and adds environment variable names to `.env.example`. Create the provider resource and set values yourself. The CLI doesn't read or write `.env`. It doesn't store secrets or provision an account.
+
+`--yes` skips the interactive confirmation. Omitting `--install` still applies the files and dependency declarations but skips installing dependencies. Conflicts, incompatible dependency ranges, missing workspace prerequisites, or a different installed revision stop the plan. The CLI offers no block update command.
+
+## Register a plugin and its styles
+
+An optional integration targets an existing file using `target.packagePath` and `target.path`. The target package must have a readable `package.json`. The CLI supports three operations:
+
+- `registerRuntimePlugin` imports a named plugin factory and calls it in the existing flat `plugins` array.
+- `mergeAdminPages` imports a named page export and appends it to a simple `admin({ pages: [...] })` registration.
+- `addCssImport` inserts an `@import` line into a CSS file unless that exact import already exists.
+
+For example, a block with a package exporting `featurePlugin` and its stylesheet can declare both integrations:
+
+```json
+{
+  "install": {
+    "packages": [{ "id": "feature", "path": "packages/feature" }],
+    "files": [
+      {
+        "from": "files/feature/package.json",
+        "to": { "package": "feature", "path": "package.json" }
+      },
+      {
+        "from": "files/feature/src/index.ts",
+        "to": { "package": "feature", "path": "src/index.ts" }
+      },
+      {
+        "from": "files/feature/styles.css",
+        "to": { "package": "feature", "path": "styles.css" }
+      }
+    ],
+    "integrations": [
+      {
+        "target": { "packagePath": "apps/web", "path": "deesse.config.ts" },
+        "operations": [
+          {
+            "type": "registerRuntimePlugin",
+            "importPath": "@workspace/feature",
+            "exportName": "featurePlugin"
+          }
+        ]
+      },
+      {
+        "target": { "packagePath": "apps/web", "path": "src/app/globals.css" },
+        "operations": [
+          { "type": "addCssImport", "importPath": "@workspace/feature/styles.css" }
+        ]
+      }
+    ]
+  }
+}
+```
+
+These operations add `featurePlugin()` to the existing `createDeesse` plugin list and add the package stylesheet import to the consumer's global CSS. They belong to the block manifest, not the framework plugin API. The package import must resolve after installation. The CLI inserts the CSS import string but doesn't install CSS or check the import path. Plugin registration and CSS imports remain optional. Applications can register a plugin directly. Blocks can also install files without registering a plugin.
+
+`mergeAdminPages` helps when the feature package exports an Admin page. The consuming runtime also needs the Admin plugin and its page list. See [Add an Admin page](../plugins/admin) for the page contract, navigation, and server-side authorization.
