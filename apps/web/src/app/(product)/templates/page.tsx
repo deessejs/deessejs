@@ -1,20 +1,16 @@
-import Link from "next/link"
 import { connection } from "next/server"
 import type { Metadata } from "next"
 
-import { ArrowRight, ChevronRight } from "lucide-react"
-
-import { Button } from "@workspace/ui/components/button"
-
-import { FlickeringGrid } from "@/components/marketing/flickering-grid"
-import {
-  getCommunityTemplateCatalog,
-  getPlatformTemplateCatalog,
-} from "@/lib/template-catalog-cache"
+import { getCommunityTemplateCatalog, getPlatformTemplateCatalog } from "@/lib/template-catalog-cache"
 import { filterTemplates, resolveTemplateFilter } from "@/lib/template-filters"
-import { SUBMIT_TEMPLATE_URL } from "@/lib/templates/urls"
 import { CategorySidebar } from "@/components/templates/category-sidebar"
 import { SearchableTemplateGrid } from "@/components/templates/search-bar"
+import {
+  TemplateSubmissionLink,
+  TemplatesEmptyState,
+  TemplatesPageCallToAction,
+  TemplatesPageHeader,
+} from "@/components/templates/templates-page-sections"
 
 export const metadata: Metadata = {
   title: "Templates",
@@ -22,42 +18,7 @@ export const metadata: Metadata = {
     "Production-ready starters shipped by DeesseJS. Browse the catalog and install with one command.",
 }
 
-const TemplateCatalogIntro = () => (
-  <p className="max-w-2xl text-copy-18 leading-7 text-balance text-muted-foreground [&:not(:first-child)]:mt-0">
-    Browse templates publicly. CLI initialization of a paid template requires an
-    authenticated CLI session, an active organization, and an assigned Pro seat.
-  </p>
-)
-
-/**
- * Index page at /templates.
- *
- * RSC: renders on each request and fetches both public catalogs through
- * their existing persistent data-cache entries.
- * Failed upstream requests are not cached; runtime errors propagate to
- * the segment's `error.tsx` client boundary, which renders a retry state.
- * The request boundary sits outside the cached functions, so it avoids
- * prerendering catalog output without disabling their TTLs.
- *
- * Visual structure matches the marketing site (`/`, `/pricing`,
- * `/blog`, `/changelog`, `/knowledge-base`):
- *   - `<GlobalLayout>` (root layout) supplies the bordered card and
- *     the diagonal-stripe columns on xl.
- *   - The hero mirrors the centered FlickeringGrid header pattern
- *     shared with `/blog` and `/changelog`: eyebrow uppercase, H1
- *     scale `text-heading-40 → 56`, `text-balance` subtitle.
- *   - The body is a two-column shared-border grid: filter sidebar
- *     on the left, search + grid on the right, separated by
- *     `lg:divide-x divide-border`.
- *   - A final 2-col CTA closes the page (same shape as the homepage
- *     and the `(content)` layout's final block).
- *
- * Category and framework slug lists are derived from the canonical
- * `CATEGORY_LABELS` / `FRAMEWORK_LABELS` maps in `@workspace/core/templates/labels`
- * — single source of truth shared with `CategorySidebar`. The filter
- * itself lives in `@/lib/template-filters` so it can be tested directly.
- */
-
+/** Request-time catalogue reads preserve the persistent cache and error boundary. */
 const TemplatesIndexPage = async ({
   searchParams,
 }: {
@@ -74,48 +35,11 @@ const TemplatesIndexPage = async ({
   ])
   const templates = [...result.templates, ...communityResult.templates]
 
-  // When the catalog is empty, render the empty state inside the
-  // shared-border grid so the page still carries the GlobalLayout
-  // framing — matches the layout other content pages ship with even
-  // when they have no records (e.g. empty Knowledge Base).
   if (templates.length === 0) {
     return (
       <>
-        <header className="relative overflow-hidden border-b border-border">
-          <FlickeringGrid
-            className="absolute inset-0 z-0 opacity-60"
-            squareSize={3}
-            gridGap={5}
-            flickerChance={0.15}
-            maxOpacity={0.18}
-            color="rgb(120, 120, 120)"
-          />
-          <div className="relative z-10 flex flex-col items-center gap-3 px-6 py-16 text-center sm:py-20 lg:py-24">
-            <p className="text-label-13 tracking-wider text-muted-foreground uppercase">
-              Templates
-            </p>
-            <h1 className="text-heading-40 font-medium tracking-tight text-balance sm:text-heading-48 lg:text-heading-56">
-              Production-ready starters.
-            </h1>
-            <TemplateCatalogIntro />
-          </div>
-        </header>
-
-        <section
-          data-testid="templates-empty"
-          className="flex flex-col items-center justify-center border border-dashed border-border px-6 py-16 text-center"
-        >
-          <p className="font-mono text-xs tracking-widest text-muted-foreground uppercase">
-            No templates
-          </p>
-          <p className="mt-3 max-w-md text-base text-pretty text-muted-foreground">
-            The registry is empty right now. Try the CLI:{" "}
-            <code className="text-copy-14-mono text-foreground">
-              deessejs list
-            </code>
-            .
-          </p>
-        </section>
+        <TemplatesPageHeader />
+        <TemplatesEmptyState />
       </>
     )
   }
@@ -129,35 +53,7 @@ const TemplatesIndexPage = async ({
 
   return (
     <>
-      {/* Hero — centered FlickeringGrid header matching /blog and
-          /changelog. Eyebrow + scale H1 + balanced subtitle. */}
-      <header className="relative overflow-hidden border-b border-border">
-        <FlickeringGrid
-          className="absolute inset-0 z-0 opacity-60"
-          squareSize={3}
-          gridGap={5}
-          flickerChance={0.15}
-          maxOpacity={0.18}
-          color="rgb(120, 120, 120)"
-        />
-        <div className="relative z-10 flex flex-col items-center gap-3 px-6 py-16 text-center sm:py-20 lg:py-24">
-          <p className="text-label-13 tracking-wider text-muted-foreground uppercase">
-            Templates
-          </p>
-          <h1 className="text-heading-40 font-medium tracking-tight text-balance sm:text-heading-48 lg:text-heading-56">
-            Production-ready starters.
-          </h1>
-          <TemplateCatalogIntro />
-        </div>
-      </header>
-
-      {/* Body — shared-border 2-col: filters left, grid right. The
-          sidebar carries `p-6 md:p-8 lg:p-10` to match the canonical
-          cell padding used by the homepage and pricing surfaces.
-          The body is single-column below `lg`: putting the sidebar
-          and the grid side-by-side at `md` cramped the cards
-          (the catalogue was split into 2 narrow columns at the same
-          width as the sidebar was supposed to occupy). */}
+      <TemplatesPageHeader />
       <div className="border-b border-border">
         <div className="grid grid-cols-1 divide-y divide-border border-border lg:grid-cols-[18rem_minmax(0,1fr)] lg:divide-x lg:divide-y-0">
           <aside className="p-6 md:p-8 lg:p-10">
@@ -178,65 +74,13 @@ const TemplatesIndexPage = async ({
                   templates={visibleTemplates}
                   categoryLabel="the current filter"
                 />
-                <Link
-                  href={SUBMIT_TEMPLATE_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="Submit your template to the registry"
-                  className="flex flex-col items-start gap-3 rounded-none border-t border-border bg-background p-4 transition-colors hover:bg-accent/30 sm:flex-row sm:items-center sm:justify-between"
-                >
-                  <div className="flex flex-col gap-1">
-                    <span className="text-label-14 font-semibold tracking-tight text-foreground">
-                      Ship your template to the registry
-                    </span>
-                    <span className="text-copy-13 text-muted-foreground">
-                      Open a PR on deessejs/deessejs. Slug, category, and labels
-                      are collected via the form.
-                    </span>
-                  </div>
-                  <span className="text-label-14 whitespace-nowrap text-foreground underline-offset-4 group-hover:underline">
-                    Submit your template
-                    <ChevronRight
-                      className="ml-1 inline-block size-3"
-                      aria-hidden
-                    />
-                  </span>
-                </Link>
+                <TemplateSubmissionLink />
               </>
             )}
           </div>
         </div>
       </div>
-
-      {/* Final CTA — 2-col shared-border block. Same shape as the
-          homepage's "Use the templates. Or ship with us." block and
-          the `(content)` layout's final block, so visitors hit the
-          same conversion lever regardless of which surface they
-          arrived on. */}
-      <div className="grid grid-cols-1 divide-y divide-border lg:grid-cols-2 lg:divide-x lg:divide-y-0">
-        <div className="flex flex-col gap-4 p-6 lg:p-10">
-          <p className="text-label-13 text-muted-foreground">Ready to ship?</p>
-          <h2 className="text-heading-32 tracking-tight text-balance lg:text-heading-40">
-            Browse the registry. Or ship with us.
-          </h2>
-          <p className="max-w-xl text-copy-16 leading-7 text-muted-foreground [&:not(:first-child)]:mt-0">
-            Install the CLI to scaffold a project in under five minutes, or talk
-            to our engineering team if you need a hand. Same templates, same
-            contracts, same guarantees.
-          </p>
-        </div>
-        <div className="flex flex-col items-stretch justify-center gap-4 p-6 lg:p-10">
-          <Button asChild size="lg">
-            <Link href="/knowledge-base/guides/install-deessejs-cli">
-              Install the CLI
-              <ArrowRight className="size-3.5" aria-hidden />
-            </Link>
-          </Button>
-          <Button variant="outline" size="lg" asChild>
-            <Link href="/templates">Browse the registry</Link>
-          </Button>
-        </div>
-      </div>
+      <TemplatesPageCallToAction />
     </>
   )
 }

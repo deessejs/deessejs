@@ -1,4 +1,5 @@
 {
   "title": "Blocks",
-  "pagesIndex": "index"
+  "pagesIndex": "index",
+  "pages": ["index", "create", "install"]
 }

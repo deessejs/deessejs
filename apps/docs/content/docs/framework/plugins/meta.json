@@ -1,4 +1,12 @@
 {
   "title": "Plugins",
-  "pagesIndex": "index"
+  "pagesIndex": "index",
+  "pages": [
+    "index",
+    "quickstart",
+    "catalog",
+    "database",
+    "routes-and-clients",
+    "admin"
+  ]
 }

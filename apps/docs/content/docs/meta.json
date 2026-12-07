@@ -1,21 +1,3 @@
 {
-  "pagesIndex": "index",
-  "pages": [
-    "---Introduction---",
-    "index",
-    "what-is-deessejs",
-    "comparisons",
-    "organizations",
-    "---CLI---",
-    "cli-introduction",
-    "cli-auth",
-    "cli-commands",
-    "cli-blocks",
-    "community-templates",
-    "template-authoring",
-    "---Projects---",
-    "projects-github-import",
-    "---Framework---",
-    "framework"
-  ]
+  "pages": ["(general)", "framework"]
 }

@@ -1,76 +1,22 @@
 ---
 title: Plugins
-description: author and register code that contributes behavior to the DeesseJS runtime.
+description: Choose, create, and register runtime plugins for a DeesseJS application.
 ---
 
-Plugins extend a running `deesse` instance through typed code. Each plugin has a stable `id` and a handler that returns contributions such as an API router, database schema, authentication plugins, or extension values. `createDeesse` composes registered plugins when it creates the runtime.
+A DeesseJS plugin contributes typed behavior to a runtime. Its handler can add an API router, database schema, Better Auth server plugins, or values for another plugin. `createDeesse` composes the registrations into one server runtime.
 
-Use a plugin for reusable behavior in the application runtime. Use a [block](../blocks) to distribute project files, dependencies, environment declarations, or supported configuration edits. A block can install and register a plugin. Plugins also work on their own.
+Choose a **plugin** for behavior inside the application, such as a typed API, database adapter, or authentication setup. Choose a [Block](../blocks) to distribute files, dependencies, environment declarations, or supported edits to a consumer project. A Block can install and register a plugin. You can also use either one on its own.
 
-## Before you begin
+## Plugin guides
 
-Install `deesse` in an application with a compatible database adapter and Better Auth options. The API-only example below adds no database model and needs no migration. Use `@orpc/server` to define its router.
+- [Create and register a plugin](./quickstart): build a small reports endpoint and connect its typed client.
+- [Built-in plugin catalog](./catalog): see what the `deesse` package actually ships.
+- [Database additions and migrations](./database): understand plugin-owned models and application-owned schema delivery.
+- [Routes, contracts, and clients](./routes-and-clients): connect an API router to Next.js and typed clients.
+- [Add an Admin page](./admin): register a page, navigation entry, and server-side authorization.
 
-## Define a plugin
+## What ships today
 
-Create `apps/web/plugins/status.ts`:
+The published `deesse` package exports the framework core, a database-backed Blog plugin, and the optional Admin plugin and Next.js renderer. The [catalog](./catalog) separates these shipped exports from plugins provided by Better Auth or other external packages.
 
-```ts
-import { os } from "@orpc/server"
-import { plugin } from "deesse"
-
-const statusRouter = os.router({
-  get: os.handler(() => ({ status: "ready" as const })),
-})
-
-export const statusPlugin = plugin({
-  id: "status",
-  handler: () => ({ api: { router: statusRouter } }),
-})
-```
-
-The handler returns a normal oRPC router contribution. The plugin factory returns a registration, so call `statusPlugin()` when adding it to the runtime. Because this example has no `args` schema, it takes no arguments.
-
-## Register the plugin
-
-Import the registration in the application's existing framework configuration and add it to the `plugins` array:
-
-```ts
-import { createDeesse } from "deesse"
-import { statusPlugin } from "./plugins/status.js"
-
-export const deesse = createDeesse({
-  database,
-  auth,
-  plugins: [statusPlugin()],
-})
-```
-
-Keep the configured `database` and `auth` values in this object. Add the registration to `plugins`. The runtime names the router with the plugin id, so clients call `status.get`. The typed API exposes the plugin router too. Give each plugin a unique id. Register every dependency declared in `requires`. The runtime rejects dependency cycles.
-
-## Contribute database models
-
-For database-backed features, define the model schema in the plugin and use `createPluginApi(schema)` to build procedures with typed database operations. The first-party [Posts plugin](https://github.com/deessejs/deessejs/blob/31a506620bb5579fa45c0c4b2b705e73a22b26ac/examples/next-shadcn-monorepo/apps/web/plugins/posts.ts) contributes a `posts` model and router. The application adds `postsPlugin()` to its plugin list.
-
-The adapter must support the contributed schema and operations. Runtime composition checks plugin registrations and model definitions, then passes the schema to the adapter's `initializeSchema` hook. The hook registers schema but doesn't create tables. Generate and review migrations with the application's database workflow before deployment.
-
-## Add the built-in Admin interface
-
-Applications opt in to built-in Admin with `admin({ pages })`, which registers Better Auth Admin and adds an Overview page. Feature plugins can export Admin page definitions. The application passes definitions to `admin`. The framework doesn't collect them automatically. See the first-party [Blog plugin](https://github.com/deessejs/deessejs/blob/31a506620bb5579fa45c0c4b2b705e73a22b26ac/apps/deesse/src/plugins/blog/index.ts) and [Admin page export](https://github.com/deessejs/deessejs/blob/31a506620bb5579fa45c0c4b2b705e73a22b26ac/apps/deesse/src/plugins/blog/admin/index.ts).
-
-For built-in Admin pages in a Next.js App Router app, install the optional React, React DOM, Next.js, and `@deessejs/ui` peers. Use `deesse/plugins/admin/next` from a server route. Its stylesheet exports register Admin component source for Tailwind CSS v4. Import Tailwind first in global CSS, then the UI and Admin source registrations:
-
-```css
-@import "tailwindcss";
-@import "@deessejs/ui/tailwind.css";
-@import "deesse/plugins/admin/styles.css";
-```
-
-`@deessejs/ui/tailwind.css` and `deesse/plugins/admin/styles.css` register component files with Tailwind. They don't define your theme or replace global styles. Include the `@deessejs/ui` import with the Admin renderer because it imports UI components. Headless and API-only plugins need no CSS imports.
-
-For the complete Admin route setup, optional Blog pages, and migration ownership, see the [framework package README](https://github.com/deessejs/deessejs/blob/31a506620bb5579fa45c0c4b2b705e73a22b26ac/apps/deesse/README.md).
-
-## Next steps
-
-- Use a [block](../blocks) to distribute plugin files, dependencies, and a supported runtime registration edit.
-- Review the published [`deesse` exports](https://www.npmjs.com/package/deesse) before choosing a package entry point.
+This framework documentation targets the API surface in the repository's `staging` branch. Check the installed `deesse` version and package exports before copying examples into an older release.

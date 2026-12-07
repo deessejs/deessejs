@@ -1,0 +1,75 @@
+---
+title: Create and register a plugin
+description: Add a small typed API plugin to a DeesseJS runtime and call it from an application.
+---
+
+This guide adds a `reports.summary` endpoint that returns an example monthly summary. It uses the runtime API without a model or database migration. The [routes guide](./routes-and-clients) adds authorization to this feature. The [Admin guide](./admin) adds its navigation page.
+
+## Before you begin
+
+Use an application that already depends on `deesse` and `@orpc/server`, has a compatible database adapter and Better Auth configuration, and exports its configured `deesse` instance. This guide adds a plugin to that existing setup.
+
+## Define the plugin
+
+Create `apps/web/plugins/reports.ts`:
+
+```ts
+import { os } from "@orpc/server"
+import { plugin } from "deesse"
+
+const reportsRouter = os.router({
+  summary: os.handler(() => ({ month: "2026-12", publishedPosts: 8 })),
+})
+
+export const reportsPlugin = plugin({
+  id: "reports",
+  handler: () => ({ api: { router: reportsRouter } }),
+})
+```
+
+`plugin()` creates a registration factory. This definition has no `args` schema, so register it by calling `reportsPlugin()`. Give every plugin a unique `id`.
+
+## Register it in the runtime
+
+Add the registration to the existing `createDeesse` configuration in `apps/web/deesse.config.ts`. Keep the application's existing database and auth configuration:
+
+```ts
+import { createDeesse } from "deesse"
+import { reportsPlugin } from "./plugins/reports.js"
+
+export const deesse = createDeesse({
+  database,
+  auth,
+  plugins: [reportsPlugin()],
+})
+```
+
+The complete `createDeesse` configuration can also include an application API router. Runtime composition checks plugin IDs and declared `requires` dependencies, then mounts the composed oRPC API at `/api/rpc`.
+
+## Call the endpoint
+
+For browser code, create the typed client once in an application-owned module:
+
+```ts
+import { createClient, deesseServer } from "deesse/react"
+import type { deesse } from "./deesse.config.js"
+
+export const client = createClient({ server: deesseServer<typeof deesse>() })
+```
+
+The inferred client can call the router at `client.api.reports.summary()`. In server code, call the composed API directly and pass request headers so Better Auth can resolve the caller:
+
+```ts
+import { headers } from "next/headers"
+import { deesse } from "./deesse.config.js"
+
+const result = await deesse.api.reports.summary({ headers: await headers() })
+```
+
+`deesse/react` exports `createClient` and `deesseServer`. `deesse/next` exports `toNextJsHandler`, which connects the runtime to a Next.js route handler. See [Routes, contracts, and clients](./routes-and-clients) for route and authorization boundaries.
+
+## Next steps
+
+- Add a model when the feature needs persistence. Start with [database additions and migrations](./database).
+- Add authentication checks inside protected procedures. See [routes, contracts, and clients](./routes-and-clients).
+- Add a dashboard entry with the [Admin plugin](./admin).

@@ -1,5 +1,3 @@
-import Link from "next/link"
-
 import type { CatalogTemplate as Template } from "@/lib/templates/catalog"
 import {
   CATEGORY_LABELS,
@@ -9,8 +7,8 @@ import {
   type CategorySlug,
   type FrameworkSlug,
 } from "@workspace/core/templates/labels"
-import { Input } from "@workspace/ui/components/input"
 import { cn } from "@workspace/ui/lib/utils"
+import { CategoryFilterGroup } from "./category-filter-group"
 
 /**
  * Sidebar shown on /templates with two multi-select filter
@@ -21,7 +19,7 @@ import { cn } from "@workspace/ui/lib/utils"
  * Category and framework slug→label maps are imported from
  * `@workspace/core/templates/labels` (the canonical source). This
  * module owns the filter-UI shape; the data lives next to the
- * registry entries in persisted template rows so adding a
+ * registry entries in `packages/api/src/templates.ts` so adding a
  * new template slug flows into the sidebar without manual sync.
  */
 
@@ -52,118 +50,6 @@ export type CategorySidebarProps = {
  * is its own query key (not `?type=a,b`), which Next.js parses
  * as `string[]` on the server.
  */
-const buildHref = (
-  current: ReadonlyArray<string>,
-  target: string | null,
-  paramKey: "type" | "framework",
-  otherKey: "type" | "framework",
-  otherValues: ReadonlyArray<string>
-): string => {
-  const params = new URLSearchParams()
-  for (const v of otherValues) {
-    params.append(otherKey, v)
-  }
-  if (target === null) {
-    if (params.toString().length === 0) return "/templates"
-    return `/templates?${params.toString()}`
-  }
-  const set = new Set(current)
-  if (set.has(target)) {
-    set.delete(target)
-  } else {
-    set.add(target)
-  }
-  for (const v of set) {
-    params.append(paramKey, v)
-  }
-  if (params.toString().length === 0) return "/templates"
-  return `/templates?${params.toString()}`
-}
-
-type FilterEntry = { slug: string; label: string }
-type FilterGroupProps = {
-  title: string
-  entries: ReadonlyArray<FilterEntry>
-  /** Active values for this group's filter key. */
-  activeValues: ReadonlyArray<string>
-  /** Other filter group's active values (preserved on toggle). */
-  otherActiveValues: ReadonlyArray<string>
-  /** Query key for this group ("type" or "framework").
-   * Named `paramKey` to avoid collision with React's reserved `key` prop. */
-  paramKey: "type" | "framework"
-  /** Other group's query key. */
-  otherKey: "type" | "framework"
-  /** Count templates matching this entry (group-specific). */
-  countFor: (slug: string) => number
-  /** Optional data-testid forwarded to the group container. */
-  "data-testid"?: string
-}
-
-/**
- * One multi-select checkbox group inside the sidebar.
- */
-const FilterGroup = ({
-  title,
-  entries,
-  activeValues,
-  otherActiveValues,
-  paramKey,
-  otherKey,
-  countFor,
-  "data-testid": dataTestId,
-}: FilterGroupProps) => {
-  const activeSet = new Set(activeValues)
-  return (
-    <div data-testid={dataTestId}>
-      <h3 className="mb-3 text-label-13 font-semibold tracking-tight text-foreground">
-        {title}
-      </h3>
-      <ul className="flex flex-col gap-1">
-        {entries.map((entry) => {
-          const isActive = activeSet.has(entry.slug)
-          const href = buildHref(
-            activeValues,
-            entry.slug,
-            paramKey,
-            otherKey,
-            otherActiveValues
-          )
-          const count = countFor(entry.slug)
-          return (
-            <li key={entry.slug}>
-              <Link
-                href={href}
-                aria-current={isActive ? "page" : undefined}
-                className={cn(
-                  "flex w-full items-center justify-between gap-3 rounded-md px-3 py-1.5 text-left text-label-13 transition-colors hover:bg-accent hover:text-foreground",
-                  isActive
-                    ? "bg-accent text-foreground"
-                    : "text-muted-foreground"
-                )}
-              >
-                <span className="flex items-center gap-2.5">
-                  <Input
-                    type="checkbox"
-                    readOnly
-                    checked={isActive}
-                    tabIndex={-1}
-                    aria-hidden
-                    className="pointer-events-none size-3.5 shrink-0 rounded-sm border-border accent-foreground"
-                  />
-                  {entry.label}
-                </span>
-                <span className="text-copy-13 text-muted-foreground/70">
-                  {count}
-                </span>
-              </Link>
-            </li>
-          )
-        })}
-      </ul>
-    </div>
-  )
-}
-
 export const CategorySidebar = ({
   templates,
   activeTypes,
@@ -180,7 +66,7 @@ export const CategorySidebar = ({
       className={cn("w-full lg:sticky lg:top-20 lg:self-start", className)}
     >
       <div className="flex flex-col gap-6">
-        <FilterGroup
+        <CategoryFilterGroup
           title="Type"
           entries={CATEGORIES}
           activeValues={activeTypes}
@@ -192,7 +78,7 @@ export const CategorySidebar = ({
             templates.filter((t) => t.category === slug).length
           }
         />
-        <FilterGroup
+        <CategoryFilterGroup
           title="Framework"
           entries={visibleFrameworks}
           activeValues={activeFrameworks}
