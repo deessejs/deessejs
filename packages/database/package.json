@@ -38,6 +38,11 @@
       "types": "./dist/queries/managed-releases.d.ts",
       "import": "./dist/queries/managed-releases.js",
       "default": "./dist/queries/managed-releases.js"
+    },
+    "./queries/template-assets": {
+      "types": "./dist/queries/template-assets.d.ts",
+      "import": "./dist/queries/template-assets.js",
+      "default": "./dist/queries/template-assets.js"
     }
   },
   "types": "./dist/index.d.ts",

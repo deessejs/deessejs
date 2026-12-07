@@ -4,7 +4,7 @@ import {
   parseTemplateDescriptor,
   type TemplateSourceAdapter,
 } from "@workspace/registry/v1"
-import { db, storageObjects } from "@workspace/database"
+import { insertReadyTemplatePreview } from "@workspace/database/queries/template-assets"
 import {
   resolveTemplateImageStorage,
   type TemplateImageStorageProvider,
@@ -106,11 +106,9 @@ export async function storeTemplateRepositoryPreview(
     contentType: "image/webp",
     ifNoneMatch: "*",
   })
-  await db.insert(storageObjects).values({
+  await insertReadyTemplatePreview({
     id,
     objectKey,
-    state: "ready",
-    contentType: "image/webp",
     byteSize: output.byteLength,
     verifiedAt: new Date(),
   })
