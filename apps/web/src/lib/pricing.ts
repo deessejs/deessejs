@@ -1,12 +1,15 @@
-/** The approved public offer. Price details are operator configured. */
-export type LicenseTypeId = "open-community" | "pro"
+/** Public pricing page offers. */
+export type LicenseTypeId = "open-community" | "pro" | "enterprise"
 
 export type LicenseType = {
   id: LicenseTypeId
   name: string
   tagline: string
   forWho: string
-  price: { kind: "free" } | { kind: "seat-based" }
+  price:
+    | { kind: "free" }
+    | { kind: "fixed"; amount: "$20" }
+    | { kind: "custom" }
   positioning: string
   ships: ReadonlyArray<string>
   cta: { label: string; href: string; external?: boolean }
@@ -32,11 +35,11 @@ export const LICENSE_TYPES: ReadonlyArray<LicenseType> = [
   {
     id: "pro",
     name: "Pro",
-    tagline: "One plan · Priced by developer seat",
+    tagline: "For developers and teams that need the full catalog.",
     forWho: "For individual developers and teams that need the full catalog.",
-    price: { kind: "seat-based" },
+    price: { kind: "fixed", amount: "$20" },
     positioning:
-      "Get the same Pro features and commercial-use rights for every assigned developer seat.",
+      "Get the same Pro features and commercial-use rights.",
     ships: [
       "Full Pro catalog and included updates while subscribed",
       "One developer seat for each assigned organization member",
@@ -44,6 +47,17 @@ export const LICENSE_TYPES: ReadonlyArray<LicenseType> = [
     ],
     cta: { label: "Get Pro", href: "/organizations?intent=pro" },
     recommended: true,
+  },
+  {
+    id: "enterprise",
+    name: "Enterprise",
+    tagline: "For custom procurement, support, or security requirements.",
+    forWho:
+      "Talk with us about an enterprise arrangement for your organization.",
+    price: { kind: "custom" },
+    positioning: "Discuss your requirements with our team.",
+    ships: [],
+    cta: { label: "Contact us", href: "/enterprise" },
   },
 ] as const
 
