@@ -32,7 +32,7 @@ vi.mock("drizzle-orm", () => ({
   eq: (...values: unknown[]) => values,
 }))
 
-vi.mock("../../src/core/project-inquiry-email.js", () => ({
+vi.mock("@workspace/core/project-inquiries", () => ({
   sendProjectInquiryEmails: sendEmails,
 }))
 
@@ -110,6 +110,7 @@ describe("project inquiry submission email behavior", () => {
       expect.objectContaining({ workEmail: "ada@example.com" }),
       inquiryId,
       "request-1",
+      expect.any(Function),
     )
   })
 

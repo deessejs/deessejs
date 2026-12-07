@@ -1,6 +1,5 @@
 import { mailer, templates } from "@workspace/email"
 import { serverEnv } from "@workspace/env/server"
-import { logger } from "../constants/logger.js"
 
 export interface ProjectInquiryEmailData {
   fullName: string
@@ -12,22 +11,27 @@ export interface ProjectInquiryEmailData {
   companyWebsite: string | null
 }
 
-type Delivery = {
-  kind: "acknowledgement" | "support_notification"
-  send: () => ReturnType<typeof mailer.send>
+type DeliveryKind = "acknowledgement" | "support_notification"
+
+export type ProjectInquiryEmailFailure = {
+  requestId: string
+  inquiryId: string
+  kind: DeliveryKind
+  manualResendRequired: true
 }
 
-/**
- * Attempt both notifications after the inquiry transaction commits.
- * Failures are logged for manual recovery and must never reject the saved inquiry.
- */
+/** Deliver both notifications after persistence without rejecting a saved inquiry. */
 export async function sendProjectInquiryEmails(
   inquiry: ProjectInquiryEmailData,
   inquiryId: string,
   requestId: string,
+  onFailure: (error: unknown, context: ProjectInquiryEmailFailure) => void
 ): Promise<void> {
   const emailValues = { ...inquiry, inquiryId }
-  const deliveries: Delivery[] = [
+  const deliveries: Array<{
+    kind: DeliveryKind
+    send: () => ReturnType<typeof mailer.send>
+  }> = [
     {
       kind: "acknowledgement",
       send: () =>
@@ -55,13 +59,13 @@ export async function sendProjectInquiryEmails(
         const result = await send()
         if ("error" in result) throw new Error(result.error)
       } catch (error) {
-        logger.error("project_inquiry_email_delivery_failed", error, {
+        onFailure(error, {
           requestId,
           inquiryId,
           kind,
           manualResendRequired: true,
         })
       }
-    }),
+    })
   )
 }

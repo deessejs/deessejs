@@ -28,6 +28,11 @@
       "types": "./dist/templates/index.d.ts",
       "import": "./dist/templates/index.js",
       "default": "./dist/templates/index.js"
+    },
+    "./project-inquiries": {
+      "types": "./dist/project-inquiries/index.d.ts",
+      "import": "./dist/project-inquiries/index.js",
+      "default": "./dist/project-inquiries/index.js"
     }
   },
   "types": "./dist/index.d.ts",
@@ -41,6 +46,7 @@
   "dependencies": {
     "@workspace/auth": "workspace:*",
     "@workspace/database": "workspace:*",
+    "@workspace/email": "workspace:*",
     "@workspace/env": "workspace:*",
     "@workspace/registry": "workspace:*",
     "drizzle-orm": "catalog:"
