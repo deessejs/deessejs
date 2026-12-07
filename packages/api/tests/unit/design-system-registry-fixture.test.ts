@@ -32,9 +32,17 @@ describe("shadcn registry install fixtures", () => {
     await writeFile(join(project, "src/app/globals.css"), "@import 'tailwindcss';\n")
 
     for (const fixture of ["compact-action.registry-item.json", "notice-card.registry-item.json"]) {
-      execFileSync(process.execPath, [shadcnCli, "add", join(root, fixture), "--cwd", project, "--yes"], {
-        stdio: "pipe",
-      })
+      try {
+        execFileSync(process.execPath, [shadcnCli, "add", join(root, fixture), "--cwd", project, "--yes"], {
+          encoding: "utf8",
+          stdio: "pipe",
+        })
+      } catch (error) {
+        const output = error && typeof error === "object" && "stdout" in error && typeof error.stdout === "string"
+          ? error.stdout
+          : ""
+        throw new Error(`shadcn could not install ${fixture}: ${output}`, { cause: error })
+      }
     }
 
     const section = await readFile(join(project, "components/sections/notice-card.tsx"), "utf8")
