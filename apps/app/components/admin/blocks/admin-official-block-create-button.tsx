@@ -3,6 +3,8 @@
 import {
   createContext,
   useContext,
+  useCallback,
+  useMemo,
   useState,
   type ReactNode,
 } from "react"
@@ -21,9 +23,11 @@ export function AdminOfficialBlockCreationProvider({
 }) {
   const router = useRouter()
   const [open, setOpen] = useState(false)
+  const openDialog = useCallback(() => setOpen(true), [])
+  const contextValue = useMemo(() => ({ open: openDialog }), [openDialog])
 
   return (
-    <CreateContext.Provider value={{ open: () => setOpen(true) }}>
+    <CreateContext.Provider value={contextValue}>
       {children}
       <CreateOfficialBlockDialog
         open={open}

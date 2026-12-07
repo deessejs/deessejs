@@ -2,12 +2,20 @@
 
 import {
   createContext,
+  useCallback,
+  useMemo,
   useState,
   type ReactNode,
 } from "react"
-import { useProjectInquiries, useUpdateProjectInquiryStatus } from "@/hooks/admin/use-project-inquiries"
+import {
+  useProjectInquiries,
+  useUpdateProjectInquiryStatus,
+} from "@/hooks/admin/use-project-inquiries"
 import { AdminProjectInquiryDetailDialog } from "./admin-project-inquiry-detail-dialog"
-import type { InquiryProjectType, InquiryStatus } from "@/hooks/admin/use-project-inquiries"
+import type {
+  InquiryProjectType,
+  InquiryStatus,
+} from "@/hooks/admin/use-project-inquiries"
 
 export type ProjectInquiriesContextValue = {
   status: InquiryStatus | "all"
@@ -28,39 +36,55 @@ export function AdminProjectInquiriesProvider({
   children: ReactNode
 }) {
   const [status, setStatus] = useState<InquiryStatus | "all">("all")
-  const [projectType, setProjectType] = useState<InquiryProjectType | "all">("all")
+  const [projectType, setProjectType] = useState<InquiryProjectType | "all">(
+    "all"
+  )
   const [offset, setOffset] = useState(0)
   const [selectedId, setSelectedId] = useState<string>()
   const inquiries = useProjectInquiries(status, projectType, offset)
   const updateStatus = useUpdateProjectInquiryStatus()
 
-  async function changeStatus(id: string, nextStatus: InquiryStatus) {
-    try {
-      await updateStatus.mutateAsync({ id, status: nextStatus })
-    } catch {
-      // The mutation error is rendered in the detail dialog.
-    }
-  }
+  const changeStatus = useCallback(
+    async (id: string, nextStatus: InquiryStatus) => {
+      try {
+        await updateStatus.mutateAsync({ id, status: nextStatus })
+      } catch {
+        // The mutation error is rendered in the detail dialog.
+      }
+    },
+    [updateStatus]
+  )
+  const changeProjectType = useCallback((value: InquiryProjectType | "all") => {
+    setProjectType(value)
+    setOffset(0)
+  }, [])
+  const changeInquiryStatus = useCallback((value: InquiryStatus | "all") => {
+    setStatus(value)
+    setOffset(0)
+  }, [])
+  const contextValue = useMemo(
+    () => ({
+      status,
+      projectType,
+      offset,
+      query: inquiries,
+      setStatus: changeInquiryStatus,
+      setProjectType: changeProjectType,
+      setOffset,
+      selectInquiry: setSelectedId,
+    }),
+    [
+      changeInquiryStatus,
+      changeProjectType,
+      inquiries,
+      offset,
+      projectType,
+      status,
+    ]
+  )
 
   return (
-    <ProjectInquiriesContext.Provider
-      value={{
-        status,
-        projectType,
-        offset,
-        query: inquiries,
-        setStatus: (value) => {
-          setStatus(value)
-          setOffset(0)
-        },
-        setProjectType: (value) => {
-          setProjectType(value)
-          setOffset(0)
-        },
-        setOffset,
-        selectInquiry: setSelectedId,
-      }}
-    >
+    <ProjectInquiriesContext.Provider value={contextValue}>
       {children}
       <AdminProjectInquiryDetailDialog
         id={selectedId}

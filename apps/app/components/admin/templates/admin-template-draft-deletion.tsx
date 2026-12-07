@@ -1,6 +1,13 @@
 "use client"
 
-import { createContext, useContext, useState, type ReactNode } from "react"
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react"
 import { ORPCError } from "@orpc/client"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
@@ -23,13 +30,20 @@ export function AdminTemplateDraftDeletionProvider({
   const [template, setTemplate] = useState<AdminTemplate | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const requestDelete = useCallback((nextTemplate: AdminTemplate) => {
+    setError(null)
+    setTemplate(nextTemplate)
+  }, [])
+  const contextValue = useMemo(() => ({ requestDelete }), [requestDelete])
 
   async function permanentlyDeleteDraft() {
     if (!template) return
     setError(null)
     setSubmitting(true)
     try {
-      await client.rpc.admin.templates.permanentlyDeleteDraft({ id: template.id })
+      await client.rpc.admin.templates.permanentlyDeleteDraft({
+        id: template.id,
+      })
       setTemplate(null)
       toast.success("Draft permanently deleted")
       router.refresh()
@@ -46,14 +60,7 @@ export function AdminTemplateDraftDeletionProvider({
   }
 
   return (
-    <DraftDeletionContext.Provider
-      value={{
-        requestDelete: (nextTemplate) => {
-          setError(null)
-          setTemplate(nextTemplate)
-        },
-      }}
-    >
+    <DraftDeletionContext.Provider value={contextValue}>
       {children}
       <ConfirmManagedDraftDeletionDialog
         open={template !== null}

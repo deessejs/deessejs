@@ -3,6 +3,8 @@
 import {
   createContext,
   useContext,
+  useCallback,
+  useMemo,
   useState,
   type ReactNode,
 } from "react"
@@ -29,28 +31,35 @@ export function AdminBlockSubmissionReviewProvider({
   const [reason, setReason] = useState("")
   const [error, setError] = useState("")
 
-  async function decide(id: string, approve: boolean) {
-    setError("")
-    try {
-      if (approve) {
-        await client.rpc.admin.templates.blockPublications.approve({
-          publicationId: id,
-          reason: reason || null,
-        })
-      } else {
-        await client.rpc.admin.templates.blockPublications.reject({
-          publicationId: id,
-          reason,
-        })
+  const decide = useCallback(
+    async (id: string, approve: boolean) => {
+      setError("")
+      try {
+        if (approve) {
+          await client.rpc.admin.templates.blockPublications.approve({
+            publicationId: id,
+            reason: reason || null,
+          })
+        } else {
+          await client.rpc.admin.templates.blockPublications.reject({
+            publicationId: id,
+            reason,
+          })
+        }
+        router.refresh()
+      } catch {
+        setError("Review decision failed. Refresh and retry.")
       }
-      router.refresh()
-    } catch {
-      setError("Review decision failed. Refresh and retry.")
-    }
-  }
+    },
+    [reason, router]
+  )
+  const contextValue = useMemo(
+    () => ({ reason, setReason, error, decide }),
+    [decide, error, reason]
+  )
 
   return (
-    <ReviewContext.Provider value={{ reason, setReason, error, decide }}>
+    <ReviewContext.Provider value={contextValue}>
       {children}
     </ReviewContext.Provider>
   )
@@ -84,9 +93,7 @@ export function AdminBlockSubmissionActions({
         onChange={(event) => setReason(event.target.value)}
       />
       <div className="flex gap-2">
-        <Button onClick={() => void decide(submissionId, true)}>
-          Approve
-        </Button>
+        <Button onClick={() => void decide(submissionId, true)}>Approve</Button>
         <Button
           variant="destructive"
           disabled={!reason.trim()}

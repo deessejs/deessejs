@@ -2,6 +2,8 @@
 
 import {
   createContext,
+  useCallback,
+  useMemo,
   useState,
   type Dispatch,
   type ReactNode,
@@ -17,7 +19,10 @@ import { CreateOrganizationDialog } from "@/components/organizations/create-orga
 import { useMyOrganizationsWithPlans } from "@/hooks/organizations/use-my-organizations-with-plans"
 
 type OrganizationsQuery = ReturnType<typeof useMyOrganizationsWithPlans>
-type Organization = NonNullable<OrganizationsQuery["data"]>["organizations"][number]
+type Organization = NonNullable<
+  OrganizationsQuery["data"]
+>["organizations"][number]
+const emptyOrganizations: Organization[] = []
 
 type OrganizationsContextValue = {
   isProIntent: boolean
@@ -46,7 +51,7 @@ export function OrganizationsInteractionsProvider({
   const [query, setQuery] = useState("")
   const [failure, setFailure] = useState<string | null>(null)
   const [dialogOpen, setDialogOpen] = useState(false)
-  const list = organizations.data?.organizations ?? []
+  const list = organizations.data?.organizations ?? emptyOrganizations
   const needle = query.trim().toLowerCase()
   const filtered = needle
     ? list.filter(
@@ -56,41 +61,58 @@ export function OrganizationsInteractionsProvider({
       )
     : list
 
-  async function choose(organizationId: string, slug: string) {
-    setFailure(null)
-    try {
-      const { error: refusal } = await client.auth.organization.setActive({
-        organizationId,
-      })
-      if (refusal) {
-        setFailure(refusal.message ?? "The organization could not be selected.")
+  const choose = useCallback(
+    async (organizationId: string, slug: string) => {
+      setFailure(null)
+      try {
+        const { error: refusal } = await client.auth.organization.setActive({
+          organizationId,
+        })
+        if (refusal) {
+          setFailure(
+            refusal.message ?? "The organization could not be selected."
+          )
+          return
+        }
+      } catch {
+        setFailure("The organization could not be selected.")
         return
       }
-    } catch {
-      setFailure("The organization could not be selected.")
-      return
-    }
-    router.push(
-      isProIntent
-        ? `${workspaceBillingSettingsPath(slug)}?intent=pro`
-        : workspaceHomePath(slug)
-    )
-  }
+      router.push(
+        isProIntent
+          ? `${workspaceBillingSettingsPath(slug)}?intent=pro`
+          : workspaceHomePath(slug)
+      )
+    },
+    [isProIntent, router]
+  )
+  const openCreate = useCallback(() => setDialogOpen(true), [])
+  const contextValue = useMemo(
+    () => ({
+      isProIntent,
+      organizations,
+      list,
+      filtered,
+      query,
+      setQuery,
+      failure,
+      choose,
+      openCreate,
+    }),
+    [
+      choose,
+      failure,
+      filtered,
+      isProIntent,
+      list,
+      openCreate,
+      organizations,
+      query,
+    ]
+  )
 
   return (
-    <OrganizationsContext.Provider
-      value={{
-        isProIntent,
-        organizations,
-        list,
-        filtered,
-        query,
-        setQuery,
-        failure,
-        choose,
-        openCreate: () => setDialogOpen(true),
-      }}
-    >
+    <OrganizationsContext.Provider value={contextValue}>
       {children}
       <CreateOrganizationDialog
         open={dialogOpen}

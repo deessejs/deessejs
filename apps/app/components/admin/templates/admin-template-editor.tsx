@@ -3,6 +3,8 @@
 import {
   createContext,
   useContext,
+  useCallback,
+  useMemo,
   useState,
   type ReactNode,
 } from "react"
@@ -27,16 +29,15 @@ export function AdminTemplateEditorProvider({
   const [template, setTemplate] = useState<EditableTemplate | null>(null)
   const [open, setOpen] = useState(false)
 
-  const editor = {
-    create: () => {
-      setTemplate(null)
-      setOpen(true)
-    },
-    edit: (nextTemplate: EditableTemplate) => {
-      setTemplate(nextTemplate)
-      setOpen(true)
-    },
-  }
+  const create = useCallback(() => {
+    setTemplate(null)
+    setOpen(true)
+  }, [])
+  const edit = useCallback((nextTemplate: EditableTemplate) => {
+    setTemplate(nextTemplate)
+    setOpen(true)
+  }, [])
+  const editor = useMemo(() => ({ create, edit }), [create, edit])
 
   return (
     <AdminTemplateEditorContext.Provider value={editor}>

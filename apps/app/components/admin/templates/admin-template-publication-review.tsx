@@ -2,6 +2,8 @@
 
 import {
   createContext,
+  useCallback,
+  useMemo,
   useState,
   type ReactNode,
 } from "react"
@@ -36,15 +38,19 @@ export function AdminTemplatePublicationReviewProvider({
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
 
-  function openReview(
-    submission: TemplatePublicationSubmission,
-    nextDecision: PublicationDecision
-  ) {
-    setSelected(submission)
-    setDecision(nextDecision)
-    setReason("")
-    setFailure(null)
-  }
+  const openReview = useCallback(
+    (
+      submission: TemplatePublicationSubmission,
+      nextDecision: PublicationDecision
+    ) => {
+      setSelected(submission)
+      setDecision(nextDecision)
+      setReason("")
+      setFailure(null)
+    },
+    []
+  )
+  const contextValue = useMemo(() => ({ openReview }), [openReview])
 
   function closeReview(open: boolean) {
     if (!open && !busy) {
@@ -84,7 +90,7 @@ export function AdminTemplatePublicationReviewProvider({
   }
 
   return (
-    <AdminTemplatePublicationReviewContext.Provider value={{ openReview }}>
+    <AdminTemplatePublicationReviewContext.Provider value={contextValue}>
       {children}
       <AdminTemplatePublicationReviewDialog
         selected={selected}

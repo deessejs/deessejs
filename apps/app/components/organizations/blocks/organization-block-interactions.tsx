@@ -3,6 +3,8 @@
 import {
   createContext,
   useContext,
+  useCallback,
+  useMemo,
   useState,
   type ReactNode,
 } from "react"
@@ -36,18 +38,23 @@ export function OrganizationBlockInteractionsProvider({
   const router = useRouter()
   const searchParams = useSearchParams()
   const [addOpen, setAddOpen] = useState(searchParams.get("create") === "1")
-  const [selectedBlock, setSelectedBlock] = useState<OrganizationBlock | null>(null)
+  const [selectedBlock, setSelectedBlock] = useState<OrganizationBlock | null>(
+    null
+  )
+  const openAdd = useCallback(() => setAddOpen(true), [])
+  const contextValue = useMemo(
+    () => ({
+      canManage,
+      organizationName: name,
+      organizationSlug: slug,
+      openAdd,
+      openSubmit: setSelectedBlock,
+    }),
+    [canManage, name, openAdd, slug]
+  )
 
   return (
-    <OrganizationBlockActionsContext.Provider
-      value={{
-        canManage,
-        organizationName: name,
-        organizationSlug: slug,
-        openAdd: () => setAddOpen(true),
-        openSubmit: setSelectedBlock,
-      }}
-    >
+    <OrganizationBlockActionsContext.Provider value={contextValue}>
       {children}
       {canManage ? (
         <>

@@ -2,9 +2,9 @@ import { orpc } from "@/lib/orpc"
 import {
   OrganizationTemplateCreateButton,
   OrganizationTemplateInteractionsProvider,
-  OrganizationTemplatesDescription,
-  OrganizationTemplatesEmptyState,
 } from "@/components/organizations/templates/organization-template-interactions"
+import { OrganizationTemplatesDescription } from "@/components/organizations/templates/organization-templates-description"
+import { OrganizationTemplatesEmptyState } from "@/components/organizations/templates/organization-templates-empty-state"
 import { OrganizationTemplatesTable } from "@/components/organizations/templates/organization-templates-table"
 import { OrganizationTemplateDraftDeletionProvider } from "@/components/organizations/templates/organization-template-draft-deletion"
 

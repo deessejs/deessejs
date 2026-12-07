@@ -1,6 +1,12 @@
 "use client"
 
-import { createContext, useState, type ReactNode } from "react"
+import {
+  createContext,
+  useCallback,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react"
 import { ORPCError } from "@orpc/client"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
@@ -23,6 +29,11 @@ export function OrganizationTemplateDraftDeletionProvider({
   const [template, setTemplate] = useState<OrganizationTemplate | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const requestDelete = useCallback((nextTemplate: OrganizationTemplate) => {
+    setError(null)
+    setTemplate(nextTemplate)
+  }, [])
+  const contextValue = useMemo(() => ({ requestDelete }), [requestDelete])
 
   async function permanentlyDeleteDraft() {
     if (!template) return
@@ -49,14 +60,7 @@ export function OrganizationTemplateDraftDeletionProvider({
   }
 
   return (
-    <OrganizationTemplateDraftDeletionContext.Provider
-      value={{
-        requestDelete: (nextTemplate) => {
-          setError(null)
-          setTemplate(nextTemplate)
-        },
-      }}
-    >
+    <OrganizationTemplateDraftDeletionContext.Provider value={contextValue}>
       {children}
       <ConfirmManagedDraftDeletionDialog
         open={template !== null}

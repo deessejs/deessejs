@@ -3,6 +3,8 @@
 import {
   createContext,
   useContext,
+  useCallback,
+  useMemo,
   useState,
   type ReactNode,
 } from "react"
@@ -41,7 +43,9 @@ export function OrganizationTemplateInteractionsProvider({
   const canManage = hasManagingRole(role)
   const router = useRouter()
   const searchParams = useSearchParams()
-  const [dialogOpen, setDialogOpen] = useState(searchParams.get("create") === "1")
+  const [dialogOpen, setDialogOpen] = useState(
+    searchParams.get("create") === "1"
+  )
   const [publicationDialogOpen, setPublicationDialogOpen] = useState(false)
   const [selectedTemplate, setSelectedTemplate] =
     useState<OrganizationTemplate | null>(null)
@@ -50,29 +54,32 @@ export function OrganizationTemplateInteractionsProvider({
     useState<OrganizationTemplate | null>(null)
   const [unpublishSubmitting, setUnpublishSubmitting] = useState(false)
 
-  function requestPublication(template: OrganizationTemplate) {
+  const requestPublication = useCallback((template: OrganizationTemplate) => {
     setSelectedTemplate(template)
     setPublicationDialogOpen(true)
-  }
+  }, [])
 
-  async function withdrawPublication(templateId: string) {
-    setActionError(null)
-    try {
-      await client.rpc.organization.templates.withdraw({
-        organizationSlug: slug,
-        templateId,
-      })
-      router.refresh()
-    } catch (error) {
-      setActionError(
-        error instanceof ORPCError
-          ? "The request is no longer pending. Refresh and try again."
-          : "The request could not be withdrawn. Try again."
-      )
-    }
-  }
+  const withdrawPublication = useCallback(
+    async (templateId: string) => {
+      setActionError(null)
+      try {
+        await client.rpc.organization.templates.withdraw({
+          organizationSlug: slug,
+          templateId,
+        })
+        router.refresh()
+      } catch (error) {
+        setActionError(
+          error instanceof ORPCError
+            ? "The request is no longer pending. Refresh and try again."
+            : "The request could not be withdrawn. Try again."
+        )
+      }
+    },
+    [router, slug]
+  )
 
-  async function unpublish() {
+  const unpublish = useCallback(async () => {
     if (!unpublishTemplate?.currentPublicationId) return
     setActionError(null)
     setUnpublishSubmitting(true)
@@ -95,20 +102,30 @@ export function OrganizationTemplateInteractionsProvider({
     } finally {
       setUnpublishSubmitting(false)
     }
-  }
+  }, [router, slug, unpublishTemplate])
+  const openCreate = useCallback(() => setDialogOpen(true), [])
+  const contextValue = useMemo(
+    () => ({
+      organizationName: name,
+      canManage,
+      actionError,
+      openCreate,
+      requestPublication,
+      withdrawPublication: (id: string) => void withdrawPublication(id),
+      unpublishPublication: setUnpublishTemplate,
+    }),
+    [
+      actionError,
+      canManage,
+      name,
+      openCreate,
+      requestPublication,
+      withdrawPublication,
+    ]
+  )
 
   return (
-    <OrganizationTemplateActionsContext.Provider
-      value={{
-        organizationName: name,
-        canManage,
-        actionError,
-        openCreate: () => setDialogOpen(true),
-        requestPublication,
-        withdrawPublication: (id) => void withdrawPublication(id),
-        unpublishPublication: setUnpublishTemplate,
-      }}
-    >
+    <OrganizationTemplateActionsContext.Provider value={contextValue}>
       {children}
       {canManage ? (
         <>
@@ -155,43 +172,5 @@ export function OrganizationTemplateCreateButton() {
       <PlusIcon aria-hidden />
       Add template
     </Button>
-  )
-}
-
-export function OrganizationTemplatesDescription() {
-  const actions = useContext(OrganizationTemplateActionsContext)
-  if (!actions) {
-    throw new Error("OrganizationTemplatesDescription requires its provider")
-  }
-  const { organizationName } = actions
-  return (
-    <p className="text-sm text-muted-foreground">
-      Private templates for {organizationName}. Only members of this
-      organization can see them.
-    </p>
-  )
-}
-
-export function OrganizationTemplatesEmptyState() {
-  const actions = useContext(OrganizationTemplateActionsContext)
-  if (!actions) {
-    throw new Error("OrganizationTemplatesEmptyState requires its provider")
-  }
-  const { canManage, openCreate } = actions
-  return (
-    <section className="flex flex-col items-center gap-3 rounded-lg border border-dashed px-6 py-16 text-center">
-      <h3 className="text-lg font-semibold">No templates yet</h3>
-      <p className="max-w-md text-sm text-muted-foreground">
-        {canManage
-          ? "Add a public GitHub repository to create the first private template for this organization."
-          : "An organization owner or admin can add the first private template."}
-      </p>
-      {canManage ? (
-        <Button onClick={openCreate}>
-          <PlusIcon aria-hidden />
-          Add your first template
-        </Button>
-      ) : null}
-    </section>
   )
 }
