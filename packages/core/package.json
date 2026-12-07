@@ -13,6 +13,11 @@
       "types": "./dist/feature-flags/index.d.ts",
       "import": "./dist/feature-flags/index.js",
       "default": "./dist/feature-flags/index.js"
+    },
+    "./organization": {
+      "types": "./dist/organization/index.d.ts",
+      "import": "./dist/organization/index.js",
+      "default": "./dist/organization/index.js"
     }
   },
   "types": "./dist/index.d.ts",
@@ -24,6 +29,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@workspace/auth": "workspace:*",
+    "@workspace/database": "workspace:*",
     "@workspace/env": "workspace:*"
   },
   "devDependencies": {

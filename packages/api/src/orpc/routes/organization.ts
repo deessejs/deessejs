@@ -27,11 +27,9 @@ import {
   findOrganizationForMember,
   findOrganizationForMemberById,
   findOrganizationsForMember,
-} from "../../core/organization/membership.js"
-import {
   OrganizationProvisioningError,
   provisionOrganization,
-} from "../../core/organization/provisioning.js"
+} from "@workspace/core/organization"
 
 const organizationSummary = z.object({
   id: z.string(),

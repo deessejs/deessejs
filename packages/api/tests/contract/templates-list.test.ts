@@ -12,7 +12,7 @@ const { selectMock, releaseSummariesMock } = vi.hoisted(() => ({
   releaseSummariesMock: vi.fn(),
 }))
 
-vi.mock("../../src/core/organization/entitlement.js", () => ({
+vi.mock("../../src/orpc/organization-entitlement.js", () => ({
   callerHasActiveOrganizationPro: vi.fn().mockResolvedValue(true),
 }))
 

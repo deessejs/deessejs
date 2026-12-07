@@ -1,7 +1,7 @@
 import { hasOrganizationProEntitlement } from "@workspace/auth/organization/entitlement"
-import type { BaseContext } from "../../orpc/base-context.js"
+import type { BaseContext } from "./base-context.js"
 
-/** Uses only the server-backed active organization and re-checks membership. */
+/** Checks the active session in the API boundary before querying entitlement. */
 export async function callerHasActiveOrganizationPro(
   context: BaseContext
 ): Promise<boolean> {

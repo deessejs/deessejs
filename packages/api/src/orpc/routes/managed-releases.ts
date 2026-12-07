@@ -8,7 +8,7 @@ import {
 } from "@workspace/database"
 import { hasManagingRole } from "@workspace/auth/organization/roles"
 import { hasOrganizationProEntitlement } from "@workspace/auth/organization/entitlement"
-import { callerHasActiveOrganizationPro } from "../../core/organization/entitlement.js"
+import { callerHasActiveOrganizationPro } from "../organization-entitlement.js"
 import { inspectManagedReleaseArchive, MAX_MANAGED_ARCHIVE_BYTES } from "@workspace/registry/v1"
 import { authGuard } from "../auth-middleware.js"
 import { adminProcedure } from "../admin-middleware.js"

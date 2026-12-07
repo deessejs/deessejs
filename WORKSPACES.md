@@ -65,6 +65,8 @@ graph TD
   API --> CACHE
 
   CORE --> ENV
+  CORE --> AUTH
+  CORE --> DB
 
   AUTH --> DB
   AUTH --> EMAIL
@@ -82,7 +84,7 @@ graph TD
 Reading the graph:
 
 - **`packages/api` owns the HTTP and procedure boundary.** It mounts the Better Auth handler and oRPC router, and delegates separated product-domain operations to `packages/core`.
-- **`packages/core` owns extracted product-domain services and orchestration.** Its dependencies point down to adapter and foundation packages; it never imports `packages/api`.
+- **`packages/core` owns extracted product-domain services and orchestration.** It depends on auth, database, and environment capabilities; it never imports `packages/api`.
 - **`packages/auth` owns the identity rules**, and it reaches the database through `packages/database` and the mailer through `packages/email`. It never imports `packages/api`, which is what keeps the dependency direction clean.
 - **`packages/contracts` and `packages/registry` are leaves.** `packages/contracts` owns versioned HTTP wire contracts; `packages/registry` owns the author-side template descriptor and its shared interpreter. Neither depends on another workspace package.
 - **`packages/env` is the foundation.** Five packages depend on it and it depends on none.

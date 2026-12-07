@@ -9,7 +9,7 @@ import {
 import { hasManagingRole } from "@workspace/auth/organization/roles"
 import { base } from "../base.js"
 import { authGuard } from "../auth-middleware.js"
-import { findOrganizationForMember } from "../../core/organization/membership.js"
+import { findOrganizationForMember } from "@workspace/core/organization"
 import {
   completeAvatarUpload,
   createAvatarUpload,

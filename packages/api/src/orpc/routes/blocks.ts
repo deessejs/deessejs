@@ -2,7 +2,7 @@ import { and, asc, eq, or } from "drizzle-orm"
 import { z } from "zod"
 import { db, blockPublications } from "@workspace/database"
 import { base } from "../base.js"
-import { callerHasActiveOrganizationPro } from "../../core/organization/entitlement.js"
+import { callerHasActiveOrganizationPro } from "../organization-entitlement.js"
 
 const projection = {
   id: blockPublications.id,

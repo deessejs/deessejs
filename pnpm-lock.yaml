@@ -1593,6 +1593,12 @@ importers:
 
   packages/core:
     dependencies:
+      '@workspace/auth':
+        specifier: workspace:*
+        version: link:../auth
+      '@workspace/database':
+        specifier: workspace:*
+        version: link:../database
       '@workspace/env':
         specifier: workspace:*
         version: link:../env

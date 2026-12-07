@@ -7,6 +7,7 @@ Private product-domain services and orchestration used by the API package. This 
 | Import | Responsibility |
 | --- | --- |
 | `@workspace/core/feature-flags` | Feature flag catalog and resolution of the current deployment environment. |
+| `@workspace/core/organization` | Membership reads and the guarded organization provisioning flow. Auth policy, roles, and active-session checks stay in their owning packages. |
 
 The root export groups the available domain modules. Add a domain subpath to `package.json` when the API needs to depend on it directly.
 

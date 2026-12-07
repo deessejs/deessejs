@@ -17,7 +17,7 @@ import {
   userAvatars,
 } from "@workspace/database/schema"
 import { api } from "../../../src/index.js"
-import { findOrganizationForMember } from "../../../src/core/organization/membership.js"
+import { findOrganizationForMember } from "@workspace/core/organization"
 import { getAvatarStorage } from "../../../src/core/avatars/storage.js"
 
 const POSTGRES_READY = inject("postgres:ready") === true

@@ -25,7 +25,7 @@ import {
   InvalidTemplatePublicationSourceError,
   validateTemplatePublicationSource,
 } from "../../core/templates/validate-publication-source.js"
-import { findOrganizationForMember } from "../../core/organization/membership.js"
+import { findOrganizationForMember } from "@workspace/core/organization"
 import { authGuard } from "../auth-middleware.js"
 import { transitionPendingPublicationImageReference } from "../../core/templates/images.js"
 import { base } from "../base.js"
