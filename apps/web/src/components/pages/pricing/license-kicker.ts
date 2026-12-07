@@ -5,5 +5,6 @@ import type { LicenseTypeId } from "@/lib/pricing"
  */
 export const LICENSE_KICKER: Record<LicenseTypeId, string> = {
   "open-community": "MIT",
-  pro: "For every developer seat",
+  pro: "Full catalog",
+  enterprise: "Custom",
 }

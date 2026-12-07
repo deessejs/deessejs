@@ -6,7 +6,7 @@ import { Pricing } from "@/components/pages/pricing"
 export const metadata: Metadata = {
   title: "Pricing",
   description:
-    "Community stays free. Pro is one subscription priced by developer seat, with the same features and commercial-use rights on every seat.",
+    "Community is free. Pro is $20. Enterprise pricing is custom.",
 }
 
 export default function PricingPage() {
