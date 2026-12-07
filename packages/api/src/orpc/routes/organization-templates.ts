@@ -31,7 +31,7 @@ import { transitionPendingPublicationImageReference } from "../../core/templates
 import { base } from "../base.js"
 import { API_BASE_PATH } from "../../constants/base-path.js"
 import { serverEnv } from "@workspace/env/server"
-import { getManagedTemplateReleaseSummaries } from "../../core/managed-releases/template-previews.js"
+import { getManagedTemplateReleaseSummaries } from "../../adapters/managed-releases.js"
 import { storeRepositoryPreview } from "../../core/templates/repository-preview.js"
 import {
   deleteUnreferencedTemplateDraft,

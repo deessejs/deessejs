@@ -9,13 +9,9 @@ vi.mock("@workspace/database", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@workspace/database")>()
   return { ...actual, db: { select: dbSelect } }
 })
-vi.mock("../../src/core/managed-releases/storage.js", () => ({
-  getManagedReleaseStorage: () => ({
-    sealed: { createDownloadUrl: signPreview },
-  }),
-}))
+import { getManagedTemplateReleaseSummaries } from "../src/managed-releases/template-previews.js"
 
-import { getManagedTemplateReleaseSummaries } from "../../src/core/managed-releases/template-previews.js"
+const storage = { getPreviewStore: () => ({ createDownloadUrl: signPreview }) }
 
 function query(rows: unknown[]) {
   const result = {
@@ -44,7 +40,7 @@ describe("managed template release summaries", () => {
     ])
 
     await expect(
-      getManagedTemplateReleaseSummaries(["template-1"])
+      getManagedTemplateReleaseSummaries(["template-1"], storage)
     ).resolves.toEqual(
       new Map([
         [
@@ -72,7 +68,7 @@ describe("managed template release summaries", () => {
     ])
 
     await expect(
-      getManagedTemplateReleaseSummaries(["template-1"])
+      getManagedTemplateReleaseSummaries(["template-1"], storage)
     ).resolves.toEqual(
       new Map([["template-1", { installable: true, previewImageUrl: null }]])
     )
@@ -80,7 +76,7 @@ describe("managed template release summaries", () => {
   })
 
   it("does no query when the source list has no managed templates", async () => {
-    await expect(getManagedTemplateReleaseSummaries([])).resolves.toEqual(
+    await expect(getManagedTemplateReleaseSummaries([], storage)).resolves.toEqual(
       new Map()
     )
     expect(dbSelect).not.toHaveBeenCalled()

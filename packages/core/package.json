@@ -18,6 +18,11 @@
       "types": "./dist/organization/index.d.ts",
       "import": "./dist/organization/index.js",
       "default": "./dist/organization/index.js"
+    },
+    "./managed-releases": {
+      "types": "./dist/managed-releases/index.d.ts",
+      "import": "./dist/managed-releases/index.js",
+      "default": "./dist/managed-releases/index.js"
     }
   },
   "types": "./dist/index.d.ts",

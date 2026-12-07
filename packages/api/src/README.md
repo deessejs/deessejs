@@ -9,7 +9,8 @@ This directory implements the DeesseJS HTTP API and its typed procedures. For th
 | `index.ts` | Creates the Hono app, applies shared middleware, mounts direct HTTP routes and oRPC, and exports the app, router, and path constants. |
 | `client/` | Browser client factory for the typed oRPC API, with the API URL based on the page origin by default. |
 | `constants/` | API path constants, logger setup, and version values. `base-path.ts` is the source of the API prefix and derived paths. |
-| `core/` | Remaining avatar/image lifecycle and storage, API cache/rate limiting, GitHub integrations, managed databases/releases, project inquiry email, and template operations. Organization membership/provisioning and feature flag resolution live in `@workspace/core`; HTTP, oRPC, session and contract adapters stay here. |
+| `adapters/` | API-side composition of domain operations with provider configuration, including managed release object storage. |
+| `core/` | Remaining avatar/image lifecycle and storage, API cache/rate limiting, GitHub integrations, managed databases, project inquiry email, and template operations. Organization membership/provisioning, feature flag resolution, and managed release operations live in `@workspace/core`; HTTP, oRPC, session and contract adapters stay here. |
 | `http/` | Hono environment, middleware, direct HTTP route mounts, and the adapter that connects Hono requests to oRPC. `http/index.ts` is the barrel for this layer. |
 | `orpc/` | Shared procedure context and middleware, router composition, and typed procedure implementations. |
 | `templates.ts`, `templates-images.ts`, `templates-labels.ts` | Curated template registry rows and template label/image exports used by API features. |

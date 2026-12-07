@@ -24,7 +24,7 @@ import {
 import { appRouter } from "../../../src/orpc/index.js"
 import type { ObjectStorage } from "@workspace/storage"
 import { Readable } from "node:stream"
-import { setManagedReleaseStorageForTests } from "../../../src/core/managed-releases/storage.js"
+import { setManagedReleaseStorageForTests } from "../../../src/adapters/managed-release-storage.js"
 
 const fakeStore: ObjectStorage = {
   async copyObject() {},

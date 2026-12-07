@@ -1,9 +1,16 @@
 import { and, eq, inArray, lte, or } from "drizzle-orm"
 import { db, managedReleaseUploads } from "@workspace/database"
-import { getManagedReleaseStorage } from "./storage.js"
+
+export type ManagedReleaseStagingStore = {
+  deleteObject(key: string): Promise<unknown>
+}
 
 /** Marks expired transfers and removes staging objects in bounded, retryable batches. */
-export async function cleanupExpiredManagedReleaseUploads(limit = 50): Promise<{ deleted: number }> {
+export async function cleanupExpiredManagedReleaseUploads(input: {
+  limit?: number
+  getStagingStore: () => ManagedReleaseStagingStore
+}): Promise<{ deleted: number }> {
+  const limit = input.limit ?? 50
   const now = new Date()
   const candidates = await db.select({ id: managedReleaseUploads.id }).from(managedReleaseUploads).where(or(
     eq(managedReleaseUploads.state, "expired"),
@@ -18,7 +25,7 @@ export async function cleanupExpiredManagedReleaseUploads(limit = 50): Promise<{
   ))
   const expired = await db.select({ id: managedReleaseUploads.id, stagedKey: managedReleaseUploads.stagedKey }).from(managedReleaseUploads).where(and(inArray(managedReleaseUploads.id, candidateIds), eq(managedReleaseUploads.state, "expired")))
   if (expired.length === 0) return { deleted: 0 }
-  const { staging } = getManagedReleaseStorage()
+  const staging = input.getStagingStore()
   await Promise.all(expired.map(({ stagedKey }) => staging.deleteObject(stagedKey)))
   await db.delete(managedReleaseUploads).where(inArray(managedReleaseUploads.id, expired.map(({ id }) => id)))
   return { deleted: expired.length }

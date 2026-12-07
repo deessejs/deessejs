@@ -1,6 +1,12 @@
 import { and, desc, eq, inArray } from "drizzle-orm"
 import { db, managedReleases } from "@workspace/database"
-import { getManagedReleaseStorage } from "./storage.js"
+
+export type ManagedReleasePreviewStore = {
+  createDownloadUrl(input: {
+    key: string
+    expiresInSeconds: number
+  }): Promise<string>
+}
 
 export type ManagedTemplateReleaseSummary = {
   installable: boolean
@@ -14,7 +20,10 @@ export type ManagedTemplateReleaseSummary = {
  */
 export async function getManagedTemplateReleaseSummaries(
   templateIds: string[],
-  options: { includePreviews?: boolean } = {}
+  input: {
+    includePreviews?: boolean
+    getPreviewStore: () => ManagedReleasePreviewStore
+  }
 ): Promise<Map<string, ManagedTemplateReleaseSummary>> {
   if (templateIds.length === 0) return new Map()
 
@@ -48,8 +57,8 @@ export async function getManagedTemplateReleaseSummaries(
     }
   }
   const previewUrls = new Map<string, string>()
-  if (options.includePreviews !== false && previews.length > 0) {
-    const { sealed } = getManagedReleaseStorage()
+  if (input.includePreviews !== false && previews.length > 0) {
+    const sealed = input.getPreviewStore()
     const signed = await Promise.all(
       previews.map(
         async ({ templateId, previewKey }) =>

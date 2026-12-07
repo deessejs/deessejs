@@ -27,7 +27,7 @@ import {
 } from "@workspace/database/schema"
 import { user } from "@workspace/database/schema"
 import { cleanupTemplateImageUploads } from "../../core/templates/images.js"
-import { cleanupExpiredManagedReleaseUploads } from "../../core/managed-releases/lifecycle.js"
+import { cleanupExpiredManagedReleaseUploads } from "../../adapters/managed-releases.js"
 import { mountBlogRoutes } from "./blog.js"
 import { mountChangelogRoutes } from "./changelog.js"
 import { mountRegistryRoutes } from "./registry.js"
