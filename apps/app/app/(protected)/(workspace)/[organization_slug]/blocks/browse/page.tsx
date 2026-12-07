@@ -1,5 +1,5 @@
 import { orpc, type ORPCClient } from "@/lib/orpc"
-import { BrowseBlocksPage } from "@/components/organizations/catalogues/browse-blocks-page"
+import { PublicBlocksCatalog } from "@/components/organizations/catalogues/browse-blocks-catalog"
 import { BlocksIcon } from "lucide-react"
 
 type PublicBlock = Awaited<
@@ -28,7 +28,12 @@ export default async function Page() {
           Add public capabilities to a project in your workspace.
         </p>
       </header>
-      <BrowseBlocksPage blocks={blocks} error={error} />
+      <section aria-labelledby="public-blocks-catalog-heading">
+        <h2 id="public-blocks-catalog-heading" className="sr-only">
+          Public blocks catalog
+        </h2>
+        <PublicBlocksCatalog blocks={blocks} error={error} />
+      </section>
     </main>
   )
 }

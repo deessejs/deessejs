@@ -13,7 +13,7 @@ type PublicBlock = Awaited<
   ReturnType<ORPCClient["blocks"]["list"]>
 >["blocks"][number]
 
-export function BrowseBlocksPage({
+export function PublicBlocksCatalog({
   blocks,
   error,
 }: {
@@ -33,8 +33,7 @@ export function BrowseBlocksPage({
   }, [blocks, query])
 
   return (
-    <div className="space-y-8">
-      <section aria-label="Public blocks catalogue" className="space-y-5">
+    <div className="space-y-5">
         <div className="relative max-w-xl">
           <SearchIcon
             aria-hidden
@@ -84,9 +83,9 @@ export function BrowseBlocksPage({
                         className="flex h-full flex-col gap-3 rounded-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                       >
                         <div className="flex items-start justify-between gap-3">
-                          <h2 className="text-lg font-semibold tracking-tight">
+                          <h3 className="text-lg font-semibold tracking-tight">
                             {block.name}
-                          </h2>
+                          </h3>
                           <Badge variant="outline">{block.category}</Badge>
                         </div>
                         <p className="text-sm leading-6 text-muted-foreground">
@@ -100,7 +99,6 @@ export function BrowseBlocksPage({
             </ul>
           </>
         )}
-      </section>
     </div>
   )
 }

@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useContext, useState } from "react"
 import { Button } from "@workspace/ui/components/button"
 import { XIcon } from "lucide-react"
 import {
@@ -11,24 +11,25 @@ import {
 } from "./template-table-model"
 import { OrganizationTemplatesTableFilters } from "./organization-templates-table-filters"
 import { OrganizationTemplatesTableResults } from "./organization-templates-table-results"
+import { OrganizationTemplateActionsContext } from "./organization-template-interactions"
 
 export function OrganizationTemplatesTable({
   templates,
-  organizationName,
-  canManage,
-  onRequestPublication,
-  onWithdrawPublication,
-  onUnpublishPublication,
-  actionError,
 }: {
   templates: OrganizationTemplate[]
-  organizationName: string
-  canManage: boolean
-  onRequestPublication: (template: OrganizationTemplate) => void
-  onWithdrawPublication: (templateId: string) => void
-  onUnpublishPublication: (template: OrganizationTemplate) => void
-  actionError: string | null
 }) {
+  const actions = useContext(OrganizationTemplateActionsContext)
+  if (!actions) {
+    throw new Error("OrganizationTemplatesTable requires its interactions provider")
+  }
+  const {
+    organizationName,
+    canManage,
+    actionError,
+    requestPublication,
+    withdrawPublication,
+    unpublishPublication,
+  } = actions
   const [filters, setFilters] = useState<TemplateFilters>({
     query: "",
     category: "all",
@@ -87,7 +88,7 @@ export function OrganizationTemplatesTable({
           className="flex flex-col items-center gap-3 rounded-lg border border-dashed px-6 py-14 text-center"
           role="status"
         >
-          <h2 className="font-medium">No templates match these filters</h2>
+          <h3 className="font-medium">No templates match these filters</h3>
           <p className="max-w-md text-sm text-muted-foreground">
             Try a different search or remove a filter to see more templates.
           </p>
@@ -101,9 +102,9 @@ export function OrganizationTemplatesTable({
           templates={filteredTemplates}
           organizationName={organizationName}
           canManage={canManage}
-          onRequestPublication={onRequestPublication}
-          onWithdrawPublication={onWithdrawPublication}
-          onUnpublishPublication={onUnpublishPublication}
+          onRequestPublication={requestPublication}
+          onWithdrawPublication={withdrawPublication}
+          onUnpublishPublication={unpublishPublication}
         />
       )}
     </div>

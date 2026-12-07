@@ -1,5 +1,5 @@
 import { orpc } from "@/lib/orpc"
-import { BrowseTemplatesPage } from "@/components/organizations/catalogues/browse-templates-page"
+import { BrowseTemplatesCatalog } from "@/components/organizations/catalogues/browse-templates-catalog"
 import { CompassIcon } from "lucide-react"
 import type {
   CommunityTemplateSummaryV1Type,
@@ -38,7 +38,12 @@ export default async function Page() {
           seat. Browsing remains public.
         </p>
       </header>
-      <BrowseTemplatesPage templates={templates} error={error} />
+      <section aria-labelledby="public-templates-catalog-heading">
+        <h2 id="public-templates-catalog-heading" className="sr-only">
+          Public templates catalog
+        </h2>
+        <BrowseTemplatesCatalog templates={templates} error={error} />
+      </section>
     </main>
   )
 }
