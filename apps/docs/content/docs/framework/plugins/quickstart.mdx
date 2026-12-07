@@ -1,0 +1,71 @@
+---
+title: Create and register a plugin
+description: Add a small typed API plugin to a DeesseJS runtime and call it from an application.
+---
+
+This guide adds a `status` endpoint that returns `{ status: "ready" }`. It uses the runtime API only, so it adds no model and requires no database migration.
+
+## Define the plugin
+
+Create `apps/web/plugins/status.ts`:
+
+```ts
+import { os } from "@orpc/server"
+import { plugin } from "deesse"
+
+const statusRouter = os.router({
+  get: os.handler(() => ({ status: "ready" as const })),
+})
+
+export const statusPlugin = plugin({
+  id: "status",
+  handler: () => ({ api: { router: statusRouter } }),
+})
+```
+
+`plugin()` creates a registration factory. This definition has no `args` schema, so register it by calling `statusPlugin()`. Give every plugin a unique `id`.
+
+## Register it in the runtime
+
+Add the registration to the existing `createDeesse` configuration in `apps/web/deesse.config.ts`. Keep the application's existing database and auth configuration:
+
+```ts
+import { createDeesse } from "deesse"
+import { statusPlugin } from "./plugins/status.js"
+
+export const deesse = createDeesse({
+  database,
+  auth,
+  plugins: [statusPlugin()],
+})
+```
+
+The complete `createDeesse` configuration can also include an application API router. Runtime composition checks plugin IDs and declared `requires` dependencies, then mounts the composed oRPC API at `/api/rpc`.
+
+## Call the endpoint
+
+For browser code, create the typed client once in an application-owned module:
+
+```ts
+import { createClient, deesseServer } from "deesse/react"
+import type { deesse } from "./deesse.config.js"
+
+export const client = createClient({ server: deesseServer<typeof deesse>() })
+```
+
+The inferred client can call the router at `client.api.status.get()`. In server code, call the composed API directly and pass request headers so Better Auth can resolve the caller:
+
+```ts
+import { headers } from "next/headers"
+import { deesse } from "./deesse.config.js"
+
+const result = await deesse.api.status.get({ headers: await headers() })
+```
+
+`deesse/react` exports `createClient` and `deesseServer`; `deesse/next` exports `toNextJsHandler` to connect the runtime to a Next.js route handler. See [Routes, contracts, and clients](./routes-and-clients) for the complete route and authorization boundaries.
+
+## Next steps
+
+- Add a model only when the feature needs persistence. Start with [database additions and migrations](./database).
+- Add authentication checks inside protected procedures. See [routes, contracts, and clients](./routes-and-clients).
+- Add a dashboard entry with the [Admin plugin](./admin).

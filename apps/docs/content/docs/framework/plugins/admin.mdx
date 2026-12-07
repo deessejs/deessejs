@@ -1,0 +1,89 @@
+---
+title: Add an Admin page
+description: Register a custom page in the built-in Admin navigation and authorize it on the server.
+---
+
+The optional `deesse/plugins/admin` plugin adds an Overview page and Better Auth's Admin server plugin. It does not discover pages from feature plugins. Import page definitions explicitly and pass them through `admin({ pages })` when building the runtime.
+
+## Register the built-in Admin plugin
+
+The shipped Blog plugin exports a practical page definition at `deesse/plugins/blog/admin`. The first-party example registers both plugins in `apps/web/plugins.ts`:
+
+```ts
+import { admin } from "deesse/plugins/admin"
+import { blogPlugin } from "deesse/plugins/blog"
+import { blogAdminPages } from "deesse/plugins/blog/admin"
+
+export const plugins = [blogPlugin(), admin({ pages: [...blogAdminPages] })] as const
+```
+
+`admin({ pages })` contributes the Overview plus the configured pages. It validates page paths and rejects duplicates. Each page's `path` becomes an Admin navigation URL under `/admin`, and its `title` is shown in the navigation.
+
+## Add a page and server-side authorization
+
+Create a server-renderable React component and a page definition. The `authorize` callback receives the authenticated user's ID and email, session, request, and params. Return `allow`, `unauthenticated`, or `forbidden`:
+
+```tsx
+import { adminPage } from "deesse/plugins/admin"
+
+function ReportsPage() {
+  return <section><h2>Reports</h2><p>Monthly usage summary</p></section>
+}
+
+export const reportsAdminPage = adminPage({
+  path: "reports",
+  title: "Reports",
+  component: ReportsPage,
+  group: "Operations",
+  order: 20,
+  authorize: async ({ user }) => user.email.endsWith("@example.com") ? "allow" : "forbidden",
+})
+```
+
+Add `reportsAdminPage` to the pages passed to `admin({ pages: [...] })`. `group` and `order` are page metadata; the current built-in sidebar sorts by `order` and displays each page's title. It does not render group headings.
+
+The built-in renderer first resolves the session. Anonymous users are redirected to `signInPath`; signed-in users without the `admin` role receive an access-denied page. Only after that global Admin role check does it invoke the page's optional `authorize` callback. Use this callback for an additional server-side rule, not as a replacement for the Admin role check. API procedures called by the page still need their own authorization checks.
+
+## Mount the Next.js route
+
+Install the optional peers when using the React Admin interface:
+
+```sh
+pnpm add react react-dom next @deessejs/ui
+```
+
+Create `src/app/admin/[[...slug]]/page.tsx` in a Next.js App Router application:
+
+```tsx
+import { AdminPage } from "deesse/plugins/admin/next"
+import { deesse } from "@/lib/deesse"
+
+export default async function AdminRoute({
+  params,
+}: {
+  params: Promise<{ slug?: string[] }>
+}) {
+  const { slug } = await params
+  return <AdminPage runtime={deesse} path={slug?.join("/") ?? "/"} signInPath="/login" />
+}
+```
+
+`AdminPage` renders the configured component, returns not-found for an unregistered path, redirects anonymous users, and denies users who fail the role or page checks. It is an async Server Component; keep it on the server.
+
+## Load the component styles
+
+In the app's global CSS, register Tailwind and the two component sources:
+
+```css
+@import "tailwindcss";
+@import "@deessejs/ui/tailwind.css";
+@import "deesse/plugins/admin/styles.css";
+```
+
+The Admin styles entry registers the component source with Tailwind CSS v4. It does not replace the app's theme or global styles. API-only or headless plugins do not need these UI imports.
+
+## Related source
+
+- [Admin plugin exports](https://github.com/deessejs/deessejs/blob/staging/apps/deesse/src/plugins/admin/index.ts)
+- [Next.js Admin renderer](https://github.com/deessejs/deessejs/blob/staging/apps/deesse/src/plugins/admin/next.tsx)
+- [First-party Blog page registration](https://github.com/deessejs/deessejs/blob/staging/apps/deesse/examples/next-shadcn-admin/apps/web/plugins.ts)
