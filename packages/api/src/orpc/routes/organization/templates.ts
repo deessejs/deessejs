@@ -48,6 +48,18 @@ const resolveOrganizationForInput = async (
   organizationSlug: string
 ) => findOrganizationForMember(userId, organizationSlug)
 
+async function acquireOrganizationTemplateSource(
+  sourceType: "github" | "managed",
+  repositoryUrl: string | undefined
+) {
+  if (sourceType === "managed") {
+    if (repositoryUrl) throw new InvalidTemplateSourceError()
+    return null
+  }
+  if (!repositoryUrl) throw new InvalidTemplateSourceError()
+  return acquireTemplateRepository(repositoryUrl, githubTemplateRepositoryProvider)
+}
+
 export const list = base
   .input(listInput)
   .errors(accessDeniedErrors)
@@ -193,13 +205,10 @@ export const create = base
     let acquired: Awaited<ReturnType<typeof acquireTemplateRepository>> | null =
       null
     try {
-      if (input.sourceType === "github") {
-        if (!input.repositoryUrl) throw new InvalidTemplateSourceError()
-        acquired = await acquireTemplateRepository(
-          input.repositoryUrl,
-          githubTemplateRepositoryProvider
-        )
-      } else if (input.repositoryUrl) throw new InvalidTemplateSourceError()
+      acquired = await acquireOrganizationTemplateSource(
+        input.sourceType,
+        input.repositoryUrl
+      )
     } catch (error) {
       if (error instanceof InvalidTemplateSourceError) {
         throw errors.TEMPLATE_GITHUB_SOURCE_INVALID()
@@ -224,7 +233,7 @@ export const create = base
       const result = await createOrganizationTemplate({
         userId: context.user.id,
         organizationId: context.organization.id,
-        isManagingRole,
+        isManagingRole: hasManagingRole,
         template: {
           slug: input.slug,
           name: input.name,
@@ -236,10 +245,14 @@ export const create = base
           labels: input.labels,
           licenseFallback: input.licenseFallback || null,
         },
-        snapshot: acquired ? {
-          ...acquired.snapshot,
-          previewImageObjectId: repositoryPreview,
-        } : undefined,
+        ...(acquired
+          ? {
+              snapshot: {
+                ...acquired.snapshot,
+                previewImageObjectId: repositoryPreview,
+              },
+            }
+          : {}),
       })
       if (result.kind === "forbidden") throw errors.ORGANIZATION_ACCESS_DENIED()
       if (result.kind === "duplicate") throw errors.TEMPLATE_SLUG_CONFLICT()
@@ -401,7 +414,7 @@ export const submit = base
         previewImageObjectId: repositoryPreview,
         submittedBy: context.user.id,
         distributionRightsConfirmed: input.distributionRightsConfirmed,
-        isManagingRole,
+        isManagingRole: hasManagingRole,
         publication: {
           slug: template.slug,
           name: template.name,
@@ -466,7 +479,7 @@ export const withdraw = base
       userId: context.user.id,
       organizationId: context.organization.id,
       templateId: input.templateId,
-      isManagingRole,
+      isManagingRole: hasManagingRole,
     })
     if (result.kind === "forbidden") throw errors.ORGANIZATION_ACCESS_DENIED()
     if (result.kind === "not-pending") throw errors.TEMPLATE_SUBMISSION_NOT_PENDING()
@@ -558,7 +571,7 @@ export const unpublish = base
       templateId: input.templateId,
       publicationId: input.publicationId,
       removedAt: new Date(),
-      isManagingRole,
+      isManagingRole: hasManagingRole,
     })
     if (result.kind === "forbidden" || result.kind === "not-found") throw errors.ORGANIZATION_ACCESS_DENIED()
     if (result.kind === "not-current") throw errors.TEMPLATE_PUBLICATION_NOT_CURRENT()

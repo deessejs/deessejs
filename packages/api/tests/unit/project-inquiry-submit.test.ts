@@ -9,8 +9,8 @@ import {
 const { state, persistSubmission, findSubmission, sendEmails, checkLimit, projectInquiryStatuses } = vi.hoisted(() => ({
   state: {
     committed: false,
-    inserted: { id: string } | undefined,
-    existing: { id: string; requestFingerprint: string } | undefined,
+    inserted: undefined as { id: string } | undefined,
+    existing: undefined as { id: string; requestFingerprint: string } | undefined,
   },
   persistSubmission: vi.fn(),
   findSubmission: vi.fn(),

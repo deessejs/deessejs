@@ -591,7 +591,7 @@ async function expireManagedDatabaseRestore(
       databaseId: resource.id,
       resourceStatus: resource.status,
       recoveryExpiresAt: resource.recoveryExpiresAt,
-      operation: operation ? { id: operationId, status: operation.status, updatedAt: operation.updatedAt } : undefined,
+      ...(operation ? { operation: { id: operationId, status: operation.status, updatedAt: operation.updatedAt } } : {}),
       operationId,
       idempotencyKey,
       userId,
@@ -646,6 +646,23 @@ async function reconcileProvisioningRestore(
   return recoverAbandonedRestoreLease(resource, runningRestore, failPending)
 }
 
+async function failExpiredManagedDatabaseRestore(input: {
+  resource: ManagedDatabaseResource
+  userId: string
+  idempotencyKey: string
+  operation: ManagedDatabaseOperation | undefined
+  fail: { pending: () => never; expired: () => never }
+}): Promise<never> {
+  const expired = await expireManagedDatabaseRestore(
+    input.resource,
+    input.userId,
+    input.idempotencyKey,
+    input.operation
+  )
+  if (!expired) input.fail.pending()
+  input.fail.expired()
+}
+
 async function startManagedDatabaseRestore(input: {
   resource: ManagedDatabaseResource
   userId: string
@@ -682,16 +699,20 @@ async function startManagedDatabaseRestore(input: {
   const operation = byKey ?? latestRestore
   const recoveryExpired = isManagedDatabaseRecoveryExpired(currentResource)
   if (recoveryExpired && !restorePostMayHaveBeenSubmitted(operation)) {
-    const expired = await expireManagedDatabaseRestore(currentResource, userId, idempotencyKey, operation)
-    if (!expired) fail.pending()
-    fail.expired()
+    await failExpiredManagedDatabaseRestore({
+      resource: currentResource,
+      userId,
+      idempotencyKey,
+      operation,
+      fail,
+    })
   }
   const operationId = operation?.id ?? randomUUID()
   const claimUpdatedAt = new Date()
   const claimed = await claimManagedDatabaseRestore({
     databaseId: currentResource.id,
     expectedStatus: currentResource.status,
-    operation,
+    ...(operation ? { operation } : {}),
     operationId,
     idempotencyKey,
     userId,

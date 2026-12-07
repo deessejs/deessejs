@@ -101,6 +101,18 @@ function hasPostgresCode(error: unknown, code: string): boolean {
   return false
 }
 
+async function acquirePlatformTemplateSource(
+  sourceType: "github" | "managed",
+  repositoryUrl: string | undefined
+) {
+  if (sourceType === "managed") {
+    if (repositoryUrl) throw new InvalidTemplateSourceError()
+    return null
+  }
+  if (!repositoryUrl) throw new InvalidTemplateSourceError()
+  return acquireTemplateRepository(repositoryUrl, githubTemplateRepositoryProvider)
+}
+
 export const list = adminProcedure
   .output(adminTemplatesList)
   .handler(async () => {
@@ -138,15 +150,10 @@ export const create = adminProcedure
     let acquired: Awaited<ReturnType<typeof acquireTemplateRepository>> | null =
       null
     try {
-      if (input.sourceType === "github") {
-        if (!input.repositoryUrl) throw new InvalidTemplateSourceError()
-        acquired = await acquireTemplateRepository(
-          input.repositoryUrl,
-          githubTemplateRepositoryProvider
-        )
-      } else if (input.repositoryUrl) {
-        throw new InvalidTemplateSourceError()
-      }
+      acquired = await acquirePlatformTemplateSource(
+        input.sourceType,
+        input.repositoryUrl
+      )
     } catch (error) {
       if (error instanceof InvalidTemplateSourceError) {
         throw errors.TEMPLATE_GITHUB_SOURCE_INVALID()

@@ -24,7 +24,7 @@ import {
   findManagedReleaseOrganization,
   findManagedReleaseOrganizationDestination,
   findManagedReleaseTargetId,
-  findManagedReleaseTargetAccess,
+  getManagedReleaseTargetAccess,
   findManagedReleaseUpload,
   findManagedReleaseUploadByKey,
   findManagedReleaseVersion,
@@ -279,7 +279,7 @@ const list = base.input(z.object({ organizationSlug: z.string().optional() })).h
     orgId = org.id
     if (!(await hasOrganizationProEntitlement(context.user.id, org.id))) throw new ORPCError("FORBIDDEN", { message: "An active assigned Pro seat is required to access organization releases." })
   }
-  const rows = await listManagedReleases({ organizationId: orgId })
+  const rows = await listManagedReleases(orgId ? { organizationId: orgId } : {})
   const hasPro = await callerHasActiveOrganizationPro(context)
   let paidTemplateIds = new Set<string>()
   let paidBlockIds = new Set<string>()
@@ -322,7 +322,7 @@ async function managedResolutionRequired(kind: "template" | "block", slug: strin
     const target = await findManagedTemplateReleaseRequirement({
       slug,
       ownerType,
-      organizationId,
+      ...(organizationId ? { organizationId } : {}),
     })
     return {
       required: ownerType === "organization" || target?.access === "paid" || target?.sourceType === "managed",
@@ -332,7 +332,7 @@ async function managedResolutionRequired(kind: "template" | "block", slug: strin
   const target = await findManagedBlockReleaseRequirement({
     slug,
     ownerType,
-    organizationId,
+    ...(organizationId ? { organizationId } : {}),
   })
   return {
     required: ownerType === "organization" || target?.access === "paid",
@@ -345,8 +345,8 @@ async function findEligibleRelease(input: { kind: "template" | "block"; slug: st
     kind: input.kind,
     slug: input.slug,
     ownerType,
-    organizationId,
-    version: input.version,
+    ...(organizationId ? { organizationId } : {}),
+    ...(input.version ? { version: input.version } : {}),
   })
   const eligible = rows.filter((row) => row.status === "ready").sort((a, b) => compareVersion(b.version, a.version))
   return input.version ? eligible.find((row) => row.version === input.version) : eligible[0]
@@ -358,11 +358,11 @@ async function authorizeResolvedRelease(release: ManagedReleaseRecord, context: 
   if (release.kind === "template") {
     const targetId = release.templateId
     if (!targetId) throw new ORPCError("NOT_FOUND")
-    access = await findManagedReleaseTargetAccess({ kind: "template", targetId })
+    access = await getManagedReleaseTargetAccess({ kind: "template", targetId })
   } else {
     const targetId = release.blockPublicationId
     if (!targetId) throw new ORPCError("NOT_FOUND")
-    access = await findManagedReleaseTargetAccess({ kind: "block", targetId })
+    access = await getManagedReleaseTargetAccess({ kind: "block", targetId })
   }
   if (access === "paid" && !(await callerHasActiveOrganizationPro(context))) {
     throw new ORPCError("FORBIDDEN", { message: "An active Pro seat is required to access this protected release." })

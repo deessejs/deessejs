@@ -33,8 +33,8 @@ export async function listOrganizationTemplates(organizationId: string): Promise
 
 export async function listOrganizationTemplatePublications(templateIds: string[]): Promise<Array<{
   templateId: string
-  reviewStatus: string
-  publicationState: string
+  reviewStatus: "pending" | "approved" | "rejected" | "withdrawn"
+  publicationState: "current" | "superseded" | "unpublished" | "removed"
   submittedAt: Date
   reviewReason: string | null
 }>> {
@@ -90,7 +90,8 @@ export async function createOrganizationTemplate(input: {
     previewImageObjectId: string | null
   }
 }): Promise<
-  | { kind: "forbidden" | "duplicate" }
+  | { kind: "forbidden" }
+  | { kind: "duplicate" }
   | { kind: "created"; template: { id: string; slug: string; name: string } }
 > {
   return createOrganizationTemplateRow(input)
@@ -127,7 +128,9 @@ export interface SubmitOrganizationTemplateInput {
 }
 
 export async function submitOrganizationTemplate(input: SubmitOrganizationTemplateInput): Promise<
-  | { kind: "forbidden" | "not-found" | "pending" }
+  | { kind: "forbidden" }
+  | { kind: "not-found" }
+  | { kind: "pending" }
   | { kind: "created"; publication: { id: string; sourceCommit: string } }
 > {
   return submitOrganizationTemplatePublication(input)
@@ -138,7 +141,7 @@ export async function withdrawOrganizationTemplateSubmission(input: {
   organizationId: string
   templateId: string
   isManagingRole(role: string): boolean
-}): Promise<{ kind: "forbidden" | "not-pending" } | { kind: "withdrawn"; id: string }> {
+}): Promise<{ kind: "forbidden" } | { kind: "not-pending" } | { kind: "withdrawn"; id: string }> {
   return withdrawOrganizationTemplatePublication(input)
 }
 
@@ -149,6 +152,6 @@ export async function unpublishOrganizationTemplate(input: {
   publicationId: string
   removedAt: Date
   isManagingRole(role: string): boolean
-}): Promise<{ kind: "forbidden" | "not-found" | "not-current" } | { kind: "removed"; id: string }> {
+}): Promise<{ kind: "forbidden" } | { kind: "not-found" } | { kind: "not-current" } | { kind: "removed"; id: string }> {
   return unpublishOrganizationTemplatePublication(input)
 }
