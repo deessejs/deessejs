@@ -18,13 +18,32 @@ function validateDeesseIdentity({ user, source }: ValidateUserInfoData) {
   const profile = source.oauth.profile
   if (
     typeof profile?.sub !== "string" ||
-    profile.sub.trim().length === 0 ||
-    typeof profile.email !== "string" ||
-    profile.email.trim().length === 0 ||
-    profile.email_verified !== true ||
-    user.email?.toLowerCase() !== profile.email.toLowerCase() ||
-    user.emailVerified !== true
+    profile.sub.trim().length === 0
   ) {
+    return {
+      error: "invalid_deesse_identity",
+      errorDescription: "Deesse did not provide a verified email identity.",
+    }
+  }
+
+  if (
+    typeof profile.email !== "string" ||
+    profile.email.trim().length === 0
+  ) {
+    return {
+      error: "invalid_deesse_identity",
+      errorDescription: "Deesse did not provide a verified email identity.",
+    }
+  }
+
+  if (profile.email_verified !== true || user.emailVerified !== true) {
+    return {
+      error: "invalid_deesse_identity",
+      errorDescription: "Deesse did not provide a verified email identity.",
+    }
+  }
+
+  if (user.email?.toLowerCase() !== profile.email.toLowerCase()) {
     return {
       error: "invalid_deesse_identity",
       errorDescription: "Deesse did not provide a verified email identity.",
@@ -87,10 +106,7 @@ export function deesseProvider(
             accountSubject: ({ profile }) =>
               typeof profile.sub === "string" ? profile.sub : "",
             mapProfileToUser: (profile) => ({
-              email: typeof profile.email === "string" ? profile.email : "",
               emailVerified: profile.emailVerified === true,
-              name: "",
-              image: null,
             }),
           },
         ],
