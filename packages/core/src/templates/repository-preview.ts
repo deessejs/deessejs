@@ -1,13 +1,17 @@
 import { randomUUID } from "node:crypto"
 import sharp, { type Metadata } from "sharp"
 import {
-  createGitHubTemplateSourceAdapter,
   parseTemplateDescriptor,
+  type TemplateSourceAdapter,
 } from "@workspace/registry/v1"
 import { db, storageObjects } from "@workspace/database"
-import { getAvatarStorage } from "../avatars/storage.js"
+import {
+  resolveTemplateImageStorage,
+  type TemplateImageStorageProvider,
+} from "./storage-port.js"
 
 const MAX_BYTES = 5 * 1024 * 1024
+
 const safePath = (path: string) => {
   if (!path || path.startsWith("/") || /^[A-Za-z]:/.test(path)) return false
   if (path.includes("\\") || path.includes("\0")) return false
@@ -39,24 +43,28 @@ function imageType(
   return null
 }
 
-/** Fetch, validate, normalize and persist an optional image from one pinned GitHub archive. */
-export async function storeRepositoryPreview(input: {
-  owner: string
-  repo: string
-}): Promise<string | null> {
+/** Store a validated optional preview from the supplied immutable source. */
+export async function storeTemplateRepositoryPreview(
+  input: { owner: string; repo: string },
+  dependencies: {
+    source: TemplateSourceAdapter
+    storage: TemplateImageStorageProvider
+  }
+): Promise<string | null> {
   let bytes: Uint8Array
   let sourceContentType: ReturnType<typeof imageType>
   try {
-    const source = await createGitHubTemplateSourceAdapter().resolve({
+    const source = await dependencies.source.resolve({
       repository: `${input.owner}/${input.repo}`,
       ref: "main",
     })
     const raw = await source.readFile("deesse-template.json")
-    const descriptor = parseTemplateDescriptor(
-      JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(raw))
+    const descriptor = JSON.parse(
+      new TextDecoder("utf-8", { fatal: true }).decode(raw)
     )
-    if (!descriptor.success || !descriptor.data.previewImage) return null
-    const path = descriptor.data.previewImage
+    const parsed = parseTemplateDescriptor(descriptor)
+    if (!parsed.success || !parsed.data.previewImage) return null
+    const path = parsed.data.previewImage
     if (!safePath(path)) return null
     const entry = source.entries.find(
       (item) =>
@@ -91,7 +99,7 @@ export async function storeRepositoryPreview(input: {
 
   const id = randomUUID()
   const objectKey = `template-previews/${id}.webp`
-  await getAvatarStorage().putObject({
+  await resolveTemplateImageStorage(dependencies.storage).putObject({
     key: objectKey,
     body: output,
     contentLength: output.byteLength,

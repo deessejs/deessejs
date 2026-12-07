@@ -1,16 +1,14 @@
 /**
  * Templates registry data for the DeesseJS CLI.
  *
- * Each entry declares a slug, the GitHub `owner/repo` to fetch live data
- * from, a static `layer` (open-community | pro | enterprise), and an
- * editorial `category`. The live fields (name, description, license,
- * labels, stars, updatedAt, readme) are populated at request time by
- * `core/templates/enrich.ts`.
+ * Each entry declares a slug, the GitHub `owner/repo`, a static `layer`
+ * (open-community | pro | enterprise), and an editorial `category`.
+ * Runtime template catalog reads use persisted template rows and repository
+ * snapshots from the database.
  *
  * V1 ships with a single entry: `saas-starter`. Each additional template
  * requires its own GitHub repo to live at the path declared by `owner/repo`.
- * Adding a row here without a matching repo on GitHub makes the templates
- * endpoint return 503 (fail loud).
+ * This list is used by category and label consistency checks.
  */
 import type { TemplateV1 } from "@workspace/contracts/v1"
 

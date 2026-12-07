@@ -108,7 +108,7 @@ Reading the graph:
 | Where is the API URL prefix defined? | `packages/api/src/constants/base-path.ts` |
 | What shape does a template entry have on the wire? | `packages/contracts/src/v1/` |
 | What is the author-side template descriptor contract? | `packages/registry/src/v1/` |
-| Which templates does the registry serve? | `packages/api/src/templates.ts` |
+| Which templates does the runtime catalog serve? | `packages/database` rows read by `packages/api/src/orpc/routes/templates.ts`; GitHub snapshots are acquired through `packages/core/templates` and the API GitHub adapter. |
 | What are the design tokens? | `packages/ui/src/styles/globals.css` |
 | Where are the public React UI primitives? | `apps/ui/src/` |
 | What are the design rules? | `DESIGN.md` |

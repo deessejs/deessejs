@@ -13,6 +13,14 @@ export {
   type GitHubRepositorySource,
 } from "./repository-source.js"
 export {
+  acquireTemplateRepository,
+  acquireTemplateRepositoryRevision,
+  TemplateSourceFetchError,
+  type TemplateRepositoryObservation,
+  type TemplateRepositoryProvider,
+} from "./repository-acquisition.js"
+export { storeTemplateRepositoryPreview } from "./repository-preview.js"
+export {
   cleanupTemplateImageUploads,
   completeTemplateImageUpload,
   createTemplateImageUpload,

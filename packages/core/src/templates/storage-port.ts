@@ -19,6 +19,7 @@ export interface TemplateImageStorage {
     body: Uint8Array
     contentLength?: number
     contentType?: string
+    ifNoneMatch?: "*"
   }): Promise<void>
 }
 

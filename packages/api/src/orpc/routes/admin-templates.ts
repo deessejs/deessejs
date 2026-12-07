@@ -13,18 +13,19 @@ import { TEMPLATE_IMAGE_FILENAMES } from "../../templates-images.js"
 import { CATEGORY_SLUGS } from "../../templates-labels.js"
 import {
   acquireTemplateRepository,
+  InvalidTemplateSourceError,
   TemplateSourceFetchError,
-} from "../../adapters/templates/repository-source.js"
-import { InvalidTemplateSourceError } from "@workspace/core/templates"
+  storeTemplateRepositoryPreview,
+  deleteUnreferencedTemplateDraft,
+  TemplateDeleteUnavailableError,
+} from "@workspace/core/templates"
 import { adminProcedure } from "../admin-middleware.js"
 import { API_BASE_PATH } from "../../constants/base-path.js"
 import { serverEnv } from "@workspace/env/server"
 import { getManagedTemplateReleaseSummaries } from "../../adapters/managed-releases.js"
-import { storeRepositoryPreview } from "../../adapters/templates/repository-preview.js"
-import {
-  deleteUnreferencedTemplateDraft,
-  TemplateDeleteUnavailableError,
-} from "@workspace/core/templates"
+import { getAvatarStorage } from "../../adapters/avatars/storage.js"
+import { githubTemplateRepositoryProvider } from "../../adapters/github/template-repositories.js"
+import { createGitHubTemplateSourceAdapter } from "@workspace/registry/v1"
 
 const adminTemplate = z.object({
   id: z.string().uuid(),
@@ -192,7 +193,10 @@ export const create = adminProcedure
     try {
       if (input.sourceType === "github") {
         if (!input.repositoryUrl) throw new InvalidTemplateSourceError()
-        acquired = await acquireTemplateRepository(input.repositoryUrl)
+        acquired = await acquireTemplateRepository(
+          input.repositoryUrl,
+          githubTemplateRepositoryProvider
+        )
       } else if (input.repositoryUrl) {
         throw new InvalidTemplateSourceError()
       }
@@ -207,10 +211,13 @@ export const create = adminProcedure
     }
 
     const repositoryPreview = acquired
-      ? await storeRepositoryPreview({
-          owner: acquired.owner,
-          repo: acquired.repo,
-        })
+      ? await storeTemplateRepositoryPreview(
+          { owner: acquired.owner, repo: acquired.repo },
+          {
+            source: createGitHubTemplateSourceAdapter(),
+            storage: () => getAvatarStorage(),
+          }
+        )
       : null
 
     try {

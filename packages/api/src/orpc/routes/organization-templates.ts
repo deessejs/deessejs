@@ -18,23 +18,24 @@ import {
 import {
   acquireTemplateRepository,
   acquireTemplateRepositoryRevision,
-  TemplateSourceFetchError,
-} from "../../adapters/templates/repository-source.js"
-import {
   InvalidTemplateSourceError,
   InvalidTemplatePublicationSourceError,
+  TemplateSourceFetchError,
   validateTemplatePublicationSource,
   deleteUnreferencedTemplateDraft,
   TemplateDeleteUnavailableError,
+  storeTemplateRepositoryPreview,
+  transitionPendingPublicationImageReference,
 } from "@workspace/core/templates"
 import { findOrganizationForMember } from "@workspace/core/organization"
 import { authGuard } from "../auth-middleware.js"
-import { transitionPendingPublicationImageReference } from "@workspace/core/templates"
 import { base } from "../base.js"
 import { API_BASE_PATH } from "../../constants/base-path.js"
 import { serverEnv } from "@workspace/env/server"
 import { getManagedTemplateReleaseSummaries } from "../../adapters/managed-releases.js"
-import { storeRepositoryPreview } from "../../adapters/templates/repository-preview.js"
+import { getAvatarStorage } from "../../adapters/avatars/storage.js"
+import { githubTemplateRepositoryProvider } from "../../adapters/github/template-repositories.js"
+import { createGitHubTemplateSourceAdapter } from "@workspace/registry/v1"
 
 const accessDeniedErrors = {
   ORGANIZATION_ACCESS_DENIED: {
@@ -266,7 +267,10 @@ export const create = base
     try {
       if (input.sourceType === "github") {
         if (!input.repositoryUrl) throw new InvalidTemplateSourceError()
-        acquired = await acquireTemplateRepository(input.repositoryUrl)
+        acquired = await acquireTemplateRepository(
+          input.repositoryUrl,
+          githubTemplateRepositoryProvider
+        )
       } else if (input.repositoryUrl) throw new InvalidTemplateSourceError()
     } catch (error) {
       if (error instanceof InvalidTemplateSourceError) {
@@ -279,10 +283,13 @@ export const create = base
     }
 
     const repositoryPreview = acquired
-      ? await storeRepositoryPreview({
-          owner: acquired.owner,
-          repo: acquired.repo,
-        })
+      ? await storeTemplateRepositoryPreview(
+          { owner: acquired.owner, repo: acquired.repo },
+          {
+            source: createGitHubTemplateSourceAdapter(),
+            storage: () => getAvatarStorage(),
+          }
+        )
       : null
 
     try {
@@ -419,7 +426,10 @@ async function acquirePublicTemplateSource(
   errors: { invalidSource: () => Error; fetchFailed: () => Error }
 ) {
   try {
-    return await acquireTemplateRepositoryRevision(repositoryUrl)
+    return await acquireTemplateRepositoryRevision(
+      repositoryUrl,
+      githubTemplateRepositoryProvider
+    )
   } catch (error) {
     if (error instanceof InvalidTemplateSourceError) {
       throw errors.invalidSource()
@@ -508,10 +518,13 @@ export const submit = base
       throw errors.TEMPLATE_GITHUB_FETCH_FAILED()
     }
 
-    const repositoryPreview = await storeRepositoryPreview({
-      owner: acquired.owner,
-      repo: acquired.repo,
-    })
+    const repositoryPreview = await storeTemplateRepositoryPreview(
+      { owner: acquired.owner, repo: acquired.repo },
+      {
+        source: createGitHubTemplateSourceAdapter(),
+        storage: () => getAvatarStorage(),
+      }
+    )
 
     try {
       return await db.transaction(async (tx) => {

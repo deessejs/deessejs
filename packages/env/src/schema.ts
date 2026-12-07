@@ -146,9 +146,8 @@ export const serverInputShape = {
   // marketing site that revalidates every 10 minutes.
   RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(100),
 
-  // GitHub API token (optional). When unset, the templates enricher
-  // hits GitHub anonymously (60 req/h). Set in production to lift
-  // the rate limit to 5000 req/h. See packages/api/src/core/templates/enrich.ts.
+  // Optional token used by the API's credentialed GitHub REST adapter.
+  // When unset, requests use GitHub's anonymous rate limit.
   GITHUB_TOKEN: z.string().optional(),
 
   // GitHub OAuth credentials (optional). Used by better-auth's

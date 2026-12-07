@@ -9,17 +9,19 @@ This directory implements the DeesseJS HTTP API and its typed procedures. For th
 | `index.ts` | Creates the Hono app, applies shared middleware, mounts direct HTTP routes and oRPC, and exports the app, router, and path constants. |
 | `client/` | Browser client factory for the typed oRPC API, with the API URL based on the page origin by default. |
 | `constants/` | API path constants, logger setup, and version values. `base-path.ts` is the source of the API prefix and derived paths. |
-| `adapters/` | API-side provider integrations and composition, including avatar storage, cache/rate-limit composition, GitHub, GitHub App, managed database, managed release storage, and template repository acquisition, preview processing, and registry enrichment. |
-| `core/` | Compatibility barrels from the former in-package domain layer. Domain lifecycle and orchestration live in `@workspace/core`; provider configuration and integration live in `adapters/`. |
+| `adapters/` | API-side provider integrations and composition, including avatar storage, cache/rate-limit composition, GitHub and GitHub App, managed databases, and managed release storage. |
+| `adapters/github/template-repositories.ts` | Credential-bound GitHub repository metadata, README, and commit operations supplied to core template acquisition. |
 | `http/` | Hono environment, middleware, direct HTTP route mounts, and the adapter that connects Hono requests to oRPC. `http/index.ts` is the barrel for this layer. |
 | `orpc/` | Shared procedure context and middleware, router composition, and typed procedure implementations. |
-| `templates.ts`, `templates-images.ts`, `templates-labels.ts` | Curated template registry rows and template label/image exports used by API features. |
+| `templates.ts`, `templates-images.ts`, `templates-labels.ts` | Curated template rows and template label/image exports used by API features. |
 
 ## Request and procedure path
 
 `index.ts` creates the Hono application with `API_BASE_PATH`, installs request-wide middleware, and calls `mountHttp` and `mountRpc`. The application mount in the consuming app exposes this API. Direct Hono routes are registered relative to the base path in `http/routes/`; for example, `/health` is served under the API prefix.
 
 Requests to `/rpc/*` pass through the session middleware and are handled by `http/mount-rpc.ts`. That mount uses `orpc/routes/app-router.ts` to connect procedure groups and builds their shared context from the request headers, session, user, and request ID. `orpc/base.ts` provides the shared base procedure; the middleware and route modules add the relevant behavior and operations.
+
+Template procedures compose core template acquisition and preview operations with the GitHub provider, the registry source reader, and API storage configuration. Core owns repository source policy and preview processing; API routes keep request/session checks, error mapping, and provider/storage composition.
 
 ## Adding or changing an endpoint
 

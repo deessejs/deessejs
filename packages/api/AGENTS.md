@@ -17,11 +17,11 @@ The [root guide](../../AGENTS.md) holds the rules that cut across every workspac
 | `@workspace/core/organization` | The membership read and organization provisioning orchestration. |
 | `src/adapters/github/` | The GitHub REST client and response types used by API integrations. |
 | `src/adapters/github-app/` | GitHub App OAuth/install state, repository and project-config provider operations, and encrypted user-connection access. |
-| `src/adapters/templates/` | GitHub-backed template repository acquisition, optional image preview processing, and registry enrichment. |
+| `src/adapters/github/template-repositories.ts` | Credential-bound GitHub repository metadata, README, and commit operations supplied to core template acquisition. |
 | `src/adapters/cache.ts` | API cache client composition and rate-limit fallback behavior used by middleware. |
 | `src/adapters/avatars/storage.ts` | Avatar R2 credentials, bucket configuration and storage client. |
 | `@workspace/core/avatars` | Avatar upload lifecycle, normalization and cleanup, using the API supplied storage adapter. |
-| `@workspace/core/templates` | Template image lifecycle/reference management and pure template rules. GitHub-backed repository acquisition, preview processing and registry enrichment are in `src/adapters/templates/`. |
+| `@workspace/core/templates` | Repository URL/source policy, repository snapshot and revision orchestration, template image lifecycle/reference management, and optional repository preview processing/persistence. The API supplies GitHub metadata, a registry source reader, and lazy storage capability. |
 | `src/templates.ts` | The registry rows themselves. |
 | `src/http/env.ts` | The typed environment of the Hono context. |
 
@@ -46,7 +46,7 @@ The Hono routes are written relative to the base path, so `/health` in the code 
 - **All email delivery goes through `packages/email`.** If an API feature needs to send email, call the email package's supported interface. Do not add a Resend/provider client, transport or message template here. The API and auth may adapt their own domain events, but their adapters are not interchangeable; `packages/email` owns delivery and templates. See [packages/email](../email/AGENTS.md).
 - **The Better Auth mount is `/auth/*`,** relative to the base path, and it has to stay aligned with `AUTH_BASE_PATH` in `packages/auth`. See [packages/auth](../auth/AGENTS.md).
 - **The CORS allowlist echoes the origin only when the host is permitted.** The credentials mode forbids the wildcard `Access-Control-Allow-Origin`, so the origin function returns the origin or `null`, never `*`.
-- **The registry rows are static, the registry data is live.** `src/templates.ts` holds the curated rows, `src/adapters/templates/enrich.ts` fetches the license, the stars, the README and the last push from GitHub at request time. A row without a matching public repository makes the endpoint fail loudly with a 503.
+- **The runtime template catalog is persisted.** API template procedures read template rows and repository snapshots from `@workspace/database`. Core owns GitHub repository source policy and snapshot orchestration; the API binds the credentialed GitHub REST provider and maps domain errors to procedure errors.
 
 ## Conventions
 

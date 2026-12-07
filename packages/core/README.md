@@ -9,7 +9,7 @@ Private product-domain services and orchestration used by the API package. This 
 | `@workspace/core/feature-flags` | Feature flag catalog and resolution of the current deployment environment. |
 | `@workspace/core/organization` | Membership reads and the guarded organization provisioning flow. Auth policy, roles, and active-session checks stay in their owning packages. |
 | `@workspace/core/managed-releases` | Expired upload cleanup and release summary queries. The API supplies lazy object storage operations so provider configuration is accessed at the same point in each flow. |
-| `@workspace/core/templates` | Managed draft deletion, publication source validation, and template image lifecycle/reference management. Provider operations are passed through a storage port. |
+| `@workspace/core/templates` | Repository URL/source policy and snapshot/revision orchestration, managed draft deletion, publication source validation, template image lifecycle, and optional repository preview processing/persistence. GitHub metadata, source reading, and object storage are supplied through explicit capabilities. |
 | `@workspace/core/project-inquiries` | Post-persistence acknowledgement and support email orchestration through `@workspace/email`. The API supplies failure logging. |
 | `@workspace/core/avatars` | Avatar upload validation, storage key ownership, database lifecycle, organization-role enforcement, and cleanup. The API supplies storage and owns request/session handling and URL construction. |
 

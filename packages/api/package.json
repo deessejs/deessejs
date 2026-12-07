@@ -65,7 +65,6 @@
     "drizzle-orm": "catalog:",
     "hono": "catalog:",
     "postgres": "catalog:",
-    "sharp": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {
