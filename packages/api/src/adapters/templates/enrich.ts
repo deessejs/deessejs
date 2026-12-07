@@ -42,7 +42,7 @@ export type EnrichedTemplate = TemplateV1
  *   2. `entry.labels` when the registry author curated labels.
  *   3. `[]` as the final fallback. Never `undefined`.
  *
- * Exported for unit testing — see `packages/api/tests/unit/enrich.test.ts`.
+ * Exported for unit testing. See `packages/api/tests/unit/enrich.test.ts`.
  */
 export const resolveLabels = (
   repoTopics: string[] | undefined,
@@ -55,7 +55,7 @@ export const resolveLabels = (
 
 /**
  * Enrich each registry entry with live data from GitHub. Failures
- * (network, rate limit, 404 on the readme) throw — the caller is
+ * (network, rate limit, or 404 on the readme) throw. The caller is
  * expected to translate that into a 503 response.
  */
 export async function enrich(
