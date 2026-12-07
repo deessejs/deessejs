@@ -6,6 +6,7 @@ export function CodingAgentScenarioList({ scenarios, activeIndex, progress, onSe
   progress: number
   onSelect: (index: number) => void
 }) {
+  return (
       <div className="flex flex-col gap-5 p-6 lg:p-10">
         <div className="flex flex-col gap-3">
           <p className="text-label-13 tracking-wider text-muted-foreground uppercase">
@@ -27,7 +28,7 @@ export function CodingAgentScenarioList({ scenarios, activeIndex, progress, onSe
           aria-orientation="vertical"
           className="flex flex-col gap-3"
         >
-          {SCENARIOS.map((item, index) => {
+          {scenarios.map((item, index) => {
             const isActive = index === activeIndex
             // The cycle loops 1 -> 2 -> 3 -> 1 -> ... continuously, so
             // only the active rectangle fills; the others stay empty
@@ -39,11 +40,11 @@ export function CodingAgentScenarioList({ scenarios, activeIndex, progress, onSe
                 key={item.id}
                 role="tab"
                 aria-selected={isActive}
-                onClick={() => selectScenario(index)}
+                onClick={() => onSelect(index)}
                 onKeyDown={(event) => {
                   if (event.key === "Enter" || event.key === " ") {
                     event.preventDefault()
-                    selectScenario(index)
+                    onSelect(index)
                   }
                 }}
                 tabIndex={0}
@@ -75,5 +76,5 @@ export function CodingAgentScenarioList({ scenarios, activeIndex, progress, onSe
           })}
         </div>
       </div>
-
+  )
 }
