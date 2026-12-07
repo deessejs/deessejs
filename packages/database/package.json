@@ -58,6 +58,11 @@
       "types": "./dist/queries/template-catalog.d.ts",
       "import": "./dist/queries/template-catalog.js",
       "default": "./dist/queries/template-catalog.js"
+    },
+    "./queries/blocks": {
+      "types": "./dist/queries/blocks.d.ts",
+      "import": "./dist/queries/blocks.js",
+      "default": "./dist/queries/blocks.js"
     }
   },
   "types": "./dist/index.d.ts",

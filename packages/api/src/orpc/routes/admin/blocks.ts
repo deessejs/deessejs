@@ -1,7 +1,9 @@
-import { and, asc, eq } from "drizzle-orm"
 import { ORPCError } from "@orpc/server"
 import { z } from "zod"
-import { db, blockPublications, user } from "@workspace/database"
+import {
+  createOfficialBlockPublication,
+  listOfficialBlockPublications,
+} from "@workspace/core/blocks"
 import {
   createGitHubTemplateSourceAdapter,
   parseBlockDescriptor,
@@ -15,17 +17,7 @@ const descriptorPath = (value: string) =>
   [cleanDirectory(value), "deesse-block.json"].filter(Boolean).join("/")
 
 export const listOfficial = adminProcedure.handler(async () => {
-  const rows = await db
-    .select()
-    .from(blockPublications)
-    .where(
-      and(
-        eq(blockPublications.ownerType, "platform"),
-        eq(blockPublications.publicationState, "current"),
-        eq(blockPublications.reviewStatus, "approved")
-      )
-    )
-    .orderBy(asc(blockPublications.category), asc(blockPublications.name))
+  const rows = await listOfficialBlockPublications()
   return {
     blocks: rows.map((row) => ({
       ...row,
@@ -81,60 +73,26 @@ export const createOfficial = adminProcedure
       })
     }
 
-    return db.transaction(async (tx) => {
-      const [actor] = await tx
-        .select({ id: user.id })
-        .from(user)
-        .where(and(eq(user.id, context.user.id), eq(user.role, "admin")))
-        .limit(1)
-      if (!actor) throw new ORPCError("FORBIDDEN")
-
-      const [existing] = await tx
-        .select({ id: blockPublications.id })
-        .from(blockPublications)
-        .where(
-          and(
-            eq(blockPublications.ownerType, "platform"),
-            eq(blockPublications.slug, input.slug)
-          )
-        )
-        .limit(1)
-      if (existing) {
-        throw new ORPCError("CONFLICT", {
-          message: "An official block with this slug already exists.",
-        })
-      }
-
-      const [row] = await tx
-        .insert(blockPublications)
-        .values({
-          ownerType: "platform",
-          organizationId: null,
-          organizationSlug: null,
-          submittedBy: actor.id,
-          reviewedBy: actor.id,
-          reviewedAt: new Date(),
-          reviewReason: null,
-          slug: input.slug,
-          name: input.name,
-          description: input.description,
-          category: input.category,
-          access: input.access,
-          repositoryUrl,
-          subdirectory: cleanDirectory(input.subdirectory),
-          sourceCommit: snapshot.revision,
-          descriptor: JSON.stringify(parsed.data),
-          reviewStatus: "approved",
-          publicationState: "current",
-        })
-        .returning({
-          id: blockPublications.id,
-          slug: blockPublications.slug,
-          name: blockPublications.name,
-          sourceCommit: blockPublications.sourceCommit,
-        })
-      return row
+    const result = await createOfficialBlockPublication({
+      userId: context.user.id,
+      slug: input.slug,
+      name: input.name,
+      description: input.description,
+      category: input.category,
+      access: input.access,
+      repositoryUrl,
+      subdirectory: cleanDirectory(input.subdirectory),
+      sourceCommit: snapshot.revision,
+      descriptor: JSON.stringify(parsed.data),
+      reviewedAt: new Date(),
     })
+    if (result.kind === "forbidden") throw new ORPCError("FORBIDDEN")
+    if (result.kind === "conflict") {
+      throw new ORPCError("CONFLICT", {
+        message: "An official block with this slug already exists.",
+      })
+    }
+    return result.row
   })
 
 export const adminBlocksRouter = { listOfficial, createOfficial }
