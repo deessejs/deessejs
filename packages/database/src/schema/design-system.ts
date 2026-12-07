@@ -1,0 +1,74 @@
+import { sql } from "drizzle-orm"
+import {
+  check,
+  index,
+  integer,
+  pgEnum,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core"
+import { user } from "./auth.js"
+
+export const designSystemKind = pgEnum("design_system_kind", ["component", "section"])
+export const designSystemEventType = pgEnum("design_system_event_type", ["publish", "rollback", "unpublish"])
+
+/** Global-only identity and active immutable version pointer. */
+export const designSystemItems = pgTable("design_system_items", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  kind: designSystemKind("kind").notNull(),
+  slug: text("slug").notNull(),
+  currentVersion: integer("current_version"),
+  createdBy: text("created_by").notNull().references(() => user.id, { onDelete: "restrict" }),
+  createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+}, (table) => [
+  uniqueIndex("design_system_items_slug_uidx").on(table.slug),
+  check("design_system_items_slug_check", sql`${table.slug} ~ '^[a-z0-9]+(-[a-z0-9]+)*$'`),
+  check("design_system_items_current_version_check", sql`${table.currentVersion} IS NULL OR ${table.currentVersion} > 0`),
+])
+
+/** One replaceable private draft per item. Snapshot fields are exact plain text. */
+export const designSystemDrafts = pgTable("design_system_drafts", {
+  itemId: uuid("item_id").primaryKey().references(() => designSystemItems.id, { onDelete: "cascade" }),
+  revision: integer("revision").notNull(),
+  metadata: text("metadata").notNull(),
+  registryItem: text("registry_item").notNull(),
+  contentDigest: text("content_digest").notNull(),
+  updatedBy: text("updated_by").notNull().references(() => user.id, { onDelete: "restrict" }),
+  updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+}, (table) => [
+  check("design_system_drafts_revision_check", sql`${table.revision} > 0`),
+  check("design_system_drafts_digest_check", sql`${table.contentDigest} ~ '^[a-f0-9]{64}$'`),
+])
+
+/** Immutable published source snapshot. Updates are not part of the API. */
+export const designSystemVersions = pgTable("design_system_versions", {
+  itemId: uuid("item_id").notNull().references(() => designSystemItems.id, { onDelete: "restrict" }),
+  version: integer("version").notNull(),
+  metadata: text("metadata").notNull(),
+  registryItem: text("registry_item").notNull(),
+  contentDigest: text("content_digest").notNull(),
+  publishedBy: text("published_by").notNull().references(() => user.id, { onDelete: "restrict" }),
+  publishedAt: timestamp("published_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+}, (table) => [
+  primaryKey({ columns: [table.itemId, table.version], name: "design_system_versions_pk" }),
+  check("design_system_versions_version_check", sql`${table.version} > 0`),
+  check("design_system_versions_digest_check", sql`${table.contentDigest} ~ '^[a-f0-9]{64}$'`),
+  index("design_system_versions_published_idx").on(table.itemId, table.publishedAt.desc()),
+])
+
+/** Append-only publication history. */
+export const designSystemPublicationEvents = pgTable("design_system_publication_events", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  itemId: uuid("item_id").notNull().references(() => designSystemItems.id, { onDelete: "restrict" }),
+  eventType: designSystemEventType("event_type").notNull(),
+  fromVersion: integer("from_version"),
+  toVersion: integer("to_version"),
+  reason: text("reason"),
+  actorId: text("actor_id").notNull().references(() => user.id, { onDelete: "restrict" }),
+  occurredAt: timestamp("occurred_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+}, (table) => [index("design_system_publication_events_item_idx").on(table.itemId, table.occurredAt.desc())])

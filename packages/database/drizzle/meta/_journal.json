@@ -183,6 +183,13 @@
       "when": 1796564071450,
       "tag": "0026_many_wild_child",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1796650112552,
+      "tag": "0027_uneven_paladin",
+      "breakpoints": true
     }
   ]
 }

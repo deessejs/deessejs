@@ -1,9 +1,44 @@
-import { describe, expect, it } from "vitest"
+import { beforeEach, describe, expect, it, vi } from "vitest"
+
+const publishedRegistry = vi.hoisted(() => ({
+  list: vi.fn(async () => [] as Array<{
+    $schema: "https://ui.shadcn.com/schema/registry-item.json"
+    name: string
+    type: "registry:ui" | "registry:block"
+    title: string
+    description: string
+    dependencies: string[]
+    registryDependencies: string[]
+    categories: string[]
+    files: Array<{ path: string; type: "registry:ui" | "registry:component" | "registry:lib" | "registry:hook" | "registry:file"; content: string; target?: string }>
+  }>),
+  get: vi.fn(async () => null as null | {
+    $schema: "https://ui.shadcn.com/schema/registry-item.json"
+    name: string
+    type: "registry:ui" | "registry:block"
+    title: string
+    description: string
+    dependencies: string[]
+    registryDependencies: string[]
+    categories: string[]
+    files: Array<{ path: string; type: "registry:ui" | "registry:component" | "registry:lib" | "registry:hook" | "registry:file"; content: string; target?: string }>
+  }),
+}))
+
+vi.mock("../../src/core/design-system/publication.js", () => ({
+  listPublishedRegistryItems: publishedRegistry.list,
+  getPublishedRegistryItem: publishedRegistry.get,
+}))
 import { api } from "../../src/index.js"
 import { API_BASE_PATH } from "../../src/constants/base-path.js"
 import { serverEnv } from "@workspace/env/server"
 
 describe("public web HTTP endpoints", () => {
+  beforeEach(() => {
+    publishedRegistry.list.mockResolvedValue([])
+    publishedRegistry.get.mockResolvedValue(null)
+  })
+
   it("serves the shadcn registry index as JSON", async () => {
     const response = await api.request(`${API_BASE_PATH}/r/registry.json`)
     expect(response.status).toBe(200)
@@ -25,6 +60,35 @@ describe("public web HTTP endpoints", () => {
     expect(await missing.text()).toBe("Not found")
     expect((await api.request(`${API_BASE_PATH}/r/button/extra.json`)).status).toBe(404)
     expect((await api.request(`${API_BASE_PATH}/r/button`)).status).toBe(404)
+  })
+
+  it("includes only the active published registry items in public discovery", async () => {
+    const item = {
+      $schema: "https://ui.shadcn.com/schema/registry-item.json" as const,
+      name: "notice-card",
+      type: "registry:block" as const,
+      title: "Notice card",
+      description: "A multi-file Section.",
+      dependencies: [],
+      registryDependencies: [],
+      categories: ["content", "notice"],
+      files: [
+        { path: "notice-card.tsx", type: "registry:component" as const, target: "@components/sections/notice-card.tsx", content: "export function NoticeCard() {}" },
+        { path: "notice-card-copy.tsx", type: "registry:component" as const, target: "@components/sections/notice-card-copy.tsx", content: "export function NoticeCardCopy() {}" },
+      ],
+    }
+    publishedRegistry.list.mockResolvedValue([item])
+    publishedRegistry.get.mockResolvedValue(item)
+    const index = await api.request(`${API_BASE_PATH}/r/registry.json`)
+    expect(index.headers.get("cache-control")).toBe("no-store")
+    expect((await index.json()).items.map((entry: { name: string }) => entry.name)).toContain("notice-card")
+
+    const current = await api.request(`${API_BASE_PATH}/r/sections/notice-card.json`)
+    expect(current.headers.get("cache-control")).toBe("no-store")
+    expect((await current.json()).type).toBe("registry:block")
+    const immutable = await api.request(`${API_BASE_PATH}/r/versions/sections/notice-card/1.json`)
+    expect(immutable.headers.get("cache-control")).toContain("immutable")
+    expect((await immutable.json()).files).toHaveLength(2)
   })
 
   it("serves the blog RSS with canonical links and cache headers", async () => {

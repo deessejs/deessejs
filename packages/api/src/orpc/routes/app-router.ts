@@ -17,6 +17,7 @@ import {
 } from "./project-inquiries.js"
 import { managedDatabasesRouter } from "./managed-databases.js"
 import { featureFlagsRouter } from "./feature-flags.js"
+import { adminDesignSystemRouter } from "./admin-design-system.js"
 
 export const appRouter = {
   blocks: blocksRouter,
@@ -27,6 +28,7 @@ export const appRouter = {
     blocks: adminBlocksRouter,
     projectInquiries: adminProjectInquiriesRouter,
     playbookSignups: adminPlaybookSignupsRouter,
+    designSystem: adminDesignSystemRouter,
     templates: {
       ...adminTemplatesRouter,
       publications: adminTemplatePublicationsRouter,
