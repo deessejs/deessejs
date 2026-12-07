@@ -66,6 +66,38 @@ The authenticated app also imports its preview interceptor so auth requests on V
 | `./organization/policy` | `@workspace/auth/organization/policy` | The name and slug validation |
 | `./organization/invitation` | `@workspace/auth/organization/invitation` | The invitation delivery |
 | `./types` | `@workspace/auth/types` | The branded session identifiers |
+| `./deesse-provider` | `@workspace/auth/deesse-provider` | Opt-in Better Auth OIDC integration for Deesse accounts |
+
+## Sign in with Deesse
+
+`deesseProvider` composes the pinned Better Auth Generic OAuth/OIDC plugin into
+an existing server configuration. It pins discovery to the canonical Deesse
+issuer, verifies OIDC ID tokens, requests only `openid email`, maps only the
+verified account email, and rejects linking a Deesse identity to an existing
+account. Existing
+configuration and user-info validators are preserved. Nothing changes for
+applications that do not call it.
+
+```ts
+import { betterAuth } from "better-auth"
+import { deesseProvider } from "@workspace/auth/deesse-provider"
+
+const authOptions = deesseProvider(existingAuthOptions, {
+  clientId: providerClientId,
+  clientSecret: providerClientSecret,
+})
+export const auth = betterAuth(authOptions)
+```
+
+`clientSecret` may be omitted only for a public client; credentials are supplied
+by the consuming server and are never included in this package.
+
+The provider-side issuer must allow the `email` scope and disclose verified
+email to the user on its existing consent screen before this integration can
+work. The current Deesse provider configuration does not yet include `email`;
+this package change does not alter provider scopes, disclosure, registrations,
+or production settings. Configure credentials and an exact callback URI through
+the provider's approved client setup process. No mailbox access is requested.
 
 ## Commands
 
