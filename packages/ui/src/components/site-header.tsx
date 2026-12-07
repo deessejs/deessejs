@@ -37,8 +37,12 @@ export function SiteHeader({
 
         <div className="flex items-center gap-2">
           <div className="hidden items-center gap-2 sm:flex">{rightSlot}</div>
+          {mobileActionSlot ? (
+            <div className="flex items-center gap-2 md:hidden">
+              {mobileActionSlot}
+            </div>
+          ) : null}
           <div className="flex items-center gap-2 sm:hidden">
-            {mobileActionSlot}
             <Sheet>
               <SheetTrigger asChild>
                 <Button
