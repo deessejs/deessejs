@@ -14,6 +14,7 @@ import {
   PRODUCT_MCP_TOOL_POLICIES,
 } from "@workspace/mcp"
 import { serverEnv } from "@workspace/env/server"
+import { AUTH_ISSUER } from "@workspace/auth"
 import { api } from "../../src/index.js"
 import { API_BASE_PATH } from "../../src/constants/base-path.js"
 import { appRouter } from "../../src/orpc/index.js"
@@ -75,7 +76,7 @@ describe("MCP HTTP route", () => {
   const canonicalPath = resourceUrl.pathname
   const metadataPath = `/.well-known/oauth-protected-resource${canonicalPath}`
   const apiMetadataPath = `${API_BASE_PATH}${metadataPath}`
-  const issuer = `${serverEnv.API_BASE_URL}${API_BASE_PATH}/auth`
+  const issuer = AUTH_ISSUER
   const testIssuer = "https://auth.example.test"
   const testResource = "https://app.example.test/mcp"
   const { privateKey, publicKey } = generateKeyPairSync("rsa", {
