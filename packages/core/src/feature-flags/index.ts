@@ -8,3 +8,9 @@ export {
   type FeatureFlagKey,
 } from "./catalog.js"
 export { currentFeatureFlagEnvironment } from "./environment.js"
+export {
+  findGitHubProjectForMember,
+  getManagedDatabasesFeatureFlagState,
+  setManagedDatabasesFeatureFlagState,
+  type ManagedDatabasesFeatureFlagState,
+} from "./persistence.js"

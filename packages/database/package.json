@@ -23,6 +23,11 @@
       "types": "./dist/queries/organization.d.ts",
       "import": "./dist/queries/organization.js",
       "default": "./dist/queries/organization.js"
+    },
+    "./queries/feature-flags": {
+      "types": "./dist/queries/feature-flags.d.ts",
+      "import": "./dist/queries/feature-flags.js",
+      "default": "./dist/queries/feature-flags.js"
     }
   },
   "types": "./dist/index.d.ts",

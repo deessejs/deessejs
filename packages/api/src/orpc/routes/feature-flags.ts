@@ -1,7 +1,5 @@
-import { and, eq } from "drizzle-orm"
 import { ORPCError } from "@orpc/server"
 import { z } from "zod"
-import { db, featureFlagState, githubProject, member, organization } from "@workspace/database"
 import {
   FeatureFlagStateV1,
   FeatureFlagUpdateV1,
@@ -17,7 +15,9 @@ import {
   currentFeatureFlagEnvironment,
   FEATURE_FLAGS,
   isFeatureAvailableToUser,
-  type FeatureFlagEnvironment,
+  findGitHubProjectForMember,
+  getManagedDatabasesFeatureFlagState,
+  setManagedDatabasesFeatureFlagState,
 } from "@workspace/core/feature-flags"
 
 const environmentUnavailable = () =>
@@ -25,26 +25,12 @@ const environmentUnavailable = () =>
     message: "Feature flag environment is unavailable.",
   })
 
-async function getState(environment: FeatureFlagEnvironment) {
-  const [state] = await db
-    .select()
-    .from(featureFlagState)
-    .where(
-      and(
-        eq(featureFlagState.environment, environment),
-        eq(featureFlagState.key, "managed-databases")
-      )
-    )
-    .limit(1)
-  return state
-}
-
 const state = adminProcedure
   .output(FeatureFlagStateV1)
   .handler(async () => {
     const resolved = currentFeatureFlagEnvironment()
     if (resolved.status !== "available") throw environmentUnavailable()
-    const current = await getState(resolved.environment)
+    const current = await getManagedDatabasesFeatureFlagState(resolved.environment)
     return {
       key: "managed-databases" as const,
       environment: resolved.environment,
@@ -59,18 +45,10 @@ const update = adminProcedure
   .handler(async ({ input }) => {
     const resolved = currentFeatureFlagEnvironment()
     if (resolved.status !== "available") throw environmentUnavailable()
-    const [current] = await db
-      .insert(featureFlagState)
-      .values({
-        environment: resolved.environment,
-        key: "managed-databases",
-        enabled: input.enabled,
-      })
-      .onConflictDoUpdate({
-        target: [featureFlagState.environment, featureFlagState.key],
-        set: { enabled: input.enabled, updatedAt: new Date() },
-      })
-      .returning()
+    const current = await setManagedDatabasesFeatureFlagState({
+      environment: resolved.environment,
+      enabled: input.enabled,
+    })
     if (!current) throw new ORPCError("INTERNAL_SERVER_ERROR")
     return {
       key: current.key,
@@ -85,24 +63,15 @@ const pilotPreview = base
   .output(ManagedDatabasesPilotPreviewV1)
   .use(authGuard)
   .handler(async ({ context, input }) => {
-    const [project] = await db
-      .select({ id: githubProject.id, name: githubProject.repositoryFullName })
-      .from(githubProject)
-      .innerJoin(organization, eq(githubProject.organizationId, organization.id))
-      .innerJoin(
-        member,
-        and(
-          eq(member.organizationId, organization.id),
-          eq(member.userId, context.user.id)
-        )
-      )
-      .where(eq(githubProject.id, input.projectId))
-      .limit(1)
+    const project = await findGitHubProjectForMember({
+      projectId: input.projectId,
+      userId: context.user.id,
+    })
     if (!project) throw new ORPCError("NOT_FOUND")
 
     const resolved = currentFeatureFlagEnvironment()
     if (resolved.status !== "available") throw environmentUnavailable()
-    const current = await getState(resolved.environment)
+    const current = await getManagedDatabasesFeatureFlagState(resolved.environment)
     const globallyEnabled =
       current?.enabled ?? FEATURE_FLAGS["managed-databases"].defaultEnabled
     if (
