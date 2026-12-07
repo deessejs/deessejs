@@ -18,6 +18,7 @@ The [root guide](../../AGENTS.md) holds the rules that cut across every workspac
 | `src/adapters/github/` | The GitHub REST client and response types used by API integrations. |
 | `src/adapters/github-app/` | GitHub App OAuth/install state, repository and project-config provider operations, and encrypted user-connection access. |
 | `src/adapters/templates/` | GitHub-backed template repository acquisition and registry enrichment. |
+| `src/adapters/cache.ts` | API cache client composition and rate-limit fallback behavior used by middleware. |
 | `src/templates.ts` | The registry rows themselves. |
 | `src/http/env.ts` | The typed environment of the Hono context. |
 

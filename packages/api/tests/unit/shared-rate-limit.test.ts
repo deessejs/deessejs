@@ -1,6 +1,6 @@
 import { Hono } from "hono"
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { createApiRateLimiter } from "../../src/core/cache.js"
+import { createApiRateLimiter } from "../../src/adapters/cache.js"
 import { rateLimit } from "../../src/http/middleware/rate-limit.js"
 import {
   checkEmailDedup,
