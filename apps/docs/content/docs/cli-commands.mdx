@@ -3,7 +3,7 @@ title: Commands Reference
 description: The DeesseJS CLI command reference.
 ---
 
-The CLI has seven top-level command groups: `template`, `block`, `add`, `cache`, `organization`, `update`, and `auth`. The `template` group also contains `publish` and `releases`. Catalog listing requests use the separate `organization template request-listing` command.
+The CLI has six top-level command groups: `template`, `block`, `cache`, `organization`, `update`, and `auth`. The `block` group includes `add`. The `template` group also contains `publish` and `releases`. Catalog listing requests use the separate `organization template request-listing` command.
 
 See [Managed releases](./managed-releases) for publishing, storage, access, version, and initialization behavior.
 
@@ -197,17 +197,17 @@ deessejs organization template request-listing acme starter --confirm-distributi
 deessejs organization template request-listing acme starter --confirm-distribution-rights --verbose --json
 ```
 
-## `deessejs add <block-source>`
+## `deessejs block add <block-source>`
 
 Add a block to a declared project package. The command emits a JSON result by default. Use `--verbose` to display the planned file changes and human-readable progress. `--json` overrides `--verbose`.
 
 ```bash
-deessejs add auth --target api --dry-run
-deessejs add auth --target api --organization acme --dry-run --verbose
-deessejs add auth --target api --organization acme --yes
+deessejs block add auth --target api --dry-run
+deessejs block add auth --target api --organization acme --dry-run --verbose
+deessejs block add auth --target api --organization acme --yes
 ```
 
-Before writing files, `add` asks for confirmation in an interactive terminal. In a noninteractive environment, writes are refused unless `--yes` is supplied. `--yes` is explicit consent to apply the plan without a prompt. A dry run never writes files. Prompts and plan notices go to stderr in JSON mode; JSON result/error data stays on stdout. A failed command exits nonzero.
+Before writing files, `block add` asks for confirmation in an interactive terminal. In a noninteractive environment, writes are refused unless `--yes` is supplied. `--yes` is explicit consent to apply the plan without a prompt. A dry run never writes files. Prompts and plan notices go to stderr in JSON mode; JSON result/error data stays on stdout. A failed command exits nonzero.
 
 ---
 

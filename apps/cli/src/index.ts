@@ -6,7 +6,6 @@ import { blockCommand } from "@/commands/block/index.js"
 import { templateCommand } from "@/commands/template/index.js"
 import { organizationCommand } from "@/commands/organization/index.js"
 import { updateCommand } from "@/commands/update.js"
-import { addCommand } from "@/commands/add.js"
 import { cacheCommand } from "@/commands/cache/index.js"
 import { printError } from "@/output/index.js"
 import { CliError } from "@/errors/index.js"
@@ -30,7 +29,6 @@ program.on("option:v", () => {
 
 program.addCommand(templateCommand)
 program.addCommand(blockCommand)
-program.addCommand(addCommand)
 program.addCommand(cacheCommand)
 program.addCommand(organizationCommand)
 program.addCommand(updateCommand)
