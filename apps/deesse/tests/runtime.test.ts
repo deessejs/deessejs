@@ -7,7 +7,7 @@ import { Hono } from "hono"
 import { z } from "zod"
 import { describe, expect, it, vi } from "vitest"
 import { createDeesse, plugin } from "../src/index.js"
-import type { AnyPlugin, DatabaseAdapter, DeesseDatabaseCapabilities, DeesseDatabaseService, DeesseRequestContext } from "../src/types.js"
+import type { AnyPlugin, BetterAuthServerInstance, DatabaseAdapter, DeesseDatabaseCapabilities, DeesseDatabaseService, DeesseRequestContext } from "../src/types.js"
 import { toNextJsHandler } from "../src/next.js"
 
 type RequestContext = DeesseRequestContext<never, DeesseDatabaseCapabilities, { id: string }>
@@ -361,5 +361,83 @@ describe("Deesse runtime composition", () => {
     expect(response.headers.get("x-forwarded-response")).toBe("yes")
     expect(response.headers.get("set-cookie")).toContain("smoke=1")
     await expect(response.json()).resolves.toEqual({ method: "PATCH", path: "/api/bridge", query: "encoded value", body: "request-body", cookie: "session=abc", custom: "request-header" })
+  })
+
+  it("composes a configured runtime into a host Hono app and reuses an injected auth instance", async () => {
+    const authHandler = vi.fn(async (request: Request) => new Response(JSON.stringify({ path: new URL(request.url).pathname }), {
+      status: 202,
+      headers: { "content-type": "application/json", "x-auth-fixture": "stateless", "set-cookie": "fixture=1; Path=/" },
+    }))
+    const authInstance = {
+      handler: authHandler,
+      fetch: authHandler,
+      api: { getSession: vi.fn(async () => null) },
+      options: { basePath: "/api/v1/auth" },
+    }
+    const requestInfo = base.handler(({ context }) => ({
+      requestId: context.host?.requestId ?? null,
+      path: context.request ? new URL(context.request.url).pathname : null,
+    }))
+    const runtime = createDeesse({
+      database: {
+        database: { capabilities: { transactions: true as const } } as unknown as DeesseDatabaseService,
+        authAdapter: memoryAdapter({ user: [], session: [], account: [], verification: [] }),
+      },
+      auth: { baseURL: "http://localhost", secret: "deesse-host-composition-test-secret-long-enough" },
+      authInstance: authInstance as unknown as BetterAuthServerInstance,
+      paths: { auth: "/api/v1/auth", rpc: "/api/v1/rpc" },
+      api: { router: { inspect: requestInfo } },
+    })
+    const host = new Hono()
+    host.use("*", async (context, next) => {
+      await next()
+      context.header("access-control-allow-origin", "https://example.test")
+      context.header("x-host-middleware", "ran")
+    })
+    runtime.mount(host, { context: (context) => ({ requestId: context.req.header("x-request-id") ?? "missing" }) })
+
+    expect(runtime.auth).toBe(authInstance)
+    const standaloneAuthResponse = await runtime.handler(new Request("http://localhost/api/v1/auth/ping"))
+    const authResponse = await host.request("/api/v1/auth/ping")
+    expect(authResponse.status).toBe(202)
+    expect(authResponse.status).toBe(standaloneAuthResponse.status)
+    expect(authResponse.headers.get("x-auth-fixture")).toBe("stateless")
+    expect(authResponse.headers.get("x-auth-fixture")).toBe(standaloneAuthResponse.headers.get("x-auth-fixture"))
+    expect(authResponse.headers.get("set-cookie")).toContain("fixture=1")
+    expect(authResponse.headers.get("set-cookie")).toBe(standaloneAuthResponse.headers.get("set-cookie"))
+    expect(authResponse.headers.get("access-control-allow-origin")).toBe("https://example.test")
+    expect(authResponse.headers.get("x-host-middleware")).toBe("ran")
+    await expect(authResponse.json()).resolves.toEqual({ path: "/api/v1/auth/ping" })
+    await expect(standaloneAuthResponse.json()).resolves.toEqual({ path: "/api/v1/auth/ping" })
+
+    const requestedUrls: string[] = []
+    const client = createORPCClient(new RPCLink({
+      url: "http://localhost/api/v1/rpc",
+      fetch: (request, init) => {
+        requestedUrls.push(new URL(request instanceof Request ? request.url : request).pathname)
+        const headers = new Headers(request instanceof Request ? request.headers : init?.headers)
+        headers.set("x-request-id", "req-fixture-17")
+        return host.fetch(new Request(request, { ...init, headers }))
+      },
+    })) as RouterClient<{ inspect: typeof requestInfo }>
+    await expect(client.inspect()).resolves.toEqual({ requestId: "req-fixture-17", path: "/api/v1/rpc/inspect" })
+    expect(requestedUrls).toEqual(["/api/v1/rpc/inspect"])
+    expect(authHandler).toHaveBeenCalledTimes(2)
+  })
+
+  it("fails closed for invalid paths and injected auth path mismatches", () => {
+    const database = {
+      database: { capabilities: { transactions: true as const } } as unknown as DeesseDatabaseService,
+      authAdapter: memoryAdapter({ user: [], session: [], account: [], verification: [] }),
+    } satisfies DatabaseAdapter
+    const auth = { baseURL: "http://localhost", secret: "deesse-invalid-path-test-secret-long-enough" }
+    expect(() => createDeesse({ database, auth, paths: { auth: "https://evil.example/api/auth" } })).toThrow("Invalid Deesse auth path")
+    const authInstance = {
+      handler: async () => new Response(),
+      fetch: async () => new Response(),
+      api: { getSession: async () => null },
+      options: { basePath: "/different/auth" },
+    }
+    expect(() => createDeesse({ database, auth, authInstance: authInstance as unknown as BetterAuthServerInstance })).toThrow("must match Deesse auth path")
   })
 })

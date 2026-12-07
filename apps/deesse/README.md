@@ -4,7 +4,13 @@ DeesseJS core and its typed React client. This PR adds the first bounded Postgre
 
 ## Executable runtime slice
 
-`createDeesse()` validates plugin IDs and dependency edges, orders root-level plugins, and invokes each handler once during composition. It creates Better Auth from the configured auth options and adapter, composes application and plugin routers, and exposes a Hono Fetch handler. Hono mounts Better Auth at `/api/auth/*` and oRPC at `/api/rpc/*`. Each HTTP RPC request resolves its Better Auth session and passes the actual request, headers, user, and session into the oRPC context. The composed router remains internal and is the single source for HTTP dispatch and direct server calls. No migration or database write is performed during startup.
+`createDeesse()` validates plugin IDs and dependency edges, orders root-level plugins, and invokes each handler once during composition. It creates Better Auth from the configured auth options and adapter, composes application and plugin routers, and exposes a Hono Fetch handler. Better Auth and oRPC use `/api/auth` and `/api/rpc` by default. Each HTTP RPC request resolves its Better Auth session and passes the actual request, headers, user, and session into the oRPC context. The composed router remains internal and is the single source for HTTP dispatch and direct server calls. No migration or database write is performed during startup.
+
+Set `paths: { auth, rpc }` on `createDeesse()` to change both server mounts. Pass the same `paths` option to `createClient()` so the Better Auth and oRPC clients use matching endpoints. Paths must be absolute URL pathnames with no trailing slash, query, or fragment, and the auth and RPC paths cannot overlap.
+
+An application that already owns Better Auth can pass that instance as `authInstance`; Deesse reuses it and does not construct another instance. The supplied instance's `options.basePath` must match the configured auth path (an omitted base path means Better Auth's `/api/auth` default). Deesse auth server plugins cannot be combined with an injected instance because they must be installed when Better Auth is constructed.
+
+To retain an application's Hono middleware, CORS, error handling, and request context, call `deesse.mount(app, { context })` on the host Hono app after registering its middleware. This registers the same auth and RPC handlers directly on the host without rewriting request URLs. The optional `context` callback can return host values such as a request ID; they are available to RPC procedures under `context.host`. The standalone `deesse.handler` remains available for applications that want the framework-owned Fetch handler.
 
 Server code can call the composed procedures directly through `deesse.api`. Better Auth resolves the session and user from headers supplied for each call:
 
