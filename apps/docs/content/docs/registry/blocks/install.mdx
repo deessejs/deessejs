@@ -10,13 +10,13 @@ Run installation from the consumer project root. Declare a `packageTargets` entr
 For a target named `web`, preview the first-party `upstash-redis` block:
 
 ```sh
-deessejs add upstash-redis --target web --dry-run --verbose
+deessejs block add upstash-redis --target web --dry-run --verbose
 ```
 
 The dry run prints packages, files, project changes, and manual steps, then reports `Dry run complete. No files were changed.` Review the plan before applying it:
 
 ```sh
-deessejs add upstash-redis --target web --yes --install
+deessejs block add upstash-redis --target web --yes --install
 ```
 
 On success, the CLI reports `Added upstash-redis to target web.` After a successful package install, it also reports `Dependencies installed.` The CLI copies the cache package and links it from the selected target. It records the block in `.deesse/blocks.json` and adds environment variable names to `.env.example`. Create the provider resource and set values yourself. The CLI doesn't read or write `.env`. It doesn't store secrets or provision an account.
