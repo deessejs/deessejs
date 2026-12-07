@@ -156,7 +156,7 @@ export const PRICING_FAQ_GROUPS: ReadonlyArray<FaqGroup> = [
       {
         question: "How is Pro priced?",
         answer:
-          "Pro is one subscription priced by developer seat. Exact prices, currency, and tax treatment have not been announced.",
+          "Pro is listed at $20. This page does not specify a billing cadence.",
       },
       {
         question: "Can I use Pro for client work?",
