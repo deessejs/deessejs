@@ -22,11 +22,12 @@ import {
 } from "@workspace/core/avatars"
 import { z } from "zod"
 
-const imageUrl = (objectId: string | null) =>
-  objectId === null ? null : `${API_BASE_PATH}/images/${objectId}`
+const avatarImageUrl = (objectId: string) =>
+  `${API_BASE_PATH}/images/${objectId}`
 
 const toAvatarResponse = (avatar: { objectId: string | null }) => ({
-  imageUrl: imageUrl(avatar.objectId),
+  imageUrl:
+    avatar.objectId === null ? null : avatarImageUrl(avatar.objectId),
 })
 
 const avatarErrors = {
@@ -100,7 +101,7 @@ const complete = base
         input.uploadId,
         getAvatarStorage
       )
-      return toAvatarResponse(avatar)
+      return { imageUrl: avatarImageUrl(avatar.objectId) }
     } catch (error) {
       return rethrowAvatarError(error, errors)
     }
@@ -180,7 +181,7 @@ const organizationComplete = base
         input.uploadId,
         getAvatarStorage
       )
-      return toAvatarResponse(avatar)
+      return { imageUrl: avatarImageUrl(avatar.objectId) }
     } catch (error) {
       return rethrowAvatarError(error, errors)
     }
