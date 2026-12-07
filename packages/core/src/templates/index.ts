@@ -17,6 +17,12 @@ export {
   rejectTemplatePublication,
 } from "./publications-persistence.js"
 export {
+  createAdminPlatformTemplate,
+  listAdminPlatformTemplates,
+  platformTemplateSlugExists,
+  updateAdminPlatformTemplate,
+} from "./admin-persistence.js"
+export {
   InvalidTemplatePublicationSourceError,
   validateTemplatePublicationSource,
 } from "./validate-publication-source.js"
