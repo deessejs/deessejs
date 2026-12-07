@@ -6,7 +6,7 @@ import {
   PROJECT_INQUIRY_PROJECT_TYPES,
 } from "@workspace/contracts/v1"
 
-const { state, persistSubmission, findSubmission, sendEmails, checkLimit } = vi.hoisted(() => ({
+const { state, persistSubmission, findSubmission, sendEmails, checkLimit, projectInquiryStatuses } = vi.hoisted(() => ({
   state: {
     committed: false,
     inserted: { id: string } | undefined,
@@ -16,9 +16,14 @@ const { state, persistSubmission, findSubmission, sendEmails, checkLimit } = vi.
   findSubmission: vi.fn(),
   sendEmails: vi.fn(),
   checkLimit: vi.fn(),
+  projectInquiryStatuses: ["new", "in_review", "qualified", "closed", "spam"] as const,
 }))
 
 vi.mock("@workspace/core/project-inquiries", () => ({
+  PROJECT_INQUIRY_STATUSES: projectInquiryStatuses,
+  listProjectInquiryRecords: vi.fn(),
+  findProjectInquiryRecord: vi.fn(),
+  updateProjectInquiryRecordStatus: vi.fn(),
   persistProjectInquirySubmission: persistSubmission,
   findProjectInquirySubmission: findSubmission,
   sendProjectInquiryEmails: sendEmails,
