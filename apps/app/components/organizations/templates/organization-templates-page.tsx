@@ -15,6 +15,7 @@ import {
   DialogTitle,
 } from "@workspace/ui/components/dialog"
 import { PlusIcon } from "lucide-react"
+import { ConfirmManagedDraftDeletionDialog } from "@/components/templates/confirm-managed-draft-deletion-dialog"
 import { CreateOrganizationTemplateDialog } from "./create-organization-template-dialog"
 import { RequestTemplatePublicationDialog } from "./request-template-publication-dialog"
 import { OrganizationTemplatesTable } from "./organization-templates-table"
@@ -29,15 +30,25 @@ export function OrganizationTemplatesPage({
   templates: OrganizationTemplate[]
   fetchError: string | null
 }) {
-  const { slug: organizationSlug, name: organizationName, role } = useOrganization()
+  const {
+    slug: organizationSlug,
+    name: organizationName,
+    role,
+  } = useOrganization()
   const canManage = hasManagingRole(role)
   const router = useRouter()
   const searchParams = useSearchParams()
-  const [dialogOpen, setDialogOpen] = useState(searchParams.get("create") === "1")
+  const [dialogOpen, setDialogOpen] = useState(
+    searchParams.get("create") === "1"
+  )
   const [publicationDialogOpen, setPublicationDialogOpen] = useState(false)
   const [selectedTemplate, setSelectedTemplate] =
     useState<OrganizationTemplate | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
+  const [deleteTemplate, setDeleteTemplate] =
+    useState<OrganizationTemplate | null>(null)
+  const [deleteSubmitting, setDeleteSubmitting] = useState(false)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
   const [unpublishTemplate, setUnpublishTemplate] =
     useState<OrganizationTemplate | null>(null)
   const [unpublishSubmitting, setUnpublishSubmitting] = useState(false)
@@ -56,6 +67,30 @@ export function OrganizationTemplatesPage({
           ? "The request is no longer pending. Refresh and try again."
           : "The request could not be withdrawn. Try again."
       )
+    }
+  }
+
+  async function permanentlyDeleteDraft() {
+    if (!deleteTemplate) return
+    setDeleteError(null)
+    setDeleteSubmitting(true)
+    try {
+      await client.rpc.organization.templates.permanentlyDeleteDraft({
+        organizationSlug,
+        templateId: deleteTemplate.id,
+      })
+      setDeleteTemplate(null)
+      toast.success("Draft permanently deleted")
+      router.refresh()
+    } catch (error) {
+      setDeleteError(
+        error instanceof ORPCError &&
+          error.code === "TEMPLATE_DELETE_UNAVAILABLE"
+          ? "This draft has publication history or stored dependencies, so it cannot be deleted."
+          : "The draft could not be deleted. Refresh and try again."
+      )
+    } finally {
+      setDeleteSubmitting(false)
     }
   }
 
@@ -104,6 +139,10 @@ export function OrganizationTemplatesPage({
         onWithdrawPublication={(templateId) =>
           void withdrawPublication(templateId)
         }
+        onDeleteDraft={(template) => {
+          setDeleteError(null)
+          setDeleteTemplate(template)
+        }}
         onUnpublishPublication={setUnpublishTemplate}
         actionError={actionError}
       />
@@ -122,6 +161,18 @@ export function OrganizationTemplatesPage({
           organizationSlug={organizationSlug}
           template={selectedTemplate}
           onSubmitted={() => router.refresh()}
+        />
+      ) : null}
+      {canManage ? (
+        <ConfirmManagedDraftDeletionDialog
+          open={deleteTemplate !== null}
+          onOpenChange={(open) => {
+            if (!open && !deleteSubmitting) setDeleteTemplate(null)
+          }}
+          templateName={deleteTemplate?.name ?? null}
+          submitting={deleteSubmitting}
+          error={deleteError}
+          onConfirm={permanentlyDeleteDraft}
         />
       ) : null}
       {canManage ? (
@@ -206,6 +257,7 @@ function TemplateContent({
   onAdd,
   onRequestPublication,
   onWithdrawPublication,
+  onDeleteDraft,
   onUnpublishPublication,
   actionError,
 }: {
@@ -216,6 +268,7 @@ function TemplateContent({
   onAdd: () => void
   onRequestPublication: (template: OrganizationTemplate) => void
   onWithdrawPublication: (templateId: string) => void
+  onDeleteDraft: (template: OrganizationTemplate) => void
   onUnpublishPublication: (template: OrganizationTemplate) => void
   actionError: string | null
 }) {
@@ -241,6 +294,7 @@ function TemplateContent({
       canManage={canManage}
       onRequestPublication={onRequestPublication}
       onWithdrawPublication={onWithdrawPublication}
+      onDeleteDraft={onDeleteDraft}
       onUnpublishPublication={onUnpublishPublication}
       actionError={actionError}
     />
