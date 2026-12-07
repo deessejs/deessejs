@@ -3,8 +3,14 @@
 import { useContext, useState } from "react"
 import { useTable } from "@tanstack/react-table"
 import { Button } from "@workspace/ui/components/button"
-import { ArrowDownIcon, ArrowUpDownIcon, ArrowUpIcon, PencilIcon } from "lucide-react"
+import {
+  ArrowDownIcon,
+  ArrowUpDownIcon,
+  ArrowUpIcon,
+  PencilIcon,
+} from "lucide-react"
 import { AdminTemplateEditorContext } from "./admin-template-editor"
+import { AdminTemplateDeleteDraftButton } from "./admin-template-draft-deletion"
 import { columns, features } from "./admin-template-columns"
 import type { AdminTemplate } from "./admin-template-types"
 
@@ -36,7 +42,11 @@ export function AdminTemplatesTable({
           {table.getHeaderGroups().map((group) => (
             <tr key={group.id}>
               {group.headers.map((header) => (
-                <th key={header.id} scope="col" className="h-11 px-4 font-medium">
+                <th
+                  key={header.id}
+                  scope="col"
+                  className="h-11 px-4 font-medium"
+                >
                   {header.isPlaceholder ? null : (
                     <Button
                       type="button"
@@ -76,15 +86,18 @@ export function AdminTemplatesTable({
                 </td>
               ))}
               <td className="px-4 py-3 text-right">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => editor.edit(row.original)}
-                >
-                  <PencilIcon aria-hidden />
-                  Edit
-                </Button>
+                <div className="flex justify-end gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => editor.edit(row.original)}
+                  >
+                    <PencilIcon aria-hidden />
+                    Edit
+                  </Button>
+                  <AdminTemplateDeleteDraftButton template={row.original} />
+                </div>
               </td>
             </tr>
           ))}

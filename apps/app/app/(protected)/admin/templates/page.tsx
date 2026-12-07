@@ -4,6 +4,7 @@ import {
   AdminTemplateCreateButton,
   AdminTemplateEditorProvider,
 } from "@/components/admin/templates/admin-template-editor"
+import { AdminTemplateDraftDeletionProvider } from "@/components/admin/templates/admin-template-draft-deletion"
 import { AdminTemplatesCatalog } from "@/components/admin/templates/admin-templates-catalog"
 
 export default async function Page() {
@@ -23,12 +24,14 @@ export default async function Page() {
           <AdminTemplateCreateButton label="Add template" />
         </header>
 
-        <section aria-labelledby="admin-template-catalog-heading">
-          <h2 id="admin-template-catalog-heading" className="sr-only">
-            Official template catalog
-          </h2>
-          <AdminTemplatesCatalog templates={result.templates} />
-        </section>
+        <AdminTemplateDraftDeletionProvider>
+          <section aria-labelledby="admin-template-catalog-heading">
+            <h2 id="admin-template-catalog-heading" className="sr-only">
+              Official template catalog
+            </h2>
+            <AdminTemplatesCatalog templates={result.templates} />
+          </section>
+        </AdminTemplateDraftDeletionProvider>
       </div>
     </AdminTemplateEditorProvider>
   )

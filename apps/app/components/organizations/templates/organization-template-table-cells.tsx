@@ -25,6 +25,7 @@ import {
   EllipsisIcon,
   HistoryIcon,
   LockKeyholeIcon,
+  Trash2Icon,
   Undo2Icon,
 } from "lucide-react"
 import {
@@ -208,12 +209,14 @@ export function TemplateActions({
   canManage,
   onRequestPublication,
   onWithdrawPublication,
+  onDeleteDraft,
   onUnpublishPublication,
 }: {
   template: OrganizationTemplate
   canManage: boolean
   onRequestPublication: (template: OrganizationTemplate) => void
   onWithdrawPublication: (templateId: string) => void
+  onDeleteDraft: (template: OrganizationTemplate) => void
   onUnpublishPublication: (template: OrganizationTemplate) => void
 }) {
   if (!canManage) {
@@ -226,6 +229,14 @@ export function TemplateActions({
     : template.currentlyPublished
       ? "Submit template updates"
       : "Request template publication"
+  const canDeleteDraft = [
+    template.sourceType === "managed",
+    !template.currentlyPublished,
+    template.publication === null,
+    !template.installable,
+    !template.imageUrl,
+    !template.previewImageUrl,
+  ].every(Boolean)
 
   return (
     <DropdownMenu>
@@ -264,6 +275,15 @@ export function TemplateActions({
           )}
           {actionLabel}
         </DropdownMenuItem>
+        {canDeleteDraft ? (
+          <DropdownMenuItem
+            onSelect={() => onDeleteDraft(template)}
+            className="whitespace-nowrap text-destructive focus:text-destructive"
+          >
+            <Trash2Icon aria-hidden />
+            Permanently delete draft
+          </DropdownMenuItem>
+        ) : null}
         {template.currentPublicationId ? (
           <DropdownMenuItem
             onSelect={() => onUnpublishPublication(template)}

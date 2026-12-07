@@ -12,6 +12,7 @@ import {
 import { OrganizationTemplatesTableFilters } from "./organization-templates-table-filters"
 import { OrganizationTemplatesTableResults } from "./organization-templates-table-results"
 import { OrganizationTemplateActionsContext } from "./organization-template-interactions"
+import { OrganizationTemplateDraftDeletionContext } from "./organization-template-draft-deletion"
 
 export function OrganizationTemplatesTable({
   templates,
@@ -30,6 +31,12 @@ export function OrganizationTemplatesTable({
     withdrawPublication,
     unpublishPublication,
   } = actions
+  const deletion = useContext(OrganizationTemplateDraftDeletionContext)
+  if (!deletion) {
+    throw new Error(
+      "OrganizationTemplatesTable requires its draft deletion provider"
+    )
+  }
   const [filters, setFilters] = useState<TemplateFilters>({
     query: "",
     category: "all",
@@ -104,6 +111,7 @@ export function OrganizationTemplatesTable({
           canManage={canManage}
           onRequestPublication={requestPublication}
           onWithdrawPublication={withdrawPublication}
+          onDeleteDraft={deletion.requestDelete}
           onUnpublishPublication={unpublishPublication}
         />
       )}

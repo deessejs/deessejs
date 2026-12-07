@@ -6,6 +6,7 @@ import {
   OrganizationTemplatesEmptyState,
 } from "@/components/organizations/templates/organization-template-interactions"
 import { OrganizationTemplatesTable } from "@/components/organizations/templates/organization-templates-table"
+import { OrganizationTemplateDraftDeletionProvider } from "@/components/organizations/templates/organization-template-draft-deletion"
 
 export default async function Page({
   params,
@@ -37,23 +38,25 @@ export default async function Page({
           <OrganizationTemplateCreateButton />
         </header>
 
-        <section aria-labelledby="organization-template-catalog-heading">
-          <h2 id="organization-template-catalog-heading" className="sr-only">
-            Private organization templates
-          </h2>
-          {fetchError ? (
-            <p
-              className="rounded-md border border-destructive/30 p-4 text-sm text-destructive"
-              role="alert"
-            >
-              {fetchError}
-            </p>
-          ) : templates.length === 0 ? (
-            <OrganizationTemplatesEmptyState />
-          ) : (
-            <OrganizationTemplatesTable templates={templates} />
-          )}
-        </section>
+        <OrganizationTemplateDraftDeletionProvider>
+          <section aria-labelledby="organization-template-catalog-heading">
+            <h2 id="organization-template-catalog-heading" className="sr-only">
+              Private organization templates
+            </h2>
+            {fetchError ? (
+              <p
+                className="rounded-md border border-destructive/30 p-4 text-sm text-destructive"
+                role="alert"
+              >
+                {fetchError}
+              </p>
+            ) : templates.length === 0 ? (
+              <OrganizationTemplatesEmptyState />
+            ) : (
+              <OrganizationTemplatesTable templates={templates} />
+            )}
+          </section>
+        </OrganizationTemplateDraftDeletionProvider>
       </div>
     </OrganizationTemplateInteractionsProvider>
   )
