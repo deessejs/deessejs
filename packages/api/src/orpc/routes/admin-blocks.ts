@@ -6,7 +6,7 @@ import {
   createGitHubTemplateSourceAdapter,
   parseBlockDescriptor,
 } from "@workspace/registry"
-import { parseGitHubRepositoryUrl } from "../../core/templates/admin.js"
+import { parseGitHubRepositoryUrl } from "@workspace/core/templates"
 import { adminProcedure } from "../admin-middleware.js"
 
 const cleanDirectory = (value: string) =>

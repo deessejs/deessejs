@@ -16,7 +16,7 @@
  */
 import { describe, expect, it } from "vitest"
 
-import { resolveLabels } from "../../src/core/templates/enrich.js"
+import { resolveLabels } from "../../src/adapters/templates/enrich.js"
 
 describe("resolveLabels", () => {
   it("returns repo topics when present and non-empty", () => {

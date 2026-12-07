@@ -14,8 +14,10 @@ The [root guide](../../AGENTS.md) holds the rules that cut across every workspac
 | `src/http/middleware/` | request id, secure headers, session, rate limit, etag, bucket, error handler. |
 | `src/http/mount-rpc.ts` | The oRPC mount. |
 | `src/orpc/routes/` | The typed procedures: the templates, organization and playbook routes, and the app router that mounts them. |
-| `src/core/organization/` | The membership read, and the provisioning flow that owns a creation. |
-| `src/core/templates/` | The GitHub client and the enrichment of the registry rows. |
+| `@workspace/core/organization` | The membership read and organization provisioning orchestration. |
+| `src/adapters/github/` | The GitHub REST client and response types used by API integrations. |
+| `src/adapters/github-app/` | GitHub App OAuth/install state, repository and project-config provider operations, and encrypted user-connection access. |
+| `src/adapters/templates/` | GitHub-backed template repository acquisition and registry enrichment. |
 | `src/templates.ts` | The registry rows themselves. |
 | `src/http/env.ts` | The typed environment of the Hono context. |
 
@@ -40,7 +42,7 @@ The Hono routes are written relative to the base path, so `/health` in the code 
 - **All email delivery goes through `packages/email`.** If an API feature needs to send email, call the email package's supported interface. Do not add a Resend/provider client, transport or message template here. The API and auth may adapt their own domain events, but their adapters are not interchangeable; `packages/email` owns delivery and templates. See [packages/email](../email/AGENTS.md).
 - **The Better Auth mount is `/auth/*`,** relative to the base path, and it has to stay aligned with `AUTH_BASE_PATH` in `packages/auth`. See [packages/auth](../auth/AGENTS.md).
 - **The CORS allowlist echoes the origin only when the host is permitted.** The credentials mode forbids the wildcard `Access-Control-Allow-Origin`, so the origin function returns the origin or `null`, never `*`.
-- **The registry rows are static, the registry data is live.** `src/templates.ts` holds the curated rows, `src/core/templates/enrich.ts` fetches the license, the stars, the README and the last push from GitHub at request time. A row without a matching public repository makes the endpoint fail loudly with a 503.
+- **The registry rows are static, the registry data is live.** `src/templates.ts` holds the curated rows, `src/adapters/templates/enrich.ts` fetches the license, the stars, the README and the last push from GitHub at request time. A row without a matching public repository makes the endpoint fail loudly with a 503.
 
 ## Conventions
 

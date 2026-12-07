@@ -13,9 +13,9 @@ import { TEMPLATE_IMAGE_FILENAMES } from "../../templates-images.js"
 import { CATEGORY_SLUGS } from "../../templates-labels.js"
 import {
   acquireTemplateRepository,
-  InvalidTemplateSourceError,
   TemplateSourceFetchError,
-} from "../../core/templates/admin.js"
+} from "../../adapters/templates/repository-source.js"
+import { InvalidTemplateSourceError } from "@workspace/core/templates"
 import { adminProcedure } from "../admin-middleware.js"
 import { API_BASE_PATH } from "../../constants/base-path.js"
 import { serverEnv } from "@workspace/env/server"

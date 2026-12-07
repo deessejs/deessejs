@@ -1,1 +1,1 @@
-export { enrich, type EnrichedTemplate } from "./enrich.js"
+export { enrich, type EnrichedTemplate } from "../../adapters/templates/enrich.js"

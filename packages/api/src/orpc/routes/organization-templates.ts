@@ -17,11 +17,11 @@ import {
 } from "@workspace/database"
 import {
   acquireTemplateRepository,
-  InvalidTemplateSourceError,
   acquireTemplateRepositoryRevision,
   TemplateSourceFetchError,
-} from "../../core/templates/admin.js"
+} from "../../adapters/templates/repository-source.js"
 import {
+  InvalidTemplateSourceError,
   InvalidTemplatePublicationSourceError,
   validateTemplatePublicationSource,
   deleteUnreferencedTemplateDraft,

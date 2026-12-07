@@ -12,7 +12,7 @@ import {
   organization,
 } from "@workspace/database"
 import { hasManagingRole } from "@workspace/auth/organization/roles"
-import { parseGitHubRepositoryUrl } from "../../core/templates/admin.js"
+import { parseGitHubRepositoryUrl } from "@workspace/core/templates"
 import { findOrganizationForMember } from "@workspace/core/organization"
 import { authGuard } from "../auth-middleware.js"
 import { base } from "../base.js"
