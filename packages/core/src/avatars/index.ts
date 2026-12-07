@@ -21,3 +21,4 @@ export {
   type AvatarStorageProvider,
 } from "./storage-port.js"
 export { getAvatarStorage } from "./storage.js"
+export { resolveAvatarImageAccess } from "./image-access.js"

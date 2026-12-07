@@ -22,6 +22,7 @@ export {
   platformTemplateSlugExists,
   updateAdminPlatformTemplate,
 } from "./admin-persistence.js"
+export { resolveTemplateImageAccess } from "./image-access.js"
 export {
   InvalidTemplatePublicationSourceError,
   validateTemplatePublicationSource,

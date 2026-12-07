@@ -78,6 +78,16 @@
       "types": "./dist/queries/template-deletion.d.ts",
       "import": "./dist/queries/template-deletion.js",
       "default": "./dist/queries/template-deletion.js"
+    },
+    "./queries/image-access": {
+      "types": "./dist/queries/image-access.d.ts",
+      "import": "./dist/queries/image-access.js",
+      "default": "./dist/queries/image-access.js"
+    },
+    "./queries/health": {
+      "types": "./dist/queries/health.d.ts",
+      "import": "./dist/queries/health.js",
+      "default": "./dist/queries/health.js"
     }
   },
   "types": "./dist/index.d.ts",
