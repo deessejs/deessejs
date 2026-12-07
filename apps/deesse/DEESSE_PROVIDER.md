@@ -1,10 +1,10 @@
 # Sign in with Deesse
 
-`deesse/plugins/deesse-auth` exports an opt-in `deesseProvider` helper for an existing Better Auth configuration. It adds Better Auth's Generic OAuth/OIDC provider using the fixed Deesse issuer and requests only `openid email`. It does not create another Better Auth server, change framework defaults, or replace host-wide account-linking settings.
+`deesse/auth/plugins` exports an opt-in `deesseProvider` helper for an existing Better Auth configuration. It adds Better Auth's Generic OAuth/OIDC provider using the fixed Deesse issuer and requests only `openid email`. It does not create another Better Auth server, change framework defaults, or replace host-wide account-linking settings.
 
 ```ts
 import { betterAuth } from "better-auth"
-import { deesseProvider } from "deesse/plugins/deesse-auth"
+import { deesseProvider } from "deesse/auth/plugins"
 
 const clientId = process.env.DEESSE_CLIENT_ID
 if (!clientId) throw new Error("DEESSE_CLIENT_ID is required")

@@ -8,7 +8,7 @@ import { z } from "zod"
 import { createDeesse, createPluginApi, plugin, type ApiRouter, type BetterAuthInstance, type CapabilitiesOf, type ComposedBetterAuthOptions, type ComposedDatabaseSchema, type ConfiguredRegistration, type DatabaseAdapter, type Definition, type DeesseConfig, type DeesseDatabaseSchema, type DeesseDatabaseService, type DeesseInstance, type DeesseRequestUser, type DeesseServerApiRouter, type NoArgsRegistration } from "deesse"
 import { createClient, deesseServer, type DeesseServer } from "deesse/react"
 import { toNextJsHandler } from "deesse/next"
-import { deesseProvider } from "deesse/plugins/deesse-auth"
+import { deesseProvider } from "deesse/auth/plugins"
 
 type Equal<T, U> = (<V>() => V extends T ? 1 : 2) extends (<V>() => V extends U ? 1 : 2) ? true : false
 type Assert<T extends true> = T

@@ -9,7 +9,7 @@ import {
   deesseProvider,
   mapDeesseProfile,
   resolveDeesseAccountSubject,
-} from "../../src/plugins/deesse-auth/index.js"
+} from "../../src/auth/plugins/index.js"
 
 const validIdentity = {
   sub: "user-123",

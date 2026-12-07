@@ -66,10 +66,10 @@
     "./plugins/admin/styles.css": {
       "default": "./src/plugins/admin/styles.css"
     },
-    "./plugins/deesse-auth": {
-      "types": "./dist/plugins/deesse-auth/index.d.ts",
-      "import": "./dist/plugins/deesse-auth/index.js",
-      "default": "./dist/plugins/deesse-auth/index.js"
+    "./auth/plugins": {
+      "types": "./dist/auth/plugins/index.d.ts",
+      "import": "./dist/auth/plugins/index.js",
+      "default": "./dist/auth/plugins/index.js"
     }
   },
   "types": "./dist/index.d.ts",

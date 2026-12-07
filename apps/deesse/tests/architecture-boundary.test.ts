@@ -49,13 +49,14 @@ describe("admin integration ownership", () => {
 describe("Deesse auth provider package boundary", () => {
   it("publishes the provider from the framework without depending on the auth workspace", async () => {
     const manifest = JSON.parse(await readFile(resolve(repositoryRoot, "apps/deesse/package.json"), "utf8"))
-    const providerSource = await readFile(resolve(repositoryRoot, "apps/deesse/src/plugins/deesse-auth/index.ts"), "utf8")
+    const providerSource = await readFile(resolve(repositoryRoot, "apps/deesse/src/auth/plugins/index.ts"), "utf8")
     const defaultEntrypoints = await Promise.all([
       "apps/deesse/src/index.ts",
       "apps/deesse/src/runtime.ts",
     ].map((file) => readFile(resolve(repositoryRoot, file), "utf8")))
 
-    expect(manifest.exports["./plugins/deesse-auth"]).toBeDefined()
+    expect(manifest.exports["./auth/plugins"]).toBeDefined()
+    expect(manifest.exports["./plugins/deesse-auth"]).toBeUndefined()
     expect(manifest.dependencies["@workspace/auth"]).toBeUndefined()
     expect(providerSource).not.toMatch(/@workspace\/auth/)
     expect(defaultEntrypoints.join("\n")).not.toMatch(/deesse-auth|@workspace\/auth/)

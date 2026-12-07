@@ -16,7 +16,7 @@
       "deesse/plugins/admin/next": ["./src/plugins/admin/next.tsx"],
       "deesse/plugins/blog": ["./src/plugins/blog/index.ts"],
       "deesse/plugins/blog/admin": ["./src/plugins/blog/admin/index.ts"],
-      "deesse/plugins/deesse-auth": ["./src/plugins/deesse-auth/index.ts"]
+      "deesse/auth/plugins": ["./src/auth/plugins/index.ts"]
     }
   },
   "include": ["src/**/*", "tests/**/*.ts"]
