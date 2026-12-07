@@ -94,7 +94,7 @@ const output = commandOutput<
   },
 })
 
-export const addCommand = command({
+export const blockAddCommand = command({
   name: "add",
   output,
   handler: async (

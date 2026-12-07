@@ -4,7 +4,7 @@ import { OrganizationProjectImportPage } from "@/components/organizations/projec
 import { orpc } from "@/lib/orpc"
 import { readWorkspaceOrganization } from "@/lib/workspace-organization"
 
-export default async function OrganizationProjectImportRoute({
+export default async function Page({
   params,
 }: {
   params: Promise<{ organization_slug: string }>

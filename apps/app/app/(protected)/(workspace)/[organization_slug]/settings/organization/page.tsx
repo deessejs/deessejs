@@ -22,7 +22,7 @@ import { OrganizationProfile } from "@/components/settings/organization-profile"
  * Members can read the profile. Better Auth and the organization
  * update hook authorize and validate edits for owners and admins.
  */
-export default async function OrganizationSettingsPage({
+export default async function Page({
   params,
   searchParams,
 }: {

@@ -67,7 +67,7 @@ NEXT_PUBLIC_APP_URL=https://yourapp.com
 
 ### Adding database tables
 
-Edit `packages/database/src/tables/index.ts` and run `pnpm db:push` to sync.
+Add a schema file under `packages/database/src/schema/`, export it from `packages/database/src/schema/index.ts`, and run `pnpm db:push` to sync.
 
 ### Writing blog posts
 

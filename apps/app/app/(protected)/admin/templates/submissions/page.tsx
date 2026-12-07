@@ -2,7 +2,7 @@ import { requireAdmin } from "@/lib/admin-auth"
 import { orpc } from "@/lib/orpc"
 import { AdminTemplateSubmissionsPage } from "@/components/admin/templates/admin-template-submissions-page"
 
-export default async function TemplateSubmissionsAdminPage() {
+export default async function Page() {
   await requireAdmin()
   const result = await orpc.admin.templates.publications.list()
 

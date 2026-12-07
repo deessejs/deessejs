@@ -208,11 +208,13 @@ export function TemplateActions({
   canManage,
   onRequestPublication,
   onWithdrawPublication,
+  onUnpublishPublication,
 }: {
   template: OrganizationTemplate
   canManage: boolean
   onRequestPublication: (template: OrganizationTemplate) => void
   onWithdrawPublication: (templateId: string) => void
+  onUnpublishPublication: (template: OrganizationTemplate) => void
 }) {
   if (!canManage) {
     return <span className="sr-only">No management actions available</span>
@@ -262,6 +264,15 @@ export function TemplateActions({
           )}
           {actionLabel}
         </DropdownMenuItem>
+        {template.currentPublicationId ? (
+          <DropdownMenuItem
+            onSelect={() => onUnpublishPublication(template)}
+            className="whitespace-nowrap text-destructive focus:text-destructive"
+          >
+            <ArchiveXIcon aria-hidden />
+            Unpublish from community catalog
+          </DropdownMenuItem>
+        ) : null}
       </DropdownMenuContent>
     </DropdownMenu>
   )

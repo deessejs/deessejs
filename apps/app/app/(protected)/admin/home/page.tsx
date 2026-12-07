@@ -11,7 +11,7 @@ import { Button } from "@workspace/ui/components/button"
  * additional backend work are out of scope. The page is the home for
  * future admin features, which live on sibling routes under `/admin/*`.
  */
-export default async function AdminHomePage() {
+export default async function Page() {
   await requireAdmin()
   return (
     <div className="flex flex-col gap-2">

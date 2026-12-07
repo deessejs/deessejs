@@ -1,7 +1,7 @@
 import { ProjectGeneralSettings } from "@/components/organizations/projects/project-general-settings"
 import { readWorkspaceProject } from "@/lib/workspace-project"
 
-export default async function ProjectSettingsPage({
+export default async function Page({
   params,
 }: {
   params: Promise<{ organization_slug: string; project_id: string }>
