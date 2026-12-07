@@ -9,16 +9,16 @@ icon: Rocket
 DeesseJS ships a curated registry of starter projects (web apps, mobile apps, edge functions, AI agents) that all share the same auth, database, email, and storage contracts. Pick one, scaffold it, run it.
 
 ```bash
-npx --yes @deessejs/cli@latest init <slug>
+npx --yes @deessejs/cli@latest template init <slug>
 ```
 
-Replace `<slug>` with an identifier from the [template list](/docs/cli-commands#deessejs-list), or pass a GitHub repository URL. Both forms need a valid root `deesse-template.json` to select the project files. For catalog entries, the CLI creates `./<slug>`, detects your package manager from the lockfile or `packageManager` field, and installs dependencies. If the CLI can't detect a package manager, it creates the project and asks you to install dependencies manually.
+Replace `<slug>` with an identifier from the [template list](/docs/cli-templates#deessejs-template-list), or pass a GitHub repository URL. Both forms need a valid root `deesse-template.json` to select the project files. For catalog entries, the CLI creates `./<slug>`, detects your package manager from the lockfile or `packageManager` field, and installs dependencies. If the CLI can't detect a package manager, it creates the project and asks you to install dependencies manually.
 
 ## Common workflows
 
 <Cards>
-  <Card title="Browse templates" href="/docs/cli-commands#deessejs-list">
-    `deessejs list` shows every template, filters by category, or pipes to
+  <Card title="Browse templates" href="/docs/cli-templates#deessejs-template-list">
+    `deessejs template list` shows every template, filters by category, or pipes to
     scripts.
   </Card>
   <Card title="Sign in from the CLI" href="/docs/cli-auth">

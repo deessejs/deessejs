@@ -14,6 +14,7 @@ export function SiteHeader({
   leftSlot,
   rightSlot,
   mobileMenuSlot,
+  mobileActionSlot,
   className,
 }: {
   brandSlot: ReactNode
@@ -21,6 +22,7 @@ export function SiteHeader({
   leftSlot?: ReactNode
   rightSlot?: ReactNode
   mobileMenuSlot?: ReactNode
+  mobileActionSlot?: ReactNode
   className?: string
 }) {
   return (
@@ -35,25 +37,28 @@ export function SiteHeader({
 
         <div className="flex items-center gap-2">
           <div className="hidden items-center gap-2 sm:flex">{rightSlot}</div>
-          <Sheet>
-            <SheetTrigger asChild className="sm:hidden">
-              <Button
-                variant="outline"
-                size="icon"
-                aria-label="Open navigation menu"
+          <div className="flex items-center gap-2 sm:hidden">
+            {mobileActionSlot}
+            <Sheet>
+              <SheetTrigger asChild>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  aria-label="Open navigation menu"
+                >
+                  <Menu className="size-4" />
+                </Button>
+              </SheetTrigger>
+              <SheetContent
+                side="left"
+                className="flex flex-col gap-6 bg-background p-6"
+                style={{ width: "100vw", maxWidth: "100vw" }}
               >
-                <Menu className="size-4" />
-              </Button>
-            </SheetTrigger>
-            <SheetContent
-              side="left"
-              className="flex flex-col gap-6 bg-background p-6"
-              style={{ width: "100vw", maxWidth: "100vw" }}
-            >
-              {mobileBrandSlot}
-              <div className="flex flex-col gap-2">{mobileMenuSlot}</div>
-            </SheetContent>
-          </Sheet>
+                {mobileBrandSlot}
+                <div className="flex flex-col gap-2">{mobileMenuSlot}</div>
+              </SheetContent>
+            </Sheet>
+          </div>
         </div>
       </div>
     </header>

@@ -10,14 +10,14 @@ Most DeesseJS users arrive from one of three starting points: `create-t3-app`, t
 
 The `create-t3-app` CLI generates one Next.js app with the t3 stack: Prisma, NextAuth, and tRPC. DeesseJS offers a curated template registry through its CLI.
 
-|         | `create-t3-app`                            | DeesseJS                                                         |
-| ------- | ------------------------------------------ | ---------------------------------------------------------------- |
-| Scope   | One Next.js app and stack                  | Multi-surface templates for web, mobile, edge, and AI.           |
-| Stack   | t3 conventions (drizzle + tRPC + NextAuth) | drizzle + oRPC + Better Auth (similar shape, modernized choices).|
-| Output  | A repo on disk                             | A repo on disk, plus a CLI you can re-run.                       |
-| Auth    | NextAuth only                              | Better Auth + device-flow CLI login.                             |
-| Updates | Re-run the CLI, accept new defaults        | `deessejs list` to see new templates, fork the new repo.         |
-| Lock-in | Zero (no runtime service)                  | Zero (templates fork cleanly).                                   |
+| Area | `create-t3-app` | DeesseJS |
+| --- | --- | --- |
+| Scope | One Next.js app and stack | Multi-surface templates for web, mobile, edge, and AI. |
+| Stack | t3 conventions (drizzle + tRPC + NextAuth) | drizzle + oRPC + Better Auth (similar shape, modernized choices). |
+| Output | A repo on disk | A repo on disk, plus a CLI you can re-run. |
+| Auth | NextAuth | Better Auth + device-flow CLI login. |
+| Updates | Re-run the CLI, accept new defaults | `deessejs template list` to see new templates, fork the new repo. |
+| Lock-in | Zero (no runtime service) | Zero (templates fork cleanly). |
 
 Choose `create-t3-app` for one Next.js app with the t3 stack. Choose DeesseJS for shared contracts across web, mobile, and AI apps. Its templates connect to one Better Auth instance.
 
@@ -46,9 +46,9 @@ If you copy a previous project and tweak it, you have a hand-rolled scaffold. Th
 
 - **No audit trail.** When the original moves on, your fork drifts apart. DeesseJS templates version and re-list.
 - **No shared contracts.** Your auth rules may differ from a partner's fork. DeesseJS templates share `@workspace/auth`, `@workspace/database`, and `@workspace/email` across the monorepo and each npm release.
-- **No CLI surface.** A copy-pasted scaffold has no `deessejs list`, no `deessejs info`, no `deessejs auth login`. You either build those yourself or you don't have them.
+- **No CLI surface.** A copy-pasted scaffold has no `deessejs template list`, no `deessejs template info`, no `deessejs auth login`. You either build those yourself or you don't have them.
 
-Hand-roll a project when you need just one starter. Add a second surface or the CLI, and shared infrastructure starts to repay its cost.
+Hand-roll a project when one starter meets your needs. Add a second surface or the CLI, and shared infrastructure starts to repay its cost.
 
 ## DeesseJS versus Vercel's `create-next-app`
 

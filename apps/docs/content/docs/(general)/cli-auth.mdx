@@ -3,7 +3,7 @@ title: Authentication
 description: Sign in with the CLI.
 ---
 
-You can run public registry commands (`list`, `info`, and `init`) and block inspection commands without signing in. Use `auth login` to start a device-flow session for this machine. `auth status` checks the session, and `auth logout` clears it.
+You can run public registry commands (`template list`, `template info`, and `template init`) and block inspection commands without signing in. Use `auth login` to start a device-flow session for this machine. `auth status` checks the session, and `auth logout` clears it.
 
 The CLI uses **OAuth 2.0 device authorization grant** for sign-in. You never enter a password, copy an API token, or open a headless browser.
 
@@ -44,13 +44,15 @@ The command reads the cached session and checks it with `GET /api/v1/auth/get-se
 
 | State                                | Output                                                                        | Exit code |
 | ------------------------------------ | ----------------------------------------------------------------------------- | --------- |
-| No `~/.deessejs/auth.json`           | No active session. Run `deessejs auth login` to sign in.                       | `0`       |
-| Token still valid                    | Active-session message, identity, and `fetchedAt` timestamp                   | `0`       |
-| Token revoked or expired server-side | Stale-session notice and the stored identity for context                      | `0`       |
+| State | Output | Exit code |
+| --- | --- | --- |
+| No `~/.deessejs/auth.json` | No active session. Run `deessejs auth login` to sign in. | `0` |
+| Token still valid | Active-session message, identity, and `fetchedAt` timestamp | `0` |
+| Token revoked or expired server-side | Stale-session notice and the stored identity for context | `0` |
 
-All three normal states exit `0`. The command only reads the stored file. A failed server request returns exit code `1`.
+All three normal states exit `0`. The command reads the stored file. A failed server request returns exit code `1`.
 
-The token never echoes, only its `fetchedAt` timestamp and the resolved user identity (email, name, id).
+The command never echoes the token. It displays the `fetchedAt` timestamp and resolved user identity (email, name, id).
 
 ### Flags
 
@@ -64,12 +66,12 @@ The token never echoes, only its `fetchedAt` timestamp and the resolved user ide
 deessejs auth logout
 ```
 
-Two-step teardown:
+The command takes two steps:
 
 1. Send `POST /api/v1/auth/sign-out` with the stored bearer token to invalidate the session on the server.
 2. Delete `~/.deessejs/auth.json` regardless of the sign-out outcome. A stale file would make every later command use an invalid token, so remove it even if sign-out fails.
 
-If `~/.deessejs/auth.json` doesn't exist, `auth logout` exits `0` silently: there's no session to revoke. A network failure while signing out still deletes the local file, then exits with an error.
+If `~/.deessejs/auth.json` doesn't exist, `auth logout` exits `0` without output because no session needs revocation. A network failure while signing out still deletes the local file, then exits with an error.
 
 ### Flags
 
@@ -79,7 +81,7 @@ If `~/.deessejs/auth.json` doesn't exist, `auth logout` exits `0` silently: ther
 
 ## Where the token lives
 
-The CLI stores the token in `~/.deessejs/auth.json`. On systems that follow the Portable Operating System Interface (POSIX), the CLI writes the file with owner-only permissions (`0600`). `auth status` reports whether the server accepts the token. A stale token stays in the file until you run `auth login` again or `auth logout`.
+The CLI stores the token in `~/.deessejs/auth.json`. On POSIX systems, the CLI writes the file with permissions that restrict access to its owner (`0600`). `auth status` reports whether the server accepts the token. A stale token stays in the file until you run `auth login` again or `auth logout`.
 
 The file shape:
 
@@ -115,9 +117,9 @@ The 30-minute device-code window elapsed before you approved. The CLI stops poll
 
 ### Permission errors writing `~/.deessejs/auth.json`
 
-On systems that follow the Portable Operating System Interface (POSIX), the CLI sets the auth file to owner-only permissions when it writes it. If your user can't write to `~/.deessejs/`, update the directory permissions, then run `deessejs auth login` again.
+On POSIX systems, the CLI restricts the auth file to its owner when it writes it. If your user can't write to `~/.deessejs/`, update the directory permissions, then run `deessejs auth login` again.
 
-### "Logged in as unknown user"
+### “Logged in as unknown user”
 
 The CLI never falls back to a synthetic identity when the server rejects the bearer token. If you see this, it means `auth.json` got hand-edited or copied from another machine. Delete the file and re-login.
 

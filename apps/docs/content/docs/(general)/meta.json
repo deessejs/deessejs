@@ -15,7 +15,13 @@
     "---CLI---",
     "cli-introduction",
     "cli-commands",
+    "cli-templates",
     "cli-blocks",
-    "cli-auth"
+    "cli-auth",
+    "cli-organizations",
+    "cli-cache",
+    "cli-update",
+    "cli-reference",
+    "managed-releases"
   ]
 }
