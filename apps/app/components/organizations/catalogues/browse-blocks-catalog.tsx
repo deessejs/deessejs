@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react"
 import Link from "next/link"
-import { BlocksIcon, SearchIcon } from "lucide-react"
+import { SearchIcon } from "lucide-react"
 import type { ORPCClient } from "@/lib/orpc"
 import { WEB_URL } from "@/lib/app-config"
 import { Badge } from "@workspace/ui/components/badge"
@@ -13,7 +13,7 @@ type PublicBlock = Awaited<
   ReturnType<ORPCClient["blocks"]["list"]>
 >["blocks"][number]
 
-export function BrowseBlocksPage({
+export function PublicBlocksCatalog({
   blocks,
   error,
 }: {
@@ -33,21 +33,7 @@ export function BrowseBlocksPage({
   }, [blocks, query])
 
   return (
-    <main className="space-y-8">
-      <header className="space-y-3">
-        <p className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
-          <BlocksIcon aria-hidden className="size-4" />
-          Public catalogue
-        </p>
-        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
-          Browse blocks
-        </h1>
-        <p className="max-w-2xl text-muted-foreground">
-          Add public capabilities to a project in your workspace.
-        </p>
-      </header>
-
-      <section aria-label="Public blocks catalogue" className="space-y-5">
+    <div className="space-y-5">
         <div className="relative max-w-xl">
           <SearchIcon
             aria-hidden
@@ -97,9 +83,9 @@ export function BrowseBlocksPage({
                         className="flex h-full flex-col gap-3 rounded-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                       >
                         <div className="flex items-start justify-between gap-3">
-                          <h2 className="text-lg font-semibold tracking-tight">
+                          <h3 className="text-lg font-semibold tracking-tight">
                             {block.name}
-                          </h2>
+                          </h3>
                           <Badge variant="outline">{block.category}</Badge>
                         </div>
                         <p className="text-sm leading-6 text-muted-foreground">
@@ -113,7 +99,6 @@ export function BrowseBlocksPage({
             </ul>
           </>
         )}
-      </section>
-    </main>
+    </div>
   )
 }

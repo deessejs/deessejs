@@ -11,9 +11,9 @@ The provider keys include the owning IDs and the projected display fields. A rou
 | `/[organization_slug]/home` | None. It is a Server Component. | Reads the organization to render its name and links. |
 | `/[organization_slug]/projects` | `OrganizationProjectsPage` reads slug, name, and role from context. | Loads the project list used by the page. |
 | `/[organization_slug]/projects/import` | `GitHubRepositoryBrowser` reads the slug from context. | The Server Component keeps the name, slug, role affordance, and GitHub installation status needed for its page. |
-| `/[organization_slug]/blocks` | `OrganizationBlocksPage` reads slug, name, and role from context. | Loads the blocks shown by the page. |
+| `/[organization_slug]/blocks` | Focused client children read organization scope from the existing organization layout provider; local form and submission state stays with the relevant child. | Loads the blocks shown by the page. |
 | `/[organization_slug]/blocks/browse` | None. This is the public blocks catalogue. | Loads the public catalogue. |
-| `/[organization_slug]/templates` | `OrganizationTemplatesPage` reads slug, name, and role from context. | Loads the templates shown by the page. |
+| `/[organization_slug]/templates` | Focused client children read organization scope from the existing organization layout provider; filters and template actions own state in the table or action child. | Loads the templates shown by the page. |
 | `/[organization_slug]/templates/browse` | None. This is the public templates catalogue. | Loads the public catalogue. |
 | `/[organization_slug]/settings` | None. Redirect only. | Route parameters determine the redirect target. |
 | `/[organization_slug]/settings/organization` | None. The profile page receives editable profile fields from the server. | Reads the full organization profile and logo state used by the form. |
