@@ -1,4 +1,5 @@
 import { and, asc, desc, eq, inArray } from "drizzle-orm"
+import { ORPCError } from "@orpc/server"
 import { z } from "zod"
 import {
   OrganizationTemplateCreateInputV1,
@@ -32,6 +33,10 @@ import { API_BASE_PATH } from "../../constants/base-path.js"
 import { serverEnv } from "@workspace/env/server"
 import { getManagedTemplateReleaseSummaries } from "../../core/managed-releases/template-previews.js"
 import { storeRepositoryPreview } from "../../core/templates/repository-preview.js"
+import {
+  deleteUnreferencedTemplateDraft,
+  TemplateDeleteUnavailableError,
+} from "../../core/templates/lifecycle.js"
 
 const accessDeniedErrors = {
   ORGANIZATION_ACCESS_DENIED: {
@@ -101,7 +106,10 @@ export const list = base
     const currentPublications =
       rows.length > 0
         ? await db
-            .select({ templateId: templatePublications.templateId })
+            .select({
+              id: templatePublications.id,
+              templateId: templatePublications.templateId,
+            })
             .from(templatePublications)
             .where(
               and(
@@ -109,7 +117,8 @@ export const list = base
                   templatePublications.templateId,
                   rows.map((row) => row.id)
                 ),
-                eq(templatePublications.publicationState, "current")
+                eq(templatePublications.publicationState, "current"),
+                eq(templatePublications.reviewStatus, "approved")
               )
             )
         : []
@@ -125,8 +134,11 @@ export const list = base
         ),
       }
     )
-    const currentlyPublished = new Set(
-      currentPublications.map((publication) => publication.templateId)
+    const currentPublicationByTemplate = new Map(
+      currentPublications.map((publication) => [
+        publication.templateId,
+        publication.id,
+      ])
     )
 
     const publications =
@@ -183,7 +195,9 @@ export const list = base
             : {}),
           previewImageUrl:
             releaseSummaries.get(row.id)?.previewImageUrl ?? null,
-          currentlyPublished: currentlyPublished.has(row.id),
+          currentlyPublished: currentPublicationByTemplate.has(row.id),
+          currentPublicationId:
+            currentPublicationByTemplate.get(row.id) ?? null,
           publication: publication
             ? {
                 reviewStatus: publication.reviewStatus,
@@ -665,4 +679,193 @@ export const withdraw = base
     })
   })
 
-export const organizationTemplatesRouter = { list, create, submit, withdraw }
+export const permanentlyDeleteDraft = base
+  .input(
+    z.object({
+      organizationSlug: z.string().min(1),
+      templateId: z.string().uuid(),
+    })
+  )
+  .errors({
+    ...accessDeniedErrors,
+    TEMPLATE_DELETE_UNAVAILABLE: {
+      status: 409,
+      message:
+        "Only an unpublished managed draft with no publication history or stored dependencies can be permanently deleted.",
+    },
+  })
+  .use(authGuard)
+  .use(async (options, input) => {
+    const org = await resolveOrganizationForInput(
+      options.context.user.id,
+      input.organizationSlug
+    )
+    if (!org) throw options.errors.ORGANIZATION_ACCESS_DENIED()
+    return options.next({
+      context: { ...options.context, organization: org },
+    })
+  })
+  .output(z.object({ id: z.string().uuid() }))
+  .handler(async ({ context, input, errors }) => {
+    if (!hasManagingRole(context.organization.role)) {
+      throw errors.ORGANIZATION_ACCESS_DENIED()
+    }
+
+    return db.transaction(async (tx) => {
+      const [actor] = await tx
+        .select({ role: member.role })
+        .from(member)
+        .innerJoin(organization, eq(member.organizationId, organization.id))
+        .where(
+          and(
+            eq(member.userId, context.user.id),
+            eq(organization.id, context.organization.id)
+          )
+        )
+        .limit(1)
+        .for("share", { of: member })
+      if (!actor || !hasManagingRole(actor.role)) {
+        throw errors.ORGANIZATION_ACCESS_DENIED()
+      }
+
+      try {
+        const id = await deleteUnreferencedTemplateDraft(tx, {
+          templateId: input.templateId,
+          ownerType: "organization",
+          organizationId: context.organization.id,
+        })
+        if (!id) throw new ORPCError("NOT_FOUND")
+        return { id }
+      } catch (error) {
+        if (error instanceof TemplateDeleteUnavailableError) {
+          throw errors.TEMPLATE_DELETE_UNAVAILABLE()
+        }
+        throw error
+      }
+    })
+  })
+
+const unpublishInput = z.object({
+  organizationSlug: z.string().min(1),
+  templateId: z.string().uuid(),
+  publicationId: z.string().uuid(),
+})
+
+export const unpublish = base
+  .input(unpublishInput)
+  .errors({
+    ...accessDeniedErrors,
+    TEMPLATE_PUBLICATION_NOT_CURRENT: {
+      status: 409,
+      message: "This publication is no longer current.",
+    },
+  })
+  .use(authGuard)
+  .use(async (options, input) => {
+    const org = await resolveOrganizationForInput(
+      options.context.user.id,
+      input.organizationSlug
+    )
+    if (!org) throw options.errors.ORGANIZATION_ACCESS_DENIED()
+    return options.next({
+      context: { ...options.context, organization: org },
+    })
+  })
+  .output(
+    z.object({ id: z.string().uuid(), publicationState: z.literal("removed") })
+  )
+  .handler(async ({ context, input, errors }) => {
+    if (!hasManagingRole(context.organization.role)) {
+      throw errors.ORGANIZATION_ACCESS_DENIED()
+    }
+
+    return db.transaction(async (tx) => {
+      const [actor] = await tx
+        .select({ role: member.role })
+        .from(member)
+        .innerJoin(organization, eq(member.organizationId, organization.id))
+        .where(
+          and(
+            eq(member.userId, context.user.id),
+            eq(organization.id, context.organization.id)
+          )
+        )
+        .limit(1)
+      if (!actor || !hasManagingRole(actor.role)) {
+        throw errors.ORGANIZATION_ACCESS_DENIED()
+      }
+
+      const [template] = await tx
+        .select({ id: templates.id })
+        .from(templates)
+        .where(
+          and(
+            eq(templates.id, input.templateId),
+            eq(templates.ownerType, "organization"),
+            eq(templates.organizationId, context.organization.id)
+          )
+        )
+        .for("update")
+        .limit(1)
+      if (!template) throw errors.ORGANIZATION_ACCESS_DENIED()
+
+      const [publication] = await tx
+        .select({
+          id: templatePublications.id,
+          reviewStatus: templatePublications.reviewStatus,
+          publicationState: templatePublications.publicationState,
+        })
+        .from(templatePublications)
+        .where(
+          and(
+            eq(templatePublications.id, input.publicationId),
+            eq(templatePublications.templateId, template.id),
+            eq(templatePublications.organizationId, context.organization.id)
+          )
+        )
+        .for("update")
+        .limit(1)
+
+      if (
+        publication?.reviewStatus === "approved" &&
+        publication.publicationState === "removed"
+      ) {
+        return { id: publication.id, publicationState: "removed" as const }
+      }
+      if (
+        !publication ||
+        publication.reviewStatus !== "approved" ||
+        publication.publicationState !== "current"
+      ) {
+        throw errors.TEMPLATE_PUBLICATION_NOT_CURRENT()
+      }
+
+      const [removed] = await tx
+        .update(templatePublications)
+        .set({
+          publicationState: "removed",
+          removedBy: context.user.id,
+          removedAt: new Date(),
+          removalReason: "Unpublished by an organization manager.",
+        })
+        .where(
+          and(
+            eq(templatePublications.id, publication.id),
+            eq(templatePublications.reviewStatus, "approved"),
+            eq(templatePublications.publicationState, "current")
+          )
+        )
+        .returning({ id: templatePublications.id })
+      if (!removed) throw errors.TEMPLATE_PUBLICATION_NOT_CURRENT()
+      return { id: removed.id, publicationState: "removed" as const }
+    })
+  })
+
+export const organizationTemplatesRouter = {
+  list,
+  create,
+  submit,
+  withdraw,
+  permanentlyDeleteDraft,
+  unpublish,
+}

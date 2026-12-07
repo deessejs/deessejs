@@ -3,7 +3,7 @@ import type { BetterAuthClientOptions } from "better-auth/client"
 import { deviceAuthorizationClient } from "better-auth/client/plugins"
 import { API_AUTH_PATH } from "@workspace/api/base-path"
 
-import { readPackageVersion } from "../../../api/self-version.js"
+import { readPackageVersion } from "@/api/self-version.js"
 
 /**
  * Production default for the CLI's `baseURL`.

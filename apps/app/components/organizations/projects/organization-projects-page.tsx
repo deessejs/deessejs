@@ -26,6 +26,8 @@ import {
   workspaceProjectImportPath,
 } from "@/lib/workspace-paths"
 import { organizationProjectsQueryOptions } from "@/lib/github-projects-query"
+import { hasManagingRole } from "@workspace/auth/organization/roles"
+import { useOrganization } from "@/hooks/workspace/use-organization"
 
 export type OrganizationProject = {
   id: string
@@ -72,16 +74,12 @@ const dateFormatter = new Intl.DateTimeFormat("en-US", {
 })
 
 export function OrganizationProjectsPage({
-  organizationSlug,
-  organizationName,
-  canManage,
   projects,
 }: {
-  organizationSlug: string
-  organizationName: string
-  canManage: boolean
   projects: OrganizationProject[] | null
 }) {
+  const { slug: organizationSlug, name: organizationName, role } = useOrganization()
+  const canManage = hasManagingRole(role)
   const projectsQuery = useQuery({
     ...organizationProjectsQueryOptions(organizationSlug),
     initialData: { projects: projects ?? [] },

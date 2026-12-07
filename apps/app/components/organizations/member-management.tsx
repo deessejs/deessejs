@@ -5,6 +5,8 @@ import { useState } from "react"
 import { queryOptions, useQuery } from "@tanstack/react-query"
 import { useForm } from "@tanstack/react-form"
 import { toast } from "sonner"
+import { hasManagingRole } from "@workspace/auth/organization/roles"
+import { useOrganization } from "@/hooks/workspace/use-organization"
 import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
 import { Label } from "@workspace/ui/components/label"
@@ -40,15 +42,9 @@ function memberManagementQueryOptions(
   })
 }
 
-export function MemberManagement({
-  organizationId,
-  slug,
-  canManage,
-}: {
-  organizationId: string
-  slug: string
-  canManage: boolean
-}) {
+export function MemberManagement() {
+  const { id: organizationId, slug, role } = useOrganization()
+  const canManage = hasManagingRole(role)
   const [busyId, setBusyId] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)

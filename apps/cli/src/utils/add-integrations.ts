@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises"
 import { relative, resolve, isAbsolute, sep } from "node:path"
 import type { BlockDescriptorV1 } from "@workspace/registry/v1"
-import { PackageManifestSchema, type AddWrite } from "./add-types.js"
+import { PackageManifestSchema, type AddWrite } from "@/utils/add-types.js"
 
 type Integration = NonNullable<
   BlockDescriptorV1["install"]["integrations"]

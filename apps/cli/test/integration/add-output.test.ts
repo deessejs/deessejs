@@ -23,7 +23,7 @@ vi.mock("../../src/utils/detect-pm.js", async (importOriginal) => {
   }
 })
 
-import { addCommand } from "../../src/commands/add.js"
+import { blockAddCommand } from "../../src/commands/block/add.js"
 import { confirmPlan } from "../../src/utils/add-block.js"
 
 describe("add output and consent", () => {
@@ -47,10 +47,10 @@ describe("add output and consent", () => {
     log = vi.spyOn(console, "log").mockImplementation((...values) => {
       stdout.push(`${values.join(" ")}\n`)
     })
-    addCommand.setOptionValue("json", undefined)
-    addCommand.setOptionValue("verbose", undefined)
-    addCommand.setOptionValue("yes", undefined)
-    addCommand.setOptionValue("dryRun", undefined)
+    blockAddCommand.setOptionValue("json", undefined)
+    blockAddCommand.setOptionValue("verbose", undefined)
+    blockAddCommand.setOptionValue("yes", undefined)
+    blockAddCommand.setOptionValue("dryRun", undefined)
     process.exitCode = undefined
     resolveAddSource.mockReset().mockResolvedValue({
       descriptor: { name: "Redis", version: "1.0.0" },
@@ -82,7 +82,7 @@ describe("add output and consent", () => {
   })
 
   async function run(flags: string[] = []) {
-    await addCommand.parseAsync(["redis", "--target", "api", ...flags], {
+    await blockAddCommand.parseAsync(["redis", "--target", "api", ...flags], {
       from: "user",
     })
   }
@@ -111,10 +111,11 @@ describe("add output and consent", () => {
 
   it("prints the plan in verbose mode and lets --json override verbose", async () => {
     await run(["--dry-run", "--verbose"])
-    expect(stdout.join("")).toContain("Plan Redis 1.0.0")
+    expect(stderr.join("")).toContain("Plan Redis 1.0.0")
     expect(stdout.join("")).toContain("Dry run complete")
 
     stdout = []
+    stderr = []
     log.mockClear()
     await run(["--dry-run", "--verbose", "--json"])
     expect(JSON.parse(stdout.join(""))).toMatchObject({ dryRun: true })

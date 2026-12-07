@@ -1,11 +1,11 @@
 import { Command } from "commander"
 
-import { infoCommand } from "./info.js"
-import { initCommand } from "./init.js"
-import { listCommand } from "./list.js"
-import { templatePublishCommand } from "./publish.js"
-import { releasesCommand } from "./releases.js"
-import { templateVersionCommand } from "./version/index.js"
+import { infoCommand } from "@/commands/template/info.js"
+import { initCommand } from "@/commands/template/init.js"
+import { listCommand } from "@/commands/template/list.js"
+import { templatePublishCommand } from "@/commands/template/publish.js"
+import { releasesCommand } from "@/commands/template/releases.js"
+import { templateVersionCommand } from "@/commands/template/version/index.js"
 
 export const templateCommand = new Command("template")
   .alias("templates")

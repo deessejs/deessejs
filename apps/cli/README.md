@@ -28,7 +28,7 @@ Other release channels:
 | `deessejs cache clear`                            | Clear cached template catalog data                              |
 | `deessejs block info <source>`                    | Show a validated block descriptor summary                       |
 | `deessejs block check [source]`                   | Validate a block descriptor and its referenced assets           |
-| `deessejs add <source> --target <id>`             | Preview and add a published, GitHub, or local block             |
+| `deessejs block add <source> --target <id>`       | Preview and add a published, GitHub, or local block             |
 | `deessejs organization list`                      | List organizations the signed-in user belongs to                |
 | `deessejs organization use <slug>`                | Select the active organization for the server session           |
 | `deessejs organization current`                   | Show the active, unset, or stale organization selection         |
@@ -51,9 +51,9 @@ deessejs block info ./blocks/upstash-redis
 deessejs block info https://github.com/deessejs/blocks/tree/main/upstash-redis --json
 deessejs block check ./blocks/upstash-redis
 deessejs block check https://github.com/deessejs/blocks/upstash-redis --json
-deessejs add upstash-redis --target web --dry-run
-deessejs add ./blocks/upstash-redis --target web
-deessejs add https://github.com/acme/blocks/tree/main/cache --target web --ref main
+deessejs block add upstash-redis --target web --dry-run
+deessejs block add ./blocks/upstash-redis --target web
+deessejs block add https://github.com/acme/blocks/tree/main/cache --target web --ref main
 deessejs template init saas-starter
 deessejs template init saas-starter --ref develop --no-install
 deessejs template init https://github.com/owner/repository
@@ -103,20 +103,50 @@ npx @deessejs/cli@latest update
 pnpm dlx @deessejs/cli@latest update
 ```
 
-The command emits one JSON result by default. Pass `--verbose` for human-readable output. Registry/network failures produce a structured JSON error and nonzero exit status (or a readable error in verbose mode). Package-manager failures produce `status: "update-failed"`, include a recovery command, and return nonzero; child-process diagnostics are written to stderr so they do not corrupt JSON stdout.
+The command emits one JSON result by default. Pass `--output text` or `--verbose` for human-readable output. Registry/network failures produce a structured JSON error and nonzero exit status (or a readable error in text mode). Package-manager failures produce `status: "update-failed"`, include a recovery command, and return nonzero; child-process diagnostics are written to stderr so they do not corrupt JSON stdout.
 
-By default, `init` hides package manager logs and shows a concise progress summary. Pass `--verbose` to print the resolved template source, ref, destination, commit, and selected file count, as well as the full package manager output when installation runs. Verbose details go to stderr so `--json` keeps stdout machine-readable. The details are also shown with `--no-install`.
+By default, `init` hides package manager logs and writes its JSON result to stdout. Pass `--verbose` to print the resolved template source, ref, destination, commit, and selected file count, as well as the full package manager output when installation runs. Verbose details go to stderr so `--json` keeps stdout machine-readable. The details are also shown with `--no-install`.
 
-## Global flags
+## Adding blocks
 
-`add` accepts an official published block slug (for example `upstash-redis`), a supported HTTPS GitHub repository/directory URL, or a local block directory. Remote Git refs resolve to immutable commits. Every invocation requires `--target <id>` from `deesse.json` `packageTargets`; the configured root must contain an existing package manifest. The command previews planned files, declarative edits to existing host files, dependencies, `.env.example` declarations, and installation state, then asks for confirmation. Non-interactive use must pass `--dry-run` or `--yes`. `--install` runs the detected package manager after application. Existing files and compatible dependency declarations are preserved; incompatible dependency ranges block the plan. Re-adding the same source revision to the same target is a no-op. A newer revision requires a future explicit update command.
+`block add` accepts an official published block slug (for example `upstash-redis`), a supported HTTPS GitHub repository/directory URL, or a local block directory. Remote Git refs resolve to immutable commits. Every invocation requires `--target <id>` from `deesse.json` `packageTargets`; the configured root must contain an existing package manifest. The command previews planned files, declarative edits to existing host files, dependencies, `.env.example` declarations, and installation state, then asks for confirmation. Use `--dry-run` to preview without writing, or `--yes` to apply non-interactively. `--install` runs the detected package manager after application. Existing files and compatible dependency declarations are preserved; incompatible dependency ranges block the plan. Re-adding the same source revision to the same target is a no-op. A newer revision requires a future explicit update command.
 
 Block descriptor V1 supports `install.files[].to.package` for files inside a newly declared output package and `to.packagePath` for new files inside a host package declared in `deesse.json` `packageTargets`, such as `apps/web`. Existing package targets must contain a readable `package.json`; mapped destination files must not already exist. Optional `install.integrations` contains typed operations against existing files: `registerRuntimePlugin`, `mergeAdminPages`, and `addCssImport`. Integration target paths may name any existing in-project package root with a readable `package.json`, including `packages/deessejs` even when it is not a CLI package target. These operations only add declared imports and registrations, preserve unrelated source, are idempotent, and fail planning when the expected source shape is ambiguous. They never execute block-authored scripts. V1 blocks using the original `package` target remain valid.
 
 For `upstash-redis`, the selected consumer target (for example `web` at `apps/web`) is distinct from the block output package at `packages/cache`. The planner checks declared workspace packages and pnpm catalog entries before writes, links the output package to the selected consumer, and adds missing `UPSTASH_REDIS_REST_URL=` and `UPSTASH_REDIS_REST_TOKEN=` declarations to `.env.example`. Configure real credentials yourself. The CLI never reads or modifies `.env`, stores secret values, or provisions an Upstash account.
 
-- `--api-url <url>`: override the templates endpoint (default: `https://deessejs.com/api/templates`)
-- `--json`: JSON output for scripting
+## Output formats
+
+Run a command with `--help` to see its supported formats. Auth, block (including `block add`), organization (including organization templates), template catalog, and update commands default to JSON. Cache clear and template version bumps produce text and accept `--output text`.
+
+| Flags on a command supporting JSON and text | Result | Diagnostics |
+| --- | --- | --- |
+| No flags, `--json`, or `--output json` | JSON | Normal |
+| `--output text` | Text | Normal |
+| `--verbose` or `--output text --verbose` | Text | Verbose |
+| `--json --verbose` or `--output json --verbose` | JSON | Verbose |
+
+An unsupported format or a conflict such as `--json --output text` fails before the operation starts.
+
+```sh
+deessejs organization template list acme --output text
+deessejs template init saas-starter --output json --verbose > result.json
+```
+
+### Lifecycle and streams
+
+Each executable command returns a success, failure, or cancellation outcome with an exit code. The shared runtime starts one invocation, accepts progress while it is running, and dispatches one terminal outcome. A rejected operation enters failure. A second start or an event after completion is invalid.
+
+`commandOutput()` defines pure renderers for each supported format. The runtime selects a renderer from the event row, handles serialization, and stops its spinner before writing a terminal result.
+
+| Event | JSON | Text |
+| --- | --- | --- |
+| Start and progress | Normally silent on stdout. Supported diagnostics use stderr. | Interactive phases can show a delayed spinner on stderr. Prompts and progress also use stderr. |
+| Success | Command result on stdout, including a normal no-session result from `auth status` (exit 0). | Command-specific table, summary, or notice. |
+| Failure | Command-specific error or validation report. An invalid `block check` returns the validation report on stdout and exits 1. | Error diagnostic on stderr or a completed validation report on stdout. |
+| Cancellation | Declining a `block add` prompt writes a result with `cancelled: true` and exits 0. | Cancellation message on stdout, exit 0. |
+
+**Device authorization is a streaming exception.** With JSON output and `auth login --no-open`, the CLI writes a `device_authorization_pending` object to stdout as soon as it has the verification URL and user code. The consumer can display those values while login is still polling. A terminal result follows when the flow finishes. Consumers must read successive JSON values: each is pretty-printed and newline-terminated, so a line is not a record boundary. With browser opening enabled, login omits the pending JSON event.
 
 ## License
 

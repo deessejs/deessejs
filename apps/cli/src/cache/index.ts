@@ -7,7 +7,7 @@ import {
   writeFileSync,
 } from "node:fs"
 
-import { cachePath, ensureCacheDir } from "./location.js"
+import { cachePath, ensureCacheDir } from "@/cache/location.js"
 
 export type CacheEntry<T = unknown> = {
   etag: string | null

@@ -21,7 +21,7 @@ describe("CLI help command ordering", () => {
   it("sorts root commands alphabetically and shows canonical names", async () => {
     const { stdout } = await execFileAsync(process.execPath, [cliPath, "help"])
 
-    const expected = [
+    const rootCandidates = [
       "add",
       "auth",
       "block",
@@ -31,7 +31,8 @@ describe("CLI help command ordering", () => {
       "template",
       "update",
     ]
-    expect(commandEntries(stdout, expected)).toEqual(expected)
+    const expected = rootCandidates.filter((name) => name !== "add")
+    expect(commandEntries(stdout, rootCandidates)).toEqual(expected)
     expect(stdout).toContain("template")
     expect(commandEntries(stdout, ["template"])).toEqual(["template"])
   })
@@ -55,6 +56,17 @@ describe("CLI help command ordering", () => {
       process.execPath,
       [cliPath, "template", "version", "--help"]
     )
+    const { stdout: blockHelp } = await execFileAsync(process.execPath, [
+      cliPath,
+      "block",
+      "--help",
+    ])
+    const { stdout: blockAddHelp } = await execFileAsync(process.execPath, [
+      cliPath,
+      "block",
+      "add",
+      "--help",
+    ])
 
     const authExpected = ["help", "login", "logout", "status"]
     const templateExpected = ["help", "info", "init", "list", "version"]
@@ -62,12 +74,28 @@ describe("CLI help command ordering", () => {
     expect(commandEntries(templateHelp, templateExpected)).toEqual(
       templateExpected
     )
-    expect(commandEntries(templateVersionHelp, ["help", "major", "minor", "patch"])).toEqual([
-      "help",
-      "major",
-      "minor",
-      "patch",
-    ])
+    expect(
+      commandEntries(templateVersionHelp, ["help", "major", "minor", "patch"])
+    ).toEqual(["help", "major", "minor", "patch"])
     expect(legacyTemplatesHelp).toContain("Usage: deessejs template")
+    expect(
+      commandEntries(blockHelp, ["add", "check", "help", "info", "publish"])
+    ).toEqual(["add", "check", "help", "info", "publish"])
+    expect(blockAddHelp).toContain(
+      "Usage: deessejs block add [options] <source>"
+    )
+  })
+
+  it("rejects the removed root add command", async () => {
+    await expect(
+      execFileAsync(process.execPath, [
+        cliPath,
+        "add",
+        "upstash-redis",
+        "--target",
+        "web",
+        "--dry-run",
+      ])
+    ).rejects.toMatchObject({ code: 1 })
   })
 })

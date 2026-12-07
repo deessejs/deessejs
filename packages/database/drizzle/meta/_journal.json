@@ -162,6 +162,27 @@
       "when": 1796221117626,
       "tag": "0023_magenta_franklin_richards",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796314796620,
+      "tag": "0024_unusual_storm",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1796382403362,
+      "tag": "0025_marvelous_gideon",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1796564071450,
+      "tag": "0026_many_wild_child",
+      "breakpoints": true
     }
   ]
 }

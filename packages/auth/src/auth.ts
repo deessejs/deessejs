@@ -13,6 +13,11 @@ import * as schema from "@workspace/database"
 import { serverEnv } from "@workspace/env/server"
 import { sendAuthEmail, templates } from "@workspace/email"
 import { HOST_ALLOWLIST } from "./host-allowlist.js"
+import {
+  AUTH_BASE_PATH,
+  createAuthIssuer,
+  getAuthIssuerProtocol,
+} from "./issuer.js"
 import { organizationPlugin } from "./organization/plugin.js"
 import { createStripePlugin } from "./stripe/config.js"
 import { isPersonalSubscriptionRequest } from "./stripe/route-guard.js"
@@ -20,27 +25,10 @@ import { isPersonalSubscriptionRequest } from "./stripe/route-guard.js"
 const stripePlugin = createStripePlugin(serverEnv)
 
 /**
- * Better Auth `basePath` — the URL prefix the handler claims.
- *
- * MUST match the Hono mount at `packages/api/src/http/routes/http.ts:57`
- * (`api.on(["POST", "GET"], "/auth/*", ...)`) composed with the
- * Hono app's `basePath("/api/v1")`. The two must agree, otherwise
- * Better Auth returns 404 for every `/api/v1/auth/*` URL — the
- * Hono middleware fires but `auth.handler` rejects the request
- * because the path does not start with `/api/auth`.
- *
- * Cannot import from `@workspace/api/base-path` because the API
- * package depends on `@workspace/auth` (transitively, via
- * `packages/api/src/http/routes/http.ts` importing `auth`).
- * Defining the literal here keeps the invariant local to auth
- * and avoids the cycle. If the basePath ever changes, this
- * constant and the Hono mount must change together.
- *
- * A Hono↔Better-Auth basePath misalignment caused every
- * `/api/v1/auth/*` URL to 404 in production; the prefix invariant
- * is load-bearing and must hold across both sides.
+ * Stable issuer shared by OIDC discovery, issued ID/access tokens, and
+ * resource-server verification. API_BASE_URL is validated as a bare origin.
  */
-const AUTH_BASE_PATH = "/api/v1/auth"
+export const AUTH_ISSUER = createAuthIssuer(serverEnv.API_BASE_URL)
 
 /**
  * Hosts the auth handler will accept requests from. Better Auth
@@ -93,7 +81,7 @@ function logEmailFailure(flow: string, userId: string, error: string): void {
 const authConfig: BetterAuthOptions = {
   baseURL: {
     allowedHosts: [...HOST_ALLOWLIST],
-    protocol: process.env.NODE_ENV === "development" ? "http" : "https",
+    protocol: getAuthIssuerProtocol(AUTH_ISSUER),
     // Fallback used only when a direct `auth.api.X()` call doesn't forward
     // request headers and no host can be resolved from `x-forwarded-host` /
     // `host` / request URL. Production requests always arrive with a `host`
@@ -298,7 +286,10 @@ const authConfig: BetterAuthOptions = {
   ],
 
   plugins: [
-    jwt({ disableSettingJwtHeader: true }),
+    jwt({
+      jwt: { issuer: AUTH_ISSUER },
+      disableSettingJwtHeader: true,
+    }),
     mcp({
       resource: serverEnv.MCP_RESOURCE_URL,
       loginPage: "/oauth/login",

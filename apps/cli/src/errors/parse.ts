@@ -1,4 +1,4 @@
-import { CliError } from "./index.js"
+import { CliError } from "@/errors/index.js"
 
 /**
  * Build a parse_error. The default message describes a generic

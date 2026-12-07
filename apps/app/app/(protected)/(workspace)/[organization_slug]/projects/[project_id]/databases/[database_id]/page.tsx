@@ -4,7 +4,7 @@ import { ManagedDatabaseDetail } from "@/components/organizations/projects/manag
 import { orpc } from "@/lib/orpc"
 import { workspaceProjectDatabasesPath } from "@/lib/workspace-paths"
 
-export default async function ManagedDatabasePage({
+export default async function Page({
   params,
 }: {
   params: Promise<{
@@ -27,7 +27,6 @@ export default async function ManagedDatabasePage({
   const basePath = `${workspaceProjectDatabasesPath(organization_slug, project_id)}/${database_id}`
   return (
     <ManagedDatabaseDetail
-      projectId={project_id}
       databaseId={database_id}
       basePath={basePath}
     />

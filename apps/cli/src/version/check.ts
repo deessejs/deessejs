@@ -1,6 +1,6 @@
 import { API_BASE_PATH } from "@workspace/api/base-path"
 
-import { readPackageVersion } from "../api/self-version.js"
+import { readPackageVersion } from "@/api/self-version.js"
 
 export type CliVersionResponse = {
   version: string

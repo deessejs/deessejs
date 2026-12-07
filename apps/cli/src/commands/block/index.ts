@@ -1,13 +1,15 @@
 import { Command } from "commander"
 
-import { blockCheckCommand } from "./check.js"
-import { blockInfoCommand } from "./info.js"
-import { blockPublishCommand } from "./publish.js"
+import { blockAddCommand } from "@/commands/block/add.js"
+import { blockCheckCommand } from "@/commands/block/check.js"
+import { blockInfoCommand } from "@/commands/block/info.js"
+import { blockPublishCommand } from "@/commands/block/publish.js"
 
 export const blockCommand = new Command("block").description(
-  "Inspect DeesseJS blocks"
+  "Manage DeesseJS blocks"
 )
 blockCommand.configureHelp({ sortSubcommands: true })
+blockCommand.addCommand(blockAddCommand)
 blockCommand.addCommand(blockInfoCommand)
 blockCommand.addCommand(blockCheckCommand)
 blockCommand.addCommand(blockPublishCommand)

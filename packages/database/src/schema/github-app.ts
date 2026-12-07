@@ -81,6 +81,7 @@ export const githubProject = pgTable(
       .references(() => organization.id, { onDelete: "cascade" }),
     repositoryId: text("repository_id").notNull(),
     repositoryFullName: text("repository_full_name").notNull(),
+    displayName: text("display_name"),
     repositoryUrl: text("repository_url").notNull(),
     isPrivate: boolean("is_private").notNull().default(false),
     defaultBranch: text("default_branch").notNull(),

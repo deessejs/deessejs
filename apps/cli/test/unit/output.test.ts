@@ -2,10 +2,12 @@ import { vi, describe, it, expect, beforeEach, afterEach } from "vitest"
 import {
   printJson,
   printError,
-  printTemplatesTable,
-  printTemplateInfo,
-  printOrganizationTemplatesTable,
 } from "../../src/output/index.js"
+import {
+  formatTemplatesTable,
+  formatTemplateInfo,
+  formatOrganizationTemplatesTable,
+} from "../../src/output/table.js"
 import type { Template } from "../../src/api/index.js"
 import { CliError } from "../../src/errors/index.js"
 import type { NormalizedTemplateDescriptorV1 } from "@workspace/registry/v1"
@@ -42,7 +44,7 @@ const sampleSource = {
   repository: "acme/saas-starter",
 }
 
-describe("print", () => {
+describe("output", () => {
   let stdoutWrites: string[]
   let stderrWrites: string[]
   let stdoutSpy: ReturnType<typeof vi.spyOn>
@@ -94,23 +96,21 @@ describe("print", () => {
     expect(joined).not.toContain("Hint")
   })
 
-  it("printTemplatesTable renders header and rows", () => {
-    printTemplatesTable([sampleTemplate])
-    const joined = stdoutWrites.join("")
+  it("formats a template table with headers and rows", () => {
+    const joined = formatTemplatesTable([sampleTemplate])
     expect(joined).toContain("slug")
     expect(joined).toContain("name")
     expect(joined).toContain("saas-starter")
     expect(joined).toContain("SaaS Starter")
   })
 
-  it("printTemplatesTable prints fallback for empty array", () => {
-    printTemplatesTable([])
-    const joined = stdoutWrites.join("")
+  it("formats a fallback for an empty template list", () => {
+    const joined = formatTemplatesTable([])
     expect(joined).toContain("No templates available")
   })
 
   it("prints organization templates using the shared aligned table format", () => {
-    printOrganizationTemplatesTable([
+    const result = formatOrganizationTemplatesTable([
       {
         id: "00000000-0000-4000-8000-000000000001",
         slug: "starter-kit",
@@ -136,15 +136,14 @@ describe("print", () => {
         },
       },
     ])
-    expect(stdoutWrites.join("")).toBe(
+    expect(result).toBe(
       "slug         name                                       source  release  publication  review \n" +
         "starter-kit  A particularly long starter template name  GitHub  ready    current      pending\n"
     )
   })
 
-  it("printTemplateInfo only prints validated descriptor fields", () => {
-    printTemplateInfo(sampleDescriptor, sampleSource)
-    const joined = stdoutWrites.join("")
+  it("formats only validated template descriptor fields", () => {
+    const joined = formatTemplateInfo(sampleDescriptor, sampleSource)
     expect(joined).toContain("Template descriptor")
     expect(joined).toContain("SaaS Template")
     expect(joined).toContain("Manifest description.")
@@ -156,8 +155,7 @@ describe("print", () => {
   })
 
   it("prints the same descriptor output regardless of catalog membership", () => {
-    printTemplateInfo(sampleDescriptor, sampleSource)
-    const joined = stdoutWrites.join("")
+    const joined = formatTemplateInfo(sampleDescriptor, sampleSource)
     expect(joined).toContain("Template descriptor")
     expect(joined).toContain("SaaS Template")
     expect(joined).toContain("acme/saas-starter")

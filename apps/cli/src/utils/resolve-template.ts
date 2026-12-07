@@ -3,9 +3,9 @@ import {
   fetchTemplates,
   type Template,
   type TemplateSummary,
-} from "../api/index.js"
-import { networkError, notFound, templateInvalid } from "../errors/index.js"
-import { looksLikeUrl, parseGitHubRepositoryUrl } from "./github-repository.js"
+} from "@/api/index.js"
+import { networkError, notFound, templateInvalid } from "@/errors/index.js"
+import { looksLikeUrl, parseGitHubRepositoryUrl } from "@/utils/github-repository.js"
 
 export type TemplateSource = Pick<Template, "slug"> &
   Partial<Pick<Template, "owner" | "repo">> & {

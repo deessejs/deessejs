@@ -4,6 +4,13 @@ import { serverEnv } from "@workspace/env/server"
 
 const API = "https://console.neon.tech/api/v2"
 
+export class NeonApiError extends Error {
+  constructor(readonly status: number) {
+    super(`Neon request failed (${status})`)
+    this.name = "NeonApiError"
+  }
+}
+
 async function neon(
   path: string,
   init?: RequestInit
@@ -20,7 +27,7 @@ async function neon(
     cache: "no-store",
   })
   const payload: unknown = await response.json().catch(() => null)
-  if (!response.ok) throw new Error(`Neon request failed (${response.status})`)
+  if (!response.ok) throw new NeonApiError(response.status)
   if (!payload) return {}
   if (typeof payload !== "object")
     throw new Error("Neon returned an invalid response")
@@ -63,6 +70,28 @@ export type ExistingNeonDatabase = {
   databaseName: string
   ownerUri: string
   operationId?: string
+}
+
+export async function grantMigrationPrivileges(
+  ownerUri: string,
+  databaseName: string,
+  appRole: string
+): Promise<void> {
+  const owner = postgres(ownerUri, {
+    prepare: false,
+    max: 1,
+    connect_timeout: 15,
+  })
+  try {
+    await owner.unsafe(
+      `GRANT CREATE ON DATABASE ${quoteIdentifier(databaseName)} TO ${quoteIdentifier(appRole)}`
+    )
+    await owner.unsafe(
+      `GRANT USAGE, CREATE ON SCHEMA public TO ${quoteIdentifier(appRole)}`
+    )
+  } finally {
+    await owner.end({ timeout: 5 })
+  }
 }
 
 export async function provisionNeonDatabase(input: {
@@ -127,6 +156,9 @@ export async function provisionNeonDatabase(input: {
     const viewerIdentifier = quoteIdentifier(viewerRole)
     await ensureLoginRole(owner, appRole, appPassword)
     await ensureLoginRole(owner, viewerRole, viewerPassword)
+    await owner.unsafe(
+      `GRANT CREATE ON DATABASE ${quoteIdentifier(databaseName)} TO ${appIdentifier}`
+    )
     await owner.unsafe("REVOKE CREATE ON SCHEMA public FROM PUBLIC")
     await owner.unsafe(
       `GRANT CONNECT, TEMP ON DATABASE ${quoteIdentifier(databaseName)} TO ${appIdentifier}`
@@ -144,11 +176,19 @@ export async function provisionNeonDatabase(input: {
     await owner.unsafe(
       `GRANT SELECT ON ALL TABLES IN SCHEMA public TO ${viewerIdentifier}`
     )
-    const appUri = await retrieveRoleUri({ ...target, projectId, branchId, databaseName }, appRole, true)
+    const appUri = await retrieveRoleUri(
+      { ...target, projectId, branchId, databaseName },
+      appRole,
+      true
+    )
     const app = new URL(appUri)
     app.username = appRole
     app.password = appPassword
-    const appDirectUri = await retrieveRoleUri({ ...target, projectId, branchId, databaseName }, appRole, false)
+    const appDirectUri = await retrieveRoleUri(
+      { ...target, projectId, branchId, databaseName },
+      appRole,
+      false
+    )
     const direct = new URL(appDirectUri)
     direct.username = appRole
     direct.password = appPassword
@@ -164,7 +204,11 @@ export async function provisionNeonDatabase(input: {
     } finally {
       await appSql.end({ timeout: 5 })
     }
-    const viewerUri = await retrieveRoleUri({ ...target, projectId, branchId, databaseName }, viewerRole, true)
+    const viewerUri = await retrieveRoleUri(
+      { ...target, projectId, branchId, databaseName },
+      viewerRole,
+      true
+    )
     const viewer = new URL(viewerUri)
     viewer.username = viewerRole
     viewer.password = viewerPassword
@@ -362,6 +406,29 @@ export async function neonProjectExists(projectId: string) {
   return true
 }
 
+export async function recoverNeonProject(projectId: string) {
+  const project = await neon(`/projects/${encodeURIComponent(projectId)}/recover`, {
+    method: "POST",
+  })
+  const recoveredProject = object(project.project)
+  const branches = project.branches
+  if (recoveredProject.id !== projectId || !Array.isArray(branches)) {
+    throw new Error("Neon recovery response did not match the stored project")
+  }
+  return branches.map((branch) => object(branch).id).filter((id): id is string => typeof id === "string")
+}
+
+export async function listNeonBranchIds(projectId: string, branchId: string) {
+  const response = await neon(
+    `/projects/${encodeURIComponent(projectId)}/branches?search=${encodeURIComponent(branchId)}&limit=10`
+  )
+  if (!Array.isArray(response.branches))
+    throw new Error("Neon returned an invalid branch list")
+  return response.branches
+    .map((branch) => object(branch).id)
+    .filter((id): id is string => typeof id === "string")
+}
+
 export async function listDatabaseSchemas(uri: string) {
   const sql = postgres(uri, { prepare: false, max: 1, connect_timeout: 10 })
   try {
@@ -388,32 +455,137 @@ export async function listDatabaseTables(uri: string, schemaName: string) {
 export async function selectDatabaseRows(
   uri: string,
   schemaName: string,
-  tableName: string
+  tableName: string,
+  page = 0,
+  pageSize = 50
 ) {
+  if (!Number.isInteger(page) || page < 0 || page > 100_000) {
+    throw new Error("Invalid table page")
+  }
+  if (![25, 50, 100].includes(pageSize)) {
+    throw new Error("Invalid table page size")
+  }
   const sql = postgres(uri, { prepare: false, max: 1, connect_timeout: 10 })
   try {
-    const cols = await sql<{ columnName: string }[]>`
-      select column_name as "columnName" from information_schema.columns
+    const cols = await sql<{ columnName: string; dataType: string }[]>`
+      select column_name as "columnName", data_type as "dataType" from information_schema.columns
       where table_schema = ${schemaName} and table_name = ${tableName}
       order by ordinal_position`
     if (!cols.length) throw new Error("Table not found")
     const names = cols
       .map((column) => quoteIdentifier(column.columnName))
       .join(", ")
+    const primaryKey = await sql<{ columnName: string }[]>`
+      select a.attname as "columnName"
+      from pg_index i
+      join pg_class t on t.oid = i.indrelid
+      join pg_namespace n on n.oid = t.relnamespace
+      join unnest(i.indkey) with ordinality as k(attnum, ord) on true
+      join pg_attribute a on a.attrelid = t.oid and a.attnum = k.attnum
+      where i.indisprimary and n.nspname = ${schemaName} and t.relname = ${tableName}
+      order by k.ord`
     await sql`set statement_timeout = '5000ms'`
-    const rows = await sql.unsafe(
-      `select ${names} from ${quoteIdentifier(schemaName)}.${quoteIdentifier(tableName)} limit 100`
+    const tableIdentifier = `${quoteIdentifier(schemaName)}.${quoteIdentifier(tableName)}`
+    const primaryKeyOrder = primaryKey
+      .map(({ columnName }) => quoteIdentifier(columnName))
+      .join(", ")
+    const windowOrder = primaryKeyOrder ? `order by ${primaryKeyOrder}` : ""
+    const rowNumberWindow = primaryKeyOrder ? `order by ${primaryKeyOrder}` : ""
+    const internalNames = internalViewerColumnNames(
+      cols.map(({ columnName }) => columnName)
     )
+    const internal = (name: keyof typeof internalNames) =>
+      quoteIdentifier(internalNames[name])
+    const safeColumns = cols
+      .map(({ columnName }) => {
+        const identifier = quoteIdentifier(columnName)
+        return `case when ${internal("rowNumber")} <= $3 and ${internal("pageBytes")} <= $4 then ${identifier} else null end as ${identifier}`
+      })
+      .join(", ")
+    const byteaResponseAdjustment = cols
+      .filter(({ dataType }) => dataType === "bytea")
+      .map(
+        ({ columnName }) =>
+          `(coalesce(octet_length(viewer_row.${quoteIdentifier(columnName)}), 0)::bigint * 2 + 32)`
+      )
+      .join(" + ")
+    const rowResponseBytes = [
+      "octet_length(row_to_json(viewer_row)::text)::bigint",
+      byteaResponseAdjustment,
+    ]
+      .filter(Boolean)
+      .join(" + ")
+    const rawRows = await sql.unsafe(
+      `with viewer_window as materialized (
+        select ${names} from ${tableIdentifier} ${windowOrder}
+        limit $1 offset $2
+      ), viewer_page as materialized (
+        select ${rowResponseBytes} as ${internal("rowBytes")},
+          row_number() over (${rowNumberWindow}) as ${internal("rowNumber")},
+          viewer_row.*
+        from viewer_window as viewer_row
+      ), sized_page as materialized (
+        select viewer_page.*,
+          sum(${internal("rowBytes")}) over (
+            order by ${internal("rowNumber")} rows unbounded preceding
+          ) + ${internal("rowNumber")} + 1 as ${internal("pageBytes")}
+        from viewer_page
+      )
+      select ${safeColumns},
+        ${internal("rowNumber")} as ${internal("resultRowNumber")},
+        (${internal("rowNumber")} <= $3 and ${internal("pageBytes")} > $4) as ${internal("overflow")}
+      from sized_page order by ${internal("rowNumber")}`,
+      [pageSize + 1, page * pageSize, pageSize, 1_000_000]
+    )
+    if (rawRows.some((row) => row[internalNames.overflow] === true)) {
+      throw new Error("Table response is too large")
+    }
+    const hasMore = rawRows.some(
+      (row) => Number(row[internalNames.resultRowNumber]) > pageSize
+    )
+    const rows = rawRows
+      .filter((row) => Number(row[internalNames.resultRowNumber]) <= pageSize)
+      .map((row) =>
+        Object.fromEntries(
+          cols.map(({ columnName }) => [columnName, row[columnName]])
+        )
+      )
     const serialized = JSON.stringify(rows, (_key, value: unknown) =>
       typeof value === "bigint" ? value.toString() : value
     )
     if (Buffer.byteLength(serialized, "utf8") > 1_000_000)
       throw new Error("Table response is too large")
     return {
-      columns: cols.map((column) => column.columnName),
+      columns: cols.map(({ columnName, dataType }) => ({
+        name: columnName,
+        type: dataType,
+      })),
       rows: JSON.parse(serialized) as unknown[],
+      page,
+      pageSize,
+      hasMore,
+      stableOrdering: primaryKey.length > 0,
     }
   } finally {
     await sql.end({ timeout: 5 })
   }
+}
+
+function internalViewerColumnNames(columnNames: string[]) {
+  const keys = [
+    "rowBytes",
+    "rowNumber",
+    "pageBytes",
+    "resultRowNumber",
+    "overflow",
+  ] as const
+  let suffix = 0
+  while (
+    keys.some((key) => columnNames.includes(`__ds_viewer_${suffix}_${key}`))
+  ) {
+    suffix += 1
+  }
+  return Object.fromEntries(
+    keys.map((key) => [key, `__ds_viewer_${suffix}_${key}`])
+  ) as Record<(typeof keys)[number], string>
 }

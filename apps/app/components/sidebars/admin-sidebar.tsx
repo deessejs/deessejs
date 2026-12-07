@@ -20,6 +20,7 @@ import {
   ClipboardCheckIcon,
   InboxIcon,
   LayoutTemplateIcon,
+  MailIcon,
 } from "lucide-react"
 
 import { NavUser } from "@/components/sidebars/nav-user"
@@ -29,6 +30,7 @@ const SUBMISSIONS_HREF = "/admin/templates/submissions"
 const BLOCKS_HREF = "/admin/blocks"
 const BLOCK_SUBMISSIONS_HREF = "/admin/blocks/submissions"
 const PROJECT_INQUIRIES_HREF = "/admin/project-inquiries"
+const PLAYBOOK_SIGNUPS_HREF = "/admin/playbook"
 
 export function AdminSidebar() {
   const pathname = usePathname()
@@ -135,6 +137,24 @@ export function AdminSidebar() {
                 >
                   <InboxIcon className="size-4" aria-hidden />
                   <span>Project inquiries</span>
+                </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                asChild
+                isActive={pathname === PLAYBOOK_SIGNUPS_HREF}
+                tooltip="Playbook signups"
+              >
+                <Link
+                  href={PLAYBOOK_SIGNUPS_HREF}
+                  aria-current={
+                    pathname === PLAYBOOK_SIGNUPS_HREF ? "page" : undefined
+                  }
+                  onClick={() => setOpenMobile(false)}
+                >
+                  <MailIcon className="size-4" aria-hidden />
+                  <span>Playbook signups</span>
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>

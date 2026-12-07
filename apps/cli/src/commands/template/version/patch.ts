@@ -1,6 +1,45 @@
-import { Command } from "commander"
-import { runVersionBump } from "./shared.js"
+import { command } from "@/lib/command.js"
+import {
+  commandOutput,
+  json,
+  text,
+  success,
+  textOnly,
+  type Outcome,
+} from "@/output/lifecycle.js"
+import { CliError } from "@/errors/index.js"
+import { bumpLocalTemplateVersion } from "@/utils/template-version.js"
 
-export const templateVersionPatchCommand = new Command("patch")
-  .description("Bump the local template version by one patch release")
-  .action(() => runVersionBump("patch"))
+const output = textOnly(
+  commandOutput<Outcome<{ previousVersion: string; version: string }>>({
+    success: {
+      json,
+      text: (r) =>
+        text(
+          `Updated deesse-template.json: ${r.previousVersion} -> ${r.version}`
+        ),
+    },
+  })
+)
+
+export const templateVersionPatchCommand = command({
+  name: "patch",
+  output,
+  handler: async () => {
+    try {
+      const result = await bumpLocalTemplateVersion(process.cwd(), "patch")
+      return success(result)
+    } catch (error) {
+      const cliError =
+        error instanceof CliError
+          ? error
+          : new CliError(
+              "template_invalid",
+              "the local template version could not be updated",
+              error instanceof Error ? error.message : String(error),
+              error instanceof Error ? error : undefined
+            )
+      throw cliError
+    }
+  },
+}).description("Bump the local template version by one patch release")

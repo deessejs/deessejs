@@ -1,46 +1,38 @@
-import { Command } from "commander"
-import ora from "ora"
-
-import { createAuthenticatedORPCClient, type ORPCClient } from "../../api/client.js"
-import type { Organization } from "../../api/organizations.js"
-import { printJson } from "../../output/index.js"
-import { organizationSlugFromName } from "../../utils/organization-slug.js"
+import { command } from "@/lib/command.js"
+import type { Organization } from "@/api/organizations.js"
 import {
-  isJsonOutput,
-  reportAction,
-  reportError,
-  signedInToken,
-  type JsonOption,
-} from "./shared.js"
+  commandOutput,
+  json,
+  text,
+  success,
+  type Outcome,
+  type Invocation,
+} from "@/output/lifecycle.js"
+import { organizationRejection } from "@/commands/organization/shared.js"
+import { createAuthenticatedORPCClient } from "@/api/client.js"
+import { organizationSlugFromName } from "@/utils/organization-slug.js"
+import { signedInToken } from "@/commands/organization/shared.js"
 
-export const organizationCreateCommand = new Command("create")
+const output = commandOutput<
+  Outcome<{ organization: Organization & { role: string } }>
+>({
+  rejection: organizationRejection,
+  start: "Creating organization...",
+  success: {
+    json,
+    text: ({ organization: o }) => text(`Created ${o.name} (${o.slug}).`),
+  },
+})
+
+export const organizationCreateCommand = command({
+  name: "create",
+  output,
+  handler: async (_context: Invocation, name: string) => {
+    const organization = await createAuthenticatedORPCClient(
+      signedInToken()
+    ).organization.create({ name, slug: organizationSlugFromName(name) })
+    return success({ organization })
+  },
+})
   .description("Create an organization")
   .argument("<name>", "organization display name")
-  .option("--json", "JSON output for scripting")
-  .option("--verbose", "show human-readable output")
-  .action(async (name: string, options: JsonOption) => {
-    let client: ORPCClient
-    try {
-      client = createAuthenticatedORPCClient(signedInToken())
-    } catch (error) {
-      reportError(error, isJsonOutput(options))
-    }
-
-    const spinner = isJsonOutput(options)
-      ? null
-      : ora("Creating organization...").start()
-    const organization = await reportAction<Organization>(
-      () =>
-        client.organization.create({
-          name,
-          slug: organizationSlugFromName(name),
-        }),
-      isJsonOutput(options),
-      spinner
-    )
-    if (isJsonOutput(options)) {
-      printJson({ organization })
-    } else {
-      console.log(`Created ${organization.name} (${organization.slug}).`)
-    }
-  })

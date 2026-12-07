@@ -3,14 +3,13 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useQuery } from "@tanstack/react-query"
-import { ArrowLeftIcon, HomeIcon, DatabaseIcon } from "lucide-react"
+import { DatabaseIcon } from "lucide-react"
 import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
   SidebarGroup,
   SidebarGroupLabel,
-  SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
@@ -19,11 +18,16 @@ import {
 } from "@workspace/ui/components/sidebar"
 
 import { NavUser } from "@/components/sidebars/nav-user"
+import {
+  ProjectSidebarHeader,
+  ProjectSidebarSettingsGroup,
+  ProjectSidebarWorkspaceGroup,
+} from "@/components/sidebars/project-sidebar-layout"
 import { organizationProjectQueryOptions } from "@/lib/github-projects-query"
 import {
   workspaceProjectHomePath,
   workspaceProjectDatabasesPath,
-  workspaceProjectsPath,
+  workspaceProjectSettingsPath,
 } from "@/lib/workspace-paths"
 
 export function ProjectSidebar({
@@ -43,44 +47,23 @@ export function ProjectSidebar({
     organizationSlug,
     projectId
   )
+  const settingsHref = workspaceProjectSettingsPath(organizationSlug, projectId)
   const isHomeActive =
     pathname === homeHref || pathname.startsWith(`${homeHref}/`)
 
   return (
     <Sidebar collapsible="icon">
-      <SidebarHeader className="h-14 justify-center border-b bg-background px-2 py-1">
-        <SidebarMenu>
-          <SidebarMenuItem>
-            <SidebarMenuButton asChild size="lg" tooltip="All projects">
-              <Link
-                href={workspaceProjectsPath(organizationSlug)}
-                onClick={() => setOpenMobile(false)}
-              >
-                <ArrowLeftIcon className="size-4" aria-hidden />
-                <span>All projects</span>
-              </Link>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        </SidebarMenu>
-      </SidebarHeader>
+      <ProjectSidebarHeader organizationSlug={organizationSlug} />
       <SidebarContent className="bg-background">
+        <ProjectSidebarWorkspaceGroup
+          organizationSlug={organizationSlug}
+          projectId={projectId}
+          projectName={project.data?.project.name ?? "Project"}
+          isHomeActive={isHomeActive}
+        />
         <SidebarGroup>
-          <SidebarGroupLabel className="truncate">
-            {project.data?.project.repositoryFullName ?? "Project"}
-          </SidebarGroupLabel>
+          <SidebarGroupLabel>Storage</SidebarGroupLabel>
           <SidebarMenu>
-            <SidebarMenuItem>
-              <SidebarMenuButton asChild isActive={isHomeActive} tooltip="Home">
-                <Link
-                  href={homeHref}
-                  aria-current={isHomeActive ? "page" : undefined}
-                  onClick={() => setOpenMobile(false)}
-                >
-                  <HomeIcon className="size-4" aria-hidden />
-                  <span>Home</span>
-                </Link>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
             <SidebarMenuItem>
               <SidebarMenuButton
                 asChild
@@ -95,6 +78,7 @@ export function ProjectSidebar({
             </SidebarMenuItem>
           </SidebarMenu>
         </SidebarGroup>
+        <ProjectSidebarSettingsGroup href={settingsHref} />
       </SidebarContent>
       <SidebarFooter className="border-t bg-background">
         <NavUser />

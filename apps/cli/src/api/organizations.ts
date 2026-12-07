@@ -1,6 +1,6 @@
-import { CliError } from "../errors/index.js"
-import { parseError } from "../errors/parse.js"
-import { bearerFetch } from "../lib/auth/store/bearer-fetch.js"
+import { CliError } from "@/errors/index.js"
+import { parseError } from "@/errors/parse.js"
+import { bearerFetch } from "@/lib/auth/store/bearer-fetch.js"
 
 export type Organization = {
   id: string

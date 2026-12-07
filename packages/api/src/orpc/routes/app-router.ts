@@ -1,6 +1,6 @@
 import { organizationRouter } from "./organization.js"
 import { templatesRouter } from "./templates.js"
-import { playbookRouter } from "./playbook.js"
+import { adminPlaybookSignupsRouter, playbookRouter } from "./playbook.js"
 import { adminTemplatesRouter } from "./admin-templates.js"
 import { githubAppRouter } from "./github-app.js"
 import { organizationTemplatesRouter } from "./organization-templates.js"
@@ -16,6 +16,7 @@ import {
   projectInquiriesRouter,
 } from "./project-inquiries.js"
 import { managedDatabasesRouter } from "./managed-databases.js"
+import { featureFlagsRouter } from "./feature-flags.js"
 
 export const appRouter = {
   blocks: blocksRouter,
@@ -25,6 +26,7 @@ export const appRouter = {
   admin: {
     blocks: adminBlocksRouter,
     projectInquiries: adminProjectInquiriesRouter,
+    playbookSignups: adminPlaybookSignupsRouter,
     templates: {
       ...adminTemplatesRouter,
       publications: adminTemplatePublicationsRouter,
@@ -40,6 +42,7 @@ export const appRouter = {
   profile: { avatar: profileAvatarRouter },
   githubApp: githubAppRouter,
   managedDatabases: managedDatabasesRouter,
+  featureFlags: featureFlagsRouter,
   playbook: playbookRouter,
 }
 

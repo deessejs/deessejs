@@ -1,4 +1,4 @@
-import { CliError } from "./index.js"
+import { CliError } from "@/errors/index.js"
 
 /**
  * The device code expired before the user approved it

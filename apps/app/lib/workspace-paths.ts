@@ -56,6 +56,12 @@ export const workspaceProjectDatabasesPath = (
   projectId: string
 ): string => `${workspaceProjectsPath(slug)}/${projectId}/databases`
 
+/** The settings page for an imported project. */
+export const workspaceProjectSettingsPath = (
+  slug: string,
+  projectId: string
+): string => `${workspaceProjectsPath(slug)}/${projectId}/settings`
+
 /** The project named by a project-scoped workspace route, if any. */
 export const workspaceProjectFromPathname = (
   pathname: string
@@ -74,6 +80,22 @@ export const workspaceProjectFromPathname = (
   }
 
   return { organizationSlug, projectId }
+}
+
+/** Whether a project-scoped workspace path is inside its settings section. */
+export const workspaceProjectSettingsFromPathname = (
+  pathname: string
+): { organizationSlug: string; projectId: string } | null => {
+  const project = workspaceProjectFromPathname(pathname)
+  if (!project) return null
+
+  const settingsPath = workspaceProjectSettingsPath(
+    project.organizationSlug,
+    project.projectId
+  )
+  return pathname === settingsPath || pathname.startsWith(`${settingsPath}/`)
+    ? project
+    : null
 }
 
 /** The GitHub project import flow for the organization. */

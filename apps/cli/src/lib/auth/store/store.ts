@@ -8,7 +8,7 @@ import {
 } from "node:fs"
 import { dirname } from "node:path"
 
-import { cachePath } from "../../../cache/location.js"
+import { cachePath } from "@/cache/location.js"
 
 /**
  * CLI session-token store.

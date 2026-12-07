@@ -2,8 +2,8 @@ import { subset } from "semver"
 import { fromAsyncThrowable, fromThrowable } from "@deessejs/fp"
 import { readFile, lstat, readdir } from "node:fs/promises"
 import { join, resolve, relative, isAbsolute, sep } from "node:path"
-import type { PackageManagerInfo } from "./detect-pm.js"
-import { planAddIntegrations } from "./add-integrations.js"
+import type { PackageManagerInfo } from "@/utils/detect-pm.js"
+import { planAddIntegrations } from "@/utils/add-integrations.js"
 import { parseProjectConfig } from "@workspace/registry/v1"
 import {
   PackageManifestSchema,
@@ -16,7 +16,7 @@ import {
   type EnvironmentDeclaration,
   type PlannedBlockFile,
   type PackageManifest,
-} from "./add-types.js"
+} from "@/utils/add-types.js"
 const exists = async (path: string) => {
   const result = await fromAsyncThrowable(() => lstat(path))
   return result.isOk()

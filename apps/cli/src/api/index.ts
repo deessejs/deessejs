@@ -13,16 +13,16 @@ import {
   TemplatesListResponseV1,
 } from "@workspace/contracts/v1"
 
-import { CliError, networkError } from "../errors/index.js"
-import { maybeWarnAboutOutdatedCli } from "../version/check.js"
-import { createAuthenticatedORPCClient, orpc } from "./client.js"
-import { readAuth } from "../lib/auth/store/store.js"
+import { CliError, networkError } from "@/errors/index.js"
+import { maybeWarnAboutOutdatedCli } from "@/version/check.js"
+import { createAuthenticatedORPCClient, orpc } from "@/api/client.js"
+import { readAuth } from "@/lib/auth/store/store.js"
 import {
   readDiskCache,
   responseCacheKey,
   RESPONSE_CACHE_TTL_MS,
   writeDiskCache,
-} from "../cache/index.js"
+} from "@/cache/index.js"
 
 export type Template = TemplateV1 | CommunityTemplateV1
 export type TemplateSummary = TemplateSummaryV1 | CommunityTemplateSummaryV1

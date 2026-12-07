@@ -64,7 +64,7 @@ export function useAuthorizedOAuthClients() {
   return { query, isSessionPending }
 }
 
-export function useRevokeOAuthConsent() {
+export function useRemoveOAuthConsent() {
   const queryClient = useQueryClient()
   const { data: session } = client.auth.useSession()
 
@@ -74,15 +74,18 @@ export function useRevokeOAuthConsent() {
         id: consentId,
       })
       if (error) {
-        throw new Error(error.message ?? "Could not revoke access")
+        throw new Error(error.message ?? "Could not remove saved consent")
       }
     },
     onSuccess: async () => {
-      toast.success("App access revoked")
+      toast.success(
+        "Saved consent removed. Previously issued access tokens may remain valid until they expire."
+      )
       await queryClient.invalidateQueries({
         queryKey: authorizedOAuthClientQueryKey(session?.user.id),
       })
     },
-    onError: (error) => toast.error(error.message ?? "Could not revoke access"),
+    onError: (error) =>
+      toast.error(error.message ?? "Could not remove saved consent"),
   })
 }

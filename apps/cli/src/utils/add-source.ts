@@ -1,13 +1,13 @@
 import { createHash } from "node:crypto"
 import { resolve } from "node:path"
 import { realpath } from "node:fs/promises"
-import { resolveOfficialBlock } from "../api/index.js"
-import { orpc } from "../api/client.js"
-import { createAuthenticatedORPCClient } from "../api/client.js"
-import { readAuth } from "../lib/auth/store/store.js"
+import { resolveOfficialBlock } from "@/api/index.js"
+import { orpc } from "@/api/client.js"
+import { createAuthenticatedORPCClient } from "@/api/client.js"
+import { readAuth } from "@/lib/auth/store/store.js"
 import { inspectManagedReleaseArchive, parseBlockDescriptor } from "@workspace/registry/v1"
-import { downloadManagedArchive } from "./download-managed-archive.js"
-import { resolveBlockAssets } from "./resolve-block-info.js"
+import { downloadManagedArchive } from "@/utils/download-managed-archive.js"
+import { resolveBlockAssets } from "@/utils/resolve-block-info.js"
 
 type LoadedBlock = Awaited<ReturnType<typeof resolveBlockAssets>>
 type ManagedBlockRelease = { version: string; digest: string; downloadUrl: string }

@@ -552,11 +552,9 @@ describe.skipIf(process.platform !== "linux")(
           `${installResult.stdout}\n${installResult.stderr}`
         ).toBe(0)
         const installOutput = `${installResult.stdout}\n${installResult.stderr}`
-        expect(installOutput).toContain("Initializing init-regression-fixture")
-        expect(installOutput).toContain("Template downloaded")
-        expect(installOutput).toContain("Project files created")
-        expect(installOutput).toContain("Dependencies installed")
         expect(installOutput).toContain("Next steps")
+        expect(installOutput).toContain("Template source:")
+        expect(installOutput).toContain("Resolved commit:")
         expect(installOutput).not.toContain("PACKAGE_MANAGER_")
         expect(
           existsSync(join(installedProjectDirectory, "pnpm-lock.yaml"))
@@ -668,7 +666,7 @@ describe.skipIf(process.platform !== "linux")(
         )
         const verboseOutput = `${verboseResult.stdout}\n${verboseResult.stderr}`
         expect(verboseResult.exitCode).toBe(0)
-        expect(verboseResult.stdout).toContain("Initializing")
+        expect(verboseOutput).toContain("[verbose] Template source:")
         expect(verboseOutput).toContain("PACKAGE_MANAGER_STDOUT_SENTINEL")
         expect(verboseOutput).toContain("PACKAGE_MANAGER_STDERR_SENTINEL")
 

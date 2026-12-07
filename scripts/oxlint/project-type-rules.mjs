@@ -1,4 +1,4 @@
-import { readdirSync } from "node:fs"
+import { existsSync, readdirSync } from "node:fs"
 import { dirname, resolve } from "node:path"
 
 function countMembers(node) {
@@ -95,6 +95,40 @@ function appHooksDirectory(filename) {
   return null
 }
 
+function isAppRoutePage(filename) {
+  const normalized = filename.replaceAll("\\", "/")
+  return /(?:^|\/)apps\/app\/app\/(?:.*\/)?page\.(?:js|jsx|ts|tsx)$/.test(
+    normalized
+  )
+}
+
+function asyncFunction(node) {
+  return (
+    node &&
+    [
+      "FunctionDeclaration",
+      "FunctionExpression",
+      "ArrowFunctionExpression",
+    ].includes(node.type) &&
+    node.async
+  )
+}
+
+function resolveLocalFunction(name, bindings, visited = new Set()) {
+  if (!name || visited.has(name)) return null
+  visited.add(name)
+  const binding = bindings.get(name)
+  if (!binding) return null
+  if (binding.node?.type === "Identifier") {
+    return resolveLocalFunction(binding.node.name, bindings, visited)
+  }
+  if (!asyncFunction(binding.node)) return null
+  return {
+    node: binding.node,
+    name: binding.node.id?.name ?? binding.name,
+  }
+}
+
 function isWithinHooksDirectory(filename) {
   const normalized = filename.replaceAll("\\", "/")
   const expected = appHooksDirectory(normalized)
@@ -151,9 +185,42 @@ function cliCommandModulePath(filename) {
 
 function commandName(node) {
   const argument = node.arguments?.[0]
-  return argument?.type === "Literal" && typeof argument.value === "string"
-    ? argument.value
-    : null
+  if (argument?.type === "Literal" && typeof argument.value === "string")
+    return argument.value
+  if (argument?.type === "ObjectExpression") {
+    const name = argument.properties.find(
+      (property) =>
+        property.type === "Property" &&
+        !property.computed &&
+        (property.key.name ?? property.key.value) === "name"
+    )?.value
+    return name?.type === "Literal" && typeof name.value === "string"
+      ? name.value
+      : null
+  }
+  return null
+}
+
+function commandBuilderCall(expression) {
+  let current = expression
+  while (
+    current?.type === "CallExpression" &&
+    current.callee.type === "MemberExpression"
+  ) {
+    current = current.callee.object
+  }
+  return current?.type === "CallExpression" ? current : null
+}
+
+function isProjectCommandCall(expression, importedBindings, utilityPath) {
+  const call = commandBuilderCall(expression)
+  if (call?.callee.type !== "Identifier") return false
+  const binding = importedBindings.get(call.callee.name)
+  return (
+    binding?.importedName === "command" &&
+    binding.modulePath === utilityPath &&
+    !binding.typeOnly
+  )
 }
 
 function exportedCommandBindings(program) {
@@ -181,8 +248,23 @@ function reportCommandStructure(context, node, message) {
 }
 
 function resolveCommandModuleImport(filename, source) {
-  if (!source.startsWith(".")) return null
-  return resolve(dirname(filename), source.replace(/\.(?:[cm]?js)$/, ".ts"))
+  let modulePath
+  if (source.startsWith(".")) {
+    modulePath = resolve(dirname(filename), source)
+  } else if (source.startsWith("@/")) {
+    const normalizedFilename = filename.replaceAll("\\", "/")
+    const sourceMarker = "/apps/cli/src/"
+    const markerIndex = normalizedFilename.lastIndexOf(sourceMarker)
+    if (markerIndex === -1) return null
+    const sourceRoot = normalizedFilename.slice(
+      0,
+      markerIndex + sourceMarker.length - 1
+    )
+    modulePath = resolve(sourceRoot, source.slice(2))
+  } else {
+    return null
+  }
+  return modulePath.replace(/\.(?:[cm]?js)$/, ".ts")
 }
 
 function siblingCommandModules(filename) {
@@ -190,7 +272,12 @@ function siblingCommandModules(filename) {
   const modules = new Set()
   for (const entry of readdirSync(directory, { withFileTypes: true })) {
     if (entry.isFile() && entry.name.endsWith(".ts")) {
-      if (entry.name !== "index.ts" && entry.name !== "shared.ts") {
+      if (
+        entry.name !== "index.ts" &&
+        entry.name !== "shared.ts" &&
+        !entry.name.endsWith(".types.ts") &&
+        !entry.name.endsWith(".format.ts")
+      ) {
         modules.add(resolve(directory, entry.name))
       }
       continue
@@ -335,7 +422,7 @@ const plugin = {
         schema: [],
         docs: {
           description:
-            "Keep each CLI command in its own file and register every command file from its group index.ts.",
+            "Require leaf commands to use the project command() utility, and keep Commander construction in group indexes that register every leaf.",
         },
       },
       create(context) {
@@ -345,43 +432,118 @@ const plugin = {
 
         const segments = relativePath.split("/")
         const basename = segments.at(-1)?.replace(/\.ts$/, "")
-        const isIndex = basename === "index"
+        const isIndexFile = basename === "index"
         const isSharedModule = basename === "shared"
         const parentDirectory = segments.at(-2)
+        const isGroupLeafFile =
+          !isIndexFile &&
+          !isSharedModule &&
+          existsSync(resolve(dirname(filename), "index.ts"))
         const commandNodes = []
+        const newExpressions = []
         const nestedRegistrations = []
         const inlineRegistrations = []
+        const actionCalls = []
+        const callExpressions = []
         const importedBindings = new Map()
         const registeredModules = new Set()
+        const normalizedFilename = filename.replaceAll("\\", "/")
+        const commandsMarker = "/apps/cli/src/commands/"
+        const commandsMarkerIndex =
+          normalizedFilename.lastIndexOf(commandsMarker)
+        const utilityPath =
+          commandsMarkerIndex === -1
+            ? null
+            : resolve(
+                normalizedFilename.slice(0, commandsMarkerIndex),
+                "apps/cli/src/lib/command.ts"
+              )
 
         return {
           ImportDeclaration(node) {
             for (const specifier of node.specifiers) {
-              importedBindings.set(
-                specifier.local.name,
-                resolveCommandModuleImport(filename, node.source.value)
-              )
+              importedBindings.set(specifier.local.name, {
+                modulePath: resolveCommandModuleImport(
+                  filename,
+                  node.source.value
+                ),
+                importedName:
+                  specifier.type === "ImportSpecifier"
+                    ? (specifier.imported.name ?? specifier.imported.value)
+                    : null,
+                typeOnly:
+                  node.importKind === "type" || specifier.importKind === "type",
+                source: node.source.value,
+              })
             }
           },
           NewExpression(node) {
-            if (
-              node.callee.type === "Identifier" &&
-              node.callee.name === "Command"
-            )
-              commandNodes.push(node)
+            newExpressions.push(node)
           },
           CallExpression(node) {
+            callExpressions.push(node)
             if (node.callee.type !== "MemberExpression") return
             const method = memberName(node.callee)
             if (method === "addCommand") nestedRegistrations.push(node)
             if (method === "command") inlineRegistrations.push(node)
+            if (method === "action") actionCalls.push(node)
           },
           "Program:exit"(program) {
             if (isSharedModule) return
 
+            for (const expression of newExpressions) {
+              if (
+                expression.callee.type === "Identifier" &&
+                (expression.callee.name === "Command" ||
+                  (importedBindings.get(expression.callee.name)?.source ===
+                    "commander" &&
+                    importedBindings.get(expression.callee.name)
+                      ?.importedName === "Command"))
+              ) {
+                commandNodes.push(expression)
+              }
+            }
+
             const exportedCommands = exportedCommandBindings(program)
+            const isIndex =
+              isIndexFile &&
+              commandNodes.length > 0 &&
+              exportedCommands.length === 1
+            const projectCommandExports = []
+            for (const statement of program.body ?? []) {
+              if (statement.type !== "ExportNamedDeclaration") continue
+              const declaration = statement.declaration
+              if (declaration?.type !== "VariableDeclaration") continue
+              for (const declarator of declaration.declarations) {
+                if (
+                  declarator.id.type === "Identifier" &&
+                  isProjectCommandCall(
+                    declarator.init,
+                    importedBindings,
+                    utilityPath
+                  )
+                ) {
+                  projectCommandExports.push(declarator)
+                }
+              }
+            }
+            const projectCommandCalls = callExpressions.filter((call) =>
+              isProjectCommandCall(call, importedBindings, utilityPath)
+            )
             const isCommandModule =
-              isIndex || commandNodes.length > 0 || exportedCommands.length > 0
+              isIndex ||
+              isGroupLeafFile ||
+              commandNodes.length > 0 ||
+              exportedCommands.length > 0 ||
+              projectCommandCalls.length > 0 ||
+              actionCalls.length > 0
+            const isLeaf =
+              !isIndex &&
+              (isGroupLeafFile ||
+                commandNodes.length > 0 ||
+                exportedCommands.length > 0 ||
+                projectCommandCalls.length > 0 ||
+                actionCalls.length > 0)
 
             for (const registration of inlineRegistrations) {
               reportCommandStructure(
@@ -400,6 +562,67 @@ const plugin = {
             }
 
             if (!isCommandModule) return
+
+            if (isLeaf) {
+              for (const [localName, binding] of importedBindings) {
+                if (
+                  binding.source === "commander" &&
+                  binding.importedName === "Command"
+                ) {
+                  const importNode = (program.body ?? []).find(
+                    (statement) =>
+                      statement.type === "ImportDeclaration" &&
+                      statement.specifiers.some(
+                        (item) => item.local.name === localName
+                      )
+                  )
+                  reportCommandStructure(
+                    context,
+                    importNode,
+                    "Command leafs must use the shared command() utility, not import Command from commander."
+                  )
+                }
+              }
+              for (const actionCall of actionCalls) {
+                reportCommandStructure(
+                  context,
+                  actionCall,
+                  "Command leafs must use the shared command() utility and must not register Commander actions directly."
+                )
+              }
+              for (const command of commandNodes) {
+                reportCommandStructure(
+                  context,
+                  command,
+                  "Command leafs must create their command through the shared command() utility."
+                )
+              }
+              if (projectCommandExports.length !== 1) {
+                reportCommandStructure(
+                  context,
+                  exportedCommands[0] ?? program,
+                  "A command leaf must export exactly one command created by the shared command() utility."
+                )
+              }
+              for (const exported of projectCommandExports) {
+                if (!/Command$/.test(exported.id.name)) {
+                  reportCommandStructure(
+                    context,
+                    exported,
+                    "Export the shared command() result from a binding ending in 'Command'."
+                  )
+                }
+                const call = commandBuilderCall(exported.init)
+                const actualName = call && commandName(call)
+                if (actualName && actualName !== basename) {
+                  reportCommandStructure(
+                    context,
+                    call,
+                    `The command in this file must be named '${basename}'.`
+                  )
+                }
+              }
+            }
 
             if (exportedCommands.length !== 1) {
               reportCommandStructure(
@@ -446,7 +669,9 @@ const plugin = {
                     "Group indexes must add imported command objects, not define commands inline."
                   )
                 } else {
-                  const modulePath = importedBindings.get(child.name)
+                  const modulePath = importedBindings.get(
+                    child.name
+                  )?.modulePath
                   if (modulePath) registeredModules.add(modulePath)
                 }
               }
@@ -674,6 +899,96 @@ const plugin = {
               )
             ) {
               check(node.value, node.key?.name)
+            }
+          },
+        }
+      },
+    },
+    "next-page-component-name": {
+      meta: {
+        type: "problem",
+        schema: [],
+        docs: {
+          description:
+            "Require async default components declared in dashboard App Router page files, or resolved through local top-level function/arrow bindings and identifier aliases, to be named Page. Same-file declarations exported separately are resolved; imported bindings and module re-exports are outside this syntax-only rule's scope.",
+        },
+        messages: {
+          name: "Async default page components must be named Page.",
+        },
+      },
+      create(context) {
+        const filename = context.filename ?? context.getFilename?.() ?? ""
+        if (!isAppRoutePage(filename)) return {}
+
+        return {
+          Program(program) {
+            const localFunctions = new Map()
+            const defaultExports = []
+
+            for (const statement of program.body ?? []) {
+              const declaration =
+                statement.type === "ExportNamedDeclaration"
+                  ? statement.declaration
+                  : statement
+
+              if (
+                declaration?.type === "FunctionDeclaration" &&
+                declaration.id
+              ) {
+                localFunctions.set(declaration.id.name, {
+                  node: declaration,
+                  name: declaration.id.name,
+                })
+              } else if (declaration?.type === "VariableDeclaration") {
+                for (const declarator of declaration.declarations) {
+                  if (declarator.id.type === "Identifier") {
+                    localFunctions.set(declarator.id.name, {
+                      node: declarator.init,
+                      name: declarator.id.name,
+                    })
+                  }
+                }
+              }
+
+              if (statement.type === "ExportDefaultDeclaration") {
+                defaultExports.push({
+                  node: statement.declaration,
+                  localName:
+                    statement.declaration.type === "Identifier"
+                      ? statement.declaration.name
+                      : null,
+                })
+              } else if (
+                statement.type === "ExportNamedDeclaration" &&
+                statement.source == null
+              ) {
+                for (const specifier of statement.specifiers ?? []) {
+                  if (
+                    (specifier.exported.name ?? specifier.exported.value) ===
+                    "default"
+                  ) {
+                    defaultExports.push({
+                      node: specifier,
+                      localName: specifier.local.name ?? specifier.local.value,
+                    })
+                  }
+                }
+              }
+            }
+
+            for (const exported of defaultExports) {
+              const component = exported.localName
+                ? resolveLocalFunction(exported.localName, localFunctions)
+                : asyncFunction(exported.node)
+                  ? {
+                      node: exported.node,
+                      name: exported.node.id?.name ?? null,
+                    }
+                  : null
+
+              if (component && component.name !== "Page") {
+                context.report({ node: exported.node, messageId: "name" })
+              }
             }
           },
         }

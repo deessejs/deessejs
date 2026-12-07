@@ -16,6 +16,8 @@ type ResultsProps = {
   canManage: boolean
   onRequestPublication: (template: OrganizationTemplate) => void
   onWithdrawPublication: (templateId: string) => void
+  onDeleteDraft: (template: OrganizationTemplate) => void
+  onUnpublishPublication: (template: OrganizationTemplate) => void
 }
 
 export function OrganizationTemplatesTableResults(props: ResultsProps) {
@@ -123,6 +125,8 @@ function MobileTemplateCards({
   canManage,
   onRequestPublication,
   onWithdrawPublication,
+  onDeleteDraft,
+  onUnpublishPublication,
 }: ResultsProps) {
   return templates.map((template) => (
     <article key={template.id} className="rounded-lg border bg-card p-4">
@@ -133,6 +137,8 @@ function MobileTemplateCards({
           canManage={canManage}
           onRequestPublication={onRequestPublication}
           onWithdrawPublication={onWithdrawPublication}
+          onDeleteDraft={onDeleteDraft}
+          onUnpublishPublication={onUnpublishPublication}
         />
       </div>
       <div className="flex min-w-0 items-start gap-3">

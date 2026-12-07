@@ -3,13 +3,13 @@ import { LICENSE_TYPES } from "@/lib/pricing"
 import { LicenseCell } from "./license-cell"
 
 /**
- * License types — 3-card shared-border grid (Open Community / Pro /
- * Agency). Renders the three subscription-priced license types from
+ * License types — 3-card shared-border grid (Community / Pro /
+ * Enterprise). Renders the three pricing page offers from
  * `LICENSE_TYPES` in declaration order.
  */
 export function LicenseTypes({ proHref }: { proHref: string }) {
   return (
-    <div className="grid grid-cols-1 border-b border-border md:grid-cols-2 md:divide-y-0">
+    <div className="grid grid-cols-1 border-b border-border md:grid-cols-3 md:divide-y-0">
       {LICENSE_TYPES.map((license, index, arr) => (
         <LicenseCell
           key={license.id}

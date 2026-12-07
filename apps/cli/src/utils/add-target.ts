@@ -2,7 +2,7 @@ import { readFile, lstat, realpath } from "node:fs/promises"
 import { resolve, join, relative, isAbsolute, sep } from "node:path"
 import { fromAsyncThrowable } from "@deessejs/fp"
 import { parseProjectConfig } from "@workspace/registry/v1"
-import { PackageManifestSchema } from "./add-types.js"
+import { PackageManifestSchema } from "@/utils/add-types.js"
 
 export async function resolveAddTarget(cwd: string, id: string) {
   const config = await readTargetConfig(cwd)

@@ -1,8 +1,15 @@
 "use client"
 
 import { useState } from "react"
+import { useRouter } from "next/navigation"
+import { hasManagingRole } from "@workspace/auth/organization/roles"
 import { Button } from "@workspace/ui/components/button"
 import { XIcon } from "lucide-react"
+import { useOrganization } from "@/hooks/workspace/use-organization"
+import { useOrganizationTemplateCatalogActions } from "@/hooks/organizations/use-organization-template-catalog-actions"
+import { ConfirmManagedDraftDeletionDialog } from "@/components/templates/confirm-managed-draft-deletion-dialog"
+import { OrganizationTemplateUnpublishDialog } from "./organization-template-unpublish-dialog"
+import { RequestTemplatePublicationDialog } from "./request-template-publication-dialog"
 import {
   filterAndSortTemplates,
   getTemplateStatuses,
@@ -12,21 +19,20 @@ import {
 import { OrganizationTemplatesTableFilters } from "./organization-templates-table-filters"
 import { OrganizationTemplatesTableResults } from "./organization-templates-table-results"
 
+export type TemplateFilterChange = <K extends keyof TemplateFilters>(
+  key: K,
+  value: TemplateFilters[K]
+) => void
+
 export function OrganizationTemplatesTable({
   templates,
-  organizationName,
-  canManage,
-  onRequestPublication,
-  onWithdrawPublication,
-  actionError,
 }: {
   templates: OrganizationTemplate[]
-  organizationName: string
-  canManage: boolean
-  onRequestPublication: (template: OrganizationTemplate) => void
-  onWithdrawPublication: (templateId: string) => void
-  actionError: string | null
 }) {
+  const { name, role } = useOrganization()
+  const canManage = hasManagingRole(role)
+  const router = useRouter()
+  const actions = useOrganizationTemplateCatalogActions()
   const [filters, setFilters] = useState<TemplateFilters>({
     query: "",
     category: "all",
@@ -58,9 +64,9 @@ export function OrganizationTemplatesTable({
 
   return (
     <div className="flex flex-col gap-4">
-      {actionError ? (
+      {actions.actionError ? (
         <p className="text-sm text-destructive" role="alert">
-          {actionError}
+          {actions.actionError}
         </p>
       ) : null}
       <OrganizationTemplatesTableFilters
@@ -85,7 +91,7 @@ export function OrganizationTemplatesTable({
           className="flex flex-col items-center gap-3 rounded-lg border border-dashed px-6 py-14 text-center"
           role="status"
         >
-          <h2 className="font-medium">No templates match these filters</h2>
+          <h3 className="font-medium">No templates match these filters</h3>
           <p className="max-w-md text-sm text-muted-foreground">
             Try a different search or remove a filter to see more templates.
           </p>
@@ -97,31 +103,57 @@ export function OrganizationTemplatesTable({
       ) : (
         <OrganizationTemplatesTableResults
           templates={filteredTemplates}
-          organizationName={organizationName}
+          organizationName={name}
           canManage={canManage}
-          onRequestPublication={onRequestPublication}
-          onWithdrawPublication={onWithdrawPublication}
+          onRequestPublication={actions.requestPublication}
+          onWithdrawPublication={(id) => void actions.withdrawPublication(id)}
+          onDeleteDraft={actions.requestDraftDeletion}
+          onUnpublishPublication={actions.setUnpublishTemplate}
         />
       )}
+      {canManage && actions.selectedTemplate ? (
+        <RequestTemplatePublicationDialog
+          open={actions.publicationOpen}
+          onOpenChange={actions.setPublicationOpen}
+          organizationSlug={actions.slug}
+          template={actions.selectedTemplate}
+          onSubmitted={() => router.refresh()}
+        />
+      ) : null}
+      <OrganizationTemplateUnpublishDialog
+        template={actions.unpublishTemplate}
+        error={actions.actionError}
+        submitting={actions.unpublishSubmitting}
+        onOpenChange={(open) => {
+          if (!open && !actions.unpublishSubmitting)
+            actions.setUnpublishTemplate(null)
+        }}
+        onSubmit={() => void actions.unpublish()}
+      />
+      <ConfirmManagedDraftDeletionDialog
+        open={actions.draftToDelete !== null}
+        onOpenChange={(open) => {
+          if (!open && !actions.deleteSubmitting) actions.setDraftToDelete(null)
+        }}
+        templateName={actions.draftToDelete?.name ?? null}
+        submitting={actions.deleteSubmitting}
+        error={actions.deleteError}
+        onConfirm={actions.permanentlyDeleteDraft}
+      />
     </div>
   )
 }
 
 function uniqueSorted(values: string[]) {
-  return [...new Set(values)].sort()
+  return [...new Set(values)].sort((left, right) => left.localeCompare(right))
 }
 
 function countActiveFilters(filters: TemplateFilters) {
-  return (
-    Number(filters.query.trim().length > 0) +
-    Number(filters.category !== "all") +
-    Number(filters.label !== "all") +
-    Number(filters.status !== "all") +
-    Number(filters.source !== "all")
-  )
+  return [
+    filters.query.trim().length > 0,
+    filters.category !== "all",
+    filters.label !== "all",
+    filters.status !== "all",
+    filters.source !== "all",
+  ].filter(Boolean).length
 }
-
-export type TemplateFilterChange = <K extends keyof TemplateFilters>(
-  key: K,
-  value: TemplateFilters[K]
-) => void
