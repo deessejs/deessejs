@@ -162,6 +162,7 @@ describe("Deesse Better Auth provider", () => {
       account: {
         accountLinking: {
           enabled: true,
+          disableImplicitLinking: true,
           trustedProviders: ["github"],
         },
       },
@@ -177,6 +178,7 @@ describe("Deesse Better Auth provider", () => {
     expect(options.emailAndPassword).toEqual({ enabled: true })
     expect(options.account?.accountLinking).toEqual({
       enabled: true,
+      disableImplicitLinking: true,
       trustedProviders: ["github"],
     })
     expect(options.account?.accountLinking?.trustedProviders).not.toContain(

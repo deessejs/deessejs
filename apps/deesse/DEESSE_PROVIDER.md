@@ -23,7 +23,7 @@ export const auth = betterAuth(options)
 
 For the Better Auth configuration, retain the provider-scoped `user.validateUserInfo` guard returned by this helper. It rejects missing or unverified Deesse email claims before account provisioning and rejects `link-account`, including an existing-email collision. Provider identity uses the stable subject from an ID token whose issuer equals the fixed Deesse issuer. Better Auth's authorization-code callback path verifies the ID token before calling its account-subject callback; that callback only decodes the verified token to enforce exact issuer and subject equality. It does not implement token verification.
 
-Do not add `deesse` to Better Auth `account.accountLinking.trustedProviders`. On Better Auth versions that support `account.accountLinking.disableImplicitLinking`, including 1.7.29, set it to `true` in the host's account-linking configuration. The helper does not rewrite global account-linking options. Better Auth 1.7.25, the version pinned by this framework, does not support that setting, so the provider-scoped rejection remains required.
+Do not add `deesse` to Better Auth `account.accountLinking.trustedProviders`. Set `account.accountLinking.disableImplicitLinking` to `true` in the host's account-linking configuration when using this provider. The setting is supported by Better Auth 1.7.25, the version pinned by this framework. The helper does not rewrite global account-linking options, and its provider-scoped rejection remains in place as an additional safeguard.
 
 ## Provider prerequisite
 

@@ -86,8 +86,8 @@
     "@orpc/server": "catalog:",
     "better-auth": "catalog:",
     "hono": "catalog:",
-    "zod": "catalog:",
-    "jose": "catalog:"
+    "jose": "catalog:",
+    "zod": "catalog:"
   },
   "peerDependencies": {
     "@deessejs/ui": "catalog:",
