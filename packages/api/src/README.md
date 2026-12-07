@@ -7,7 +7,7 @@ This directory implements the DeesseJS HTTP API and its typed procedures. For th
 | Path | Responsibility |
 | --- | --- |
 | `index.ts` | Creates the Hono app, applies shared middleware, mounts direct HTTP routes and oRPC, and exports the app, router, and path constants. |
-| `client/` | Server-side clients used by API features, including the web client. |
+| `client/` | Browser client factory for the typed oRPC API, with the API URL based on the page origin by default. |
 | `constants/` | API path constants, logger setup, and version values. `base-path.ts` is the source of the API prefix and derived paths. |
 | `core/` | Reusable server-side operations grouped by domain, including avatars, feature flags, GitHub integrations, managed databases and releases, organizations, and templates. |
 | `http/` | Hono environment, middleware, direct HTTP route mounts, and the adapter that connects Hono requests to oRPC. `http/index.ts` is the barrel for this layer. |
