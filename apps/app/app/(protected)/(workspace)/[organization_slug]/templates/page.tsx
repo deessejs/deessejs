@@ -1,3 +1,4 @@
+import { Suspense } from "react"
 import { orpc } from "@/lib/orpc"
 import { OrganizationTemplateCreateButton } from "@/components/organizations/templates/organization-template-interactions"
 import { OrganizationTemplatesDescription } from "@/components/organizations/templates/organization-templates-description"
@@ -30,7 +31,9 @@ export default async function Page({
           <h1 className="text-3xl font-bold tracking-tight">Templates</h1>
           <OrganizationTemplatesDescription />
         </div>
-        <OrganizationTemplateCreateButton />
+        <Suspense fallback={null}>
+          <OrganizationTemplateCreateButton />
+        </Suspense>
       </header>
 
       <section aria-labelledby="organization-template-catalog-heading">
