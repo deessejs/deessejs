@@ -1,11 +1,14 @@
 import { execFileSync } from "node:child_process"
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
+import { createRequire } from "node:module"
 import { tmpdir } from "node:os"
 import { dirname, join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { afterEach, describe, expect, it } from "vitest"
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../fixtures/design-system")
+const require = createRequire(import.meta.url)
+const shadcnCli = require.resolve("shadcn")
 const projects: string[] = []
 
 afterEach(async () => {
@@ -29,8 +32,7 @@ describe("shadcn registry install fixtures", () => {
     await writeFile(join(project, "src/app/globals.css"), "@import 'tailwindcss';\n")
 
     for (const fixture of ["compact-action.registry-item.json", "notice-card.registry-item.json"]) {
-      execFileSync("pnpm", ["exec", "shadcn", "add", join(root, fixture), "--cwd", project, "--yes"], {
-        cwd: resolve(root, "../../.."),
+      execFileSync(process.execPath, [shadcnCli, "add", join(root, fixture), "--cwd", project, "--yes"], {
         stdio: "pipe",
       })
     }
