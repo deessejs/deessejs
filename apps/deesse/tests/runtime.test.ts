@@ -387,14 +387,15 @@ describe("Deesse runtime composition", () => {
       paths: { auth: "/api/v1/auth", rpc: "/api/v1/rpc" },
       api: { router: { inspect: requestInfo, hostRequestId } },
     })
-    const host = new Hono()
+    const host = new Hono<{ Variables: { requestId: string } }>()
     host.use("*", async (context, next) => {
+      context.set("requestId", context.req.header("x-request-id") ?? "generated-host-id")
       await next()
       context.header("access-control-allow-origin", "https://example.test")
       context.header("x-host-middleware", "ran")
     })
     host.notFound((context) => context.text("host not found", 404))
-    runtime.mount(host, { context: (context) => ({ requestId: context.req.header("x-request-id") ?? "missing" }) })
+    runtime.mount(host, { context: (context) => ({ requestId: context.get("requestId") }) })
     const next = toNextJsHandler({ handler: async (request) => host.fetch(request) })
 
     expect(runtime.auth).toBe(authInstance)
