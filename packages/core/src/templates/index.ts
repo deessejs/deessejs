@@ -53,3 +53,13 @@ export {
   type TemplateImageStorage,
   type TemplateImageStorageProvider,
 } from "./storage-port.js"
+export {
+  createOrganizationTemplate,
+  getOrganizationTemplateForSubmission,
+  listCurrentOrganizationTemplatePublications,
+  listOrganizationTemplatePublications,
+  listOrganizationTemplates,
+  submitOrganizationTemplate,
+  unpublishOrganizationTemplate,
+  withdrawOrganizationTemplateSubmission,
+} from "./organization-persistence.js"

@@ -1,4 +1,3 @@
-import { and, asc, desc, eq, inArray } from "drizzle-orm"
 import { ORPCError } from "@orpc/server"
 import { z } from "zod"
 import {
@@ -8,14 +7,6 @@ import {
 import { hasManagingRole } from "@workspace/auth/organization/roles"
 import { hasOrganizationProEntitlement } from "@workspace/auth/organization/entitlement"
 import {
-  db,
-  member,
-  organization,
-  templatePublications,
-  templateRepositorySnapshots,
-  templates,
-} from "@workspace/database"
-import {
   acquireTemplateRepository,
   acquireTemplateRepositoryRevision,
   InvalidTemplateSourceError,
@@ -24,7 +15,14 @@ import {
   validateTemplatePublicationSource,
   deleteOrganizationTemplateDraft,
   storeTemplateRepositoryPreview,
-  transitionPendingPublicationImageReference,
+  createOrganizationTemplate,
+  getOrganizationTemplateForSubmission,
+  listCurrentOrganizationTemplatePublications,
+  listOrganizationTemplatePublications,
+  listOrganizationTemplates,
+  submitOrganizationTemplate,
+  unpublishOrganizationTemplate,
+  withdrawOrganizationTemplateSubmission,
 } from "@workspace/core/templates"
 import { findOrganizationForMember } from "@workspace/core/organization"
 import { authGuard } from "../../auth-middleware.js"
@@ -67,59 +65,8 @@ export const list = base
 
   .output(OrganizationTemplatesListResponseV1)
   .handler(async ({ context }) => {
-    const rows = await db
-      .select({
-        id: templates.id,
-        slug: templates.slug,
-        name: templates.name,
-        descriptionOverride: templates.descriptionOverride,
-        owner: templates.owner,
-        repo: templates.repo,
-        sourceType: templates.sourceType,
-        category: templates.category,
-        labels: templates.labels,
-        imageObjectId: templates.imageObjectId,
-        licenseFallback: templates.licenseFallback,
-        canonicalUrl: templateRepositorySnapshots.canonicalUrl,
-        repositoryName: templateRepositorySnapshots.repositoryName,
-        repositoryDescription:
-          templateRepositorySnapshots.repositoryDescription,
-        snapshotLicense: templateRepositorySnapshots.license,
-        stars: templateRepositorySnapshots.stars,
-        fetchedAt: templateRepositorySnapshots.fetchedAt,
-      })
-      .from(templates)
-      .leftJoin(
-        templateRepositorySnapshots,
-        eq(templates.id, templateRepositorySnapshots.templateId)
-      )
-      .where(
-        and(
-          eq(templates.ownerType, "organization"),
-          eq(templates.organizationId, context.organization.id)
-        )
-      )
-      .orderBy(asc(templates.name), asc(templates.slug))
-
-    const currentPublications =
-      rows.length > 0
-        ? await db
-            .select({
-              id: templatePublications.id,
-              templateId: templatePublications.templateId,
-            })
-            .from(templatePublications)
-            .where(
-              and(
-                inArray(
-                  templatePublications.templateId,
-                  rows.map((row) => row.id)
-                ),
-                eq(templatePublications.publicationState, "current"),
-                eq(templatePublications.reviewStatus, "approved")
-              )
-            )
-        : []
+    const rows = await listOrganizationTemplates(context.organization.id)
+    const currentPublications = await listCurrentOrganizationTemplatePublications(rows.map((row) => row.id))
     const managedIds = rows
       .filter((row) => row.sourceType === "managed")
       .map((row) => row.id)
@@ -139,25 +86,7 @@ export const list = base
       ])
     )
 
-    const publications =
-      rows.length > 0
-        ? await db
-            .select({
-              templateId: templatePublications.templateId,
-              reviewStatus: templatePublications.reviewStatus,
-              publicationState: templatePublications.publicationState,
-              submittedAt: templatePublications.submittedAt,
-              reviewReason: templatePublications.reviewReason,
-            })
-            .from(templatePublications)
-            .where(
-              inArray(
-                templatePublications.templateId,
-                rows.map((row) => row.id)
-              )
-            )
-            .orderBy(desc(templatePublications.submittedAt))
-        : []
+    const publications = await listOrganizationTemplatePublications(rows.map((row) => row.id))
     const latestByTemplate = new Map<string, (typeof publications)[number]>()
     for (const publication of publications) {
       if (!latestByTemplate.has(publication.templateId)) {
@@ -292,73 +221,29 @@ export const create = base
       : null
 
     try {
-      return await db.transaction(async (tx) => {
-        // Recheck membership and role after GitHub I/O, immediately before
-        // writing, so a revoked member cannot finish a request in flight.
-        const [actor] = await tx
-          .select({ role: member.role })
-          .from(member)
-          .innerJoin(organization, eq(member.organizationId, organization.id))
-          .where(
-            and(
-              eq(member.userId, context.user.id),
-              eq(organization.id, context.organization.id)
-            )
-          )
-          .limit(1)
-
-        if (!actor || !hasManagingRole(actor.role)) {
-          throw errors.ORGANIZATION_ACCESS_DENIED()
-        }
-
-        const [duplicate] = await tx
-          .select({ id: templates.id })
-          .from(templates)
-          .where(
-            and(
-              eq(templates.ownerType, "organization"),
-              eq(templates.organizationId, context.organization.id),
-              eq(templates.slug, input.slug)
-            )
-          )
-          .limit(1)
-        if (duplicate) throw errors.TEMPLATE_SLUG_CONFLICT()
-
-        const [template] = await tx
-          .insert(templates)
-          .values({
-            ownerType: "organization",
-            organizationId: context.organization.id,
-            slug: input.slug,
-            name: input.name,
-            descriptionOverride: input.descriptionOverride || null,
-            owner: acquired?.owner ?? null,
-            repo: acquired?.repo ?? null,
-            sourceType: input.sourceType,
-            category: input.category,
-            labels: input.labels,
-            licenseFallback: input.licenseFallback || null,
-            access: "free",
-            imageName: null,
-            sortOrder: 0,
-          })
-          .returning({
-            id: templates.id,
-            slug: templates.slug,
-            name: templates.name,
-          })
-
-        if (!template) throw new Error("Template insert returned no row.")
-
-        if (acquired)
-          await tx.insert(templateRepositorySnapshots).values({
-            templateId: template.id,
-            ...acquired.snapshot,
-            previewImageObjectId: repositoryPreview,
-          })
-
-        return template
+      const result = await createOrganizationTemplate({
+        userId: context.user.id,
+        organizationId: context.organization.id,
+        isManagingRole,
+        template: {
+          slug: input.slug,
+          name: input.name,
+          descriptionOverride: input.descriptionOverride || null,
+          owner: acquired?.owner ?? null,
+          repo: acquired?.repo ?? null,
+          sourceType: input.sourceType,
+          category: input.category,
+          labels: input.labels,
+          licenseFallback: input.licenseFallback || null,
+        },
+        snapshot: acquired ? {
+          ...acquired.snapshot,
+          previewImageObjectId: repositoryPreview,
+        } : undefined,
       })
+      if (result.kind === "forbidden") throw errors.ORGANIZATION_ACCESS_DENIED()
+      if (result.kind === "duplicate") throw errors.TEMPLATE_SLUG_CONFLICT()
+      return result.template
     } catch (error) {
       if (hasPostgresCode(error, "23505")) {
         throw errors.TEMPLATE_SLUG_CONFLICT()
@@ -460,30 +345,10 @@ export const submit = base
       throw errors.ORGANIZATION_ACCESS_DENIED()
     }
 
-    const [template] = await db
-      .select({
-        id: templates.id,
-        slug: templates.slug,
-        name: templates.name,
-        descriptionOverride: templates.descriptionOverride,
-        owner: templates.owner,
-        repo: templates.repo,
-        sourceType: templates.sourceType,
-        category: templates.category,
-        labels: templates.labels,
-        imageName: templates.imageName,
-        imageObjectId: templates.imageObjectId,
-        licenseFallback: templates.licenseFallback,
-      })
-      .from(templates)
-      .where(
-        and(
-          eq(templates.id, input.templateId),
-          eq(templates.ownerType, "organization"),
-          eq(templates.organizationId, context.organization.id)
-        )
-      )
-      .limit(1)
+    const template = await getOrganizationTemplateForSubmission({
+      templateId: input.templateId,
+      organizationId: context.organization.id,
+    })
 
     if (!template) throw errors.ORGANIZATION_ACCESS_DENIED()
     if (!hasPublicGithubSource(template)) {
@@ -526,91 +391,38 @@ export const submit = base
     )
 
     try {
-      return await db.transaction(async (tx) => {
-        const [actor] = await tx
-          .select({ role: member.role })
-          .from(member)
-          .innerJoin(organization, eq(member.organizationId, organization.id))
-          .where(
-            and(
-              eq(member.userId, context.user.id),
-              eq(organization.id, context.organization.id)
-            )
-          )
-          .limit(1)
-
-        if (!actor || !hasManagingRole(actor.role)) {
-          throw errors.ORGANIZATION_ACCESS_DENIED()
-        }
-
-        // Serialize submission snapshotting with working-image replacement.
-        const [lockedTemplate] = await tx
-          .select({ imageObjectId: templates.imageObjectId })
-          .from(templates)
-          .where(
-            and(
-              eq(templates.id, template.id),
-              eq(templates.ownerType, "organization"),
-              eq(templates.organizationId, context.organization.id)
-            )
-          )
-          .for("update")
-          .limit(1)
-        if (!lockedTemplate) throw errors.ORGANIZATION_ACCESS_DENIED()
-
-        const [pending] = await tx
-          .select({ id: templatePublications.id })
-          .from(templatePublications)
-          .where(
-            and(
-              eq(templatePublications.templateId, template.id),
-              eq(templatePublications.reviewStatus, "pending")
-            )
-          )
-          .limit(1)
-        if (pending) throw errors.TEMPLATE_SUBMISSION_CONFLICT()
-
-        const [publication] = await tx
-          .insert(templatePublications)
-          .values({
-            templateId: template.id,
-            organizationId: context.organization.id,
-            organizationSlug: context.organization.slug,
-            organizationName: context.organization.name,
-            submittedBy: context.user.id,
-            sourceCommit: acquired.sourceCommit,
-            previewImageObjectId: repositoryPreview,
-            slug: template.slug,
-            name: template.name,
-            description:
-              template.descriptionOverride ??
-              acquired.snapshot.repositoryDescription ??
-              "",
-            owner: acquired.owner,
-            repo: acquired.repo,
-            category: template.category,
-            labels: template.labels,
-            imageName: template.imageName,
-            imageObjectId: lockedTemplate.imageObjectId,
-            license,
-            repositoryName: acquired.snapshot.repositoryName,
-            canonicalUrl: acquired.snapshot.canonicalUrl,
-            repositoryDescription: acquired.snapshot.repositoryDescription,
-            readme: acquired.snapshot.readme,
-            stars: acquired.snapshot.stars,
-            repositoryUpdatedAt: acquired.snapshot.repositoryUpdatedAt,
-            distributionRightsConfirmed: input.distributionRightsConfirmed,
-          })
-          .returning({
-            id: templatePublications.id,
-            sourceCommit: templatePublications.sourceCommit,
-          })
-
-        if (!publication) {
-          throw new Error("Template publication insert returned no row.")
-        }
-        return publication
+      const result = await submitOrganizationTemplate({
+        userId: context.user.id,
+        organizationId: context.organization.id,
+        organizationSlug: context.organization.slug,
+        organizationName: context.organization.name,
+        templateId: template.id,
+        sourceCommit: acquired.sourceCommit,
+        previewImageObjectId: repositoryPreview,
+        submittedBy: context.user.id,
+        distributionRightsConfirmed: input.distributionRightsConfirmed,
+        isManagingRole,
+        publication: {
+          slug: template.slug,
+          name: template.name,
+          description: template.descriptionOverride ?? acquired.snapshot.repositoryDescription ?? "",
+          owner: acquired.owner,
+          repo: acquired.repo,
+          category: template.category,
+          labels: template.labels,
+          imageName: template.imageName,
+          license,
+          repositoryName: acquired.snapshot.repositoryName,
+          canonicalUrl: acquired.snapshot.canonicalUrl,
+          repositoryDescription: acquired.snapshot.repositoryDescription,
+          readme: acquired.snapshot.readme,
+          stars: acquired.snapshot.stars,
+          repositoryUpdatedAt: acquired.snapshot.repositoryUpdatedAt,
+        },
       })
+      if (result.kind === "forbidden" || result.kind === "not-found") throw errors.ORGANIZATION_ACCESS_DENIED()
+      if (result.kind === "pending") throw errors.TEMPLATE_SUBMISSION_CONFLICT()
+      return result.publication
     } catch (error) {
       if (hasPostgresCode(error, "23505")) {
         throw errors.TEMPLATE_SUBMISSION_CONFLICT()
@@ -650,43 +462,15 @@ export const withdraw = base
       throw errors.ORGANIZATION_ACCESS_DENIED()
     }
 
-    return db.transaction(async (tx) => {
-      const [actor] = await tx
-        .select({ role: member.role })
-        .from(member)
-        .innerJoin(organization, eq(member.organizationId, organization.id))
-        .where(
-          and(
-            eq(member.userId, context.user.id),
-            eq(organization.id, context.organization.id)
-          )
-        )
-        .limit(1)
-      if (!actor || !hasManagingRole(actor.role)) {
-        throw errors.ORGANIZATION_ACCESS_DENIED()
-      }
-
-      const [pending] = await tx
-        .select({ id: templatePublications.id })
-        .from(templatePublications)
-        .where(
-          and(
-            eq(templatePublications.templateId, input.templateId),
-            eq(templatePublications.organizationId, context.organization.id),
-            eq(templatePublications.reviewStatus, "pending")
-          )
-        )
-        .limit(1)
-      const withdrawn = pending
-        ? await transitionPendingPublicationImageReference(
-            tx,
-            pending.id,
-            "withdrawn"
-          )
-        : null
-      if (!withdrawn) throw errors.TEMPLATE_SUBMISSION_NOT_PENDING()
-      return withdrawn
+    const result = await withdrawOrganizationTemplateSubmission({
+      userId: context.user.id,
+      organizationId: context.organization.id,
+      templateId: input.templateId,
+      isManagingRole,
     })
+    if (result.kind === "forbidden") throw errors.ORGANIZATION_ACCESS_DENIED()
+    if (result.kind === "not-pending") throw errors.TEMPLATE_SUBMISSION_NOT_PENDING()
+    return { id: result.id }
   })
 
 export const permanentlyDeleteDraft = base
@@ -768,86 +552,17 @@ export const unpublish = base
       throw errors.ORGANIZATION_ACCESS_DENIED()
     }
 
-    return db.transaction(async (tx) => {
-      const [actor] = await tx
-        .select({ role: member.role })
-        .from(member)
-        .innerJoin(organization, eq(member.organizationId, organization.id))
-        .where(
-          and(
-            eq(member.userId, context.user.id),
-            eq(organization.id, context.organization.id)
-          )
-        )
-        .limit(1)
-      if (!actor || !hasManagingRole(actor.role)) {
-        throw errors.ORGANIZATION_ACCESS_DENIED()
-      }
-
-      const [template] = await tx
-        .select({ id: templates.id })
-        .from(templates)
-        .where(
-          and(
-            eq(templates.id, input.templateId),
-            eq(templates.ownerType, "organization"),
-            eq(templates.organizationId, context.organization.id)
-          )
-        )
-        .for("update")
-        .limit(1)
-      if (!template) throw errors.ORGANIZATION_ACCESS_DENIED()
-
-      const [publication] = await tx
-        .select({
-          id: templatePublications.id,
-          reviewStatus: templatePublications.reviewStatus,
-          publicationState: templatePublications.publicationState,
-        })
-        .from(templatePublications)
-        .where(
-          and(
-            eq(templatePublications.id, input.publicationId),
-            eq(templatePublications.templateId, template.id),
-            eq(templatePublications.organizationId, context.organization.id)
-          )
-        )
-        .for("update")
-        .limit(1)
-
-      if (
-        publication?.reviewStatus === "approved" &&
-        publication.publicationState === "removed"
-      ) {
-        return { id: publication.id, publicationState: "removed" as const }
-      }
-      if (
-        !publication ||
-        publication.reviewStatus !== "approved" ||
-        publication.publicationState !== "current"
-      ) {
-        throw errors.TEMPLATE_PUBLICATION_NOT_CURRENT()
-      }
-
-      const [removed] = await tx
-        .update(templatePublications)
-        .set({
-          publicationState: "removed",
-          removedBy: context.user.id,
-          removedAt: new Date(),
-          removalReason: "Unpublished by an organization manager.",
-        })
-        .where(
-          and(
-            eq(templatePublications.id, publication.id),
-            eq(templatePublications.reviewStatus, "approved"),
-            eq(templatePublications.publicationState, "current")
-          )
-        )
-        .returning({ id: templatePublications.id })
-      if (!removed) throw errors.TEMPLATE_PUBLICATION_NOT_CURRENT()
-      return { id: removed.id, publicationState: "removed" as const }
+    const result = await unpublishOrganizationTemplate({
+      userId: context.user.id,
+      organizationId: context.organization.id,
+      templateId: input.templateId,
+      publicationId: input.publicationId,
+      removedAt: new Date(),
+      isManagingRole,
     })
+    if (result.kind === "forbidden" || result.kind === "not-found") throw errors.ORGANIZATION_ACCESS_DENIED()
+    if (result.kind === "not-current") throw errors.TEMPLATE_PUBLICATION_NOT_CURRENT()
+    return { id: result.id, publicationState: "removed" as const }
   })
 
 export const organizationTemplatesRouter = {

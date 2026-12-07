@@ -59,6 +59,11 @@
       "import": "./dist/queries/template-catalog.js",
       "default": "./dist/queries/template-catalog.js"
     },
+    "./queries/organization-templates": {
+      "types": "./dist/queries/organization-templates.d.ts",
+      "import": "./dist/queries/organization-templates.js",
+      "default": "./dist/queries/organization-templates.js"
+    },
     "./queries/blocks": {
       "types": "./dist/queries/blocks.d.ts",
       "import": "./dist/queries/blocks.js",
