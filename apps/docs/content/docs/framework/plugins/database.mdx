@@ -24,6 +24,8 @@ It also declares `posts_status_published_at_idx` over `status` and `publishedAt`
 
 The Blog plugin owns the meaning and operations of `posts`. The consuming application owns the generated Drizzle schema files, migration files, migration execution, database connection, and pool lifecycle. The adapter package's own integration-test fixtures are isolated and do not participate in the DeesseJS product database.
 
+When the built-in Admin plugin is enabled, it also contributes Better Auth's Admin plugin to the auth configuration. Better Auth's CLI generates its auth schema. In the first-party example, the generated auth schema adds `user.role`, `user.banned`, `user.banReason`, `user.banExpires`, and `session.impersonatedBy`; the example's Drizzle migrations add the corresponding `role`, `banned`, `ban_reason`, `ban_expires`, and `impersonated_by` columns. These are Better Auth-owned auth fields, not fields contributed by the Blog model or the Deesse database service. Keep `auth.ts` generated from the auth configuration and deliver its schema through the host application's migrations.
+
 ## Generate and review schema
 
 The first-party `examples/next-shadcn-admin/apps/web` example defines these scripts in its package manifest:

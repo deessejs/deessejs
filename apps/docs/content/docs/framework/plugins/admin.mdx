@@ -42,6 +42,15 @@ export const reportsAdminPage = adminPage({
 
 Add `reportsAdminPage` to the pages passed to `admin({ pages: [...] })`. `group` and `order` are page metadata; the current built-in sidebar sorts by `order` and displays each page's title. It does not render group headings.
 
+For example, if the definition is in `apps/web/plugins/reports-admin-page.tsx`, add it alongside the other registrations:
+
+```ts
+import { admin } from "deesse/plugins/admin"
+import { reportsAdminPage } from "./plugins/reports-admin-page.js"
+
+export const plugins = [admin({ pages: [reportsAdminPage] })] as const
+```
+
 The built-in renderer first resolves the session. Anonymous users are redirected to `signInPath`; signed-in users without the `admin` role receive an access-denied page. Only after that global Admin role check does it invoke the page's optional `authorize` callback. Use this callback for an additional server-side rule, not as a replacement for the Admin role check. API procedures called by the page still need their own authorization checks.
 
 ## Mount the Next.js route
@@ -84,6 +93,6 @@ The Admin styles entry registers the component source with Tailwind CSS v4. It d
 
 ## Related source
 
-- [Admin plugin exports](https://github.com/deessejs/deessejs/blob/staging/apps/deesse/src/plugins/admin/index.ts)
-- [Next.js Admin renderer](https://github.com/deessejs/deessejs/blob/staging/apps/deesse/src/plugins/admin/next.tsx)
-- [First-party Blog page registration](https://github.com/deessejs/deessejs/blob/staging/apps/deesse/examples/next-shadcn-admin/apps/web/plugins.ts)
+- [Admin plugin exports](https://github.com/deessejs/deessejs/blob/b7f0c34093071b88442feabf1a0ab92f08e18604/apps/deesse/src/plugins/admin/index.ts)
+- [Next.js Admin renderer](https://github.com/deessejs/deessejs/blob/b7f0c34093071b88442feabf1a0ab92f08e18604/apps/deesse/src/plugins/admin/next.tsx)
+- [First-party Blog page registration](https://github.com/deessejs/deessejs/blob/b7f0c34093071b88442feabf1a0ab92f08e18604/examples/next-shadcn-admin/apps/web/plugins.ts)

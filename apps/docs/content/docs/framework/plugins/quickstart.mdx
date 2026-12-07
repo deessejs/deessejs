@@ -3,23 +3,27 @@ title: Create and register a plugin
 description: Add a small typed API plugin to a DeesseJS runtime and call it from an application.
 ---
 
-This guide adds a `status` endpoint that returns `{ status: "ready" }`. It uses the runtime API only, so it adds no model and requires no database migration.
+This guide adds a `reports.summary` endpoint that returns a small monthly summary. It uses the runtime API only, so it adds no model and requires no database migration. The later [routes guide](./routes-and-clients) adds authorization to this same feature, and the [Admin guide](./admin) adds its navigation page.
+
+## Before you begin
+
+Use an application that already depends on `deesse` and `@orpc/server`, has a compatible database adapter and Better Auth configuration, and exports its configured `deesse` instance. This guide adds a plugin to that existing setup.
 
 ## Define the plugin
 
-Create `apps/web/plugins/status.ts`:
+Create `apps/web/plugins/reports.ts`:
 
 ```ts
 import { os } from "@orpc/server"
 import { plugin } from "deesse"
 
-const statusRouter = os.router({
-  get: os.handler(() => ({ status: "ready" as const })),
+const reportsRouter = os.router({
+  summary: os.handler(() => ({ month: "2026-12", publishedPosts: 8 })),
 })
 
-export const statusPlugin = plugin({
-  id: "status",
-  handler: () => ({ api: { router: statusRouter } }),
+export const reportsPlugin = plugin({
+  id: "reports",
+  handler: () => ({ api: { router: reportsRouter } }),
 })
 ```
 
@@ -31,12 +35,12 @@ Add the registration to the existing `createDeesse` configuration in `apps/web/d
 
 ```ts
 import { createDeesse } from "deesse"
-import { statusPlugin } from "./plugins/status.js"
+import { reportsPlugin } from "./plugins/reports.js"
 
 export const deesse = createDeesse({
   database,
   auth,
-  plugins: [statusPlugin()],
+  plugins: [reportsPlugin()],
 })
 ```
 
@@ -53,13 +57,13 @@ import type { deesse } from "./deesse.config.js"
 export const client = createClient({ server: deesseServer<typeof deesse>() })
 ```
 
-The inferred client can call the router at `client.api.status.get()`. In server code, call the composed API directly and pass request headers so Better Auth can resolve the caller:
+The inferred client can call the router at `client.api.reports.summary()`. In server code, call the composed API directly and pass request headers so Better Auth can resolve the caller:
 
 ```ts
 import { headers } from "next/headers"
 import { deesse } from "./deesse.config.js"
 
-const result = await deesse.api.status.get({ headers: await headers() })
+const result = await deesse.api.reports.summary({ headers: await headers() })
 ```
 
 `deesse/react` exports `createClient` and `deesseServer`; `deesse/next` exports `toNextJsHandler` to connect the runtime to a Next.js route handler. See [Routes, contracts, and clients](./routes-and-clients) for the complete route and authorization boundaries.

@@ -45,6 +45,10 @@ This reduced manifest follows the first-party descriptor. `$schema` and `formatV
         "to": { "package": "cache", "path": "package.json" }
       },
       {
+        "from": "files/cache/tsconfig.json",
+        "to": { "package": "cache", "path": "tsconfig.json" }
+      },
+      {
         "from": "files/cache/src/cache.ts",
         "to": { "package": "cache", "path": "src/cache.ts" }
       },

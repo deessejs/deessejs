@@ -7,10 +7,10 @@ A plugin's oRPC router is composed into the Deesse runtime API. The Next.js host
 
 ## Define an input and guarded procedure
 
-The `status` endpoint from the [quickstart](./quickstart) is public and has no input. For a protected operation, validate its input with Zod and check the request-scoped user in the handler. This example follows the shipped Blog management procedure's explicit unauthorized/forbidden distinction:
+The `reports.summary` endpoint from the [quickstart](./quickstart) is public and has no input. To protect a report operation, validate its input with Zod and check the request-scoped user in the handler. This example follows the shipped Blog management procedure's explicit unauthorized/forbidden distinction:
 
 ```ts
-import { ORPCError, os } from "@orpc/server"
+import { ORPCError } from "@orpc/server"
 import { z } from "zod"
 import { createPluginApi, plugin } from "deesse"
 
@@ -19,7 +19,8 @@ const router = api.router({
   dashboard: api.input(z.object({ limit: z.number().int().min(1).max(20) }))
     .handler(({ context, input }) => {
       if (!context.user) throw new ORPCError("UNAUTHORIZED")
-      if (context.user.role !== "admin") throw new ORPCError("FORBIDDEN")
+      const roles = typeof context.user.role === "string" ? context.user.role.split(",") : []
+      if (!roles.includes("admin")) throw new ORPCError("FORBIDDEN")
       return { limit: input.limit }
     }),
 })
@@ -64,7 +65,7 @@ import type { deesse } from "@deesse-config"
 export const client = createClient({ server: deesseServer<typeof deesse>() })
 ```
 
-With `reportsPlugin()` registered, the inferred API includes `client.api.reports.dashboard({ limit: 10 })`. For the Blog plugin the existing client usage is `client.api.blog.published.list(...)` or `client.api.blog.management.list(...)`.
+With the quickstart's `reportsPlugin()` updated to include this guarded procedure, the inferred API includes `client.api.reports.dashboard({ limit: 10 })`. For the shipped Blog plugin, existing procedures include `client.api.blog.published.list(...)` and `client.api.blog.management.list(...)`.
 
 In server code, use `deesse.api` and pass headers from the incoming request. The runtime resolves the session for that call. Direct server calls do not accept caller-supplied user or session overrides. For a host route that needs access decisions before rendering, use a server-side guard as the Admin renderer does; client-side checks are not a security boundary.
 
