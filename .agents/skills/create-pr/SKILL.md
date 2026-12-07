@@ -52,6 +52,8 @@ Open or update the one reviewable PR that records authorized work in progress. D
 
    Replace the example labels with the exact existing labels selected for this PR. If no labels apply, add none. Report which labels were applied.
 
+   Never apply `ready-for-final-review` while opening or updating a PR. That handoff label is reserved for the coordinator after the exact-head readiness gate in [implement-issue](implement-issue/SKILL.md) passes. Do not copy it from an issue or infer readiness from green CI.
+
 8. **Report the result.** Give the PR URL, confirm its base, report whether the Development link and labels were applied, and state which verification commands were run or skipped. A draft remains not-ready while any required CI, exact-head native review, coordinator gate, or unresolved scope remains incomplete. Human merge authority is separate; never merge or deploy.
 
 ## Boundaries
