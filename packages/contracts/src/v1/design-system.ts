@@ -67,5 +67,6 @@ export const DesignSystemRollbackInputV1 = DesignSystemVersionActionInputV1.exte
 }).strict()
 
 export type DesignSystemKindV1 = z.infer<typeof DesignSystemKindV1>
+export type DesignSystemDraftInputV1 = z.infer<typeof DesignSystemDraftInputV1>
 export type DesignSystemMetadataV1 = z.infer<typeof DesignSystemMetadataV1>
 export type DesignSystemRegistryItemV1 = z.infer<typeof DesignSystemRegistryItemV1>

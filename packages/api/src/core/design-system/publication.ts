@@ -1,8 +1,11 @@
 import { and, eq, isNotNull, sql } from "drizzle-orm"
-import { DesignSystemRegistryItemV1 } from "@workspace/contracts/v1"
+import {
+  DesignSystemRegistryItemV1,
+  type DesignSystemRegistryItemV1 as RegistryItem,
+} from "@workspace/contracts/v1"
 import { db, designSystemItems, designSystemVersions } from "@workspace/database"
 
-export type PublishedRegistryItem = ReturnType<typeof DesignSystemRegistryItemV1.parse>
+export type PublishedRegistryItem = RegistryItem
 
 export async function listPublishedRegistryItems(): Promise<PublishedRegistryItem[]> {
   const rows = await db

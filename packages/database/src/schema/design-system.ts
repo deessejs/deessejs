@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm"
 import {
   check,
+  foreignKey,
   index,
   integer,
   pgEnum,
@@ -64,11 +65,18 @@ export const designSystemVersions = pgTable("design_system_versions", {
 /** Append-only publication history. */
 export const designSystemPublicationEvents = pgTable("design_system_publication_events", {
   id: uuid("id").defaultRandom().primaryKey(),
-  itemId: uuid("item_id").notNull().references(() => designSystemItems.id, { onDelete: "restrict" }),
+  itemId: uuid("item_id").notNull(),
   eventType: designSystemEventType("event_type").notNull(),
   fromVersion: integer("from_version"),
   toVersion: integer("to_version"),
   reason: text("reason"),
   actorId: text("actor_id").notNull().references(() => user.id, { onDelete: "restrict" }),
   occurredAt: timestamp("occurred_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
-}, (table) => [index("design_system_publication_events_item_idx").on(table.itemId, table.occurredAt.desc())])
+}, (table) => [
+  foreignKey({
+    name: "design_system_events_item_fk",
+    columns: [table.itemId],
+    foreignColumns: [designSystemItems.id],
+  }).onDelete("restrict"),
+  index("design_system_publication_events_item_idx").on(table.itemId, table.occurredAt.desc()),
+])

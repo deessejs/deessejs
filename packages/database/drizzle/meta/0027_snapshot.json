@@ -1,5 +1,5 @@
 {
-  "id": "7dcc82d1-b113-400f-b99f-65f1b48bf96d",
+  "id": "b6e8db03-9dd5-4d6f-b16d-fed6e5cf490a",
   "prevId": "16ef074c-79b7-4f8e-b6ea-c7f868ed311f",
   "version": "7",
   "dialect": "postgresql",
@@ -6069,12 +6069,12 @@
         }
       },
       "foreignKeys": {
-        "design_system_publication_events_item_id_design_system_items_id_fk": {
-          "name": "design_system_publication_events_item_id_design_system_items_id_fk",
+        "design_system_publication_events_actor_id_user_id_fk": {
+          "name": "design_system_publication_events_actor_id_user_id_fk",
           "tableFrom": "design_system_publication_events",
-          "tableTo": "design_system_items",
+          "tableTo": "user",
           "columnsFrom": [
-            "item_id"
+            "actor_id"
           ],
           "columnsTo": [
             "id"
@@ -6082,12 +6082,12 @@
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
-        "design_system_publication_events_actor_id_user_id_fk": {
-          "name": "design_system_publication_events_actor_id_user_id_fk",
+        "design_system_events_item_fk": {
+          "name": "design_system_events_item_fk",
           "tableFrom": "design_system_publication_events",
-          "tableTo": "user",
+          "tableTo": "design_system_items",
           "columnsFrom": [
-            "actor_id"
+            "item_id"
           ],
           "columnsTo": [
             "id"
