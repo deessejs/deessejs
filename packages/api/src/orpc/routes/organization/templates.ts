@@ -22,8 +22,7 @@ import {
   InvalidTemplatePublicationSourceError,
   TemplateSourceFetchError,
   validateTemplatePublicationSource,
-  deleteUnreferencedTemplateDraft,
-  TemplateDeleteUnavailableError,
+  deleteOrganizationTemplateDraft,
   storeTemplateRepositoryPreview,
   transitionPendingPublicationImageReference,
 } from "@workspace/core/templates"
@@ -722,38 +721,17 @@ export const permanentlyDeleteDraft = base
       throw errors.ORGANIZATION_ACCESS_DENIED()
     }
 
-    return db.transaction(async (tx) => {
-      const [actor] = await tx
-        .select({ role: member.role })
-        .from(member)
-        .innerJoin(organization, eq(member.organizationId, organization.id))
-        .where(
-          and(
-            eq(member.userId, context.user.id),
-            eq(organization.id, context.organization.id)
-          )
-        )
-        .limit(1)
-        .for("share", { of: member })
-      if (!actor || !hasManagingRole(actor.role)) {
-        throw errors.ORGANIZATION_ACCESS_DENIED()
-      }
-
-      try {
-        const id = await deleteUnreferencedTemplateDraft(tx, {
-          templateId: input.templateId,
-          ownerType: "organization",
-          organizationId: context.organization.id,
-        })
-        if (!id) throw new ORPCError("NOT_FOUND")
-        return { id }
-      } catch (error) {
-        if (error instanceof TemplateDeleteUnavailableError) {
-          throw errors.TEMPLATE_DELETE_UNAVAILABLE()
-        }
-        throw error
-      }
+    const result = await deleteOrganizationTemplateDraft({
+      userId: context.user.id,
+      organizationId: context.organization.id,
+      templateId: input.templateId,
     })
+    if (result.kind === "forbidden")
+      throw errors.ORGANIZATION_ACCESS_DENIED()
+    if (result.kind === "not-found") throw new ORPCError("NOT_FOUND")
+    if (result.kind === "unavailable")
+      throw errors.TEMPLATE_DELETE_UNAVAILABLE()
+    return { id: result.id }
   })
 
 const unpublishInput = z.object({

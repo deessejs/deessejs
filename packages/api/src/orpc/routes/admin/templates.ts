@@ -1,7 +1,5 @@
 import { ORPCError } from "@orpc/server"
-import { and, eq } from "drizzle-orm"
 import { z } from "zod"
-import { db, user } from "@workspace/database"
 import { TEMPLATE_IMAGE_FILENAMES } from "@workspace/core/templates/image-names"
 import { CATEGORY_SLUGS } from "@workspace/core/templates/labels"
 import {
@@ -13,8 +11,7 @@ import {
   listAdminPlatformTemplates,
   platformTemplateSlugExists,
   updateAdminPlatformTemplate,
-  deleteUnreferencedTemplateDraft,
-  TemplateDeleteUnavailableError,
+  deletePlatformTemplateDraft,
 } from "@workspace/core/templates"
 import { adminProcedure } from "../../admin-middleware.js"
 import { API_BASE_PATH } from "../../../constants/base-path.js"
@@ -229,30 +226,15 @@ export const permanentlyDeleteDraft = adminProcedure
   })
   .output(z.object({ id: z.string().uuid() }))
   .handler(async ({ context, input, errors }) => {
-    return db.transaction(async (tx) => {
-      const [actor] = await tx
-        .select({ id: user.id })
-        .from(user)
-        .where(and(eq(user.id, context.user.id), eq(user.role, "admin")))
-        .limit(1)
-        .for("share")
-
-      if (!actor) throw new ORPCError("FORBIDDEN")
-
-      try {
-        const id = await deleteUnreferencedTemplateDraft(tx, {
-          templateId: input.id,
-          ownerType: "platform",
-        })
-        if (!id) throw new ORPCError("NOT_FOUND")
-        return { id }
-      } catch (error) {
-        if (error instanceof TemplateDeleteUnavailableError) {
-          throw errors.TEMPLATE_DELETE_UNAVAILABLE()
-        }
-        throw error
-      }
+    const result = await deletePlatformTemplateDraft({
+      userId: context.user.id,
+      templateId: input.id,
     })
+    if (result.kind === "forbidden") throw new ORPCError("FORBIDDEN")
+    if (result.kind === "not-found") throw new ORPCError("NOT_FOUND")
+    if (result.kind === "unavailable")
+      throw errors.TEMPLATE_DELETE_UNAVAILABLE()
+    return { id: result.id }
   })
 
 export const adminTemplatesRouter = {

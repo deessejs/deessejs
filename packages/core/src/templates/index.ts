@@ -1,6 +1,6 @@
 export {
-  deleteUnreferencedTemplateDraft,
-  TemplateDeleteUnavailableError,
+  deleteOrganizationTemplateDraft,
+  deletePlatformTemplateDraft,
   type TemplateDeleteScope,
 } from "./lifecycle.js"
 export {

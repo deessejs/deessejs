@@ -73,6 +73,11 @@
       "types": "./dist/queries/template-admin.d.ts",
       "import": "./dist/queries/template-admin.js",
       "default": "./dist/queries/template-admin.js"
+    },
+    "./queries/template-deletion": {
+      "types": "./dist/queries/template-deletion.d.ts",
+      "import": "./dist/queries/template-deletion.js",
+      "default": "./dist/queries/template-deletion.js"
     }
   },
   "types": "./dist/index.d.ts",

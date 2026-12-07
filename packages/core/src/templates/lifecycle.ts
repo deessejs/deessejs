@@ -1,110 +1,68 @@
-import { and, eq } from "drizzle-orm"
+import { hasManagingRole } from "@workspace/auth/organization/roles"
 import {
-  db,
-  managedReleaseUploads,
-  managedReleases,
-  templateImageUploads,
-  templatePublications,
-  templateRepositorySnapshots,
-  templates,
-} from "@workspace/database"
-
-type TemplateTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0]
+  withTemplateDeletionTransaction,
+  type TemplateDeletionTransaction,
+} from "@workspace/database/queries/template-deletion"
 
 export type TemplateDeleteScope =
   | { templateId: string; ownerType: "platform" }
-  | { templateId: string; ownerType: "organization"; organizationId: string }
+  | {
+      templateId: string
+      ownerType: "organization"
+      organizationId: string
+    }
 
-export class TemplateDeleteUnavailableError extends Error {
-  constructor() {
-    super("TEMPLATE_DELETE_UNAVAILABLE")
-    this.name = "TemplateDeleteUnavailableError"
+async function deleteDraftInTransaction(
+  transaction: TemplateDeletionTransaction,
+  scope: TemplateDeleteScope
+): Promise<
+  | { kind: "not-found" }
+  | { kind: "unavailable" }
+  | { kind: "deleted"; id: string }
+> {
+  const draft = await transaction.inspectDraft(scope)
+  if (!draft) return { kind: "not-found" }
+  if (
+    draft.sourceType !== "managed" ||
+    draft.access !== "free" ||
+    draft.imageObjectId !== null ||
+    (await draft.hasDependencies())
+  ) {
+    return { kind: "unavailable" }
   }
+  const id = await transaction.deleteDraft(scope)
+  return id ? { kind: "deleted", id } : { kind: "not-found" }
 }
 
-/**
- * Permanently remove only an isolated managed draft. The caller owns
- * authorization; this function enforces the lifecycle and data dependencies
- * shared by organization and platform entry points.
- */
-export async function deleteUnreferencedTemplateDraft(
-  tx: TemplateTransaction,
-  scope: TemplateDeleteScope
-): Promise<string | null> {
-  const ownerScope =
-    scope.ownerType === "organization"
-      ? and(
-          eq(templates.ownerType, scope.ownerType),
-          eq(templates.organizationId, scope.organizationId)
-        )
-      : eq(templates.ownerType, scope.ownerType)
-  const [template] = await tx
-    .select({
-      id: templates.id,
-      sourceType: templates.sourceType,
-      access: templates.access,
-      imageObjectId: templates.imageObjectId,
+export async function deletePlatformTemplateDraft(input: {
+  userId: string
+  templateId: string
+}) {
+  return withTemplateDeletionTransaction(async (transaction) => {
+    if (!(await transaction.isPlatformAdmin(input.userId)))
+      return { kind: "forbidden" as const }
+    return deleteDraftInTransaction(transaction, {
+      templateId: input.templateId,
+      ownerType: "platform",
     })
-    .from(templates)
-    .where(and(eq(templates.id, scope.templateId), ownerScope))
-    .for("update")
-    .limit(1)
+  })
+}
 
-  if (!template) return null
-  if (
-    template.sourceType !== "managed" ||
-    template.access !== "free" ||
-    template.imageObjectId !== null
-  ) {
-    throw new TemplateDeleteUnavailableError()
-  }
-
-  const [publication] = await tx
-    .select({ id: templatePublications.id })
-    .from(templatePublications)
-    .where(eq(templatePublications.templateId, template.id))
-    .limit(1)
-  const [snapshot] = await tx
-    .select({ templateId: templateRepositorySnapshots.templateId })
-    .from(templateRepositorySnapshots)
-    .where(eq(templateRepositorySnapshots.templateId, template.id))
-    .limit(1)
-  const [imageUpload] = await tx
-    .select({ id: templateImageUploads.id })
-    .from(templateImageUploads)
-    .where(eq(templateImageUploads.templateId, template.id))
-    .limit(1)
-  const [releaseUpload] = await tx
-    .select({ id: managedReleaseUploads.id })
-    .from(managedReleaseUploads)
-    .where(
-      and(
-        eq(managedReleaseUploads.kind, "template"),
-        eq(managedReleaseUploads.templateId, template.id)
-      )
+export async function deleteOrganizationTemplateDraft(input: {
+  userId: string
+  organizationId: string
+  templateId: string
+}) {
+  return withTemplateDeletionTransaction(async (transaction) => {
+    const role = await transaction.findOrganizationRole(
+      input.userId,
+      input.organizationId
     )
-    .limit(1)
-  const [release] = await tx
-    .select({ id: managedReleases.id })
-    .from(managedReleases)
-    .where(
-      and(
-        eq(managedReleases.kind, "template"),
-        eq(managedReleases.templateId, template.id)
-      )
-    )
-    .limit(1)
-
-  if (
-    [publication, snapshot, imageUpload, releaseUpload, release].some(Boolean)
-  ) {
-    throw new TemplateDeleteUnavailableError()
-  }
-
-  const [deleted] = await tx
-    .delete(templates)
-    .where(and(eq(templates.id, template.id), ownerScope))
-    .returning({ id: templates.id })
-
-  return deleted?.id ?? null
+    if (!role || !hasManagingRole(role)) return { kind: "forbidden" as const }
+    return deleteDraftInTransaction(transaction, {
+      templateId: input.templateId,
+      ownerType: "organization",
+      organizationId: input.organizationId,
+    })
+  })
 }
