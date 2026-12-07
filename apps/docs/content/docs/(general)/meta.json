@@ -1,0 +1,22 @@
+{
+  "title": "DéesseJS",
+  "description": "Guides for the DeesseJS platform, CLI, and projects.",
+  "root": true,
+  "pagesIndex": "index",
+  "pages": [
+    "---Introduction---",
+    "index",
+    "what-is-deessejs",
+    "comparisons",
+    "organizations",
+    "---CLI---",
+    "cli-introduction",
+    "cli-auth",
+    "cli-commands",
+    "cli-blocks",
+    "community-templates",
+    "template-authoring",
+    "---Projects---",
+    "projects-github-import"
+  ]
+}
