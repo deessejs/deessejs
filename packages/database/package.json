@@ -28,6 +28,16 @@
       "types": "./dist/queries/feature-flags.d.ts",
       "import": "./dist/queries/feature-flags.js",
       "default": "./dist/queries/feature-flags.js"
+    },
+    "./queries/github-app": {
+      "types": "./dist/queries/github-app.d.ts",
+      "import": "./dist/queries/github-app.js",
+      "default": "./dist/queries/github-app.js"
+    },
+    "./queries/managed-releases": {
+      "types": "./dist/queries/managed-releases.d.ts",
+      "import": "./dist/queries/managed-releases.js",
+      "default": "./dist/queries/managed-releases.js"
     }
   },
   "types": "./dist/index.d.ts",

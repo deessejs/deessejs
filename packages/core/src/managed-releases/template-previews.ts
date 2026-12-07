@@ -1,5 +1,4 @@
-import { and, desc, eq, inArray } from "drizzle-orm"
-import { db, managedReleases } from "@workspace/database"
+import { listReadyManagedTemplateReleases } from "@workspace/database/queries/managed-releases"
 
 export type ManagedReleasePreviewStore = {
   createDownloadUrl(input: {
@@ -27,21 +26,7 @@ export async function getManagedTemplateReleaseSummaries(
 ): Promise<Map<string, ManagedTemplateReleaseSummary>> {
   if (templateIds.length === 0) return new Map()
 
-  const releases = await db
-    .select({
-      templateId: managedReleases.templateId,
-      previewKey: managedReleases.previewKey,
-      createdAt: managedReleases.createdAt,
-    })
-    .from(managedReleases)
-    .where(
-      and(
-        inArray(managedReleases.templateId, templateIds),
-        eq(managedReleases.kind, "template"),
-        eq(managedReleases.status, "ready")
-      )
-    )
-    .orderBy(desc(managedReleases.createdAt))
+  const releases = await listReadyManagedTemplateReleases(templateIds)
 
   const latestByTemplate = new Map<string, (typeof releases)[number]>()
   for (const release of releases) {

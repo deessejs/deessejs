@@ -1,37 +1,26 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-const { dbSelect, signPreview } = vi.hoisted(() => ({
-  dbSelect: vi.fn(),
+const { listReleases, signPreview } = vi.hoisted(() => ({
+  listReleases: vi.fn(),
   signPreview: vi.fn(),
 }))
 
-vi.mock("@workspace/database", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@workspace/database")>()
-  return { ...actual, db: { select: dbSelect } }
+vi.mock("@workspace/database/queries/managed-releases", () => ({
+  listReadyManagedTemplateReleases: listReleases,
 })
 import { getManagedTemplateReleaseSummaries } from "../src/managed-releases/template-previews.js"
 
 const storage = { getPreviewStore: () => ({ createDownloadUrl: signPreview }) }
 
-function query(rows: unknown[]) {
-  const result = {
-    from: vi.fn(),
-    where: vi.fn(),
-    orderBy: vi.fn().mockResolvedValue(rows),
-  }
-  result.from.mockReturnValue(result)
-  result.where.mockReturnValue(result)
-  dbSelect.mockReturnValue(result)
-}
-
 describe("managed template release summaries", () => {
   beforeEach(() => {
     vi.clearAllMocks()
     signPreview.mockResolvedValue("https://r2.invalid/preview?signature=short")
+    listReleases.mockResolvedValue([])
   })
 
   it("signs the latest ready preview for five minutes", async () => {
-    query([
+    listReleases.mockResolvedValue([
       {
         templateId: "template-1",
         previewKey: "managed-releases/previews/template/opaque",
@@ -59,7 +48,7 @@ describe("managed template release summaries", () => {
   })
 
   it("keeps installability without a preview and does not sign absent assets", async () => {
-    query([
+    listReleases.mockResolvedValue([
       {
         templateId: "template-1",
         previewKey: null,
@@ -79,6 +68,6 @@ describe("managed template release summaries", () => {
     await expect(getManagedTemplateReleaseSummaries([], storage)).resolves.toEqual(
       new Map()
     )
-    expect(dbSelect).not.toHaveBeenCalled()
+    expect(listReleases).not.toHaveBeenCalled()
   })
 })

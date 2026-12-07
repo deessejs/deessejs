@@ -4,8 +4,11 @@ import {
   randomBytes,
   randomUUID,
 } from "node:crypto"
-import { and, eq } from "drizzle-orm"
-import { db, githubUserConnection } from "@workspace/database"
+import {
+  findGitHubUserConnection,
+  updateGitHubUserConnectionTokens,
+  upsertGitHubUserConnection,
+} from "@workspace/database/queries/github-app"
 import { serverEnv } from "@workspace/env/server"
 import { z } from "zod"
 
@@ -132,46 +135,29 @@ export async function saveGitHubUserConnection(input: {
   refreshTokenExpiresAt?: Date
 }) {
   const now = new Date()
-  await db
-    .insert(githubUserConnection)
-    .values({
-      id: randomUUID(),
-      userId: input.userId,
-      githubUserId: input.githubUserId,
-      githubLogin: input.githubLogin,
-      accessTokenEncrypted: encryptGitHubToken(input.accessToken),
-      refreshTokenEncrypted: input.refreshToken
-        ? encryptGitHubToken(input.refreshToken)
-        : null,
-      accessTokenExpiresAt: input.accessTokenExpiresAt ?? null,
-      refreshTokenExpiresAt: input.refreshTokenExpiresAt ?? null,
-      createdAt: now,
-      updatedAt: now,
-    })
-    .onConflictDoUpdate({
-      target: githubUserConnection.userId,
-      set: {
-        githubUserId: input.githubUserId,
-        githubLogin: input.githubLogin,
-        accessTokenEncrypted: encryptGitHubToken(input.accessToken),
-        refreshTokenEncrypted: input.refreshToken
-          ? encryptGitHubToken(input.refreshToken)
-          : null,
-        accessTokenExpiresAt: input.accessTokenExpiresAt ?? null,
-        refreshTokenExpiresAt: input.refreshTokenExpiresAt ?? null,
-        updatedAt: now,
-      },
-    })
+  await upsertGitHubUserConnection({
+    id: randomUUID(),
+    userId: input.userId,
+    githubUserId: input.githubUserId,
+    githubLogin: input.githubLogin,
+    insertAccessTokenEncrypted: encryptGitHubToken(input.accessToken),
+    updateAccessTokenEncrypted: encryptGitHubToken(input.accessToken),
+    insertRefreshTokenEncrypted: input.refreshToken
+      ? encryptGitHubToken(input.refreshToken)
+      : null,
+    updateRefreshTokenEncrypted: input.refreshToken
+      ? encryptGitHubToken(input.refreshToken)
+      : null,
+    accessTokenExpiresAt: input.accessTokenExpiresAt ?? null,
+    refreshTokenExpiresAt: input.refreshTokenExpiresAt ?? null,
+    now,
+  })
 }
 
 export async function getGitHubUserAccessToken(
   userId: string
 ): Promise<string> {
-  const [connection] = await db
-    .select()
-    .from(githubUserConnection)
-    .where(eq(githubUserConnection.userId, userId))
-    .limit(1)
+  const connection = await findGitHubUserConnection(userId)
   if (!connection) throw new Error("GitHub account is not connected")
 
   const now = Date.now()
@@ -228,20 +214,14 @@ export async function getGitHubUserAccessToken(
     ? new Date(Date.now() + refreshed.refresh_token_expires_in * 1000)
     : connection.refreshTokenExpiresAt
 
-  await db
-    .update(githubUserConnection)
-    .set({
-      accessTokenEncrypted: encryptGitHubToken(refreshed.access_token),
-      refreshTokenEncrypted: refreshToken,
-      accessTokenExpiresAt,
-      refreshTokenExpiresAt,
-      updatedAt: new Date(),
-    })
-    .where(
-      and(
-        eq(githubUserConnection.id, connection.id),
-        eq(githubUserConnection.userId, userId)
-      )
-    )
+  await updateGitHubUserConnectionTokens({
+    id: connection.id,
+    userId,
+    accessTokenEncrypted: encryptGitHubToken(refreshed.access_token),
+    refreshTokenEncrypted: refreshToken,
+    accessTokenExpiresAt,
+    refreshTokenExpiresAt,
+    updatedAt: new Date(),
+  })
   return refreshed.access_token
 }
