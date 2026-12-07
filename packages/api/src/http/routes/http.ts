@@ -18,16 +18,16 @@ import { VERSION, MIN_SUPPORTED_VERSION } from "../../constants/version.js"
 import type { ApiEnv } from "../env.js"
 import { rateLimit } from "../middleware/rate-limit.js"
 import { mountGitHubAppSetup } from "./github-app.js"
-import { cleanupAvatars } from "../../core/avatars/lifecycle.js"
-import { getAvatarStorage } from "../../core/avatars/storage.js"
+import { cleanupAvatars } from "@workspace/core/avatars"
+import { getAvatarStorage } from "@workspace/core/avatars/storage"
 import {
   templatePublications,
   templateRepositorySnapshots,
   templates,
 } from "@workspace/database/schema"
 import { user } from "@workspace/database/schema"
-import { cleanupTemplateImageUploads } from "../../core/templates/images.js"
-import { cleanupExpiredManagedReleaseUploads } from "../../core/managed-releases/lifecycle.js"
+import { cleanupTemplateImageUploads } from "@workspace/core/templates"
+import { cleanupExpiredManagedReleaseUploads } from "@workspace/core/managed-releases/providers"
 import { mountBlogRoutes } from "./blog.js"
 import { mountChangelogRoutes } from "./changelog.js"
 import { mountRegistryRoutes } from "./registry.js"
@@ -235,7 +235,7 @@ async function resolveTemplateImageAccess(objectId: string, viewerId?: string) {
  *
  * The oRPC router handles everything under `/rpc/*`. Adding a new
  * direct HTTP route is a deliberate choice (a non-RPC endpoint);
- * most things belong in `routes/templates.ts` and friends.
+ * most procedures belong in `orpc/routes/` and are grouped by context.
  */
 export const mountHttp = (api: Hono<ApiEnv>): void => {
   mountMcpRoutes(api)
@@ -316,8 +316,8 @@ export const mountHttp = (api: Hono<ApiEnv>): void => {
     ) {
       return c.json({ error: "Unauthorized." }, 401)
     }
-    const avatars = await cleanupAvatars()
-    const templateImages = await cleanupTemplateImageUploads()
+    const avatars = await cleanupAvatars(getAvatarStorage)
+    const templateImages = await cleanupTemplateImageUploads(getAvatarStorage)
     return c.json({ ...avatars, templateImages })
   })
 

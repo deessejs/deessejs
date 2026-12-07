@@ -10,8 +10,8 @@ import { call } from "@orpc/server"
 import { db, managedDatabaseAudit, managedDatabaseCredential, managedDatabaseOperation, managedDatabaseResource } from "@workspace/database"
 import { githubProject, member, organization, user } from "@workspace/database/schema"
 import { appRouter } from "../../../src/orpc/index.js"
-import { encryptDatabaseUri } from "../../../src/core/managed-databases/secrets.js"
-import { NeonApiError } from "../../../src/core/managed-databases/neon.js"
+import { encryptDatabaseUri } from "@workspace/core/managed-databases"
+import { NeonApiError } from "@workspace/core/managed-databases"
 import { serverEnv } from "@workspace/env/server"
 
 const provider = vi.hoisted(() => ({
@@ -36,8 +36,8 @@ vi.mock("@workspace/env/server", async (importOriginal) => {
   }
 })
 
-vi.mock("../../../src/core/managed-databases/neon.js", async (importOriginal) => {
-  const original = await importOriginal<typeof import("../../../src/core/managed-databases/neon.js")>()
+vi.mock("@workspace/core/managed-databases", async (importOriginal) => {
+  const original = await importOriginal<typeof import("@workspace/core/managed-databases")>()
   return {
     ...original,
     neonProjectExists: (...args: Parameters<typeof original.neonProjectExists>) => provider.exists(...args),

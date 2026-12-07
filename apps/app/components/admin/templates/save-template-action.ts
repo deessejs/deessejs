@@ -1,5 +1,5 @@
 import { toast } from "sonner"
-import { TEMPLATE_IMAGE_FILENAMES } from "@workspace/api/templates-images"
+import { TEMPLATE_IMAGE_FILENAMES } from "@workspace/core/templates/image-names"
 import { client } from "@/lib/client"
 import { repositoryUrlForSource } from "@/lib/template-source-form"
 import type { EditableTemplate, TemplateFormValues } from "./template-form-fields"

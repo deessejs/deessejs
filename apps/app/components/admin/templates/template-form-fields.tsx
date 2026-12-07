@@ -3,8 +3,8 @@
 import {
   CATEGORY_LABELS,
   CATEGORY_SLUGS,
-} from "@workspace/api/templates-labels"
-import { TEMPLATE_IMAGE_FILENAMES } from "@workspace/api/templates-images"
+} from "@workspace/core/templates/labels"
+import { TEMPLATE_IMAGE_FILENAMES } from "@workspace/core/templates/image-names"
 import { Input } from "@workspace/ui/components/input"
 import { Field } from "./template-form-field"
 import { Textarea } from "@workspace/ui/components/textarea"

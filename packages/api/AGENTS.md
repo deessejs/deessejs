@@ -13,10 +13,15 @@ The [root guide](../../AGENTS.md) holds the rules that cut across every workspac
 | `src/http/routes/http.ts` | The plain HTTP routes, including the Better Auth mount. |
 | `src/http/middleware/` | request id, secure headers, session, rate limit, etag, bucket, error handler. |
 | `src/http/mount-rpc.ts` | The oRPC mount. |
-| `src/orpc/routes/` | The typed procedures: the templates, organization and playbook routes, and the app router that mounts them. |
-| `src/core/organization/` | The membership read, and the provisioning flow that owns a creation. |
-| `src/core/templates/` | The GitHub client and the enrichment of the registry rows. |
-| `src/templates.ts` | The registry rows themselves. |
+| `src/orpc/routes/` | Typed procedures grouped under `admin/`, `organization/`, `template/`, and `managed/`, plus focused domain modules and the app router that mounts them. |
+| `@workspace/core/organization` | The membership read and organization provisioning orchestration. |
+| `src/cache.ts` | Composes the core cache capability with API structured logging. |
+| `@workspace/core/avatars` | Avatar storage implementation, upload lifecycle, normalization and cleanup. The API retains session and organization permission checks. |
+| `@workspace/core/templates` | Template source policy, repository snapshot orchestration, image lifecycle, label/image catalogs and repository preview processing. |
+| `@workspace/core/integrations/github` | GitHub REST provider used by template source acquisition. |
+| `@workspace/core/integrations/github-app` | GitHub App OAuth/install state, repository/config operations, and encrypted user connections. |
+| `@workspace/core/managed-databases` | Neon provider operations, database inspection and encrypted credential handling. The API retains access checks and wire error mapping. |
+| `@workspace/core/managed-releases` | Managed release storage configuration and domain-facing storage operations. |
 | `src/http/env.ts` | The typed environment of the Hono context. |
 
 ## The paths
@@ -40,12 +45,12 @@ The Hono routes are written relative to the base path, so `/health` in the code 
 - **All email delivery goes through `packages/email`.** If an API feature needs to send email, call the email package's supported interface. Do not add a Resend/provider client, transport or message template here. The API and auth may adapt their own domain events, but their adapters are not interchangeable; `packages/email` owns delivery and templates. See [packages/email](../email/AGENTS.md).
 - **The Better Auth mount is `/auth/*`,** relative to the base path, and it has to stay aligned with `AUTH_BASE_PATH` in `packages/auth`. See [packages/auth](../auth/AGENTS.md).
 - **The CORS allowlist echoes the origin only when the host is permitted.** The credentials mode forbids the wildcard `Access-Control-Allow-Origin`, so the origin function returns the origin or `null`, never `*`.
-- **The registry rows are static, the registry data is live.** `src/templates.ts` holds the curated rows, `src/core/templates/enrich.ts` fetches the license, the stars, the README and the last push from GitHub at request time. A row without a matching public repository makes the endpoint fail loudly with a 503.
+- **The runtime template catalog is persisted.** API template procedures read template rows and repository snapshots from `@workspace/database`. Core owns GitHub repository source policy and snapshot orchestration; the API binds the credentialed GitHub REST provider and maps domain errors to procedure errors.
 
 ## Conventions
 
 - Relative imports carry the `.js` extension, and the package is ESM.
-- The exports map is the public surface: `.`, `./router`, `./base-path` and `./templates-labels`. A new subpath has to be added there.
+- The exports map is the package surface: `.`, `./router`, `./client/web` and `./base-path`.
 - The typed context lives in `src/http/env.ts`. A middleware that stores something in the context declares it there first.
 
 ## Commands

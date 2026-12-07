@@ -16,7 +16,7 @@ import {
   FRAMEWORK_SLUGS,
   type CategorySlug,
   type FrameworkSlug,
-} from "@workspace/api/templates-labels"
+} from "@workspace/core/templates/labels"
 
 const KNOWN_TYPES = CATEGORY_SLUGS
 const KNOWN_FRAMEWORKS = FRAMEWORK_SLUGS

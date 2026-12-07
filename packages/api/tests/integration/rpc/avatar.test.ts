@@ -1,7 +1,7 @@
 import { createHmac, randomUUID } from "node:crypto"
 import { Readable } from "node:stream"
-import { eq, inArray } from "drizzle-orm"
 import sharp from "sharp"
+import { eq, inArray } from "drizzle-orm"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { inject } from "vitest"
 
@@ -17,8 +17,8 @@ import {
   userAvatars,
 } from "@workspace/database/schema"
 import { api } from "../../../src/index.js"
-import { findOrganizationForMember } from "../../../src/core/organization/membership.js"
-import { getAvatarStorage } from "../../../src/core/avatars/storage.js"
+import { findOrganizationForMember } from "@workspace/core/organization"
+import { getAvatarStorage } from "@workspace/core/avatars/storage"
 
 const POSTGRES_READY = inject("postgres:ready") === true
 const SESSION_COOKIE_NAME = "better-auth.session_token"
@@ -31,13 +31,6 @@ const storageFake = vi.hoisted(() => {
     reset() {
       objects.clear()
       this.failPut = false
-    },
-    createAvatarKeys() {
-      const id = randomUUID()
-      return {
-        stagedKey: `test/staged/${id}`,
-        objectKey: `test/final/${id}`,
-      }
     },
     storage: {
       async createUploadUrl({ key }: { key: string }) {
@@ -68,8 +61,7 @@ const storageFake = vi.hoisted(() => {
   }
 })
 
-vi.mock("../../../src/core/avatars/storage.js", () => ({
-  createAvatarKeys: storageFake.createAvatarKeys,
+vi.mock("@workspace/core/avatars/storage", () => ({
   getAvatarStorage: () => storageFake.storage,
 }))
 

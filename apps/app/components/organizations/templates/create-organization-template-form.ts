@@ -1,5 +1,5 @@
 import { z } from "zod"
-import { CATEGORY_SLUGS } from "@workspace/api/templates-labels"
+import { CATEGORY_SLUGS } from "@workspace/core/templates/labels"
 
 export const formSchema = z
   .object({

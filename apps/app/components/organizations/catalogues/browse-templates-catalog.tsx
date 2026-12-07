@@ -11,7 +11,7 @@ import {
   CATEGORY_SLUGS,
   FRAMEWORK_LABELS,
   FRAMEWORK_SLUGS,
-} from "@workspace/api/templates-labels"
+} from "@workspace/core/templates/labels"
 import { Input } from "@workspace/ui/components/input"
 import {
   Select,

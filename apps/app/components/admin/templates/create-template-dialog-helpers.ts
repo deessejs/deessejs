@@ -1,5 +1,5 @@
 import { ORPCError } from "@orpc/client"
-import { CATEGORY_SLUGS } from "@workspace/api/templates-labels"
+import { CATEGORY_SLUGS } from "@workspace/core/templates/labels"
 import type { EditableTemplate, TemplateFormValues } from "./template-form-fields"
 import { switchTemplateSource } from "@/lib/template-source-form"
 

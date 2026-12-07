@@ -1,4 +1,4 @@
-import { CATEGORY_SLUGS } from "@workspace/api/templates-labels"
+import { CATEGORY_SLUGS } from "@workspace/core/templates/labels"
 import { z } from "zod"
 
 export const templateFormSchema = z

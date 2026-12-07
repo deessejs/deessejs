@@ -14,7 +14,8 @@ import { z } from "zod"
 import { adminProcedure } from "../admin-middleware.js"
 import { base } from "../base.js"
 import { checkProjectInquirySubmissionLimit } from "../middleware/rate-limit.js"
-import { sendProjectInquiryEmails } from "../../core/project-inquiry-email.js"
+import { sendProjectInquiryEmails } from "@workspace/core/project-inquiries"
+import { logger } from "../../constants/logger.js"
 
 const projectTypeSchema = z.enum(PROJECT_INQUIRY_PROJECT_TYPES)
 const inquiryFields = {
@@ -128,6 +129,8 @@ export const submit = base
         },
         created.id,
         context.requestId,
+        (error, fields) =>
+          logger.error("project_inquiry_email_delivery_failed", error, fields),
       )
       return { accepted: true, inquiryId: created.id }
     }

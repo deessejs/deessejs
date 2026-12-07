@@ -354,7 +354,7 @@ jobs:
         run: pnpm --filter @workspace/api test:e2e:avatar
 
       - name: Run template image reference lifecycle tests
-        run: pnpm --filter @workspace/api exec vitest run tests/unit/template-image-lifecycle.test.ts
+        run: pnpm --filter @workspace/core exec vitest run tests/template-image-lifecycle.test.ts
 
   # create-deesse-app native smoke. Runs the bundled CLI directly on
   # each supported OS so we catch any platform-specific regression in

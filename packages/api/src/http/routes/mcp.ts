@@ -20,11 +20,11 @@ import { appRouter } from "../../orpc/index.js"
 import {
   createTemplateInput,
   updateTemplateInput,
-} from "../../orpc/routes/admin-templates.js"
+} from "../../orpc/routes/admin/templates.js"
 import {
   approveTemplatePublicationInput,
   rejectTemplatePublicationInput,
-} from "../../orpc/routes/admin-template-publications.js"
+} from "../../orpc/routes/admin/template-publications.js"
 import type { ApiEnv } from "../env.js"
 
 interface VerifiedMcpClaims {

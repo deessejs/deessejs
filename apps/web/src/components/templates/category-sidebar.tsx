@@ -6,7 +6,7 @@ import {
   FRAMEWORK_SLUGS,
   type CategorySlug,
   type FrameworkSlug,
-} from "@workspace/api/templates-labels"
+} from "@workspace/core/templates/labels"
 import { cn } from "@workspace/ui/lib/utils"
 import { CategoryFilterGroup } from "./category-filter-group"
 
@@ -17,7 +17,7 @@ import { CategoryFilterGroup } from "./category-filter-group"
  * independent filter and the URL preserves both.
  *
  * Category and framework slug→label maps are imported from
- * `@workspace/api/templates-labels` (the canonical source). This
+ * `@workspace/core/templates/labels` (the canonical source). This
  * module owns the filter-UI shape; the data lives next to the
  * registry entries in `packages/api/src/templates.ts` so adding a
  * new template slug flows into the sidebar without manual sync.

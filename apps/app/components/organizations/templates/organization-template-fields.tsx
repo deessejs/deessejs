@@ -1,4 +1,4 @@
-import { CATEGORY_LABELS, CATEGORY_SLUGS } from "@workspace/api/templates-labels"
+import { CATEGORY_LABELS, CATEGORY_SLUGS } from "@workspace/core/templates/labels"
 import { Input } from "@workspace/ui/components/input"
 import { Textarea } from "@workspace/ui/components/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@workspace/ui/components/select"
