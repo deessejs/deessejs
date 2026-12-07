@@ -39,6 +39,11 @@
       "import": "./dist/project-inquiries/index.js",
       "default": "./dist/project-inquiries/index.js"
     },
+    "./playbook": {
+      "types": "./dist/playbook/index.d.ts",
+      "import": "./dist/playbook/index.js",
+      "default": "./dist/playbook/index.js"
+    },
     "./avatars": {
       "types": "./dist/avatars/index.d.ts",
       "import": "./dist/avatars/index.js",

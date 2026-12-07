@@ -43,6 +43,11 @@
       "types": "./dist/queries/template-assets.d.ts",
       "import": "./dist/queries/template-assets.js",
       "default": "./dist/queries/template-assets.js"
+    },
+    "./queries/playbook": {
+      "types": "./dist/queries/playbook.d.ts",
+      "import": "./dist/queries/playbook.js",
+      "default": "./dist/queries/playbook.js"
     }
   },
   "types": "./dist/index.d.ts",
