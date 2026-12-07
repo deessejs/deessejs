@@ -11,7 +11,7 @@ This increment adds global-only draft and publication storage, admin API procedu
 - `admin.designSystem.*` is behind the API's live global `user.role = "admin"` check. Write procedures check the current database role again inside their transaction.
 - Public routes read only the current version. Drafts are not reachable through registry URLs. Immutable version URLs continue to resolve after rollback or unpublish.
 
-The API validates JSON shape, item kind, slug, file paths, file count, text size, and a canonical content digest. It does not compile, evaluate, or render TSX. The install response carries source text. There is no browser preview in this increment, and no preview image is treated as compilation evidence.
+The API validates JSON shape, item kind, slug, file paths and targets, file count, text size, and a canonical content digest. The initial dependency profile is empty: drafts cannot request npm packages, development packages, or registry dependencies until a reviewed allowlist and versioning policy exist. It does not compile, evaluate, or render TSX. The install response carries source text. There is no browser preview in this increment, and no preview image is treated as compilation evidence.
 
 The runtime index merges published dynamic items with the existing static items. Static names cannot be reused by new records. Existing `/r/registry.json`, `/r/<name>.json`, `/r/components/<name>.json`, and `/r/blocks/<name>.json` behavior remains available. New items resolve from `/r/components/<slug>.json` or `/r/sections/<slug>.json`; immutable versions resolve from `/r/versions/components/<slug>/<version>.json` or `/r/versions/sections/<slug>/<version>.json`.
 

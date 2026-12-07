@@ -68,4 +68,22 @@ describe("design-system manifest boundaries", () => {
       },
     })).toThrow("Registry file targets must be safe relative paths")
   })
+
+  it("rejects package and registry dependencies outside the initial bounded profile", async () => {
+    const section = await fixture("notice-card.registry-item.json")
+    const draft = {
+      kind: "section" as const,
+      slug: "notice-card",
+      metadata: { title: section.title, description: section.description, category: "content", tags: ["notice"], sortOrder: 2 },
+      registryItem: section,
+    }
+    expect(() => parseDesignSystemDraft({
+      ...draft,
+      registryItem: { ...section, dependencies: ["unreviewed-package"] },
+    })).toThrow("does not allow package or registry dependencies")
+    expect(() => parseDesignSystemDraft({
+      ...draft,
+      registryItem: { ...section, registryDependencies: ["https://registry.example/item.json"] },
+    })).toThrow("does not allow package or registry dependencies")
+  })
 })

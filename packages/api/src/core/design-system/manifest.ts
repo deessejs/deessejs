@@ -10,6 +10,7 @@ export function parseDesignSystemDraft(value: unknown): DraftInput {
   const parsed = DesignSystemDraftInputV1.parse(value)
   assertDraftMetadata(parsed)
   assertRegistryKind(parsed)
+  assertDependencyProfile(parsed)
   assertRegistryFiles(parsed)
   return parsed
 }
@@ -39,6 +40,13 @@ function assertRegistryKind(input: DraftInput): void {
   if (input.registryItem.files.length < 2) throw new Error("A Section must contain multiple files.")
   if (input.registryItem.files.some((file) => file.type === "registry:ui")) {
     throw new Error("Section files must use registry:component or another non-UI file type.")
+  }
+}
+
+function assertDependencyProfile(input: DraftInput): void {
+  const { dependencies, devDependencies, registryDependencies } = input.registryItem
+  if (dependencies.length > 0 || (devDependencies?.length ?? 0) > 0 || registryDependencies.length > 0) {
+    throw new Error("This registry profile does not allow package or registry dependencies.")
   }
 }
 
