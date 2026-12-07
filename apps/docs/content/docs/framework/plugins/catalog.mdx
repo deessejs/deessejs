@@ -10,19 +10,19 @@ The `deesse` package publishes a small set of framework plugins. This catalog co
 | Export | What it provides | Notes |
 | --- | --- | --- |
 | `deesse/plugins/blog` | A `blogPlugin()` that contributes a `posts` model and `blog` API router. | Includes published reads and role-guarded management procedures. It doesn't provide public blog pages. |
-| `deesse/plugins/blog/admin` | The Blog plugin's optional `blogAdminPages` definition. | Import and pass it to the Admin plugin; the framework discovers no pages automatically. |
+| `deesse/plugins/blog/admin` | The Blog plugin's optional `blogAdminPages` definition. | Import it and pass it to the Admin plugin. The framework doesn't discover pages automatically. |
 | `deesse/plugins/admin` | `admin({ pages })`, the `adminPage` helper, and page/access types. | Opt-in. Adds the Better Auth Admin server plugin and an Overview page. |
 | `deesse/plugins/admin/next` | The async `AdminPage` renderer for a Next.js App Router route. | Resolves the session, checks the `admin` role, invokes optional page authorization, then renders or redirects/denies/not-founds. |
 | `deesse/plugins/admin/styles.css` | Tailwind CSS source registration for the built-in Admin UI components. | Import after Tailwind and `@deessejs/ui/tailwind.css`. |
 
-The package also exports the framework core, React client, and Next.js host bridge. These serve as framework entry points, not additional built-in plugins. See the [package export map](https://github.com/deessejs/deessejs/blob/b7f0c34093071b88442feabf1a0ab92f08e18604/apps/deesse/package.json).
+The package also exports the framework core, React client, and Next.js host bridge. These exports provide framework entry points, not built-in plugins. See the [package export map](https://github.com/deessejs/deessejs/blob/b7f0c34093071b88442feabf1a0ab92f08e18604/apps/deesse/package.json).
 
 ## External integrations
 
-Better Auth plugins are external dependencies configured through the application's `auth.plugins` option or contributed by another framework plugin. They aren't additional `deesse/plugins/*` exports. For example, the shipped Admin integration uses the Better Auth `admin` plugin internally.
+Applications configure external Better Auth plugins through `auth.plugins`. Another framework plugin can also contribute them. These plugins don't appear as `deesse/plugins/*` exports. For example, the shipped Admin integration uses the Better Auth `admin` plugin internally.
 
-The `@deessejs/drizzle-adapter` package is a database adapter, not a plugin catalog item. It adapts an application-owned drizzle/Postgres client to the framework database service. Other integrations installed by an application or a Block are external unless they appear in the `deesse` export map.
+The `@deessejs/drizzle-adapter` package provides a database adapter. It connects an application-owned drizzle/Postgres client to the framework database service. It doesn't count as a plugin catalog item. Treat integrations from an application or Block as external unless the `deesse` export map lists them.
 
 ## Planned and unsupported
 
-This catalog makes no claim that unlisted integrations are planned. The framework remains a bounded runtime slice: unsupported database relations, public Blog rendering, alternative database dialects, and automatic Admin page discovery aren't included. Don't mistake the upstream authentication plugin catalog for the framework's built-in catalog.
+This catalog doesn't claim that the team plans unlisted integrations. The framework doesn't support database relations, public Blog rendering, other database dialects, or automatic Admin page discovery. The upstream authentication plugin catalog describes a separate set of plugins.

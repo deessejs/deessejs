@@ -3,7 +3,7 @@ title: Database additions and migrations
 description: Add a plugin-owned model and deliver its schema through the application migration workflow.
 ---
 
-Plugins can contribute declarative models to the application's database adapter. The plugin describes model fields and indexes; the application generates its drizzle schema, reviews the SQL migration, and applies it through its own database workflow. Runtime startup doesn't create tables or run migrations.
+Plugins can contribute declarative models to the application's database adapter. A plugin describes model fields and indexes. The application generates its drizzle schema, reviews the SQL migration, and applies it through its own database workflow. Runtime startup doesn't create tables or run migrations.
 
 ## Example: The Blog posts model
 
@@ -14,17 +14,17 @@ The shipped `blogPlugin()` contributes one model named `posts`. Its schema in `a
 | `id` | Generated string identifier supplied by the adapter schema generator. |
 | `title` | Required string. |
 | `slug` | Required string, unique. |
-| `excerpt` | Text that may be null. |
+| `excerpt` | Text, with null allowed. |
 | `content` | Required text. |
 | `status` | Required string, default `draft`. |
-| `publishedAt` | Timestamp that may be null. |
+| `publishedAt` | Timestamp, with null allowed. |
 | `createdAt`, `updatedAt` | Required timestamps. |
 
-It also declares `posts_status_published_at_idx` over `status` and `publishedAt`. In the first-party Next.js Admin example, schema generation emits a drizzle `posts` table with a UUID primary key, text and timestamp columns, a unique slug constraint, and the declared index. The generated source shows the adapter mapping; it isn't a migration by itself.
+It also declares `posts_status_published_at_idx` over `status` and `publishedAt`. The first-party Next.js Admin example generates a drizzle `posts` table with a generated 128-bit identifier as its primary key. The table has text and timestamp columns, a unique slug constraint, and the declared index. The generated source shows the adapter mapping. It doesn't serve as a migration.
 
-The Blog plugin owns the meaning and operations of `posts`. The consuming application owns the generated drizzle schema files, migration files, migration execution, database connection, and pool lifecycle. The adapter package's integration-test fixtures are isolated and don't participate in the product database.
+The Blog plugin defines the meaning and operations of `posts`. The consuming application owns the generated drizzle schema files and migrations. It also controls migration execution, the database connection, and pool lifecycle. The adapter package's integration-test fixtures run in isolation. They don't affect the product database.
 
-When you enable the built-in Admin plugin, it contributes the Better Auth Admin plugin to the auth configuration. The Better Auth CLI generates the auth schema. In the first-party example, that schema adds `user.role`, `user.banned`, `user.banReason`, `user.banExpires`, and `session.impersonatedBy`; the example's drizzle migrations add the corresponding `role`, `banned`, `ban_reason`, `ban_expires`, and `impersonated_by` columns. These fields belong to Better Auth, not the Blog model or the framework database service. Keep `auth.ts` generated from the auth configuration and deliver its schema through the host application's migrations.
+When you enable the built-in Admin plugin, it adds the Better Auth Admin plugin to the auth configuration. The Better Auth CLI generates the auth schema. In the first-party example, it adds `user.role`, `user.banned`, `user.banReason`, `user.banExpires`, and `session.impersonatedBy`. The example's drizzle migrations add columns named `role`, `banned`, `ban_reason`, `ban_expires`, and `impersonated_by`. Better Auth owns these fields. They don't belong to the Blog model or framework database service. Keep `auth.ts` generated from the auth configuration. Deliver its schema through the host application's migrations.
 
 ## Generate and review schema
 
@@ -36,10 +36,10 @@ pnpm run db:generate
 pnpm run db:migrate
 ```
 
-`schema:generate` runs the framework schema generator for the configured plugin list and the Better Auth CLI to generate the auth schema. `db:generate` runs drizzle Kit against the example's `drizzle.config.ts`; `db:migrate` applies the reviewed migrations. Adapt paths and scripts to the consuming application's setup. The generators emit source files; they don't apply database changes.
+`schema:generate` runs the framework schema generator for the configured plugins. It also runs the Better Auth CLI to generate the auth schema. `db:generate` runs drizzle Kit with the example's `drizzle.config.ts`. `db:migrate` applies reviewed migrations. Adapt paths and scripts to the consuming application's setup. The generators emit source files. They don't apply database changes.
 
-For the example's plugin-only schema path, the underlying CLI is provided by `@deessejs/drizzle-adapter` as `deesse-drizzle-schema`. Its implementation accepts `--plugins` and required `--output` options, plus optional auth-config generation flags. When runtime config or page modules use TSX, the example invokes it with `tsx`.
+For plugin schema generation, use the `deesse-drizzle-schema` command from `@deessejs/drizzle-adapter`. It accepts `--plugins` and required `--output` options, plus optional auth-config generation flags. When runtime config or page modules use `.tsx` files, the example runs the command with `tsx`.
 
 ## Limits
 
-The current schema contract supports named models, typed fields, static defaults, fields that accept null, uniqueness, and indexes. It doesn't support general relationships or automatic runtime DDL. Keep schema generation, migration review, and migration execution in the host application's database workflow.
+The current schema contract supports named models, typed fields, static defaults, fields that accept null, uniqueness, and indexes. It doesn't support general relationships or automatic runtime SQL generation. Keep schema generation, migration review, and migration execution in the host application's database workflow.

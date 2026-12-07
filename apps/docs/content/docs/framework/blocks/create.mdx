@@ -3,7 +3,7 @@ title: Create and check a block
 description: Create a versioned block manifest and check its declared files.
 ---
 
-This guide uses the first-party [`upstash-redis` block](https://github.com/deessejs/blocks/tree/main/upstash-redis), which adds a cache package. Its manifest and package files are available in the [block source](https://github.com/deessejs/blocks/tree/main/upstash-redis).
+The first-party [`upstash-redis` block](https://github.com/deessejs/blocks/tree/main/upstash-redis) adds a cache package. Its manifest and source files live in the [block source](https://github.com/deessejs/blocks/tree/main/upstash-redis).
 
 ## Prepare the files
 
@@ -72,9 +72,9 @@ This reduced manifest follows the first-party descriptor. `$schema` and `formatV
 }
 ```
 
-Required fields include `$schema`, `formatVersion: 1`, a lowercase hyphenated name, a SemVer version, a non-empty description, and the `install.packages` and `install.files` arrays. The parser defaults `provides` to an empty array and rejects unknown keys. Package IDs must be unique; each output package needs a `package.json`. File paths must be safe and relative. A file target names an output package or an existing package path with `packagePath`.
+Set `$schema`, `formatVersion: 1`, a lowercase hyphenated name, a SemVer version, and a non-empty description. Include `install.packages` and `install.files` arrays. The parser supplies an empty `provides` array when you omit it and rejects unknown keys. Give each package ID a unique value and include a `package.json` in every output package. Use safe, relative file paths. A target can name an output package or an existing package path with `packagePath`.
 
-Optional fields include `provides`, `install.integrations`, `install.environment`, and `install.manualSteps`. The `upstash-redis` block declares its two environment variable names; the CLI adds them to `.env.example` but doesn't write secret values.
+Optional fields include `provides`, `install.integrations`, `install.environment`, and `install.manualSteps`. The `upstash-redis` block lists two environment variable names. The CLI adds those names to `.env.example` but never writes secret values.
 
 ## Check the block source
 
@@ -84,7 +84,7 @@ Run the CLI from the block directory or pass its path:
 deessejs block check ./upstash-redis --json
 ```
 
-For this first-party block, a successful check reports five declared and checked files, the `@workspace/cache` package, and an empty diagnostics array. It checks descriptor shape, declared assets, and output package manifests. It doesn't verify that a Redis service or secrets are configured. The command also accepts supported public HTTPS GitHub repository and directory URLs; use `--ref <git-ref>` to select a GitHub ref. See the [CLI block inspection guide](/docs/cli-blocks) for `block info`.
+For this first-party block, a successful check lists five declared files and five checked files. It reports the `@workspace/cache` package and no diagnostics. The command checks descriptor shape, declared assets, and output package manifests. It can't confirm Redis availability or configured secrets. You can also pass a supported public HTTPS GitHub repository or directory URL. Use `--ref <git-ref>` to select a repository ref. See the [CLI block inspection guide](/docs/cli-blocks) for `block info`.
 
 ## Next steps
 

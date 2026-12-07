@@ -3,11 +3,11 @@ title: Routes, contracts, and clients
 description: Connect a plugin's typed router to a Next.js host and protect procedures with request-scoped authorization.
 ---
 
-A plugin's oRPC router joins the framework runtime API. The Next.js host bridge exposes the runtime, and `deesse/react` creates a typed browser client. Authorization belongs in the server procedure that performs the protected operation.
+The framework runtime API includes each plugin's oRPC router. The Next.js host bridge exposes the runtime. `deesse/react` creates a typed browser client. Put authorization in the server procedure that performs the protected operation.
 
 ## Define an input and guarded procedure
 
-The `reports.summary` endpoint from the [quickstart](./quickstart) is public and has no input. To protect a report operation, check its Zod input and the request-scoped user in the handler. This example follows the shipped Blog management procedure's explicit unauthorized/forbidden distinction:
+The `reports.summary` endpoint from the [quickstart](./quickstart) remains public and takes no input. To protect a report operation, check its Zod input and the request-scoped user in the handler. This example follows the shipped Blog management procedure's distinction between unauthorized and forbidden requests:
 
 ```ts
 import { ORPCError } from "@orpc/server"
@@ -31,7 +31,7 @@ export const reportsPlugin = plugin({
 })
 ```
 
-The inline `role` check is illustrative and assumes the configured Better Auth user has that field. For multi-role values or domain-specific policies, use the explicit policy approach from the shipped Blog plugin. Don't rely on a hidden navigation item to protect a procedure. `createPluginApi` supplies request-scoped database, request, headers, user, and session types; the empty schema here adds no model.
+The inline `role` check illustrates one policy and assumes the configured Better Auth user has that field. For multi-role values or domain-specific policies, follow the explicit policy in the shipped Blog plugin. A hidden navigation item can't protect a procedure. `createPluginApi` supplies request-scoped database, request, headers, user, and session types. The empty schema here adds no model.
 
 ## Expose the runtime through Next.js
 
@@ -56,7 +56,7 @@ The example places this in `src/app/api/[[...route]]/route.ts`. The runtime uses
 
 ## Use the typed client
 
-Browser code imports `createClient` and the type-only server reference from `deesse/react`:
+Browser code imports `createClient` and `deesseServer` from `deesse/react`. Use a type import for the inferred server instance type:
 
 ```ts
 import { createClient, deesseServer } from "deesse/react"
@@ -67,7 +67,7 @@ export const client = createClient({ server: deesseServer<typeof deesse>() })
 
 After the quickstart guide adds this guarded procedure to `reportsPlugin()`, the inferred API includes `client.api.reports.dashboard({ limit: 10 })`. For the shipped Blog plugin, existing procedures include `client.api.blog.published.list(...)` and `client.api.blog.management.list(...)`.
 
-In server code, use `deesse.api` and pass headers from the incoming request. The runtime resolves the session for that call. Direct server calls don't accept caller-supplied user or session overrides. For a host route that needs access decisions before rendering, use a server-side guard as the Admin renderer does; client-side checks aren't a security boundary.
+In server code, call `deesse.api` and pass headers from the incoming request. The runtime resolves the session for that call. Direct server calls don't accept caller-supplied user or session overrides. For a host route that needs an access decision before rendering, use a server-side guard like the Admin renderer. Client-side checks don't enforce access.
 
 ## Wire contract boundary
 

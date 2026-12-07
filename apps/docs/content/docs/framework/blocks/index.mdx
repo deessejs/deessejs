@@ -3,9 +3,9 @@ title: Blocks
 description: Package project files and supported setup edits in a versioned DeesseJS block.
 ---
 
-A block is a versioned `deesse-block.json` manifest plus source files. The manifest declares output packages, file mappings, environment variables, manual steps, and optional supported integrations. The CLI validates the descriptor, previews a plan, then copies files and applies those integrations.
+A versioned `deesse-block.json` manifest and its source files form a block. The manifest declares output packages, file mappings, environment variables, manual steps, and supported integrations. The CLI validates the descriptor, previews a plan, copies files, and applies those integrations.
 
-Use a [plugin](../plugins) for reusable behavior that runs inside a `createDeesse` runtime. Use a Block to distribute files and project setup to a consumer repository. A Block can install and register a plugin, but either can be used without the other.
+Choose a [plugin](../plugins) for reusable behavior inside a `createDeesse` runtime. Choose a Block to distribute files and project setup to a consumer repository. A Block can install and register a plugin. You can also use either one on its own.
 
 ## Block guides
 
@@ -14,4 +14,4 @@ Use a [plugin](../plugins) for reusable behavior that runs inside a `createDeess
 
 ## What installation does
 
-The CLI copies declared files, adds package dependencies and workspace references when requested, records the installed block, and applies only the manifest operations it supports. It doesn't execute arbitrary scripts, provision provider accounts, store secret values, or update an installed block. See the [CLI block guide](/docs/cli-blocks) for block inspection commands.
+The CLI copies declared files, adds requested package dependencies and workspace references, records the installed block, and applies supported manifest operations. It doesn't execute arbitrary scripts, provision provider accounts, store secret values, or update an installed block. See the [CLI block guide](/docs/cli-blocks) for block inspection commands.

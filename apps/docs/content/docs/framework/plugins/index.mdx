@@ -3,9 +3,9 @@ title: Plugins
 description: Choose, create, and register runtime plugins for a DeesseJS application.
 ---
 
-A DeesseJS plugin is a typed runtime contribution. Its handler can contribute an API router, database schema, Better Auth server plugins, or values consumed by another plugin. `createDeesse` composes the registrations into one server runtime.
+A DeesseJS plugin contributes typed behavior to a runtime. Its handler can add an API router, database schema, Better Auth server plugins, or values for another plugin. `createDeesse` composes the registrations into one server runtime.
 
-Choose a **plugin** when behavior should run inside the application and participate in its typed API, database adapter, or authentication setup. Choose a [Block](../blocks) when you need to distribute files, dependencies, environment declarations, or supported edits to a consumer project. A Block can install and register a plugin, and either can be used without the other.
+Choose a **plugin** for behavior inside the application, such as a typed API, database adapter, or authentication setup. Choose a [Block](../blocks) to distribute files, dependencies, environment declarations, or supported edits to a consumer project. A Block can install and register a plugin. You can also use either one on its own.
 
 ## Plugin guides
 
@@ -19,4 +19,4 @@ Choose a **plugin** when behavior should run inside the application and particip
 
 The published `deesse` package exports the framework core, a database-backed Blog plugin, and the optional Admin plugin and Next.js renderer. The [catalog](./catalog) separates these shipped exports from plugins provided by Better Auth or other external packages.
 
-This framework documentation targets the API surface currently present in the repository's `staging` branch. Check the installed `deesse` version and its package exports before copying examples into an older release.
+This framework documentation targets the API surface in the repository's `staging` branch. Check the installed `deesse` version and package exports before copying examples into an older release.
