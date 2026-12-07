@@ -1,13 +1,5 @@
 import { randomUUID } from "node:crypto"
-import { and, eq } from "drizzle-orm"
 import { hasManagingRole } from "@workspace/auth/organization/roles"
-import {
-  db,
-  githubAppInstallation,
-  githubUserConnection,
-  member,
-  organization,
-} from "@workspace/database"
 import { serverEnv } from "@workspace/env/server"
 import type { Context, Hono } from "hono"
 import { deleteCookie, getCookie, setCookie } from "hono/cookie"
@@ -27,8 +19,12 @@ import {
 } from "@workspace/core/integrations/github-app"
 import {
   exchangeGitHubAuthorizationCode,
+  findGitHubAppWorkspaceByOrganizationId,
+  findGitHubAppWorkspaceForMember,
   fetchGitHubUser,
   getGitHubUserAccessToken,
+  hasGitHubAccountConnection,
+  linkGitHubAppInstallation,
   saveGitHubUserConnection,
 } from "@workspace/core/integrations/github-app"
 import type { ApiEnv } from "../env.js"
@@ -76,32 +72,6 @@ function isGitHubAppConfigured(): boolean {
   )
 }
 
-async function findWorkspaceBySlug(
-  userId: string,
-  slug: string
-): Promise<Workspace | null> {
-  const [workspace] = await db
-    .select({ id: organization.id, slug: organization.slug, role: member.role })
-    .from(member)
-    .innerJoin(organization, eq(member.organizationId, organization.id))
-    .where(and(eq(member.userId, userId), eq(organization.slug, slug)))
-    .limit(1)
-  return workspace ?? null
-}
-
-async function findWorkspaceById(
-  userId: string,
-  organizationId: string
-): Promise<Workspace | null> {
-  const [workspace] = await db
-    .select({ id: organization.id, slug: organization.slug, role: member.role })
-    .from(member)
-    .innerJoin(organization, eq(member.organizationId, organization.id))
-    .where(and(eq(member.userId, userId), eq(organization.id, organizationId)))
-    .limit(1)
-  return workspace ?? null
-}
-
 function isManager(workspace: Workspace | null): workspace is Workspace {
   return Boolean(workspace && hasManagingRole(workspace.role))
 }
@@ -121,7 +91,10 @@ async function startOAuth(c: Context<ApiEnv>): Promise<Response> {
     return c.redirect(settingsUrl(slug, "notConfigured"))
   }
 
-  const workspace = await findWorkspaceBySlug(user.id, slug)
+  const workspace = await findGitHubAppWorkspaceForMember({
+    userId: user.id,
+    slug,
+  })
   if (!isManager(workspace)) return c.redirect(settingsUrl())
 
   const state = createGitHubOAuthState({
@@ -198,7 +171,10 @@ async function finishOAuthCallback(c: Context<ApiEnv>): Promise<Response> {
     return c.redirect(settingsUrl())
   }
 
-  const workspace = await findWorkspaceById(state.userId, state.organizationId)
+  const workspace = await findGitHubAppWorkspaceByOrganizationId({
+    userId: state.userId,
+    organizationId: state.organizationId,
+  })
   if (!isManager(workspace)) return c.redirect(settingsUrl())
   if (c.get("user")?.id !== state.userId) {
     return c.redirect(settingsUrl(workspace.slug, "reauthenticate"))
@@ -222,14 +198,12 @@ async function startInstallation(c: Context<ApiEnv>): Promise<Response> {
     return c.redirect(settingsUrl(slug, "notConfigured"))
   }
 
-  const workspace = await findWorkspaceBySlug(user.id, slug)
+  const workspace = await findGitHubAppWorkspaceForMember({
+    userId: user.id,
+    slug,
+  })
   if (!isManager(workspace)) return c.redirect(settingsUrl())
-  const [connection] = await db
-    .select({ id: githubUserConnection.id })
-    .from(githubUserConnection)
-    .where(eq(githubUserConnection.userId, user.id))
-    .limit(1)
-  if (!connection) {
+  if (!(await hasGitHubAccountConnection(user.id))) {
     return c.redirect(settingsUrl(workspace.slug, "githubAccountRequired"))
   }
 
@@ -265,7 +239,10 @@ async function finishInstallationCallback(
     return c.redirect(settingsUrl())
   }
 
-  const workspace = await findWorkspaceById(state.userId, state.organizationId)
+  const workspace = await findGitHubAppWorkspaceByOrganizationId({
+    userId: state.userId,
+    organizationId: state.organizationId,
+  })
   if (!isManager(workspace)) return c.redirect(settingsUrl())
   const done = (result: string) =>
     c.redirect(settingsUrl(workspace.slug, result))
@@ -291,30 +268,17 @@ async function finishInstallationCallback(
   if (!installation) return done("installationNotAccessible")
 
   const now = new Date()
-  await db
-    .insert(githubAppInstallation)
-    .values({
-      id: randomUUID(),
-      organizationId: workspace.id,
-      installationId,
-      accountId: String(installation.account.id),
-      accountLogin: installation.account.login,
-      accountType: installation.account.type,
-      linkedByUserId: state.userId,
-      createdAt: now,
-      updatedAt: now,
-    })
-    .onConflictDoUpdate({
-      target: githubAppInstallation.organizationId,
-      set: {
-        installationId,
-        accountId: String(installation.account.id),
-        accountLogin: installation.account.login,
-        accountType: installation.account.type,
-        linkedByUserId: state.userId,
-        updatedAt: now,
-      },
-    })
+  await linkGitHubAppInstallation({
+    id: randomUUID(),
+    organizationId: workspace.id,
+    installationId,
+    accountId: String(installation.account.id),
+    accountLogin: installation.account.login,
+    accountType: installation.account.type,
+    linkedByUserId: state.userId,
+    createdAt: now,
+    updatedAt: now,
+  })
   return done("connected")
 }
 
