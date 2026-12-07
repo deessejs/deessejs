@@ -1,4 +1,5 @@
 import { and, asc, desc, eq, inArray } from "drizzle-orm"
+import { ORPCError } from "@orpc/server"
 import { z } from "zod"
 import {
   OrganizationTemplateCreateInputV1,
