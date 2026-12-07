@@ -9,6 +9,7 @@ Private product-domain services and orchestration used by the API package. This 
 | `@workspace/core/feature-flags` | Feature flag catalog and resolution of the current deployment environment. |
 | `@workspace/core/organization` | Membership reads and the guarded organization provisioning flow. Auth policy, roles, and active-session checks stay in their owning packages. |
 | `@workspace/core/managed-releases` | Expired upload cleanup and release summary queries. The API supplies lazy object storage operations so provider configuration is accessed at the same point in each flow. |
+| `@workspace/core/templates` | Managed draft deletion invariants and validation that a reviewed repository revision matches the supported template installation plan. |
 
 The root export groups the available domain modules. Add a domain subpath to `package.json` when the API needs to depend on it directly.
 

@@ -24,7 +24,7 @@ import { storeRepositoryPreview } from "../../core/templates/repository-preview.
 import {
   deleteUnreferencedTemplateDraft,
   TemplateDeleteUnavailableError,
-} from "../../core/templates/lifecycle.js"
+} from "@workspace/core/templates"
 
 const adminTemplate = z.object({
   id: z.string().uuid(),

@@ -24,7 +24,9 @@ import {
 import {
   InvalidTemplatePublicationSourceError,
   validateTemplatePublicationSource,
-} from "../../core/templates/validate-publication-source.js"
+  deleteUnreferencedTemplateDraft,
+  TemplateDeleteUnavailableError,
+} from "@workspace/core/templates"
 import { findOrganizationForMember } from "@workspace/core/organization"
 import { authGuard } from "../auth-middleware.js"
 import { transitionPendingPublicationImageReference } from "../../core/templates/images.js"
@@ -33,10 +35,6 @@ import { API_BASE_PATH } from "../../constants/base-path.js"
 import { serverEnv } from "@workspace/env/server"
 import { getManagedTemplateReleaseSummaries } from "../../adapters/managed-releases.js"
 import { storeRepositoryPreview } from "../../core/templates/repository-preview.js"
-import {
-  deleteUnreferencedTemplateDraft,
-  TemplateDeleteUnavailableError,
-} from "../../core/templates/lifecycle.js"
 
 const accessDeniedErrors = {
   ORGANIZATION_ACCESS_DENIED: {

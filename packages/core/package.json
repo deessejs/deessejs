@@ -23,6 +23,11 @@
       "types": "./dist/managed-releases/index.d.ts",
       "import": "./dist/managed-releases/index.js",
       "default": "./dist/managed-releases/index.js"
+    },
+    "./templates": {
+      "types": "./dist/templates/index.d.ts",
+      "import": "./dist/templates/index.js",
+      "default": "./dist/templates/index.js"
     }
   },
   "types": "./dist/index.d.ts",
@@ -36,7 +41,8 @@
   "dependencies": {
     "@workspace/auth": "workspace:*",
     "@workspace/database": "workspace:*",
-    "@workspace/env": "workspace:*"
+    "@workspace/env": "workspace:*",
+    "@workspace/registry": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "catalog:",

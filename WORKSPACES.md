@@ -67,6 +67,7 @@ graph TD
   CORE --> ENV
   CORE --> AUTH
   CORE --> DB
+  CORE --> REGISTRY
 
   AUTH --> DB
   AUTH --> EMAIL
