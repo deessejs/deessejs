@@ -1,8 +1,73 @@
-import { and, asc, eq } from "drizzle-orm"
+import { and, asc, eq, or } from "drizzle-orm"
 import { db } from "../client.js"
 import { blockPublications, user } from "../schema/index.js"
 
 export type BlockPublicationRecord = typeof blockPublications.$inferSelect
+
+const publicBlockProjection = {
+  id: blockPublications.id,
+  ownerType: blockPublications.ownerType,
+  organizationSlug: blockPublications.organizationSlug,
+  slug: blockPublications.slug,
+  name: blockPublications.name,
+  description: blockPublications.description,
+  category: blockPublications.category,
+  repositoryUrl: blockPublications.repositoryUrl,
+  subdirectory: blockPublications.subdirectory,
+  sourceCommit: blockPublications.sourceCommit,
+  descriptor: blockPublications.descriptor,
+}
+
+export async function listPublishedBlockRows(hasPro: boolean) {
+  return db
+    .select(publicBlockProjection)
+    .from(blockPublications)
+    .where(
+      and(
+        eq(blockPublications.reviewStatus, "approved"),
+        eq(blockPublications.publicationState, "current"),
+        ...(hasPro
+          ? []
+          : [
+              or(
+                eq(blockPublications.ownerType, "organization"),
+                eq(blockPublications.access, "free")
+              ),
+            ])
+      )
+    )
+    .orderBy(asc(blockPublications.category), asc(blockPublications.name))
+}
+
+export async function findPublishedBlockRow(input: {
+  organizationSlug: string
+  slug: string
+  hasPro: boolean
+}) {
+  const ownerFilter =
+    input.organizationSlug === "official"
+      ? eq(blockPublications.ownerType, "platform")
+      : and(
+          eq(blockPublications.ownerType, "organization"),
+          eq(blockPublications.organizationSlug, input.organizationSlug)
+        )
+  const [row] = await db
+    .select(publicBlockProjection)
+    .from(blockPublications)
+    .where(
+      and(
+        ownerFilter,
+        eq(blockPublications.slug, input.slug),
+        eq(blockPublications.reviewStatus, "approved"),
+        eq(blockPublications.publicationState, "current"),
+        ...(input.hasPro || input.organizationSlug !== "official"
+          ? []
+          : [eq(blockPublications.access, "free")])
+      )
+    )
+    .limit(1)
+  return row ?? null
+}
 
 export async function listPendingBlockPublicationRows(): Promise<
   BlockPublicationRecord[]
