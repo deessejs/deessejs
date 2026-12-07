@@ -10,12 +10,12 @@ The `deesse` package publishes a small set of framework plugins. This catalog co
 | Export | What it provides | Notes |
 | --- | --- | --- |
 | `deesse/plugins/blog` | A `blogPlugin()` that contributes a `posts` model and `blog` API router. | Includes published reads and role-guarded management procedures. It doesn't provide public blog pages. |
-| `deesse/plugins/blog/admin` | The Blog plugin's optional `blogAdminPages` definition. | Import and pass it to the Admin plugin; pages are not discovered automatically. |
+| `deesse/plugins/blog/admin` | The Blog plugin's optional `blogAdminPages` definition. | Import and pass it to the Admin plugin; the framework discovers no pages automatically. |
 | `deesse/plugins/admin` | `admin({ pages })`, the `adminPage` helper, and page/access types. | Opt-in. Adds the Better Auth Admin server plugin and an Overview page. |
 | `deesse/plugins/admin/next` | The async `AdminPage` renderer for a Next.js App Router route. | Resolves the session, checks the `admin` role, invokes optional page authorization, then renders or redirects/denies/not-founds. |
 | `deesse/plugins/admin/styles.css` | Tailwind CSS source registration for the built-in Admin UI components. | Import after Tailwind and `@deessejs/ui/tailwind.css`. |
 
-The package also exports the framework core, React client, and Next.js host bridge. They are framework entry points, not additional built-in plugins. See the [package export map](https://github.com/deessejs/deessejs/blob/b7f0c34093071b88442feabf1a0ab92f08e18604/apps/deesse/package.json).
+The package also exports the framework core, React client, and Next.js host bridge. These serve as framework entry points, not additional built-in plugins. See the [package export map](https://github.com/deessejs/deessejs/blob/b7f0c34093071b88442feabf1a0ab92f08e18604/apps/deesse/package.json).
 
 ## External integrations
 
@@ -25,4 +25,4 @@ The `@deessejs/drizzle-adapter` package is a database adapter, not a plugin cata
 
 ## Planned and unsupported
 
-This catalog makes no claim that unlisted integrations are planned. The framework remains a bounded runtime slice: unsupported database relations, public Blog rendering, alternative database dialects, and automatic Admin page discovery aren't included. Don't treat Better Auth's plugin catalog as the framework's built-in catalog.
+This catalog makes no claim that unlisted integrations are planned. The framework remains a bounded runtime slice: unsupported database relations, public Blog rendering, alternative database dialects, and automatic Admin page discovery aren't included. Don't mistake the upstream authentication plugin catalog for the framework's built-in catalog.
