@@ -1,3 +1,4 @@
+import { Suspense } from "react"
 import { orpc } from "@/lib/orpc"
 import {
   OrganizationBlockCreateButton,
@@ -47,7 +48,9 @@ export default async function Page({
           </h1>
           <OrganizationBlocksDescription />
         </div>
-        <OrganizationBlockCreateButton />
+        <Suspense fallback={null}>
+          <OrganizationBlockCreateButton />
+        </Suspense>
       </header>
 
       <Card>
