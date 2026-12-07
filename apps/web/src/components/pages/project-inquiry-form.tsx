@@ -181,6 +181,7 @@ export function ProjectInquiryForm({ idPrefix }: { idPrefix: string }) {
                     <DropdownMenuCheckboxItem
                       key={type}
                       checked={field.value.includes(type)}
+                      onSelect={(event) => event.preventDefault()}
                       onCheckedChange={(checked) =>
                         field.onChange(
                           toggleProjectType(field.value, type, checked)
