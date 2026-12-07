@@ -4,5 +4,19 @@ import { AdminBlockSubmissionsPage } from "@/components/admin/blocks/admin-block
 export default async function Page() {
   await requireAdmin()
   const result = await orpc.admin.templates.blockPublications.list()
-  return <AdminBlockSubmissionsPage submissions={result.submissions} />
+  return (
+    <section aria-labelledby="block-submissions-heading">
+      <AdminBlockSubmissionsPage
+        submissions={result.submissions}
+        heading={
+          <h1
+            id="block-submissions-heading"
+            className="text-3xl font-bold"
+          >
+            Block submissions
+          </h1>
+        }
+      />
+    </section>
+  )
 }

@@ -23,6 +23,7 @@ import { AddOrganizationBlockDialog } from "./add-organization-block-dialog"
 import { SubmitOrganizationBlockDialog } from "./submit-organization-block-dialog"
 import { hasManagingRole } from "@workspace/auth/organization/roles"
 import { useOrganization } from "@/hooks/workspace/use-organization"
+import type { ReactNode } from "react"
 
 type OrganizationBlock = Awaited<
   ReturnType<RouterClient<typeof appRouter>["organization"]["blocks"]["list"]>
@@ -31,9 +32,11 @@ type OrganizationBlock = Awaited<
 export function OrganizationBlocksPage({
   blocks,
   error,
+  heading,
 }: {
   blocks: OrganizationBlock[]
   error: string | null
+  heading: ReactNode
 }) {
   const { slug: organizationSlug, name: organizationName, role } = useOrganization()
   const canManage = hasManagingRole(role)
@@ -49,7 +52,7 @@ export function OrganizationBlocksPage({
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex flex-col gap-2">
           <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Library</p>
-          <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Blocks</h1>
+          {heading}
           <p className="text-sm text-muted-foreground">
             DeesseJS capabilities managed by {organizationName}.
           </p>

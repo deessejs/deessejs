@@ -29,6 +29,7 @@ import {
   useProjectInquiries,
   useUpdateProjectInquiryStatus,
 } from "@/hooks/admin/use-project-inquiries"
+import type { ReactNode } from "react"
 
 const statusLabels: Record<InquiryStatus, string> = {
   new: "New",
@@ -57,7 +58,11 @@ function formatDate(value: string) {
   return `${dateFormatter.format(new Date(value))} UTC`
 }
 
-export function AdminProjectInquiriesPage() {
+export function AdminProjectInquiriesPage({
+  heading,
+}: {
+  heading: ReactNode
+}) {
   const [status, setStatus] = useState<InquiryStatus | "all">("all")
   const [projectType, setProjectType] = useState<InquiryProjectType | "all">(
     "all"
@@ -69,12 +74,7 @@ export function AdminProjectInquiriesPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
-      <header className="flex flex-col gap-2">
-        <h1 className="text-3xl font-bold tracking-tight">Project inquiries</h1>
-        <p className="text-sm text-muted-foreground">
-          Review and track requests submitted by prospective customers.
-        </p>
-      </header>
+      {heading}
       <InquiryFilters
         status={status}
         projectType={projectType}

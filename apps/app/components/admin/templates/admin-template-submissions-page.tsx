@@ -21,6 +21,7 @@ import {
 import { Label } from "@workspace/ui/components/label"
 import { Textarea } from "@workspace/ui/components/textarea"
 import { CheckIcon, ExternalLinkIcon, XIcon } from "lucide-react"
+import type { ReactNode } from "react"
 
 type Submission = Awaited<
   ReturnType<
@@ -38,8 +39,10 @@ const submittedAtFormatter = new Intl.DateTimeFormat("en-US", {
 
 export function AdminTemplateSubmissionsPage({
   submissions,
+  heading,
 }: {
   submissions: Submission[]
+  heading: ReactNode
 }) {
   const router = useRouter()
   const [selected, setSelected] = useState<Submission | null>(null)
@@ -94,15 +97,7 @@ export function AdminTemplateSubmissionsPage({
 
   return (
     <div className="flex w-full flex-col gap-6">
-      <header className="flex flex-col gap-2">
-        <h1 className="text-3xl font-bold tracking-tight">
-          Publication requests
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          Review the exact repository revision and presentation that will be
-          published in the community catalog.
-        </p>
-      </header>
+      {heading}
 
       {submissions.length === 0 ? (
         <section className="flex flex-col items-center gap-3 rounded-lg border border-dashed px-6 py-16 text-center">

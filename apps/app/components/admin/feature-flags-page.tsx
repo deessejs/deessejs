@@ -3,19 +3,15 @@
 import { useManagedDatabasesFlag, useUpdateManagedDatabasesFlag } from "@/hooks/admin/use-feature-flag"
 import { Button } from "@workspace/ui/components/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@workspace/ui/components/card"
+import type { ReactNode } from "react"
 
-export function FeatureFlagsPage() {
+export function FeatureFlagsPage({ heading }: { heading: ReactNode }) {
   const flag = useManagedDatabasesFlag()
   const update = useUpdateManagedDatabasesFlag()
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
-      <header className="flex flex-col gap-2">
-        <h1 className="text-3xl font-bold tracking-tight">Feature flags</h1>
-        <p className="text-sm text-muted-foreground">
-          Control ordinary-user access to the local managed databases pilot.
-        </p>
-      </header>
+      {heading}
       <Card>
         <CardHeader>
           <CardTitle>Managed databases pilot</CardTitle>

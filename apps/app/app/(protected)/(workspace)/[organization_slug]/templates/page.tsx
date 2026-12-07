@@ -21,9 +21,19 @@ export default async function Page({
   }
 
   return (
-    <OrganizationTemplatesPage
-      templates={templates}
-      fetchError={fetchError}
-    />
+    <section aria-labelledby="organization-templates-heading">
+      <OrganizationTemplatesPage
+        templates={templates}
+        fetchError={fetchError}
+        heading={
+          <h1
+            id="organization-templates-heading"
+            className="text-3xl font-bold tracking-tight"
+          >
+            Templates
+          </h1>
+        }
+      />
+    </section>
   )
 }

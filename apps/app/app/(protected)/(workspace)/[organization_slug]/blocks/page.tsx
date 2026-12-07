@@ -21,9 +21,19 @@ export default async function Page({
     error = "Couldn't load organization blocks. Try again."
   }
   return (
-    <OrganizationBlocksPage
-      blocks={blocks}
-      error={error}
-    />
+    <section aria-labelledby="organization-blocks-heading">
+      <OrganizationBlocksPage
+        blocks={blocks}
+        error={error}
+        heading={
+          <h1
+            id="organization-blocks-heading"
+            className="text-3xl font-semibold tracking-tight sm:text-4xl"
+          >
+            Blocks
+          </h1>
+        }
+      />
+    </section>
   )
 }

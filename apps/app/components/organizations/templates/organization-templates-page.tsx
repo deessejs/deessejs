@@ -21,13 +21,16 @@ import { OrganizationTemplatesTable } from "./organization-templates-table"
 import type { OrganizationTemplate } from "./template-table-model"
 import { hasManagingRole } from "@workspace/auth/organization/roles"
 import { useOrganization } from "@/hooks/workspace/use-organization"
+import type { ReactNode } from "react"
 
 export function OrganizationTemplatesPage({
   templates,
   fetchError,
+  heading,
 }: {
   templates: OrganizationTemplate[]
   fetchError: string | null
+  heading: ReactNode
 }) {
   const { slug: organizationSlug, name: organizationName, role } = useOrganization()
   const canManage = hasManagingRole(role)
@@ -90,6 +93,7 @@ export function OrganizationTemplatesPage({
         organizationName={organizationName}
         canManage={canManage}
         onAdd={() => setDialogOpen(true)}
+        heading={heading}
       />
       <TemplateContent
         templates={templates}
@@ -174,15 +178,17 @@ function TemplatesHeader({
   organizationName,
   canManage,
   onAdd,
+  heading,
 }: {
   organizationName: string
   canManage: boolean
   onAdd: () => void
+  heading: ReactNode
 }) {
   return (
     <header className="flex flex-wrap items-start justify-between gap-4">
       <div className="flex flex-col gap-2">
-        <h1 className="text-3xl font-bold tracking-tight">Templates</h1>
+        {heading}
         <p className="text-sm text-muted-foreground">
           Private templates for {organizationName}. Only members of this
           organization can see them.

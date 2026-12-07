@@ -29,6 +29,7 @@ import {
   PencilIcon,
 } from "lucide-react"
 import { CreateTemplateDialog } from "./create-template-dialog"
+import type { ReactNode } from "react"
 
 type AdminClient = RouterClient<typeof appRouter>
 type AdminTemplate = Awaited<
@@ -159,8 +160,10 @@ const columns = column.columns([
 
 export function AdminTemplatesPage({
   templates,
+  heading,
 }: {
   templates: AdminTemplate[]
+  heading: ReactNode
 }) {
   const [query, setQuery] = useState("")
   const [dialogOpen, setDialogOpen] = useState(false)
@@ -192,12 +195,7 @@ export function AdminTemplatesPage({
   return (
     <div className="flex w-full flex-col gap-6">
       <header className="flex flex-wrap items-start justify-between gap-4">
-        <div className="flex flex-col gap-2">
-          <h1 className="text-3xl font-bold tracking-tight">Templates</h1>
-          <p className="text-sm text-muted-foreground">
-            Manage the official catalog and its GitHub repository snapshots.
-          </p>
-        </div>
+        {heading}
         <Button
           onClick={() => {
             setEditingTemplate(null)

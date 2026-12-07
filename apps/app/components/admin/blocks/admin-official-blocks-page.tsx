@@ -21,6 +21,7 @@ import {
 } from "@workspace/ui/components/input-group"
 import { BlocksIcon, PlusIcon, SearchIcon } from "lucide-react"
 import { CreateOfficialBlockDialog } from "./create-official-block-dialog"
+import type { ReactNode } from "react"
 
 type OfficialBlock = Awaited<
   ReturnType<RouterClient<typeof appRouter>["admin"]["blocks"]["listOfficial"]>
@@ -28,8 +29,10 @@ type OfficialBlock = Awaited<
 
 export function AdminOfficialBlocksPage({
   blocks,
+  heading,
 }: {
   blocks: OfficialBlock[]
+  heading: ReactNode
 }) {
   const router = useRouter()
   const [open, setOpen] = useState(false)
@@ -48,10 +51,7 @@ export function AdminOfficialBlocksPage({
     <div className="flex w-full flex-col gap-6">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex flex-col gap-2">
-          <h1 className="text-3xl font-bold tracking-tight">Official Blocks</h1>
-          <p className="text-sm text-muted-foreground">
-            Manage platform-owned capability blocks in the public catalog.
-          </p>
+          {heading}
         </div>
         <AddBlockButton
           onClick={() => setOpen(true)}

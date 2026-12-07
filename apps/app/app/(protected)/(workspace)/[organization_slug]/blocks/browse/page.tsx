@@ -13,5 +13,21 @@ export default async function Page() {
   } catch {
     error = "Public blocks could not be loaded. Refresh this page to try again."
   }
-  return <BrowseBlocksPage blocks={blocks} error={error} />
+  return (
+    <main className="space-y-8">
+      <header className="space-y-3">
+        <p className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+          <BlocksIcon aria-hidden className="size-4" />
+          Public catalogue
+        </p>
+        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
+          Browse blocks
+        </h1>
+        <p className="max-w-2xl text-muted-foreground">
+          Add public capabilities to a project in your workspace.
+        </p>
+      </header>
+      <BrowseBlocksPage blocks={blocks} error={error} />
+    </main>
+  )
 }

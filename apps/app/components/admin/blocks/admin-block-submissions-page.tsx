@@ -5,9 +5,11 @@ import { useRouter } from "next/navigation"
 import { Button } from "@workspace/ui/components/button"
 import { Textarea } from "@workspace/ui/components/textarea"
 import { client } from "@/lib/client"
+import type { ReactNode } from "react"
 
 export function AdminBlockSubmissionsPage({
   submissions,
+  heading,
 }: {
   submissions: Array<{
     id: string
@@ -18,6 +20,7 @@ export function AdminBlockSubmissionsPage({
     repositoryUrl: string
     sourceCommit: string
   }>
+  heading: ReactNode
 }) {
   const router = useRouter()
   const [reason, setReason] = useState("")
@@ -42,8 +45,8 @@ export function AdminBlockSubmissionsPage({
     }
   }
   return (
-    <main className="mx-auto flex max-w-5xl flex-col gap-6 p-6">
-      <h1 className="text-3xl font-bold">Block submissions</h1>
+    <div className="mx-auto flex max-w-5xl flex-col gap-6 p-6">
+      {heading}
       {error && <p role="alert">{error}</p>}
       {submissions.length === 0 ? (
         <p>No block submissions are waiting for review.</p>
@@ -85,6 +88,6 @@ export function AdminBlockSubmissionsPage({
           </section>
         ))
       )}
-    </main>
+    </div>
   )
 }
