@@ -1,6 +1,6 @@
 import { ManagedDatabasesPilot } from "@/components/organizations/projects/managed-databases-pilot"
 
-export default async function ManagedDatabasesPilotPage({
+export default async function Page({
   params,
 }: {
   params: Promise<{ project_id: string }>

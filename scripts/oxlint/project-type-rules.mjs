@@ -95,6 +95,40 @@ function appHooksDirectory(filename) {
   return null
 }
 
+function isAppRoutePage(filename) {
+  const normalized = filename.replaceAll("\\", "/")
+  return /(?:^|\/)apps\/app\/app\/(?:.*\/)?page\.(?:js|jsx|ts|tsx)$/.test(
+    normalized
+  )
+}
+
+function asyncFunction(node) {
+  return (
+    node &&
+    [
+      "FunctionDeclaration",
+      "FunctionExpression",
+      "ArrowFunctionExpression",
+    ].includes(node.type) &&
+    node.async
+  )
+}
+
+function resolveLocalFunction(name, bindings, visited = new Set()) {
+  if (!name || visited.has(name)) return null
+  visited.add(name)
+  const binding = bindings.get(name)
+  if (!binding) return null
+  if (binding.node?.type === "Identifier") {
+    return resolveLocalFunction(binding.node.name, bindings, visited)
+  }
+  if (!asyncFunction(binding.node)) return null
+  return {
+    node: binding.node,
+    name: binding.node.id?.name ?? binding.name,
+  }
+}
+
 function isWithinHooksDirectory(filename) {
   const normalized = filename.replaceAll("\\", "/")
   const expected = appHooksDirectory(normalized)
@@ -415,7 +449,8 @@ const plugin = {
         const registeredModules = new Set()
         const normalizedFilename = filename.replaceAll("\\", "/")
         const commandsMarker = "/apps/cli/src/commands/"
-        const commandsMarkerIndex = normalizedFilename.lastIndexOf(commandsMarker)
+        const commandsMarkerIndex =
+          normalizedFilename.lastIndexOf(commandsMarker)
         const utilityPath =
           commandsMarkerIndex === -1
             ? null
@@ -427,23 +462,19 @@ const plugin = {
         return {
           ImportDeclaration(node) {
             for (const specifier of node.specifiers) {
-              importedBindings.set(
-                specifier.local.name,
-                {
-                  modulePath: resolveCommandModuleImport(
-                    filename,
-                    node.source.value
-                  ),
-                  importedName:
-                    specifier.type === "ImportSpecifier"
-                      ? (specifier.imported.name ?? specifier.imported.value)
-                      : null,
-                  typeOnly:
-                    node.importKind === "type" ||
-                    specifier.importKind === "type",
-                  source: node.source.value,
-                }
-              )
+              importedBindings.set(specifier.local.name, {
+                modulePath: resolveCommandModuleImport(
+                  filename,
+                  node.source.value
+                ),
+                importedName:
+                  specifier.type === "ImportSpecifier"
+                    ? (specifier.imported.name ?? specifier.imported.value)
+                    : null,
+                typeOnly:
+                  node.importKind === "type" || specifier.importKind === "type",
+                source: node.source.value,
+              })
             }
           },
           NewExpression(node) {
@@ -466,8 +497,8 @@ const plugin = {
                 (expression.callee.name === "Command" ||
                   (importedBindings.get(expression.callee.name)?.source ===
                     "commander" &&
-                    importedBindings.get(expression.callee.name)?.importedName ===
-                      "Command"))
+                    importedBindings.get(expression.callee.name)
+                      ?.importedName === "Command"))
               ) {
                 commandNodes.push(expression)
               }
@@ -475,7 +506,9 @@ const plugin = {
 
             const exportedCommands = exportedCommandBindings(program)
             const isIndex =
-              isIndexFile && commandNodes.length > 0 && exportedCommands.length === 1
+              isIndexFile &&
+              commandNodes.length > 0 &&
+              exportedCommands.length === 1
             const projectCommandExports = []
             for (const statement of program.body ?? []) {
               if (statement.type !== "ExportNamedDeclaration") continue
@@ -636,7 +669,9 @@ const plugin = {
                     "Group indexes must add imported command objects, not define commands inline."
                   )
                 } else {
-                  const modulePath = importedBindings.get(child.name)?.modulePath
+                  const modulePath = importedBindings.get(
+                    child.name
+                  )?.modulePath
                   if (modulePath) registeredModules.add(modulePath)
                 }
               }
@@ -864,6 +899,96 @@ const plugin = {
               )
             ) {
               check(node.value, node.key?.name)
+            }
+          },
+        }
+      },
+    },
+    "next-page-component-name": {
+      meta: {
+        type: "problem",
+        schema: [],
+        docs: {
+          description:
+            "Require async default components declared in dashboard App Router page files, or resolved through local top-level function/arrow bindings and identifier aliases, to be named Page. Same-file declarations exported separately are resolved; imported bindings and module re-exports are outside this syntax-only rule's scope.",
+        },
+        messages: {
+          name: "Async default page components must be named Page.",
+        },
+      },
+      create(context) {
+        const filename = context.filename ?? context.getFilename?.() ?? ""
+        if (!isAppRoutePage(filename)) return {}
+
+        return {
+          Program(program) {
+            const localFunctions = new Map()
+            const defaultExports = []
+
+            for (const statement of program.body ?? []) {
+              const declaration =
+                statement.type === "ExportNamedDeclaration"
+                  ? statement.declaration
+                  : statement
+
+              if (
+                declaration?.type === "FunctionDeclaration" &&
+                declaration.id
+              ) {
+                localFunctions.set(declaration.id.name, {
+                  node: declaration,
+                  name: declaration.id.name,
+                })
+              } else if (declaration?.type === "VariableDeclaration") {
+                for (const declarator of declaration.declarations) {
+                  if (declarator.id.type === "Identifier") {
+                    localFunctions.set(declarator.id.name, {
+                      node: declarator.init,
+                      name: declarator.id.name,
+                    })
+                  }
+                }
+              }
+
+              if (statement.type === "ExportDefaultDeclaration") {
+                defaultExports.push({
+                  node: statement.declaration,
+                  localName:
+                    statement.declaration.type === "Identifier"
+                      ? statement.declaration.name
+                      : null,
+                })
+              } else if (
+                statement.type === "ExportNamedDeclaration" &&
+                statement.source == null
+              ) {
+                for (const specifier of statement.specifiers ?? []) {
+                  if (
+                    (specifier.exported.name ?? specifier.exported.value) ===
+                    "default"
+                  ) {
+                    defaultExports.push({
+                      node: specifier,
+                      localName: specifier.local.name ?? specifier.local.value,
+                    })
+                  }
+                }
+              }
+            }
+
+            for (const exported of defaultExports) {
+              const component = exported.localName
+                ? resolveLocalFunction(exported.localName, localFunctions)
+                : asyncFunction(exported.node)
+                  ? {
+                      node: exported.node,
+                      name: exported.node.id?.name ?? null,
+                    }
+                  : null
+
+              if (component && component.name !== "Page") {
+                context.report({ node: exported.node, messageId: "name" })
+              }
             }
           },
         }

@@ -176,6 +176,13 @@
       "when": 1796382403362,
       "tag": "0025_marvelous_gideon",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1796564071450,
+      "tag": "0026_many_wild_child",
+      "breakpoints": true
     }
   ]
 }

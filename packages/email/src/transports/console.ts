@@ -103,7 +103,7 @@ export class ConsoleTransport implements MailerTransport {
 
     const headerLines = [
       `[mailer] ┌─ email ─────────────────────────────────────────`,
-      `[mailer] │ to:        ${to}`,
+      `[mailer] │ to:        [recipient redacted]`,
       `[mailer] │ from:      ${this.opts.from}`,
       `[mailer] │ subject:   ${args.subject}`,
       args.idempotencyKey

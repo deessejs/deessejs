@@ -21,7 +21,7 @@ import { AuthContainer, LoginForm } from "@/components/auth"
  * pass to satisfy the workspace Oxlint guard
  * (`.oxlintrc.json`).
  */
-export default async function LoginPage({
+export default async function Page({
   searchParams,
 }: {
   searchParams: Promise<{ redirect?: string | string[] }>

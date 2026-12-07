@@ -12,7 +12,7 @@ import { requireAdmin } from "@/lib/admin-auth"
  * `redirect()` call (and is already handled by the proxy plus the
  * guard's own `notFound()` / `redirect("/login...")`).
  */
-export default async function AdminIndexPage() {
+export default async function Page() {
   await requireAdmin()
   redirect("/admin/home")
 }

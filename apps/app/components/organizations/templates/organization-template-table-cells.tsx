@@ -210,12 +210,14 @@ export function TemplateActions({
   onRequestPublication,
   onWithdrawPublication,
   onDeleteDraft,
+  onUnpublishPublication,
 }: {
   template: OrganizationTemplate
   canManage: boolean
   onRequestPublication: (template: OrganizationTemplate) => void
   onWithdrawPublication: (templateId: string) => void
   onDeleteDraft: (template: OrganizationTemplate) => void
+  onUnpublishPublication: (template: OrganizationTemplate) => void
 }) {
   if (!canManage) {
     return <span className="sr-only">No management actions available</span>
@@ -280,6 +282,15 @@ export function TemplateActions({
           >
             <Trash2Icon aria-hidden />
             Permanently delete draft
+          </DropdownMenuItem>
+        ) : null}
+        {template.currentPublicationId ? (
+          <DropdownMenuItem
+            onSelect={() => onUnpublishPublication(template)}
+            className="whitespace-nowrap text-destructive focus:text-destructive"
+          >
+            <ArchiveXIcon aria-hidden />
+            Unpublish from community catalog
           </DropdownMenuItem>
         ) : null}
       </DropdownMenuContent>

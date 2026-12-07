@@ -5,7 +5,7 @@ type PublicBlock = Awaited<
   ReturnType<ORPCClient["blocks"]["list"]>
 >["blocks"][number]
 
-export default async function BrowseBlocksRoute() {
+export default async function Page() {
   let blocks: PublicBlock[] = []
   let error: string | null = null
   try {

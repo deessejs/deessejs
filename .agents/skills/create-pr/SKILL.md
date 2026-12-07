@@ -1,27 +1,27 @@
 ---
 name: create-pr
-description: Create a GitHub pull request for a completed DeesseJS implementation branch. Use when the user asks to open a PR for an issue or pushed branch in this repository.
+description: Open or update the live GitHub pull request for DeesseJS work once its first coherent useful diff exists. Use when the user asks to open a PR for an issue or pushed branch in this repository.
 ---
 
 # Create a pull request
 
-Open a reviewable pull request for completed work. This skill does not implement changes or merge pull requests.
+Open or update the one reviewable PR that records authorized work in progress. Do not wait for exhaustive implementation or verification once a coherent first useful diff exists, and do not open an empty placeholder PR. This skill does not implement changes or merge pull requests.
 
 ## Workflow
 
 1. **Gather context.** For an issue-driven request, read the issue title, description, labels, and relevant comments with `gh`. Read an approved implementation plan if one is available on the implementation branch. Use the issue and branch context to write the PR title and summary.
 
-2. **Check for an existing PR.** Look for an open PR from this branch targeting `staging`, and for an open PR already associated with the issue. If one exists, report its URL and ask before editing it. Do not create a duplicate.
+2. **Check for an existing PR.** Look for an open PR from this branch targeting the intended development branch and an open PR already associated with the issue or same outcome. Continue the existing PR as the single live work record; do not ask before updating the PR that already tracks the authorized task, and do not create a duplicate. If prior work is paused before a coherent useful diff and has no PR, continue it when its branch/worktree is available. If no useful diff exists, report the next concrete step and do not open a placeholder.
 
 3. **Check the changeset requirement.** If the diff changes the published surface of `apps/cli/**`, confirm a `.changeset/*.md` file is present. If it is required but missing, stop and ask for the bump type and consumer-facing summary before creating the PR. Other changes do not need a changeset. Follow `CONTRIBUTING.md` and `.changeset/README.md`.
 
-4. **Prepare the PR body.** Follow `.github/PULL_REQUEST_TEMPLATE.md` when available. In `## Why`, explain the motivating problem, user need, or constraint. In `## Summary`, describe what changed to address it without repeating the motivation. Keep the implementation diff focused and minimal, but take the time to explain behavior, important tradeoffs, and verification clearly, even when the diff is small. Leave checks unchecked unless they have passed. Do not add separate "Related issue" or "Type of change" sections: track issue relationships and change classification as GitHub metadata.
+4. **Prepare or update the PR body.** Follow `.github/PULL_REQUEST_TEMPLATE.md` when available. In `## Why`, explain the motivating problem, user need, or constraint. In `## Summary`, describe what has changed and identify meaningful incomplete scope. Record verification already performed and the next checks. Keep this description current as incremental commits land and checks complete. Leave checks unchecked unless they have passed. Do not add separate "Related issue" or "Type of change" sections: track issue relationships and change classification as GitHub metadata.
 
    Use fenced code blocks for concrete examples that make the change easier to understand, such as commands, API requests, configuration, or before/after behavior. Add a `mermaid` fenced block when a non-trivial flow or architecture benefits from a diagram. Use GitHub Markdown callouts such as `> [!NOTE]`, `> [!WARNING]`, or `> [!IMPORTANT]` for key caveats or decisions. Keep all three purposeful, and omit them when they do not clarify the PR. GitHub renders [Mermaid diagrams](https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/creating-diagrams) and [Markdown alerts](https://docs.github.com/en/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax#alerts) in pull request descriptions.
 
    Add the template's optional `## References` footer when links help reviewers verify the change or understand its context. Link directly to relevant source files, ADRs/RFCs, official documentation, or useful technical articles. Prefer authoritative, specific links, and remove the section when there are no useful references. Do not duplicate the issue relationship maintained in **Development**.
 
-5. **Create the PR against `staging`.** Use `gh pr create --base staging`. Never target `main` and never merge the PR.
+5. **Open the draft early.** Once the first coherent useful diff is committed and pushed, create a draft PR toward the intended development branch, normally `staging`. Do this before exhaustive implementation or verification. Never target `main` and never merge the PR. Keep it as the live work record and push later coherent commits to the same branch and PR.
 
 6. **Link the issue in Development.** For an issue-driven PR, use GitHub GraphQL's `addCloseIssueReferences` mutation to link the PR to the issue. Get the issue and PR node IDs with:
 
@@ -52,7 +52,7 @@ Open a reviewable pull request for completed work. This skill does not implement
 
    Replace the example labels with the exact existing labels selected for this PR. If no labels apply, add none. Report which labels were applied.
 
-8. **Report the result.** Give the PR URL, confirm its base is `staging`, report whether the Development link and labels were applied, and state which verification commands were run or skipped.
+8. **Report the result.** Give the PR URL, confirm its base, report whether the Development link and labels were applied, and state which verification commands were run or skipped. A draft remains not-ready while any required CI, exact-head native review, coordinator gate, or unresolved scope remains incomplete. Human merge authority is separate; never merge or deploy.
 
 ## Boundaries
 
