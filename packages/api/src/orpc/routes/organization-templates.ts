@@ -866,5 +866,6 @@ export const organizationTemplatesRouter = {
   create,
   submit,
   withdraw,
+  permanentlyDeleteDraft,
   unpublish,
 }
