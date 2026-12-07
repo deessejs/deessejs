@@ -20,4 +20,8 @@ export {
   hasActiveTemplateImageReferences,
   transitionPendingPublicationImageReference,
 } from "./images.js"
-export type { TemplateImageStorage } from "./storage-port.js"
+export {
+  resolveTemplateImageStorage,
+  type TemplateImageStorage,
+  type TemplateImageStorageProvider,
+} from "./storage-port.js"

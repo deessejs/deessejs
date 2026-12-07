@@ -21,3 +21,13 @@ export interface TemplateImageStorage {
     contentType?: string
   }): Promise<void>
 }
+
+export type TemplateImageStorageProvider =
+  | TemplateImageStorage
+  | (() => TemplateImageStorage)
+
+export function resolveTemplateImageStorage(
+  storage: TemplateImageStorageProvider
+): TemplateImageStorage {
+  return typeof storage === "function" ? storage() : storage
+}

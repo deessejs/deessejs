@@ -11,7 +11,11 @@ import {
   user,
 } from "@workspace/database"
 import { hasManagingRole } from "@workspace/auth/organization/roles"
-import type { TemplateImageStorage } from "./storage-port.js"
+import {
+  resolveTemplateImageStorage,
+  type TemplateImageStorage,
+  type TemplateImageStorageProvider,
+} from "./storage-port.js"
 
 export function hasActiveTemplateImageReferences(refs: {
   working: boolean
@@ -102,7 +106,7 @@ export async function createTemplateImageUpload(
   userId: string,
   contentType: string,
   byteSize: number,
-  storage: TemplateImageStorage
+  storage: TemplateImageStorageProvider
 ) {
   const template = await authorize(templateId, userId)
   if (
@@ -135,7 +139,8 @@ export async function createTemplateImageUpload(
     })
     .returning({ id: templateImageUploads.id })
   if (!upload) throw new Error("TEMPLATE_IMAGE_INVALID")
-  const uploadUrl = await storage.createUploadUrl({
+  const resolvedStorage = resolveTemplateImageStorage(storage)
+  const uploadUrl = await resolvedStorage.createUploadUrl({
     key: stagedKey,
     contentType,
     expiresInSeconds: 300,
@@ -195,7 +200,7 @@ export async function completeTemplateImageUpload(
   templateId: string,
   userId: string,
   uploadId: string,
-  storage: TemplateImageStorage
+  storage: TemplateImageStorageProvider
 ) {
   await authorize(templateId, userId)
   const [upload] = await db
@@ -211,8 +216,9 @@ export async function completeTemplateImageUpload(
     .limit(1)
   if (!upload || upload.expiresAt.getTime() < Date.now())
     throw new Error("TEMPLATE_IMAGE_NOT_FOUND")
+  const resolvedStorage = resolveTemplateImageStorage(storage)
   const output = await validateAndNormalizeUpload(
-    storage,
+    resolvedStorage,
     upload.stagedKey,
     upload.expectedByteSize,
     upload.expectedContentType
@@ -223,7 +229,7 @@ export async function completeTemplateImageUpload(
     .where(eq(storageObjects.id, upload.objectId))
     .limit(1)
   if (!object) throw new Error("TEMPLATE_IMAGE_NOT_FOUND")
-  await storage.putObject({
+  await resolvedStorage.putObject({
     key: object.key,
     body: output,
     contentType: "image/webp",
@@ -264,7 +270,7 @@ export async function completeTemplateImageUpload(
     }
   })
   try {
-    await storage.deleteObject(upload.stagedKey)
+    await resolvedStorage.deleteObject(upload.stagedKey)
   } catch {
     /* expired staging cleanup handles retry */
   }
@@ -365,7 +371,7 @@ export async function transitionPendingPublicationImageReference(
 }
 
 export async function cleanupTemplateImageUploads(
-  storage: TemplateImageStorage
+  storage: TemplateImageStorageProvider
 ) {
   const expired = await db
     .select()
@@ -380,8 +386,9 @@ export async function cleanupTemplateImageUploads(
         .from(storageObjects)
         .where(eq(storageObjects.id, upload.objectId))
         .limit(1)
-      await storage.deleteObject(upload.stagedKey)
-      if (object) await storage.deleteObject(object.key)
+      const resolvedStorage = resolveTemplateImageStorage(storage)
+      await resolvedStorage.deleteObject(upload.stagedKey)
+      if (object) await resolvedStorage.deleteObject(object.key)
       await db
         .delete(templateImageUploads)
         .where(eq(templateImageUploads.id, upload.id))

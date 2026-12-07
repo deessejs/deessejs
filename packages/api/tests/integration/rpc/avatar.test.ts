@@ -18,7 +18,7 @@ import {
 } from "@workspace/database/schema"
 import { api } from "../../../src/index.js"
 import { findOrganizationForMember } from "@workspace/core/organization"
-import { getAvatarStorage } from "../../../src/core/avatars/storage.js"
+import { getAvatarStorage } from "../../../src/adapters/avatars/storage.js"
 
 const POSTGRES_READY = inject("postgres:ready") === true
 const SESSION_COOKIE_NAME = "better-auth.session_token"
@@ -31,13 +31,6 @@ const storageFake = vi.hoisted(() => {
     reset() {
       objects.clear()
       this.failPut = false
-    },
-    createAvatarKeys() {
-      const id = randomUUID()
-      return {
-        stagedKey: `test/staged/${id}`,
-        objectKey: `test/final/${id}`,
-      }
     },
     storage: {
       async createUploadUrl({ key }: { key: string }) {
@@ -68,8 +61,7 @@ const storageFake = vi.hoisted(() => {
   }
 })
 
-vi.mock("../../../src/core/avatars/storage.js", () => ({
-  createAvatarKeys: storageFake.createAvatarKeys,
+vi.mock("../../../src/adapters/avatars/storage.js", () => ({
   getAvatarStorage: () => storageFake.storage,
 }))
 

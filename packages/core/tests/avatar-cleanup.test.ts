@@ -18,11 +18,6 @@ vi.mock("@workspace/database/schema", () => ({
   storageUploads: { id: "uploadId", objectId: "objectId", stagedKey: "stagedKey", state: "state", cleanupAfter: "cleanupAfter" },
   userAvatars: { objectId: "objectId", userId: "userId" },
 }))
-vi.mock("../../src/core/avatars/storage.js", () => ({
-  createAvatarKeys: vi.fn(),
-  getAvatarStorage: () => ({ deleteObject: harness.deleteObject }),
-}))
-
 function queryBuilder() {
   let table: unknown
   const builder = {
@@ -58,7 +53,15 @@ const harnessDb = {
 Object.assign(harness.db, harnessDb)
 
 import { storageObjects, storageUploads } from "@workspace/database/schema"
-import { cleanupAvatars } from "../../src/core/avatars/lifecycle.js"
+import { cleanupAvatars } from "../src/avatars/lifecycle.js"
+
+const avatarStorage = {
+  createUploadUrl: async () => "",
+  deleteObject: harness.deleteObject,
+  getObject: async () => ({ body: undefined }),
+  headObject: async () => ({}),
+  putObject: async () => undefined,
+}
 
 describe("cleanupAvatars", () => {
   beforeEach(() => {
@@ -82,9 +85,9 @@ describe("cleanupAvatars", () => {
     harness.rowsByTable.set(storageObjects, [])
     harness.deleteObject.mockResolvedValue(undefined)
 
-    await cleanupAvatars()
+    await cleanupAvatars(avatarStorage)
     expect(harness.deleteObject).toHaveBeenCalledTimes(1000)
-    await cleanupAvatars()
+    await cleanupAvatars(avatarStorage)
     expect(harness.deleteObject).toHaveBeenCalledTimes(1250)
   })
 
@@ -103,9 +106,9 @@ describe("cleanupAvatars", () => {
       if (key === "key-failed") throw new Error("storage unavailable")
     })
 
-    await cleanupAvatars()
+    await cleanupAvatars(avatarStorage)
     expect(harness.deleteObject).toHaveBeenCalledTimes(2)
-    await cleanupAvatars()
+    await cleanupAvatars(avatarStorage)
     expect(harness.deleteObject.mock.calls.filter(([key]) => key === "key-failed").length).toBeGreaterThanOrEqual(2)
   })
 
@@ -117,7 +120,7 @@ describe("cleanupAvatars", () => {
     harness.queuesByTable.set(storageObjects, Array.from({ length: 10 }, () => []))
     harness.deleteObject.mockResolvedValue(undefined)
 
-    await cleanupAvatars()
+    await cleanupAvatars(avatarStorage)
     expect(harness.limits.filter((limit) => limit === 100)).toHaveLength(11)
     expect(harness.deleteObject).toHaveBeenCalledTimes(1000)
   })

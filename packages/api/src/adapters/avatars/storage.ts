@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto"
 import { createR2Storage } from "@workspace/storage"
 import { serverEnv } from "@workspace/env/server"
 
@@ -33,12 +32,4 @@ export function getAvatarStorage() {
     ...(R2_REGION ? { region: R2_REGION } : {}),
   })
   return storage
-}
-
-export const createAvatarKeys = () => {
-  const id = randomUUID()
-  return {
-    stagedKey: `avatars/staging/${id}`,
-    objectKey: `avatars/final/${id}.webp`,
-  }
 }

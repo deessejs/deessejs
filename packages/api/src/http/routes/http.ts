@@ -18,8 +18,8 @@ import { VERSION, MIN_SUPPORTED_VERSION } from "../../constants/version.js"
 import type { ApiEnv } from "../env.js"
 import { rateLimit } from "../middleware/rate-limit.js"
 import { mountGitHubAppSetup } from "./github-app.js"
-import { cleanupAvatars } from "../../core/avatars/lifecycle.js"
-import { getAvatarStorage } from "../../core/avatars/storage.js"
+import { cleanupAvatars } from "@workspace/core/avatars"
+import { getAvatarStorage } from "../../adapters/avatars/storage.js"
 import {
   templatePublications,
   templateRepositorySnapshots,
@@ -316,8 +316,8 @@ export const mountHttp = (api: Hono<ApiEnv>): void => {
     ) {
       return c.json({ error: "Unauthorized." }, 401)
     }
-    const avatars = await cleanupAvatars()
-    const templateImages = await cleanupTemplateImageUploads(getAvatarStorage())
+    const avatars = await cleanupAvatars(getAvatarStorage)
+    const templateImages = await cleanupTemplateImageUploads(getAvatarStorage)
     return c.json({ ...avatars, templateImages })
   })
 

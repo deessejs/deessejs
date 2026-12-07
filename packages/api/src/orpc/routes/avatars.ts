@@ -7,6 +7,8 @@ import {
   AvatarUploadResponseV1,
 } from "@workspace/contracts/v1"
 import { hasManagingRole } from "@workspace/auth/organization/roles"
+import { getAvatarStorage } from "../../adapters/avatars/storage.js"
+import { API_BASE_PATH } from "../../constants/base-path.js"
 import { base } from "../base.js"
 import { authGuard } from "../auth-middleware.js"
 import { findOrganizationForMember } from "@workspace/core/organization"
@@ -17,8 +19,15 @@ import {
   getUserAvatar,
   removeOrganizationAvatar,
   removeUserAvatar,
-} from "../../core/avatars/lifecycle.js"
+} from "@workspace/core/avatars"
 import { z } from "zod"
+
+const imageUrl = (objectId: string | null) =>
+  objectId === null ? null : `${API_BASE_PATH}/images/${objectId}`
+
+const toAvatarResponse = (avatar: { objectId: string | null }) => ({
+  imageUrl: imageUrl(avatar.objectId),
+})
 
 const avatarErrors = {
   AVATAR_ACCESS_DENIED: { status: 403, message: "Avatar access denied." },
@@ -57,7 +66,9 @@ const get = base
   .errors(avatarErrors)
   .use(authGuard)
   .output(avatarOutput)
-  .handler(({ context }) => getUserAvatar(context.user.id))
+  .handler(async ({ context }) =>
+    toAvatarResponse(await getUserAvatar(context.user.id))
+  )
 
 const createUpload = base
   .input(uploadInput)
@@ -69,7 +80,8 @@ const createUpload = base
       return await createAvatarUpload(
         { kind: "user", userId: context.user.id },
         input.contentType,
-        input.byteSize
+        input.byteSize,
+        getAvatarStorage
       )
     } catch (error) {
       return rethrowAvatarError(error, errors)
@@ -83,10 +95,12 @@ const complete = base
   .output(AvatarCompleteResponseV1)
   .handler(async ({ context, input, errors }) => {
     try {
-      return await completeAvatarUpload(
+      const avatar = await completeAvatarUpload(
         { kind: "user", userId: context.user.id },
-        input.uploadId
+        input.uploadId,
+        getAvatarStorage
       )
+      return toAvatarResponse(avatar)
     } catch (error) {
       return rethrowAvatarError(error, errors)
     }
@@ -109,7 +123,7 @@ const organizationGet = base
       input.slug
     )
     if (!organization) throw errors.AVATAR_ACCESS_DENIED()
-    return getOrganizationAvatar(organization.id)
+    return toAvatarResponse(await getOrganizationAvatar(organization.id))
   })
 
 const organizationCreateUpload = base
@@ -133,7 +147,8 @@ const organizationCreateUpload = base
           userId: context.user.id,
         },
         input.contentType,
-        input.byteSize
+        input.byteSize,
+        getAvatarStorage
       )
     } catch (error) {
       return rethrowAvatarError(error, errors)
@@ -156,14 +171,16 @@ const organizationComplete = base
       throw errors.AVATAR_ACCESS_DENIED()
     }
     try {
-      return await completeAvatarUpload(
+      const avatar = await completeAvatarUpload(
         {
           kind: "organization",
           organizationId: organization.id,
           userId: context.user.id,
         },
-        input.uploadId
+        input.uploadId,
+        getAvatarStorage
       )
+      return toAvatarResponse(avatar)
     } catch (error) {
       return rethrowAvatarError(error, errors)
     }

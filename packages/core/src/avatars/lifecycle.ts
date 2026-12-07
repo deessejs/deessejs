@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto"
 import { and, asc, eq, isNull, lte } from "drizzle-orm"
 import { db } from "@workspace/database"
 import { hasManagingRole } from "@workspace/auth/organization/roles"
@@ -12,9 +13,12 @@ import {
   AVATAR_INPUT_TYPES,
   AVATAR_MAX_BYTES,
   normalizeAvatar,
-} from "@workspace/core/avatars"
-import { createAvatarKeys, getAvatarStorage } from "./storage.js"
-import { API_BASE_PATH } from "../../constants/base-path.js"
+} from "./image.js"
+import {
+  resolveAvatarStorage,
+  type AvatarStoragePort,
+  type AvatarStorageProvider,
+} from "./storage-port.js"
 
 const UPLOAD_EXPIRY_SECONDS = 300
 const CLEANUP_RETENTION_MS = 24 * 60 * 60 * 1000
@@ -30,14 +34,11 @@ const isInputType = (
 ): value is (typeof AVATAR_INPUT_TYPES)[number] =>
   AVATAR_INPUT_TYPES.some((type) => type === value)
 
-export function avatarImageUrl(objectId: string) {
-  return `${API_BASE_PATH}/images/${objectId}`
-}
-
 export async function createAvatarUpload(
   target: AvatarTarget,
   contentType: string,
-  byteSize: number
+  byteSize: number,
+  storage: AvatarStorageProvider
 ) {
   if (
     !isInputType(contentType) ||
@@ -48,8 +49,10 @@ export async function createAvatarUpload(
     throw new Error("AVATAR_UPLOAD_INVALID")
   }
 
-  const storage = getAvatarStorage()
-  const { objectKey, stagedKey } = createAvatarKeys()
+  const resolvedStorage = resolveAvatarStorage(storage)
+  const id = randomUUID()
+  const stagedKey = `avatars/staging/${id}`
+  const objectKey = `avatars/final/${id}.webp`
   const now = new Date()
   const expiresAt = new Date(now.getTime() + UPLOAD_EXPIRY_SECONDS * 1000)
   const cleanupAfter = new Date(now.getTime() + CLEANUP_RETENTION_MS)
@@ -83,7 +86,7 @@ export async function createAvatarUpload(
   if (!upload) throw new Error("Could not create avatar upload.")
 
   try {
-    const uploadUrl = await storage.createUploadUrl({
+    const uploadUrl = await resolvedStorage.createUploadUrl({
       key: stagedKey,
       contentType,
       expiresInSeconds: UPLOAD_EXPIRY_SECONDS,
@@ -100,8 +103,11 @@ export async function createAvatarUpload(
   }
 }
 
-async function readBoundedObject(key: string): Promise<Buffer> {
-  const object = await getAvatarStorage().getObject(key)
+async function readBoundedObject(
+  storage: AvatarStoragePort,
+  key: string
+): Promise<Buffer> {
+  const object = await storage.getObject(key)
   if (!object.body) throw new Error("Avatar upload is missing.")
   if (
     object.contentLength !== undefined &&
@@ -122,6 +128,7 @@ async function readBoundedObject(key: string): Promise<Buffer> {
 }
 
 async function discardUpload(
+  storage: AvatarStorageProvider,
   uploadId: string,
   objectId: string,
   stagedKey: string
@@ -135,19 +142,22 @@ async function discardUpload(
     .update(storageObjects)
     .set({ state: "delete_pending", cleanupAfter: now })
     .where(eq(storageObjects.id, objectId))
-  await deleteStaged(stagedKey)
+  await deleteStaged(storage, stagedKey)
 }
 
-async function deleteStaged(key: string) {
+async function deleteStaged(storage: AvatarStorageProvider, key: string) {
   try {
-    await getAvatarStorage().deleteObject(key)
+    await resolveAvatarStorage(storage).deleteObject(key)
     return true
   } catch {
     return false
   }
 }
 
-async function removeObject(objectId: string) {
+async function removeObject(
+  storage: AvatarStorageProvider,
+  objectId: string
+) {
   const [object] = await db
     .select({ id: storageObjects.id, objectKey: storageObjects.objectKey })
     .from(storageObjects)
@@ -156,7 +166,7 @@ async function removeObject(objectId: string) {
   if (!object) return
 
   try {
-    await getAvatarStorage().deleteObject(object.objectKey)
+    await resolveAvatarStorage(storage).deleteObject(object.objectKey)
     await db.delete(storageObjects).where(eq(storageObjects.id, object.id))
   } catch {
     // Keep the delete_pending row so the cleanup request can retry it.
@@ -183,7 +193,8 @@ async function markObjectForCleanup(
 
 export async function completeAvatarUpload(
   target: AvatarTarget,
-  uploadId: string
+  uploadId: string,
+  storage: AvatarStorageProvider
 ) {
   const [upload] = await db
     .select()
@@ -201,9 +212,9 @@ export async function completeAvatarUpload(
     .limit(1)
   if (!upload) throw new Error("AVATAR_UPLOAD_NOT_FOUND")
 
-  const storage = getAvatarStorage()
+  const resolvedStorage = resolveAvatarStorage(storage)
   try {
-    const metadata = await storage.headObject(upload.stagedKey)
+    const metadata = await resolvedStorage.headObject(upload.stagedKey)
     if (
       metadata.contentLength !== upload.expectedByteSize ||
       metadata.contentType !== upload.expectedContentType ||
@@ -212,7 +223,7 @@ export async function completeAvatarUpload(
       throw new Error("AVATAR_UPLOAD_INVALID")
     }
 
-    const input = await readBoundedObject(upload.stagedKey)
+    const input = await readBoundedObject(resolvedStorage, upload.stagedKey)
     if (input.byteLength !== upload.expectedByteSize) {
       throw new Error("AVATAR_UPLOAD_INVALID")
     }
@@ -223,7 +234,7 @@ export async function completeAvatarUpload(
       .where(eq(storageObjects.id, upload.objectId))
       .limit(1)
     if (!targetObject) throw new Error("AVATAR_UPLOAD_NOT_FOUND")
-    await storage.putObject({
+    await resolvedStorage.putObject({
       key: targetObject.objectKey,
       body: normalized,
       contentLength: normalized.byteLength,
@@ -312,11 +323,11 @@ export async function completeAvatarUpload(
       }
     })
 
-    return { imageUrl: avatarImageUrl(upload.objectId) }
+    return { objectId: upload.objectId }
   } catch (error) {
     if (error instanceof Error && error.message === "AVATAR_UPLOAD_NOT_FOUND")
       throw error
-    await discardUpload(upload.id, upload.objectId, upload.stagedKey)
+    await discardUpload(storage, upload.id, upload.objectId, upload.stagedKey)
     if (error instanceof Error && error.message === "AVATAR_UPLOAD_INVALID")
       throw error
     throw error
@@ -332,9 +343,7 @@ export async function getUserAvatar(userId: string) {
       and(eq(userAvatars.userId, userId), eq(storageObjects.state, "ready"))
     )
     .limit(1)
-  return avatar
-    ? { imageUrl: avatarImageUrl(avatar.objectId) }
-    : { imageUrl: null }
+  return { objectId: avatar?.objectId ?? null }
 }
 
 export async function getOrganizationAvatar(organizationId: string) {
@@ -352,9 +361,7 @@ export async function getOrganizationAvatar(organizationId: string) {
       )
     )
     .limit(1)
-  return avatar
-    ? { imageUrl: avatarImageUrl(avatar.objectId) }
-    : { imageUrl: null }
+  return { objectId: avatar?.objectId ?? null }
 }
 
 export async function removeUserAvatar(userId: string) {
@@ -387,7 +394,10 @@ export async function removeOrganizationAvatar(organizationId: string) {
   return { success: true as const }
 }
 
-async function cleanupExpiredUploadBatch(now: Date) {
+async function cleanupExpiredUploadBatch(
+  storage: AvatarStorageProvider,
+  now: Date
+) {
   const expiredUploads = await db
       .select({
         id: storageUploads.id,
@@ -402,7 +412,7 @@ async function cleanupExpiredUploadBatch(now: Date) {
   let cleaned = 0
 
   for (const upload of expiredUploads) {
-    if (!(await deleteStaged(upload.stagedKey))) continue
+    if (!(await deleteStaged(storage, upload.stagedKey))) continue
     if (upload.state === "pending") {
       const [object] = await db
           .select({ objectKey: storageObjects.objectKey })
@@ -411,7 +421,7 @@ async function cleanupExpiredUploadBatch(now: Date) {
           .limit(1)
       if (object) {
         try {
-          await getAvatarStorage().deleteObject(object.objectKey)
+          await resolveAvatarStorage(storage).deleteObject(object.objectKey)
           await db
             .delete(storageObjects)
             .where(eq(storageObjects.id, upload.objectId))
@@ -430,7 +440,10 @@ async function cleanupExpiredUploadBatch(now: Date) {
   return { cleaned, count: expiredUploads.length }
 }
 
-async function cleanupExpiredObjectBatch(now: Date) {
+async function cleanupExpiredObjectBatch(
+  storage: AvatarStorageProvider,
+  now: Date
+) {
   const expiredObjects = await db
       .select({ id: storageObjects.id, objectKey: storageObjects.objectKey })
       .from(storageObjects)
@@ -443,12 +456,12 @@ async function cleanupExpiredObjectBatch(now: Date) {
       .orderBy(asc(storageObjects.cleanupAfter), asc(storageObjects.id))
       .limit(CLEANUP_BATCH_SIZE)
   for (const object of expiredObjects) {
-    await removeObject(object.id)
+    await removeObject(storage, object.id)
   }
   return { count: expiredObjects.length }
 }
 
-export async function cleanupAvatars() {
+export async function cleanupAvatars(storage: AvatarStorageProvider) {
   const now = new Date()
   let cleaned = 0
 
@@ -456,12 +469,12 @@ export async function cleanupAvatars() {
   // The page and iteration caps keep a single cron request bounded while allowing
   // subsequent daily runs to continue draining a larger backlog.
   for (let batch = 0; batch < CLEANUP_MAX_BATCHES; batch += 1) {
-    const result = await cleanupExpiredUploadBatch(now)
+    const result = await cleanupExpiredUploadBatch(storage, now)
     cleaned += result.cleaned
     if (result.count < CLEANUP_BATCH_SIZE) break
   }
   for (let batch = 0; batch < CLEANUP_MAX_BATCHES; batch += 1) {
-    const result = await cleanupExpiredObjectBatch(now)
+    const result = await cleanupExpiredObjectBatch(storage, now)
     cleaned += result.count
     if (result.count < CLEANUP_BATCH_SIZE) break
   }

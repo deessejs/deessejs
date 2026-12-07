@@ -6,3 +6,17 @@ export {
   InvalidAvatarError,
   normalizeAvatar,
 } from "./image.js"
+export {
+  cleanupAvatars,
+  completeAvatarUpload,
+  createAvatarUpload,
+  getOrganizationAvatar,
+  getUserAvatar,
+  removeOrganizationAvatar,
+  removeUserAvatar,
+} from "./lifecycle.js"
+export {
+  resolveAvatarStorage,
+  type AvatarStoragePort,
+  type AvatarStorageProvider,
+} from "./storage-port.js"
