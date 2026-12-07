@@ -155,7 +155,7 @@ export default async function PostPage({
             code={post.mdxCode}
           />
         </div>
-        <aside className="hidden xl:block">
+        <aside className="hidden xl:block xl:self-stretch">
           <TableOfContents targetId="article-prose" />
         </aside>
       </div>
