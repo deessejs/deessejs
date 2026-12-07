@@ -20,6 +20,9 @@ describe("shadcn registry install fixtures", () => {
     const project = await mkdtemp(join(tmpdir(), "deesse-registry-fixture-"))
     projects.push(project)
     await writeFile(join(project, "package.json"), JSON.stringify({ name: "registry-fixture", private: true }))
+    await writeFile(join(project, "tsconfig.json"), JSON.stringify({
+      compilerOptions: { baseUrl: ".", paths: { "@/*": ["./*"] } },
+    }))
     await writeFile(join(project, "components.json"), JSON.stringify({
       "$schema": "https://ui.shadcn.com/schema.json",
       style: "new-york",
@@ -38,9 +41,7 @@ describe("shadcn registry install fixtures", () => {
           stdio: "pipe",
         })
       } catch (error) {
-        const output = error && typeof error === "object" && "stdout" in error && typeof error.stdout === "string"
-          ? error.stdout
-          : ""
+        const output = getCommandOutput(error)
         throw new Error(`shadcn could not install ${fixture}: ${output}`, { cause: error })
       }
     }
@@ -53,3 +54,11 @@ describe("shadcn registry install fixtures", () => {
     expect(component).toContain("CompactAction")
   }, 60_000)
 })
+
+function getCommandOutput(error: unknown): string {
+  if (typeof error !== "object") return ""
+  if (error === null) return ""
+  if (!("stdout" in error)) return ""
+  const output = Reflect.get(error, "stdout")
+  return typeof output === "string" ? output : ""
+}
