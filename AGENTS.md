@@ -59,6 +59,7 @@ Every workspace has its own guide, linked in the tables below. Read the one that
 | `packages/auth`              | [AGENTS.md](packages/auth/AGENTS.md)                                                    | The Better Auth configuration and every plugin. Source of truth for authentication. |
 | `packages/database`          | [AGENTS.md](packages/database/AGENTS.md)                                                | Drizzle ORM, the Postgres schema, migrations, and the pg-mem test harness.          |
 | `packages/api`               | [AGENTS.md](packages/api/AGENTS.md)                                                     | The Hono server and the oRPC router.                                                |
+| `packages/core`              | [AGENTS.md](packages/core/AGENTS.md)                                                    | Product-domain services and orchestration separated from API transport.             |
 | `packages/cache`             | [AGENTS.md](packages/cache/AGENTS.md)                                                   | Private Upstash cache operations and reusable rate-limit helpers.                   |
 | `packages/contracts`         | [AGENTS.md](packages/contracts/AGENTS.md)                                               | Versioned Zod wire contracts shared by the API, the CLI and the web app.            |
 | `packages/registry`          | [AGENTS.md](packages/registry/AGENTS.md)                                                | Template descriptor contracts and shared registry interpretation.                   |

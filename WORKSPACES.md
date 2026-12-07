@@ -22,6 +22,7 @@ graph TD
 
   subgraph PKG["Packages"]
     API["packages/api<br/>Hono server, oRPC router"]
+    CORE["packages/core<br/>product-domain services and orchestration"]
     STORAGE["packages/storage<br/>generic R2 object operations"]
     CACHE["packages/cache<br/>internal Upstash cache and rate limits"]
     AUTH["packages/auth<br/>Better Auth config and plugins"]
@@ -56,11 +57,14 @@ graph TD
   CLI -. "bundled at build time" .-> CONTRACTS
 
   API --> AUTH
+  API --> CORE
   API --> CONTRACTS
   API --> DB
   API --> ENV
   API --> STORAGE
   API --> CACHE
+
+  CORE --> ENV
 
   AUTH --> DB
   AUTH --> EMAIL
@@ -77,7 +81,8 @@ graph TD
 
 Reading the graph:
 
-- **`packages/api` is the only package that knows both `packages/auth` and `packages/database`.** It mounts the Better Auth handler and the oRPC router, so it is the place where a request becomes an authenticated database call.
+- **`packages/api` owns the HTTP and procedure boundary.** It mounts the Better Auth handler and oRPC router, and delegates separated product-domain operations to `packages/core`.
+- **`packages/core` owns extracted product-domain services and orchestration.** Its dependencies point down to adapter and foundation packages; it never imports `packages/api`.
 - **`packages/auth` owns the identity rules**, and it reaches the database through `packages/database` and the mailer through `packages/email`. It never imports `packages/api`, which is what keeps the dependency direction clean.
 - **`packages/contracts` and `packages/registry` are leaves.** `packages/contracts` owns versioned HTTP wire contracts; `packages/registry` owns the author-side template descriptor and its shared interpreter. Neither depends on another workspace package.
 - **`packages/env` is the foundation.** Five packages depend on it and it depends on none.

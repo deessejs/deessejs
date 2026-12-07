@@ -1,0 +1,20 @@
+# `@workspace/core`
+
+Private product-domain services and orchestration used by the API package. This workspace has no HTTP server or public wire contract.
+
+## Current domains
+
+| Import | Responsibility |
+| --- | --- |
+| `@workspace/core/feature-flags` | Feature flag catalog and resolution of the current deployment environment. |
+
+The root export groups the available domain modules. Add a domain subpath to `package.json` when the API needs to depend on it directly.
+
+## Boundaries
+
+- `packages/api` stays responsible for Hono/oRPC adapters, request and session checks, procedure contract wiring, and error-to-wire mapping.
+- `packages/auth` remains the source of truth for organization policies, role checks and entitlements.
+- Database reads and writes use `packages/database`; schema and migration ownership stay there.
+- Provider implementations stay in a suitable adapter workspace or an explicit API adapter leaf. Core never imports `@workspace/api`.
+
+See [AGENTS.md](AGENTS.md) for implementation rules.

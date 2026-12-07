@@ -4,7 +4,7 @@ import {
   FEATURE_FLAGS,
   isFeatureAvailableToUser,
   resolveFeatureFlagEnvironment,
-} from "../../src/core/feature-flags/catalog.js"
+} from "../src/feature-flags/catalog.js"
 
 describe("managed database feature flag pilot", () => {
   it("registers only the singleton managed-databases boolean, defaulting off", () => {
