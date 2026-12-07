@@ -2,7 +2,7 @@ import { and, asc, eq } from "drizzle-orm"
 import { ORPCError } from "@orpc/server"
 import { z } from "zod"
 import { db, blockPublications } from "@workspace/database"
-import { adminProcedure } from "../admin-middleware.js"
+import { adminProcedure } from "../../admin-middleware.js"
 
 export const list = adminProcedure.handler(async () => {
   const rows = await db

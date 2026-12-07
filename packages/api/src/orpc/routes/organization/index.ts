@@ -21,8 +21,8 @@ import {
   user,
 } from "@workspace/database/schema"
 
-import { base } from "../base.js"
-import { authGuard } from "../auth-middleware.js"
+import { base } from "../../base.js"
+import { authGuard } from "../../auth-middleware.js"
 import {
   findOrganizationForMember,
   findOrganizationForMemberById,

@@ -7,7 +7,7 @@ import {
   parseBlockDescriptor,
 } from "@workspace/registry"
 import { parseGitHubRepositoryUrl } from "@workspace/core/templates"
-import { adminProcedure } from "../admin-middleware.js"
+import { adminProcedure } from "../../admin-middleware.js"
 
 const cleanDirectory = (value: string) =>
   value.split("/").filter(Boolean).join("/")

@@ -19,8 +19,8 @@ import {
   deleteUnreferencedTemplateDraft,
   TemplateDeleteUnavailableError,
 } from "@workspace/core/templates"
-import { adminProcedure } from "../admin-middleware.js"
-import { API_BASE_PATH } from "../../constants/base-path.js"
+import { adminProcedure } from "../../admin-middleware.js"
+import { API_BASE_PATH } from "../../../constants/base-path.js"
 import { serverEnv } from "@workspace/env/server"
 import { getManagedTemplateReleaseSummaries } from "@workspace/core/managed-releases/providers"
 import { getAvatarStorage } from "@workspace/core/avatars/storage"

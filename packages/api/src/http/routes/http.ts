@@ -235,7 +235,7 @@ async function resolveTemplateImageAccess(objectId: string, viewerId?: string) {
  *
  * The oRPC router handles everything under `/rpc/*`. Adding a new
  * direct HTTP route is a deliberate choice (a non-RPC endpoint);
- * most things belong in `routes/templates.ts` and friends.
+ * most procedures belong in `orpc/routes/` and are grouped by context.
  */
 export const mountHttp = (api: Hono<ApiEnv>): void => {
   mountMcpRoutes(api)

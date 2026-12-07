@@ -13,10 +13,10 @@ import {
   templateRepositorySnapshots,
   templates,
 } from "@workspace/database"
-import { base } from "../base.js"
-import { logger } from "../../constants/logger.js"
+import { base } from "../../base.js"
+import { logger } from "../../../constants/logger.js"
 import { serverEnv } from "@workspace/env/server"
-import { API_BASE_PATH } from "../../constants/base-path.js"
+import { API_BASE_PATH } from "../../../constants/base-path.js"
 import { getManagedTemplateReleaseSummaries } from "@workspace/core/managed-releases/providers"
 
 const publicTemplateColumns = {

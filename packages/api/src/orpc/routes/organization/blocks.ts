@@ -14,8 +14,8 @@ import {
 import { hasManagingRole } from "@workspace/auth/organization/roles"
 import { parseGitHubRepositoryUrl } from "@workspace/core/templates"
 import { findOrganizationForMember } from "@workspace/core/organization"
-import { authGuard } from "../auth-middleware.js"
-import { base } from "../base.js"
+import { authGuard } from "../../auth-middleware.js"
+import { base } from "../../base.js"
 
 const orgInput = z.object({ organizationSlug: z.string().min(1) })
 const resolve = async (userId: string, slug: string) => {

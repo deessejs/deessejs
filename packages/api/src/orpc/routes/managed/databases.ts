@@ -30,8 +30,8 @@ import {
   decryptDatabaseUri,
   encryptDatabaseUri,
 } from "@workspace/core/managed-databases"
-import { base } from "../base.js"
-import { authGuard } from "../auth-middleware.js"
+import { base } from "../../base.js"
+import { authGuard } from "../../auth-middleware.js"
 
 const errors = {
   PROJECT_NOT_FOUND: { status: 404, message: "Project not found." },

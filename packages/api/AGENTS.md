@@ -13,7 +13,7 @@ The [root guide](../../AGENTS.md) holds the rules that cut across every workspac
 | `src/http/routes/http.ts` | The plain HTTP routes, including the Better Auth mount. |
 | `src/http/middleware/` | request id, secure headers, session, rate limit, etag, bucket, error handler. |
 | `src/http/mount-rpc.ts` | The oRPC mount. |
-| `src/orpc/routes/` | The typed procedures: the templates, organization and playbook routes, and the app router that mounts them. |
+| `src/orpc/routes/` | Typed procedures grouped under `admin/`, `organization/`, `template/`, and `managed/`, plus focused domain modules and the app router that mounts them. |
 | `@workspace/core/organization` | The membership read and organization provisioning orchestration. |
 | `src/cache.ts` | Composes the core cache capability with API structured logging. |
 | `@workspace/core/avatars` | Avatar storage implementation, upload lifecycle, normalization and cleanup. The API retains session and organization permission checks. |

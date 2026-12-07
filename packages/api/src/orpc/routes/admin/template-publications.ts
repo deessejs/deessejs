@@ -2,8 +2,8 @@ import { ORPCError } from "@orpc/server"
 import { and, asc, eq } from "drizzle-orm"
 import { z } from "zod"
 import { db, templatePublications, templates, user } from "@workspace/database"
-import { adminProcedure } from "../admin-middleware.js"
-import { API_BASE_PATH } from "../../constants/base-path.js"
+import { adminProcedure } from "../../admin-middleware.js"
+import { API_BASE_PATH } from "../../../constants/base-path.js"
 import { serverEnv } from "@workspace/env/server"
 import {
   detachSupersededPublicationImageReferences,

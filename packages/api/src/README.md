@@ -11,7 +11,12 @@ This directory implements the DeesseJS HTTP API and its typed procedures. For pa
 | `constants/` | API path constants, logger setup, and version values. `base-path.ts` owns the API prefix and derived paths. |
 | `cache.ts` | Composes the core cache capability with API structured logging. It does not own cache client implementation. |
 | `http/` | Hono environment, middleware, direct HTTP routes, and the Hono to oRPC mount. |
-| `orpc/` | Shared procedure context and middleware, router composition, transport contracts, and route handlers. |
+| `orpc/` | Shared procedure context and middleware, router composition, and typed route handlers. |
+| `orpc/routes/admin/` | Admin block and template management and publication procedures. |
+| `orpc/routes/organization/` | Organization membership, template, and block procedures. |
+| `orpc/routes/template/` | Public template catalog procedures. |
+| `orpc/routes/managed/` | Managed database and release procedures. |
+| `http/routes/blog.ts` | Direct Hono blog endpoint, outside the oRPC router. |
 
 Domain operations and provider implementations live in their owning workspaces, including `@workspace/core`, `@workspace/auth`, `@workspace/cache`, `@workspace/storage`, and `@workspace/database`. The API wires those capabilities into request handlers while keeping session checks, permissions, wire error mapping, and HTTP behavior here.
 
@@ -23,7 +28,7 @@ Requests under `/rpc/*` pass through session middleware and `http/mount-rpc.ts`,
 
 ## Adding or changing an endpoint
 
-- Add an oRPC operation to the relevant module in `orpc/routes/` and include its router in `orpc/routes/app-router.ts`.
+- Add an oRPC operation to the context module in `orpc/routes/` and register its router in `orpc/routes/app-router.ts`. Public catalog procedures belong in `template/`; organization-owned templates belong in `organization/`; admin procedures belong in `admin/`. Managed database and release procedures belong in `managed/`.
 - Add a direct HTTP route only when it needs a non-oRPC shape or behavior. Register it under `http/routes/` and mount it in `http/routes/http.ts`.
 - Put client-visible request and response shapes in `packages/contracts`; use those shared schemas in the API and clients.
 - Keep authentication, session, organization membership, and role enforcement at the API/auth boundary. Core domain operations must not import `@workspace/api` or decide transport behavior.
