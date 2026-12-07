@@ -4,7 +4,7 @@ import Link from "next/link"
 import { Button } from "@workspace/ui/components/button"
 import {
   useAuthorizedOAuthClients,
-  useRevokeOAuthConsent,
+  useRemoveOAuthConsent,
 } from "@/hooks/use-authorized-oauth-clients"
 
 const SCOPE_DESCRIPTIONS: Record<string, string> = {
@@ -34,7 +34,7 @@ function formatDate(value: Date | string): string {
 
 export function AuthorizedOAuthClients() {
   const { query, isSessionPending } = useAuthorizedOAuthClients()
-  const revoke = useRevokeOAuthConsent()
+  const removeConsent = useRemoveOAuthConsent()
   const items = query.data ?? []
 
   if (isSessionPending || query.isLoading)
@@ -99,12 +99,13 @@ export function AuthorizedOAuthClients() {
               <Button
                 variant="outline"
                 size="sm"
-                disabled={revoke.isPending}
-                onClick={() => revoke.mutate(consent.id)}
+                disabled={removeConsent.isPending}
+                onClick={() => removeConsent.mutate(consent.id)}
               >
-                {revoke.isPending && revoke.variables === consent.id
-                  ? "Revoking…"
-                  : "Revoke access"}
+                {removeConsent.isPending &&
+                removeConsent.variables === consent.id
+                  ? "Removing…"
+                  : "Remove consent"}
               </Button>
             </div>
             <div className="mt-3 flex flex-col gap-2 text-sm">
