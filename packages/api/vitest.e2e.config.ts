@@ -1,5 +1,6 @@
 import { defineConfig } from "vitest/config"
 import { vitestConfig } from "@workspace/vitest-config"
+import { fileURLToPath } from "node:url"
 
 import type { UserConfig } from "vitest/config"
 
@@ -11,6 +12,22 @@ const shared = vitestConfig({
 
 const config: UserConfig = {
   ...shared,
+  resolve: {
+    alias: [
+      {
+        find: /^@workspace\/database\/schema$/,
+        replacement: fileURLToPath(new URL("../database/src/schema/index.ts", import.meta.url)),
+      },
+      {
+        find: /^@workspace\/database$/,
+        replacement: fileURLToPath(new URL("../database/src/index.ts", import.meta.url)),
+      },
+      {
+        find: /^drizzle-orm$/,
+        replacement: fileURLToPath(new URL("../database/node_modules/drizzle-orm", import.meta.url)),
+      },
+    ],
+  },
   test: {
     ...(shared.test ?? {}),
     globalSetup: "./tests/globalSetup.ts",

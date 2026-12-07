@@ -90,7 +90,7 @@ export async function getGitHubProjects(organizationId: string): Promise<Array<{
 
 export async function getGitHubProjectChecks(projectIds: string[]): Promise<Array<{
   projectId: string
-  status: string
+  status: "valid" | "needs_revalidation" | "configuration_invalid" | "access_unavailable" | "check_failed"
   checkedAt: Date
 }>> {
   return listGitHubProjectChecks(projectIds)
@@ -109,7 +109,7 @@ export async function getGitHubProject(input: { projectId: string; organizationI
 }
 
 export async function getLatestGitHubProjectCheck(projectId: string): Promise<{
-  status: string
+  status: "valid" | "needs_revalidation" | "configuration_invalid" | "access_unavailable" | "check_failed"
   commitSha: string | null
   formatVersion: number | null
   pathCount: number | null
