@@ -34,7 +34,7 @@ import { base } from "../base.js"
 import { API_BASE_PATH } from "../../constants/base-path.js"
 import { serverEnv } from "@workspace/env/server"
 import { getManagedTemplateReleaseSummaries } from "../../adapters/managed-releases.js"
-import { storeRepositoryPreview } from "../../core/templates/repository-preview.js"
+import { storeRepositoryPreview } from "../../adapters/templates/repository-preview.js"
 
 const accessDeniedErrors = {
   ORGANIZATION_ACCESS_DENIED: {
