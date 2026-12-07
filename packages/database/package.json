@@ -13,6 +13,11 @@
       "types": "./dist/schema/index.d.ts",
       "import": "./dist/schema/index.js",
       "default": "./dist/schema/index.js"
+    },
+    "./queries/project-inquiries": {
+      "types": "./dist/queries/project-inquiries.d.ts",
+      "import": "./dist/queries/project-inquiries.js",
+      "default": "./dist/queries/project-inquiries.js"
     }
   },
   "types": "./dist/index.d.ts",

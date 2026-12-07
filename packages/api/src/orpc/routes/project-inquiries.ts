@@ -1,26 +1,29 @@
 import { createHash } from "node:crypto"
-import { and, arrayOverlaps, desc, eq } from "drizzle-orm"
 import { ORPCError } from "@orpc/server"
 import {
   ProjectInquiryAcceptedV1,
   ProjectInquirySubmissionV1,
   PROJECT_INQUIRY_PROJECT_TYPES,
 } from "@workspace/contracts/v1"
-import {
-  db,
-  projectInquiries,
-} from "@workspace/database"
 import { z } from "zod"
 import { adminProcedure } from "../admin-middleware.js"
 import { base } from "../base.js"
 import { checkProjectInquirySubmissionLimit } from "../middleware/rate-limit.js"
-import { sendProjectInquiryEmails } from "@workspace/core/project-inquiries"
+import {
+  findProjectInquiryRecord,
+  findProjectInquirySubmission,
+  listProjectInquiryRecords,
+  persistProjectInquirySubmission,
+  PROJECT_INQUIRY_STATUSES,
+  sendProjectInquiryEmails,
+  updateProjectInquiryRecordStatus,
+} from "@workspace/core/project-inquiries"
 import { logger } from "../../constants/logger.js"
 
 const projectTypeSchema = z.enum(PROJECT_INQUIRY_PROJECT_TYPES)
 const inquiryFields = {
   id: z.string().uuid(),
-  status: z.enum(["new", "in_review", "qualified", "closed", "spam"]),
+  status: z.enum(PROJECT_INQUIRY_STATUSES),
   fullName: z.string(),
   workEmail: z.string(),
   projectTypes: z.array(projectTypeSchema).min(1),
@@ -39,22 +42,6 @@ const adminInquiryList = z.object({
   inquiries: z.array(adminInquiry),
   nextOffset: z.number().int().nullable(),
 })
-
-const inquirySelection = {
-  id: projectInquiries.id,
-  status: projectInquiries.status,
-  fullName: projectInquiries.fullName,
-  workEmail: projectInquiries.workEmail,
-  projectTypes: projectInquiries.projectTypes,
-  message: projectInquiries.message,
-  companyName: projectInquiries.companyName,
-  companySize: projectInquiries.companySize,
-  companyWebsite: projectInquiries.companyWebsite,
-  statusUpdatedAt: projectInquiries.statusUpdatedAt,
-  statusUpdatedBy: projectInquiries.statusUpdatedBy,
-  createdAt: projectInquiries.createdAt,
-  updatedAt: projectInquiries.updatedAt,
-}
 
 const fingerprint = (value: unknown) =>
   createHash("sha256").update(JSON.stringify(value)).digest("hex")
@@ -108,14 +95,7 @@ export const submit = base
     const requestFingerprint = fingerprint(normalized)
     const values = { ...normalized, requestFingerprint }
 
-    const created = await db.transaction(async (tx) => {
-      const [inquiry] = await tx
-        .insert(projectInquiries)
-        .values(values)
-        .onConflictDoNothing({ target: projectInquiries.idempotencyKey })
-        .returning({ id: projectInquiries.id })
-      return inquiry
-    })
+    const created = await persistProjectInquirySubmission(values)
     if (created) {
       await sendProjectInquiryEmails(
         {
@@ -135,14 +115,7 @@ export const submit = base
       return { accepted: true, inquiryId: created.id }
     }
 
-    const [existing] = await db
-      .select({
-        id: projectInquiries.id,
-        requestFingerprint: projectInquiries.requestFingerprint,
-      })
-      .from(projectInquiries)
-      .where(eq(projectInquiries.idempotencyKey, input.idempotencyKey))
-      .limit(1)
+    const existing = await findProjectInquirySubmission(input.idempotencyKey)
     if (!existing) throw new ORPCError("CONFLICT")
     if (existing.requestFingerprint !== requestFingerprint) {
       throw new ORPCError("CONFLICT", {
@@ -156,29 +129,14 @@ const list = adminProcedure
   .input(
     z.object({
       projectType: projectTypeSchema.optional(),
-      status: z
-        .enum(["new", "in_review", "qualified", "closed", "spam"])
-        .optional(),
+      status: z.enum(PROJECT_INQUIRY_STATUSES).optional(),
       limit: z.number().int().min(1).max(100).default(25),
       offset: z.number().int().min(0).default(0),
     })
   )
   .output(adminInquiryList)
   .handler(async ({ input }) => {
-    const filters = []
-    if (input.projectType) {
-      filters.push(
-        arrayOverlaps(projectInquiries.projectTypes, [input.projectType])
-      )
-    }
-    if (input.status) filters.push(eq(projectInquiries.status, input.status))
-    const rows = await db
-      .select(inquirySelection)
-      .from(projectInquiries)
-      .where(filters.length ? and(...filters) : undefined)
-      .orderBy(desc(projectInquiries.createdAt), desc(projectInquiries.id))
-      .limit(input.limit + 1)
-      .offset(input.offset)
+    const rows = await listProjectInquiryRecords(input)
     const hasMore = rows.length > input.limit
     return {
       inquiries: (hasMore ? rows.slice(0, input.limit) : rows).map(
@@ -192,11 +150,7 @@ const getById = adminProcedure
   .input(z.object({ id: z.string().uuid() }))
   .output(adminInquiry)
   .handler(async ({ input }) => {
-    const [row] = await db
-      .select(inquirySelection)
-      .from(projectInquiries)
-      .where(eq(projectInquiries.id, input.id))
-      .limit(1)
+    const row = await findProjectInquiryRecord(input.id)
     if (!row) throw new ORPCError("NOT_FOUND")
     return serializeInquiry(row)
   })
@@ -205,25 +159,22 @@ const updateStatus = adminProcedure
   .input(
     z.object({
       id: z.string().uuid(),
-      status: z.enum(["new", "in_review", "qualified", "closed", "spam"]),
+      status: z.enum(PROJECT_INQUIRY_STATUSES),
     })
   )
   .output(
     z.object({
       id: z.string().uuid(),
-      status: z.enum(["new", "in_review", "qualified", "closed", "spam"]),
+      status: z.enum(PROJECT_INQUIRY_STATUSES),
     })
   )
   .handler(async ({ input, context }) => {
-    const [row] = await db
-      .update(projectInquiries)
-      .set({
-        status: input.status,
-        statusUpdatedAt: new Date(),
-        statusUpdatedBy: context.user.id,
-      })
-      .where(eq(projectInquiries.id, input.id))
-      .returning({ id: projectInquiries.id, status: projectInquiries.status })
+    const row = await updateProjectInquiryRecordStatus({
+      id: input.id,
+      status: input.status,
+      statusUpdatedAt: new Date(),
+      statusUpdatedBy: context.user.id,
+    })
     if (!row) throw new ORPCError("NOT_FOUND")
     return row
   })

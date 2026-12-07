@@ -96,6 +96,7 @@
   "dependencies": {
     "@workspace/auth": "workspace:*",
     "@workspace/cache": "workspace:*",
+    "@workspace/contracts": "workspace:*",
     "@workspace/database": "workspace:*",
     "@workspace/email": "workspace:*",
     "@workspace/env": "workspace:*",

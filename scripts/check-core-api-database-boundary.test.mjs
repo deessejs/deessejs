@@ -27,6 +27,8 @@ test("Core rejects raw clients, schema, internal paths, and query namespaces", (
     'import { db } from "@workspace/database/src/client.js"',
     'import { db } from "packages/database/src/index.js"',
     'import * as templateQueries from "@workspace/database/queries/template"',
+    'import { listTemplates as query } from "@workspace/database/queries/template"; export { query as listPublicTemplates }',
+    'import { listTemplates as query } from "@workspace/database/queries/template"; const localAlias = query; export { localAlias }',
     'export { db } from "@workspace/database"',
     'export * from "../../database/src/index.js"',
     'const database = await import("@workspace/database")',

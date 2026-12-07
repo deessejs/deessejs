@@ -1605,6 +1605,9 @@ importers:
       '@workspace/cache':
         specifier: workspace:*
         version: link:../cache
+      '@workspace/contracts':
+        specifier: workspace:*
+        version: link:../contracts
       '@workspace/database':
         specifier: workspace:*
         version: link:../database

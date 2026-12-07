@@ -3,3 +3,15 @@ export {
   type ProjectInquiryEmailData,
   type ProjectInquiryEmailFailure,
 } from "./email.js"
+export {
+  findProjectInquiryRecord,
+  findProjectInquirySubmission,
+  listProjectInquiryRecords,
+  persistProjectInquirySubmission,
+  updateProjectInquiryRecordStatus,
+  PROJECT_INQUIRY_STATUSES,
+  type PersistProjectInquirySubmissionInput,
+  type ProjectInquiryProjectType,
+  type ProjectInquiryRecord,
+  type ProjectInquiryStatus,
+} from "./persistence.js"

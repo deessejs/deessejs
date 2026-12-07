@@ -75,6 +75,13 @@ export function inspectSource(sourceText, sourcePath, packageName, options = {})
   const resolutionHost = options.resolutionHost ?? ts.sys
   const compilerOptions = options.compilerOptions
   const findings = []
+  const queryImports = new Set()
+  const queryAliases = new Set()
+
+  function collectQueryImports(node, kind) {
+    if (kind !== "query-entrypoint" || !ts.isImportDeclaration(node) || !node.importClause?.namedBindings || !ts.isNamedImports(node.importClause.namedBindings)) return
+    for (const element of node.importClause.namedBindings.elements) queryImports.add(element.name.text)
+  }
 
   function inspect(moduleNode, moduleName, declarationNode) {
     const kind = moduleKind(moduleName, absoluteSourcePath, root, compilerOptions, resolutionHost)
@@ -85,11 +92,32 @@ export function inspectSource(sourceText, sourcePath, packageName, options = {})
     }
   }
 
+  function collectBindings(node) {
+    if (ts.isImportDeclaration(node) && ts.isStringLiteralLike(node.moduleSpecifier)) {
+      collectQueryImports(node, moduleKind(node.moduleSpecifier.text, absoluteSourcePath, root, compilerOptions, resolutionHost))
+    }
+    ts.forEachChild(node, collectBindings)
+  }
+
+  function collectAliases(node) {
+    if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer && ts.isIdentifier(node.initializer) && queryImports.has(node.initializer.text)) {
+      queryAliases.add(node.name.text)
+    }
+    ts.forEachChild(node, collectAliases)
+  }
+
   function visit(node) {
     if (ts.isImportDeclaration(node) && ts.isStringLiteralLike(node.moduleSpecifier)) {
       inspect(node.moduleSpecifier, node.moduleSpecifier.text, node)
     } else if (ts.isExportDeclaration(node) && node.moduleSpecifier && ts.isStringLiteralLike(node.moduleSpecifier)) {
       inspect(node.moduleSpecifier, node.moduleSpecifier.text, node)
+    } else if (ts.isExportDeclaration(node) && !node.moduleSpecifier && node.exportClause && ts.isNamedExports(node.exportClause)) {
+      for (const element of node.exportClause.elements) {
+        if (queryImports.has(element.propertyName?.text ?? element.name.text) || queryAliases.has(element.propertyName?.text ?? element.name.text)) {
+          const { line } = sourceFile.getLineAndCharacterOfPosition(element.getStart(sourceFile))
+          findings.push(`${normalizedPath}: Core cannot re-export database query imports:${line + 1}`)
+        }
+      }
     } else if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument) && ts.isStringLiteralLike(node.argument.literal)) {
       inspect(node.argument.literal, node.argument.literal.text, node)
     } else if (ts.isCallExpression(node)) {
@@ -100,10 +128,19 @@ export function inspectSource(sourceText, sourcePath, packageName, options = {})
       }
     } else if (ts.isImportEqualsDeclaration(node) && ts.isExternalModuleReference(node.moduleReference) && node.moduleReference.expression && ts.isStringLiteralLike(node.moduleReference.expression)) {
       inspect(node.moduleReference.expression, node.moduleReference.expression.text, node)
+    } else if (packageName === "core" && ts.isVariableStatement(node) && node.modifiers?.some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword)) {
+      for (const declaration of node.declarationList.declarations) {
+        if (ts.isIdentifier(declaration.name) && declaration.initializer && ts.isIdentifier(declaration.initializer) && (queryImports.has(declaration.initializer.text) || queryAliases.has(declaration.initializer.text))) {
+          const { line } = sourceFile.getLineAndCharacterOfPosition(declaration.getStart(sourceFile))
+          findings.push(`${normalizedPath}: Core cannot export a local alias of a database query import:${line + 1}`)
+        }
+      }
     }
     ts.forEachChild(node, visit)
   }
 
+  collectBindings(sourceFile)
+  collectAliases(sourceFile)
   visit(sourceFile)
   return findings
 }

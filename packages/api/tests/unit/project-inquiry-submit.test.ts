@@ -6,33 +6,21 @@ import {
   PROJECT_INQUIRY_PROJECT_TYPES,
 } from "@workspace/contracts/v1"
 
-const { state, db, sendEmails, checkLimit } = vi.hoisted(() => ({
+const { state, persistSubmission, findSubmission, sendEmails, checkLimit } = vi.hoisted(() => ({
   state: {
     committed: false,
-    insertedRows: [] as Array<{ id: string }>,
-    existingRows: [] as Array<{ id: string; requestFingerprint: string }>,
+    inserted: { id: string } | undefined,
+    existing: { id: string; requestFingerprint: string } | undefined,
   },
-  db: { transaction: vi.fn(), select: vi.fn() },
+  persistSubmission: vi.fn(),
+  findSubmission: vi.fn(),
   sendEmails: vi.fn(),
   checkLimit: vi.fn(),
 }))
 
-vi.mock("@workspace/database", () => {
-  const projectInquiries = new Proxy(
-    {},
-    { get: (_target, property) => String(property) },
-  )
-  return { db, projectInquiries }
-})
-
-vi.mock("drizzle-orm", () => ({
-  and: (...values: unknown[]) => values,
-  arrayOverlaps: (...values: unknown[]) => values,
-  desc: (...values: unknown[]) => values,
-  eq: (...values: unknown[]) => values,
-}))
-
 vi.mock("@workspace/core/project-inquiries", () => ({
+  persistProjectInquirySubmission: persistSubmission,
+  findProjectInquirySubmission: findSubmission,
   sendProjectInquiryEmails: sendEmails,
 }))
 
@@ -75,30 +63,20 @@ const expectedFingerprint = createHash("sha256")
   .update(JSON.stringify(normalizedRequest))
   .digest("hex")
 
-const returningInsertedRows = async () => state.insertedRows
-const insertOnConflict = () => ({ returning: returningInsertedRows })
-const insertValues = () => ({ onConflictDoNothing: insertOnConflict })
-const insertIntoTable = () => ({ values: insertValues })
-const createTransaction = () => ({ insert: insertIntoTable })
-const selectLimit = async () => state.existingRows
-const selectWhere = () => ({ limit: selectLimit })
-const selectFrom = () => ({ where: selectWhere })
-
 describe("project inquiry submission email behavior", () => {
   beforeEach(() => {
     state.committed = false
-    state.insertedRows = [{ id: inquiryId }]
-    state.existingRows = []
+    state.inserted = { id: inquiryId }
+    state.existing = undefined
     sendEmails.mockReset().mockImplementation(async () => {
       if (!state.committed) throw new Error("Inquiry transaction has not committed")
     })
     checkLimit.mockReset().mockResolvedValue({ allowed: true, resetSeconds: 0 })
-    db.transaction.mockReset().mockImplementation(async (callback) => {
-      const result = await callback(createTransaction())
+    persistSubmission.mockReset().mockImplementation(async () => {
       state.committed = true
-      return result
+      return state.inserted
     })
-    db.select.mockReset().mockImplementation(() => ({ from: selectFrom }))
+    findSubmission.mockReset().mockImplementation(async () => state.existing)
   })
 
   it("sends notifications only after the new inquiry transaction commits", async () => {
@@ -115,8 +93,8 @@ describe("project inquiry submission email behavior", () => {
   })
 
   it("does not send notifications again when the idempotency key replays", async () => {
-    state.insertedRows = []
-    state.existingRows = [{ id: inquiryId, requestFingerprint: expectedFingerprint }]
+    state.inserted = undefined
+    state.existing = { id: inquiryId, requestFingerprint: expectedFingerprint }
 
     const result = await call(submit, request, { context })
 
