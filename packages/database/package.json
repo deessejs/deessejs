@@ -39,6 +39,11 @@
       "import": "./dist/queries/managed-releases.js",
       "default": "./dist/queries/managed-releases.js"
     },
+    "./queries/managed-databases": {
+      "types": "./dist/queries/managed-databases.d.ts",
+      "import": "./dist/queries/managed-databases.js",
+      "default": "./dist/queries/managed-databases.js"
+    },
     "./queries/template-assets": {
       "types": "./dist/queries/template-assets.d.ts",
       "import": "./dist/queries/template-assets.js",
