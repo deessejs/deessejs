@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest"
 import { SignJWT } from "jose"
 import type { BetterAuthOptions } from "better-auth"
-import { genericOAuth } from "better-auth/plugins"
+import { jwt } from "better-auth/plugins"
 import {
   DEESSE_ISSUER,
   DEESSE_OIDC_SCOPES,
@@ -9,7 +9,7 @@ import {
   deesseProvider,
   mapDeesseProfile,
   resolveDeesseAccountSubject,
-} from "../src/deesse-provider.js"
+} from "../../src/plugins/deesse-auth/index.js"
 
 const validIdentity = {
   sub: "user-123",
@@ -155,7 +155,7 @@ describe("Deesse Better Auth provider", () => {
 
   it("preserves existing auth behavior and validators when explicitly opted in", async () => {
     const validateUserInfo = vi.fn().mockResolvedValue(undefined)
-    const existingPlugin = genericOAuth({ config: [] })
+    const existingPlugin = jwt({})
     const existingOptions: BetterAuthOptions = {
       emailAndPassword: { enabled: true },
       plugins: [existingPlugin],

@@ -8,6 +8,7 @@ import { z } from "zod"
 import { createDeesse, createPluginApi, plugin, type ApiRouter, type BetterAuthInstance, type CapabilitiesOf, type ComposedBetterAuthOptions, type ComposedDatabaseSchema, type ConfiguredRegistration, type DatabaseAdapter, type Definition, type DeesseConfig, type DeesseDatabaseSchema, type DeesseDatabaseService, type DeesseInstance, type DeesseRequestUser, type DeesseServerApiRouter, type NoArgsRegistration } from "deesse"
 import { createClient, deesseServer, type DeesseServer } from "deesse/react"
 import { toNextJsHandler } from "deesse/next"
+import { deesseProvider } from "deesse/plugins/deesse-auth"
 
 type Equal<T, U> = (<V>() => V extends T ? 1 : 2) extends (<V>() => V extends U ? 1 : 2) ? true : false
 type Assert<T extends true> = T
@@ -15,6 +16,7 @@ type Assert<T extends true> = T
 const consumerSchema = { posts: { fields: { title: { type: "string" } } } } as const satisfies DeesseDatabaseSchema
 declare const database: DatabaseAdapter<typeof consumerSchema>
 const auth = { baseURL: "https://consumer.example", plugins: [username()] }
+const deesseAuth = deesseProvider(auth, { clientId: "consumer-client" })
 const router = os.router({
   ping: os.input(z.object({ count: z.number() })).output(z.string()).handler(({ input }) => String(input.count)),
 })
@@ -91,5 +93,5 @@ app.api.feature.ping({ input: { count: "three" }, headers: new Headers() })
 // @ts-expect-error the Better Auth client plugin keeps its inferred input through createClient
 client.auth.isUsernameAvailable({ username: 42 })
 const usernameAvailable: boolean | undefined = (await usernameResult).data?.available
-void [rawPrefix, apiResult, directApiResult, usernameAvailable, usernameSessionField, nextHandler]
+void [rawPrefix, apiResult, directApiResult, usernameAvailable, usernameSessionField, nextHandler, deesseAuth]
 void (null as unknown as [PublicInstanceExact, PublicPluginContextExact, PublicRouterAliasExact, PublicAuthAliasExact, PublicCapabilitiesExact, PublicInputExact, PublicOutputExact, PublicRouterClientExact, PublicRouterOnlyClientExact, PublicDeesseServerExact, PublicAuthPluginExact, PublicDefinitionAssignable, PublicConfiguredRegistrationExact, PublicNoArgsRegistrationExact])

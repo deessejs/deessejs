@@ -14,11 +14,6 @@
       "import": "./dist/host-allowlist.js",
       "default": "./dist/host-allowlist.js"
     },
-    "./deesse-provider": {
-      "types": "./dist/deesse-provider.d.ts",
-      "import": "./dist/deesse-provider.js",
-      "default": "./dist/deesse-provider.js"
-    },
     "./organization/policy": {
       "types": "./dist/organization/policy.d.ts",
       "import": "./dist/organization/policy.js",
@@ -80,7 +75,6 @@
     "@workspace/env": "workspace:*",
     "better-auth": "catalog:",
     "drizzle-orm": "catalog:",
-    "jose": "catalog:",
     "pg": "catalog:",
     "postgres": "catalog:",
     "stripe": "catalog:"

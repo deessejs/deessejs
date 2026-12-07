@@ -13,6 +13,7 @@
   "type": "module",
   "files": [
     "dist",
+    "DEESSE_PROVIDER.md",
     "src/plugins/admin/styles.css",
     "README.md",
     "LICENSE"
@@ -64,6 +65,11 @@
     },
     "./plugins/admin/styles.css": {
       "default": "./src/plugins/admin/styles.css"
+    },
+    "./plugins/deesse-auth": {
+      "types": "./dist/plugins/deesse-auth/index.d.ts",
+      "import": "./dist/plugins/deesse-auth/index.js",
+      "default": "./dist/plugins/deesse-auth/index.js"
     }
   },
   "types": "./dist/index.d.ts",
@@ -80,7 +86,8 @@
     "@orpc/server": "catalog:",
     "better-auth": "catalog:",
     "hono": "catalog:",
-    "zod": "catalog:"
+    "zod": "catalog:",
+    "jose": "catalog:"
   },
   "peerDependencies": {
     "@deessejs/ui": "catalog:",

@@ -675,6 +675,9 @@ importers:
       better-auth:
         specifier: 'catalog:'
         version: 1.7.25(drizzle-kit@0.31.10)(drizzle-orm@0.45.2(@types/pg@8.20.0)(@upstash/redis@1.41.1)(kysely@0.29.2)(pg@8.22.0)(postgres@3.4.9))(next@16.4.6(@playwright/test@1.62.1)(@types/node@24.13.2)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(pg@8.22.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(vitest@4.1.10)
+      jose:
+        specifier: 'catalog:'
+        version: 6.2.3
       hono:
         specifier: ^4.12.28
         version: 4.12.28
@@ -1450,9 +1453,6 @@ importers:
       drizzle-orm:
         specifier: 'catalog:'
         version: 0.45.2(@types/pg@8.20.0)(@upstash/redis@1.41.1)(kysely@0.29.2)(pg@8.22.0)(postgres@3.4.9)
-      jose:
-        specifier: 'catalog:'
-        version: 6.2.3
       pg:
         specifier: 'catalog:'
         version: 8.22.0
