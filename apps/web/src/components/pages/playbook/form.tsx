@@ -2,7 +2,7 @@
 
 import { ORPCError } from "@orpc/client"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { useId, useRef, type FormEvent } from "react"
+import { useId, type FormEvent } from "react"
 import { Controller, useForm } from "react-hook-form"
 import { toast } from "sonner"
 import { z } from "zod"
@@ -88,26 +88,19 @@ export function Form() {
   // that is already narrower than that.
   const formClassName = "flex w-full max-w-md flex-col gap-5"
 
-  // Tracks an already-shown "duplicate" so we don't fire the same
-  // success toast twice if the user clicks Submit again within the
-  // 60s dedup window. Server returns 409 either way; we treat
-  // both occurrences as success because the first one already
-  // delivered the email. Used only inside the submit handlers
-  // (set + read both happen there), so useRef rather than
-  // useState. There is no UI that needs to re-render when it
-  // flips. Triggers the `rerender-state-only-in-handlers`
-  // React Doctor lint if it stays as state.
-  const deliveredRef = useRef(false)
-
   const onSubmit = async (data: PlaybookInput) => {
     try {
       const { ok } = await orpc.playbook.signup({
         email: data.email,
         consentMarketing: data.consentMarketing,
       })
-      if (ok) markPlaybookDelivered(deliveredRef)
+      if (ok) {
+        toast.success(
+          "The email service accepted your playbook request. Check your inbox soon."
+        )
+      }
     } catch (err) {
-      handlePlaybookSignupError(err, deliveredRef)
+      handlePlaybookSignupError(err)
     }
   }
 
@@ -186,15 +179,7 @@ export function Form() {
   )
 }
 
-function markPlaybookDelivered(delivered: { current: boolean }): void {
-  delivered.current = true
-  toast.success("Check your inbox. The PDF is on the way.")
-}
-
-function handlePlaybookSignupError(
-  error: unknown,
-  delivered: { current: boolean }
-): void {
+function handlePlaybookSignupError(error: unknown): void {
   if (!(error instanceof ORPCError)) {
     toast.error(
       "Something went wrong. Try again, or email support@deessejs.com."
@@ -204,7 +189,9 @@ function handlePlaybookSignupError(
 
   switch (error.code) {
     case "DUPLICATE_SIGNUP":
-      if (!delivered.current) markPlaybookDelivered(delivered)
+      toast.error(
+        "We recently received a request for this email. Please wait a minute before trying again."
+      )
       return
     case "RATE_LIMITED":
       toast.error(
@@ -213,7 +200,7 @@ function handlePlaybookSignupError(
       return
     case "EMAIL_SEND_FAILED":
       toast.error(
-        "Couldn't send the email right now. Try again in a few minutes or email support@deessejs.com."
+        "We couldn't confirm the email request. Check your inbox before trying again."
       )
       return
     case "BAD_REQUEST":
