@@ -60,6 +60,7 @@ describe("public web HTTP endpoints", () => {
     expect(await missing.text()).toBe("Not found")
     expect((await api.request(`${API_BASE_PATH}/r/button/extra.json`)).status).toBe(404)
     expect((await api.request(`${API_BASE_PATH}/r/button`)).status).toBe(404)
+    expect((await api.request(`${API_BASE_PATH}/r/sections/button.json`)).status).toBe(404)
   })
 
   it("includes only the active published registry items in public discovery", async () => {

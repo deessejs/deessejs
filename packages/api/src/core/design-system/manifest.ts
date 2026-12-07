@@ -8,42 +8,65 @@ const MAX_SOURCE_BYTES = 262_144
 
 export function parseDesignSystemDraft(value: unknown): DraftInput {
   const parsed = DesignSystemDraftInputV1.parse(value)
-  const { kind, slug, registryItem } = parsed
-  if (registryItem.name !== slug) throw new Error("Registry item name must match the item slug.")
-  if (registryItem.title !== parsed.metadata.title || registryItem.description !== parsed.metadata.description) {
+  assertDraftMetadata(parsed)
+  assertRegistryKind(parsed)
+  assertRegistryFiles(parsed)
+  return parsed
+}
+
+function assertDraftMetadata(input: DraftInput): void {
+  if (input.registryItem.name !== input.slug) throw new Error("Registry item name must match the item slug.")
+  if (input.registryItem.title !== input.metadata.title || input.registryItem.description !== input.metadata.description) {
     throw new Error("Registry item title and description must match the version metadata.")
   }
-  const categories = [parsed.metadata.category, ...parsed.metadata.tags]
-  if (JSON.stringify(registryItem.categories) !== JSON.stringify(categories)) {
+  const categories = [input.metadata.category, ...input.metadata.tags]
+  if (JSON.stringify(input.registryItem.categories) !== JSON.stringify(categories)) {
     throw new Error("Registry item categories must match the version category and tags.")
   }
-  if (registryItem.type !== (kind === "component" ? "registry:ui" : "registry:block")) {
+}
+
+function assertRegistryKind(input: DraftInput): void {
+  const expectedType = input.kind === "component" ? "registry:ui" : "registry:block"
+  if (input.registryItem.type !== expectedType) {
     throw new Error("Registry item type does not match the item kind.")
   }
-  if (kind === "component" && (registryItem.files.length !== 1 || registryItem.files[0]?.type !== "registry:ui")) {
-    throw new Error("A Component must contain one registry:ui file.")
+  if (input.kind === "component") {
+    if (input.registryItem.files.length !== 1 || input.registryItem.files[0]?.type !== "registry:ui") {
+      throw new Error("A Component must contain one registry:ui file.")
+    }
+    return
   }
-  if (kind === "section" && registryItem.files.length < 2) {
-    throw new Error("A Section must contain multiple files.")
-  }
-  if (kind === "section" && registryItem.files.some((file) => file.type === "registry:ui")) {
+  if (input.registryItem.files.length < 2) throw new Error("A Section must contain multiple files.")
+  if (input.registryItem.files.some((file) => file.type === "registry:ui")) {
     throw new Error("Section files must use registry:component or another non-UI file type.")
   }
+}
+
+function assertRegistryFiles(input: DraftInput): void {
   const paths = new Set<string>()
   let totalBytes = 0
-  for (const file of registryItem.files) {
-    if (file.path.startsWith("/") || file.path.split("/").some((part) => part === ".." || part === "")) {
-      throw new Error("Registry file paths must be safe relative paths.")
-    }
+  for (const file of input.registryItem.files) {
+    assertSafePath(file.path, "Registry file paths")
+    if (file.target) assertSafePath(file.target, "Registry file targets")
     if (paths.has(file.path)) throw new Error("Registry file paths must be unique.")
     paths.add(file.path)
     totalBytes += Buffer.byteLength(file.content, "utf8")
   }
   if (totalBytes > MAX_SOURCE_BYTES) throw new Error("Registry source exceeds the 256 KiB limit.")
-  if (kind === "section" && !registryItem.files.some((file) => file.path.endsWith(".tsx"))) {
+  if (input.kind === "section" && !input.registryItem.files.some((file) => file.path.endsWith(".tsx"))) {
     throw new Error("A Section must contain TSX source.")
   }
-  return parsed
+}
+
+function assertSafePath(path: string, label: string): void {
+  if (
+    path.startsWith("/") ||
+    path.includes("\\") ||
+    path.includes(":") ||
+    path.split("/").some((part) => part === ".." || part === "" || part === ".")
+  ) {
+    throw new Error(`${label} must be safe relative paths.`)
+  }
 }
 
 export function designSystemContentDigest(input: DraftInput): string {

@@ -58,5 +58,14 @@ describe("design-system manifest boundaries", () => {
         files: section.files.map((file: { path: string }, index: number) => index === 0 ? { ...file, path: "../private.tsx" } : file),
       },
     })).toThrow("safe relative paths")
+    expect(() => parseDesignSystemDraft({
+      kind: "section",
+      slug: "notice-card",
+      metadata: { title: section.title, description: section.description, category: "content", tags: ["notice"], sortOrder: 2 },
+      registryItem: {
+        ...section,
+        files: section.files.map((file: { target?: string }, index: number) => index === 0 ? { ...file, target: "@components/../../outside.tsx" } : file),
+      },
+    })).toThrow("Registry file targets must be safe relative paths")
   })
 })
