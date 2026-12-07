@@ -8,7 +8,7 @@ import {
   expireManagedDatabaseRestore as expireManagedDatabaseRestoreRows,
   findLatestManagedDatabaseOperation as findLatestManagedDatabaseOperationRow,
   findManagedDatabaseCreateOperation as findManagedDatabaseCreateOperationRow,
-  findManagedDatabaseCredential as findManagedDatabaseCredentialRow,
+  getManagedDatabaseCredential as findManagedDatabaseCredentialRow,
   findManagedDatabaseOperationById as findManagedDatabaseOperationByIdRow,
   findManagedDatabaseOperationByIdempotencyKey as findManagedDatabaseOperationByIdempotencyKeyRow,
   findManagedDatabaseOperationByKey as findManagedDatabaseOperationByKeyRow,
