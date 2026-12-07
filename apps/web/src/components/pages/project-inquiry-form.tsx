@@ -11,7 +11,12 @@ import {
 
 import { orpc } from "@/lib/orpc"
 import { Button } from "@workspace/ui/components/button"
-import { Checkbox } from "@workspace/ui/components/checkbox"
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuTrigger,
+} from "@workspace/ui/components/dropdown-menu"
 import {
   Field,
   FieldDescription,
@@ -20,6 +25,7 @@ import {
 } from "@workspace/ui/components/field"
 import { Input } from "@workspace/ui/components/input"
 import { Textarea } from "@workspace/ui/components/textarea"
+import { ChevronDown } from "lucide-react"
 
 const PROJECT_TYPE_LABELS: Record<
   (typeof PROJECT_INQUIRY_PROJECT_TYPES)[number],
@@ -132,50 +138,68 @@ export function ProjectInquiryForm({ idPrefix }: { idPrefix: string }) {
         />
         <FieldError errors={[errors.workEmail]} />
       </Field>
-      <fieldset
-        className="flex flex-col gap-2"
-        aria-describedby={`${idPrefix}-types-error`}
-      >
-        <legend className="text-label-13 font-medium">
+      <Field>
+        <FieldLabel htmlFor={`${idPrefix}-types-trigger`}>
           What are you building?
-        </legend>
+        </FieldLabel>
         <p className="text-copy-13 text-muted-foreground">
           Select every project type that applies.
         </p>
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-          {PROJECT_INQUIRY_PROJECT_TYPES.map((type) => (
-            <Controller
-              key={type}
-              control={control}
-              name="projectTypes"
-              render={({ field }) => {
-                const checkboxId = `${idPrefix}-type-${type}`
-                return (
-                  <div className="flex items-center gap-2 text-copy-14">
-                    <Checkbox
-                      id={checkboxId}
+        <Controller
+          control={control}
+          name="projectTypes"
+          render={({ field }) => {
+            const selectedSummary = field.value
+              .map((type) => PROJECT_TYPE_LABELS[type])
+              .join(", ")
+            return (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    id={`${idPrefix}-types-trigger`}
+                    type="button"
+                    variant="outline"
+                    className="w-full justify-between font-normal"
+                    aria-label={`What are you building? ${
+                      selectedSummary || "No project types selected"
+                    }`}
+                    aria-invalid={!!errors.projectTypes}
+                    aria-describedby={`${idPrefix}-types-error`}
+                  >
+                    <span className="truncate text-left">
+                      {selectedSummary || "Select project types"}
+                    </span>
+                    <ChevronDown aria-hidden="true" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent
+                  align="start"
+                  aria-label="Project types"
+                  className="max-h-64"
+                >
+                  {PROJECT_INQUIRY_PROJECT_TYPES.map((type) => (
+                    <DropdownMenuCheckboxItem
+                      key={type}
                       checked={field.value.includes(type)}
                       onCheckedChange={(checked) =>
                         field.onChange(
                           toggleProjectType(field.value, type, checked)
                         )
                       }
-                      aria-invalid={!!errors.projectTypes}
-                    />
-                    <label htmlFor={checkboxId}>
+                    >
                       {PROJECT_TYPE_LABELS[type]}
-                    </label>
-                  </div>
-                )
-              }}
-            />
-          ))}
-        </div>
+                    </DropdownMenuCheckboxItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )
+          }}
+        />
         <FieldError
           id={`${idPrefix}-types-error`}
           errors={[errors.projectTypes]}
         />
-      </fieldset>
+      </Field>
       <Field>
         <FieldLabel htmlFor={`${idPrefix}-message`}>
           Project description
