@@ -81,7 +81,7 @@ If `~/.deessejs/auth.json` doesn't exist, `auth logout` exits `0` without output
 
 ## Where the token lives
 
-The CLI stores the token in `~/.deessejs/auth.json`. On POSIX systems, the CLI writes the file with permissions that restrict access to its owner (`0600`). `auth status` reports whether the server accepts the token. A stale token stays in the file until you run `auth login` again or `auth logout`.
+The CLI stores the token in `~/.deessejs/auth.json`. On systems that use the Portable Operating System Interface (POSIX), the CLI writes the file with permissions that restrict access to its owner (`0600`). `auth status` reports whether the server accepts the token. A stale token stays in the file until you run `auth login` again or `auth logout`.
 
 The file shape:
 
