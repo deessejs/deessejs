@@ -3,7 +3,7 @@ title: Add an Admin page
 description: Register a custom page in the built-in Admin navigation and authorize it on the server.
 ---
 
-The optional `deesse/plugins/admin` plugin adds an Overview page and Better Auth's Admin server plugin. It does not discover pages from feature plugins. Import page definitions explicitly and pass them through `admin({ pages })` when building the runtime.
+The optional `deesse/plugins/admin` plugin adds an Overview page and the Better Auth Admin server plugin. It doesn't discover pages from feature plugins. Import page definitions explicitly and pass them through `admin({ pages })` when building the runtime.
 
 ## Register the built-in Admin plugin
 
@@ -21,7 +21,7 @@ export const plugins = [blogPlugin(), admin({ pages: [...blogAdminPages] })] as 
 
 ## Add a page and server-side authorization
 
-Create a server-renderable React component and a page definition. The `authorize` callback receives the authenticated user's ID and email, session, request, and params. Return `allow`, `unauthenticated`, or `forbidden`:
+Create a server-renderable React component and a page definition. The `authorize` callback receives the authenticated user's ID and email, session, request, and route parameters. Return `allow`, `unauthenticated`, or `forbidden`:
 
 ```tsx
 import { adminPage } from "deesse/plugins/admin"
@@ -40,7 +40,7 @@ export const reportsAdminPage = adminPage({
 })
 ```
 
-Add `reportsAdminPage` to the pages passed to `admin({ pages: [...] })`. `group` and `order` are page metadata; the current built-in sidebar sorts by `order` and displays each page's title. It does not render group headings.
+Add `reportsAdminPage` to the pages passed to `admin({ pages: [...] })`. `group` and `order` hold page metadata; the current built-in sidebar sorts by `order` and displays each page's title. It doesn't render group headings.
 
 For example, if the definition is in `apps/web/plugins/reports-admin-page.tsx`, add it alongside the other registrations:
 
@@ -77,7 +77,7 @@ export default async function AdminRoute({
 }
 ```
 
-`AdminPage` renders the configured component, returns not-found for an unregistered path, redirects anonymous users, and denies users who fail the role or page checks. It is an async Server Component; keep it on the server.
+`AdminPage` renders the configured component, returns not-found for an unregistered path, redirects anonymous users, and denies users who fail the role or page checks. Next.js runs this async Server Component on the server.
 
 ## Load the component styles
 
@@ -89,7 +89,7 @@ In the app's global CSS, register Tailwind and the two component sources:
 @import "deesse/plugins/admin/styles.css";
 ```
 
-The Admin styles entry registers the component source with Tailwind CSS v4. It does not replace the app's theme or global styles. API-only or headless plugins do not need these UI imports.
+The Admin styles entry registers the component source with Tailwind CSS v4. It doesn't replace the app's theme or global styles. API-only or headless plugins don't need these UI imports.
 
 ## Related source
 

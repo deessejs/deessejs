@@ -3,7 +3,7 @@ title: Create and register a plugin
 description: Add a small typed API plugin to a DeesseJS runtime and call it from an application.
 ---
 
-This guide adds a `reports.summary` endpoint that returns a small monthly summary. It uses the runtime API only, so it adds no model and requires no database migration. The later [routes guide](./routes-and-clients) adds authorization to this same feature, and the [Admin guide](./admin) adds its navigation page.
+This guide adds a `reports.summary` endpoint that returns a sample monthly summary. It uses the runtime API only, so it adds no model and requires no database migration. The later [routes guide](./routes-and-clients) adds authorization to this same feature, and the [Admin guide](./admin) adds its navigation page.
 
 ## Before you begin
 
@@ -27,7 +27,7 @@ export const reportsPlugin = plugin({
 })
 ```
 
-`plugin()` creates a registration factory. This definition has no `args` schema, so register it by calling `statusPlugin()`. Give every plugin a unique `id`.
+`plugin()` creates a registration factory. This definition has no `args` schema, so register it by calling `reportsPlugin()`. Give every plugin a unique `id`.
 
 ## Register it in the runtime
 

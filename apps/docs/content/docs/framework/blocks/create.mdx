@@ -1,6 +1,6 @@
 ---
-title: Create and validate a block
-description: Author a versioned block manifest and validate its declared files.
+title: Create and check a block
+description: Create a versioned block manifest and check its declared files.
 ---
 
 This guide uses the first-party [`upstash-redis` block](https://github.com/deessejs/blocks/tree/main/upstash-redis), which adds a cache package. Its manifest and package files are available in the [block source](https://github.com/deessejs/blocks/tree/main/upstash-redis).
@@ -74,7 +74,7 @@ This reduced manifest follows the first-party descriptor. `$schema` and `formatV
 
 Required fields include `$schema`, `formatVersion: 1`, a lowercase hyphenated name, a SemVer version, a non-empty description, and the `install.packages` and `install.files` arrays. The parser defaults `provides` to an empty array and rejects unknown keys. Package IDs must be unique; each output package needs a `package.json`. File paths must be safe and relative. A file target names an output package or an existing package path with `packagePath`.
 
-Optional fields include `provides`, `install.integrations`, `install.environment`, and `install.manualSteps`. The `upstash-redis` block declares its two environment variable names; the CLI adds them to `.env.example` but does not write secret values.
+Optional fields include `provides`, `install.integrations`, `install.environment`, and `install.manualSteps`. The `upstash-redis` block declares its two environment variable names; the CLI adds them to `.env.example` but doesn't write secret values.
 
 ## Check the block source
 
@@ -84,7 +84,7 @@ Run the CLI from the block directory or pass its path:
 deessejs block check ./upstash-redis --json
 ```
 
-For this first-party block, a successful check reports five declared and checked files, the `@workspace/cache` package, and an empty diagnostics array. It validates descriptor shape, declared assets, and output package manifests. It does not verify that a Redis service or secrets are configured. The command also accepts supported public HTTPS GitHub repository and directory URLs; use `--ref <git-ref>` to select a GitHub ref. See the [CLI block inspection guide](/docs/cli-blocks) for `block info`.
+For this first-party block, a successful check reports five declared and checked files, the `@workspace/cache` package, and an empty diagnostics array. It checks descriptor shape, declared assets, and output package manifests. It doesn't verify that a Redis service or secrets are configured. The command also accepts supported public HTTPS GitHub repository and directory URLs; use `--ref <git-ref>` to select a GitHub ref. See the [CLI block inspection guide](/docs/cli-blocks) for `block info`.
 
 ## Next steps
 

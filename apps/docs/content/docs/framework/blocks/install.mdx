@@ -19,9 +19,9 @@ The dry run prints packages, files, project changes, and manual steps, then repo
 deessejs add upstash-redis --target web --yes --install
 ```
 
-On success, the CLI reports `Added upstash-redis to target web.` and, after a successful package install, `Dependencies installed.` It copies the cache package, links it from the selected target, records the block in `.deesse/blocks.json`, and adds environment variable names to `.env.example`. Create the provider resource and set values yourself. The CLI does not read or write `.env`, store secrets, or provision an account.
+On success, the CLI reports `Added upstash-redis to target web.` and, after a successful package install, `Dependencies installed.` It copies the cache package, links it from the selected target, records the block in `.deesse/blocks.json`, and adds environment variable names to `.env.example`. Create the provider resource and set values yourself. The CLI doesn't read or write `.env`, store secrets, or provision an account.
 
-`--yes` skips the interactive confirmation. Omitting `--install` still applies the files and dependency declarations but skips installing dependencies. Conflicts, incompatible dependency ranges, missing workspace prerequisites, or a different installed revision stop the plan. There is no block update command.
+`--yes` skips the interactive confirmation. Omitting `--install` still applies the files and dependency declarations but skips installing dependencies. Conflicts, incompatible dependency ranges, missing workspace prerequisites, or a different installed revision stop the plan. The CLI offers no block update command.
 
 ## Register a plugin and its styles
 
@@ -73,6 +73,6 @@ For example, a block with a package exporting `featurePlugin` and its stylesheet
 }
 ```
 
-The operations add `featurePlugin()` to the existing `createDeesse` plugin list and add the package stylesheet import to the consumer's global CSS. These are block manifest operations, not part of the Deesse plugin API. The package import must resolve after installation. The CLI inserts the CSS import string but does not install CSS or verify the import path. Plugin registration and CSS imports are optional; applications can register a plugin directly, and blocks can install files without registering a plugin.
+The operations add `featurePlugin()` to the existing `createDeesse` plugin list and add the package stylesheet import to the consumer's global CSS. These are block manifest operations, not part of the framework plugin API. The package import must resolve after installation. The CLI inserts the CSS import string but doesn't install CSS or verify the import path. Plugin registration and CSS imports are optional; applications can register a plugin directly, and blocks can install files without registering a plugin.
 
 `mergeAdminPages` is useful when the feature package exports an Admin page. The consuming runtime must also register the Admin plugin and include the page list. See [Add an Admin page](../plugins/admin) for the page contract, navigation, and server-side authorization.

@@ -3,11 +3,11 @@ title: Routes, contracts, and clients
 description: Connect a plugin's typed router to a Next.js host and protect procedures with request-scoped authorization.
 ---
 
-A plugin's oRPC router is composed into the Deesse runtime API. The Next.js host bridge exposes the runtime, and `deesse/react` creates a typed browser client. Authorization belongs in the server procedure that performs the protected operation.
+A plugin's oRPC router joins the framework runtime API. The Next.js host bridge exposes the runtime, and `deesse/react` creates a typed browser client. Authorization belongs in the server procedure that performs the protected operation.
 
 ## Define an input and guarded procedure
 
-The `reports.summary` endpoint from the [quickstart](./quickstart) is public and has no input. To protect a report operation, validate its input with Zod and check the request-scoped user in the handler. This example follows the shipped Blog management procedure's explicit unauthorized/forbidden distinction:
+The `reports.summary` endpoint from the [quickstart](./quickstart) is public and has no input. To protect a report operation, check its Zod input and the request-scoped user in the handler. This example follows the shipped Blog management procedure's explicit unauthorized/forbidden distinction:
 
 ```ts
 import { ORPCError } from "@orpc/server"
@@ -31,7 +31,7 @@ export const reportsPlugin = plugin({
 })
 ```
 
-The inline `role` check is illustrative and assumes the configured Better Auth user has that field. For multi-role values or domain-specific policies, use the same explicit policy approach as the shipped Blog plugin. Do not rely on a hidden navigation item to protect a procedure. `createPluginApi` supplies request-scoped database, request, headers, user, and session types; the empty schema here adds no model.
+The inline `role` check is illustrative and assumes the configured Better Auth user has that field. For multi-role values or domain-specific policies, use the explicit policy approach from the shipped Blog plugin. Don't rely on a hidden navigation item to protect a procedure. `createPluginApi` supplies request-scoped database, request, headers, user, and session types; the empty schema here adds no model.
 
 ## Expose the runtime through Next.js
 
@@ -52,7 +52,7 @@ export const HEAD = handler
 export const OPTIONS = handler
 ```
 
-The example places this in `src/app/api/[[...route]]/route.ts`. The runtime uses `/api/auth` for Better Auth and `/api/rpc` for oRPC. The route handler bridges both through the same Deesse instance.
+The example places this in `src/app/api/[[...route]]/route.ts`. The runtime uses `/api/auth` for Better Auth and `/api/rpc` for oRPC. The route handler bridges both through the same framework instance.
 
 ## Use the typed client
 
@@ -65,10 +65,10 @@ import type { deesse } from "@deesse-config"
 export const client = createClient({ server: deesseServer<typeof deesse>() })
 ```
 
-With the quickstart's `reportsPlugin()` updated to include this guarded procedure, the inferred API includes `client.api.reports.dashboard({ limit: 10 })`. For the shipped Blog plugin, existing procedures include `client.api.blog.published.list(...)` and `client.api.blog.management.list(...)`.
+After the quickstart guide adds this guarded procedure to `reportsPlugin()`, the inferred API includes `client.api.reports.dashboard({ limit: 10 })`. For the shipped Blog plugin, existing procedures include `client.api.blog.published.list(...)` and `client.api.blog.management.list(...)`.
 
-In server code, use `deesse.api` and pass headers from the incoming request. The runtime resolves the session for that call. Direct server calls do not accept caller-supplied user or session overrides. For a host route that needs access decisions before rendering, use a server-side guard as the Admin renderer does; client-side checks are not a security boundary.
+In server code, use `deesse.api` and pass headers from the incoming request. The runtime resolves the session for that call. Direct server calls don't accept caller-supplied user or session overrides. For a host route that needs access decisions before rendering, use a server-side guard as the Admin renderer does; client-side checks aren't a security boundary.
 
 ## Wire contract boundary
 
-Deesse's plugin router is typed from the server definition and consumed by the generated client. If the application publishes a separate HTTP contract for an API, define and validate that wire shape at the API boundary. Do not assume a plugin definition is automatically a versioned public contract or that a route is available without registering its plugin.
+The framework types a plugin router from its server definition, and the generated client consumes that type. If the application publishes a separate HTTP contract for an API, define and check that wire shape at the API boundary. Don't assume a plugin definition creates a versioned public contract or exposes a route without registration.
