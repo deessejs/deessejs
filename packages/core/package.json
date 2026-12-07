@@ -44,6 +44,11 @@
       "import": "./dist/playbook/index.js",
       "default": "./dist/playbook/index.js"
     },
+    "./admin": {
+      "types": "./dist/admin/index.d.ts",
+      "import": "./dist/admin/index.js",
+      "default": "./dist/admin/index.js"
+    },
     "./avatars": {
       "types": "./dist/avatars/index.d.ts",
       "import": "./dist/avatars/index.js",

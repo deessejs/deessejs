@@ -1,17 +1,6 @@
 import { ORPCError } from "@orpc/server"
-import { and, eq } from "drizzle-orm"
-import { db, user } from "@workspace/database"
+import { getCurrentAdminActor } from "@workspace/core/admin"
 import { base } from "./base.js"
-
-export async function getCurrentAdminActor(userId: string) {
-  const [actor] = await db
-    .select()
-    .from(user)
-    .where(and(eq(user.id, userId), eq(user.role, "admin")))
-    .limit(1)
-
-  return actor ?? null
-}
 
 /** Authenticated procedures reserved for global administrators. */
 export const adminProcedure = base.use(async ({ context, next }) => {

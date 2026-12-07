@@ -48,6 +48,11 @@
       "types": "./dist/queries/playbook.d.ts",
       "import": "./dist/queries/playbook.js",
       "default": "./dist/queries/playbook.js"
+    },
+    "./queries/admin": {
+      "types": "./dist/queries/admin.d.ts",
+      "import": "./dist/queries/admin.js",
+      "default": "./dist/queries/admin.js"
     }
   },
   "types": "./dist/index.d.ts",
