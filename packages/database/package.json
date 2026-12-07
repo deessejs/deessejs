@@ -18,6 +18,11 @@
       "types": "./dist/queries/project-inquiries.d.ts",
       "import": "./dist/queries/project-inquiries.js",
       "default": "./dist/queries/project-inquiries.js"
+    },
+    "./queries/organization": {
+      "types": "./dist/queries/organization.d.ts",
+      "import": "./dist/queries/organization.js",
+      "default": "./dist/queries/organization.js"
     }
   },
   "types": "./dist/index.d.ts",

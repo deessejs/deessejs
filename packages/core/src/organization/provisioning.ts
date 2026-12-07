@@ -1,11 +1,9 @@
 import { randomUUID } from "node:crypto"
-import { and, eq, exists } from "drizzle-orm"
-import { db } from "@workspace/database"
 import {
-  organization,
-  organizationProvisioning,
-  ORGANIZATION_PROVISIONING_STATUS,
-} from "@workspace/database/schema"
+  deleteOrganizationById,
+  deleteOrganizationIfProvisioningPending,
+  findOrganizationBySlug as findOrganizationBySlugQuery,
+} from "@workspace/database/queries/organization"
 import { createOrganization as createOrganizationWithPlugin } from "@workspace/auth/organization/create"
 import type { CreatedOrganization } from "@workspace/auth/organization/create"
 import {
@@ -42,6 +40,13 @@ import { organizationSlugCandidatesFromSlug } from "@workspace/auth/organization
 
 /** How long an operation may go without progress before it may be taken over. */
 const PROVISIONING_LEASE_MS = 5 * 60 * 1000
+
+const PROVISIONING_STATUS = {
+  pending: "pending",
+  completed: "completed",
+  failed: "failed",
+  superseded: "superseded",
+} as const satisfies Record<ProvisioningOperation["status"], ProvisioningOperation["status"]>
 
 /** The name of the constraint that holds the organization's slug. */
 const SLUG_CONSTRAINT = "organization_slug_unique"
@@ -132,17 +137,7 @@ const findOrganizationBySlug = async (
   slug: string
   createdAt: Date
 } | null> => {
-  const rows = await db
-    .select({
-      id: organization.id,
-      name: organization.name,
-      slug: organization.slug,
-      createdAt: organization.createdAt,
-    })
-    .from(organization)
-    .where(eq(organization.slug, slug))
-    .limit(1)
-  return rows[0] ?? null
+  return findOrganizationBySlugQuery(slug)
 }
 
 /**
@@ -162,25 +157,7 @@ const compensate = async (operationId: string, slug: string): Promise<void> => {
   // operation. An attempt that has been taken over does not own the
   // organization anymore, and the attempt that took it over may have
   // adopted it, so the two must not race over the same row.
-  await db.delete(organization).where(
-      and(
-        eq(organization.id, org.id),
-        exists(
-          db
-            .select({ id: organizationProvisioning.id })
-            .from(organizationProvisioning)
-            .where(
-              and(
-                eq(organizationProvisioning.id, operationId),
-                eq(
-                  organizationProvisioning.status,
-                ORGANIZATION_PROVISIONING_STATUS.pending
-              )
-            )
-          )
-      )
-    )
-    )
+  await deleteOrganizationIfProvisioningPending(org.id, operationId)
 }
 
 /**
@@ -201,8 +178,8 @@ const reconcile = async (
   if (org === null) {
     await transitionOperation(
       operation.id,
-      ORGANIZATION_PROVISIONING_STATUS.superseded,
-      ORGANIZATION_PROVISIONING_STATUS.failed
+      PROVISIONING_STATUS.superseded,
+      PROVISIONING_STATUS.failed
     )
     return null
   }
@@ -211,8 +188,8 @@ const reconcile = async (
   if (marker !== operation.id) {
     await transitionOperation(
       operation.id,
-      ORGANIZATION_PROVISIONING_STATUS.superseded,
-      ORGANIZATION_PROVISIONING_STATUS.failed
+      PROVISIONING_STATUS.superseded,
+      PROVISIONING_STATUS.failed
     )
     return null
   }
@@ -222,11 +199,11 @@ const reconcile = async (
     // The attempt died between the organization and its membership.
     // The organization is this attempt's, so it goes, and it goes by
     // its id.
-    await db.delete(organization).where(eq(organization.id, org.id))
+    await deleteOrganizationById(org.id)
     await transitionOperation(
       operation.id,
-      ORGANIZATION_PROVISIONING_STATUS.superseded,
-      ORGANIZATION_PROVISIONING_STATUS.failed
+      PROVISIONING_STATUS.superseded,
+      PROVISIONING_STATUS.failed
     )
     return null
   }
@@ -236,8 +213,8 @@ const reconcile = async (
   // session-selection side effect.
   await transitionOperation(
     operation.id,
-    ORGANIZATION_PROVISIONING_STATUS.superseded,
-    ORGANIZATION_PROVISIONING_STATUS.completed
+    PROVISIONING_STATUS.superseded,
+    PROVISIONING_STATUS.completed
   )
   return {
     id: org.id,
@@ -270,7 +247,7 @@ const takeOver = async (
     )
   }
 
-  if (inFlight.status === ORGANIZATION_PROVISIONING_STATUS.pending) {
+  if (inFlight.status === PROVISIONING_STATUS.pending) {
     // The attempt is fenced out before anything is reconciled, so it
     // cannot create anything while its leftovers are inspected. The
     // operation stays covered by the account's unique index, so no
@@ -373,8 +350,8 @@ export async function provisionOrganization(input: {
         // longer pending, so there is nothing of ours to clean up.
         await transitionOperation(
           operationId,
-          ORGANIZATION_PROVISIONING_STATUS.pending,
-          ORGANIZATION_PROVISIONING_STATUS.superseded
+          PROVISIONING_STATUS.pending,
+          PROVISIONING_STATUS.superseded
         )
         throw new OrganizationProvisioningError(
           "ORGANIZATION_CREATE_IN_PROGRESS",
@@ -385,8 +362,8 @@ export async function provisionOrganization(input: {
       await compensate(operationId, candidate)
       await transitionOperation(
         operationId,
-        ORGANIZATION_PROVISIONING_STATUS.pending,
-        ORGANIZATION_PROVISIONING_STATUS.failed
+        PROVISIONING_STATUS.pending,
+        PROVISIONING_STATUS.failed
       )
       throw new OrganizationProvisioningError(
         "ORGANIZATION_CREATE_FAILED",
@@ -396,16 +373,16 @@ export async function provisionOrganization(input: {
 
     await transitionOperation(
       operationId,
-      ORGANIZATION_PROVISIONING_STATUS.pending,
-      ORGANIZATION_PROVISIONING_STATUS.completed
+      PROVISIONING_STATUS.pending,
+      PROVISIONING_STATUS.completed
     )
     return created
   }
 
   await transitionOperation(
     operationId,
-    ORGANIZATION_PROVISIONING_STATUS.pending,
-    ORGANIZATION_PROVISIONING_STATUS.failed
+    PROVISIONING_STATUS.pending,
+    PROVISIONING_STATUS.failed
   )
   throw new OrganizationProvisioningError(
     "ORGANIZATION_CREATE_FAILED",
