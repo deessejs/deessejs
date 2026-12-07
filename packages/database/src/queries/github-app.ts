@@ -245,7 +245,7 @@ export async function importGitHubProject(input: {
     projectId: string
     status: "valid"
     commitSha: string
-    formatVersion: string
+    formatVersion: number
     pathCount: number
     aliasCount: number
     checkedAt: Date

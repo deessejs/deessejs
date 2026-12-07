@@ -58,17 +58,15 @@ export async function findReleaseOrganizationForMember(input: {
   return row ?? null
 }
 
-export async function findTemplateReleaseTarget(input: {
-  slug?: string
-  targetId?: string
-  ownerType?: "platform" | "organization"
-  organizationId?: string
-}) {
-  if (input.targetId) {
+export async function findTemplateReleaseTarget(input:
+  | { targetId: string; slug?: never; ownerType?: never; organizationId?: never }
+  | { targetId?: never; slug: string; ownerType: "platform" | "organization"; organizationId?: string }
+) {
+  if (input.targetId !== undefined) {
     const [row] = await db.select({ slug: templates.slug, ownerType: templates.ownerType, organizationId: templates.organizationId }).from(templates).where(eq(templates.id, input.targetId)).limit(1)
     return row ?? null
   }
-  const [row] = await db.select({ access: templates.access, sourceType: templates.sourceType }).from(templates).where(and(eq(templates.slug, input.slug!), eq(templates.ownerType, input.ownerType!), input.organizationId ? eq(templates.organizationId, input.organizationId) : undefined)).limit(1)
+  const [row] = await db.select({ access: templates.access, sourceType: templates.sourceType }).from(templates).where(and(eq(templates.slug, input.slug), eq(templates.ownerType, input.ownerType), input.organizationId ? eq(templates.organizationId, input.organizationId) : undefined)).limit(1)
   return row ?? null
 }
 
@@ -108,17 +106,15 @@ export async function findOrganizationReleaseDestination(input: {
   return row ?? null
 }
 
-export async function findBlockReleaseTarget(input: {
-  targetId?: string
-  slug?: string
-  ownerType?: "platform" | "organization"
-  organizationId?: string
-}) {
-  if (input.targetId) {
+export async function findBlockReleaseTarget(input:
+  | { targetId: string; slug?: never; ownerType?: never; organizationId?: never }
+  | { targetId?: never; slug: string; ownerType: "platform" | "organization"; organizationId?: string }
+) {
+  if (input.targetId !== undefined) {
     const [row] = await db.select({ slug: blockPublications.slug, ownerType: blockPublications.ownerType, organizationId: blockPublications.organizationId, publicationState: blockPublications.publicationState, reviewStatus: blockPublications.reviewStatus }).from(blockPublications).where(eq(blockPublications.id, input.targetId)).limit(1)
     return row ?? null
   }
-  const [row] = await db.select({ access: blockPublications.access }).from(blockPublications).where(and(eq(blockPublications.slug, input.slug!), eq(blockPublications.ownerType, input.ownerType!), input.organizationId ? eq(blockPublications.organizationId, input.organizationId) : undefined, input.ownerType === "platform" ? eq(blockPublications.publicationState, "current") : undefined)).orderBy(desc(blockPublications.submittedAt)).limit(1)
+  const [row] = await db.select({ access: blockPublications.access }).from(blockPublications).where(and(eq(blockPublications.slug, input.slug), eq(blockPublications.ownerType, input.ownerType), input.organizationId ? eq(blockPublications.organizationId, input.organizationId) : undefined, input.ownerType === "platform" ? eq(blockPublications.publicationState, "current") : undefined)).orderBy(desc(blockPublications.submittedAt)).limit(1)
   return row ?? null
 }
 

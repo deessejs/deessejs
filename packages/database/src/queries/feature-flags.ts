@@ -8,9 +8,11 @@ export type FeatureFlagStateRecord = {
   updatedAt: Date
 }
 
+type FeatureFlagEnvironment = "development" | "test" | "preview" | "production"
+
 export async function findFeatureFlagState(input: {
-  environment: string
-  key: string
+  environment: FeatureFlagEnvironment
+  key: "managed-databases"
 }): Promise<FeatureFlagStateRecord | undefined> {
   const [state] = await db
     .select({ key: featureFlagState.key, enabled: featureFlagState.enabled, updatedAt: featureFlagState.updatedAt })
@@ -24,8 +26,8 @@ export async function findFeatureFlagState(input: {
 }
 
 export async function upsertFeatureFlagState(input: {
-  environment: string
-  key: string
+  environment: FeatureFlagEnvironment
+  key: "managed-databases"
   enabled: boolean
   updatedAt: Date
 }): Promise<FeatureFlagStateRecord | undefined> {

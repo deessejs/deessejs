@@ -2,6 +2,8 @@ import { and, asc, eq, isNull, lte } from "drizzle-orm"
 import { db } from "../client.js"
 import { member, organizationAvatars, storageObjects, storageUploads, userAvatars } from "../schema/index.js"
 
+export type AvatarUploadRow = typeof storageUploads.$inferSelect
+
 export async function insertAvatarObject(input: { objectKey: string; createdByUserId: string; cleanupAfter: Date }) {
   const [row] = await db.insert(storageObjects).values({ objectKey: input.objectKey, state: "pending", createdByUserId: input.createdByUserId, cleanupAfter: input.cleanupAfter }).returning({ id: storageObjects.id })
   return row ?? null
