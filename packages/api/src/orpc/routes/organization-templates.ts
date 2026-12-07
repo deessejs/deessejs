@@ -32,9 +32,9 @@ import { authGuard } from "../auth-middleware.js"
 import { base } from "../base.js"
 import { API_BASE_PATH } from "../../constants/base-path.js"
 import { serverEnv } from "@workspace/env/server"
-import { getManagedTemplateReleaseSummaries } from "../../adapters/managed-releases.js"
-import { getAvatarStorage } from "../../adapters/avatars/storage.js"
-import { githubTemplateRepositoryProvider } from "../../adapters/github/template-repositories.js"
+import { getManagedTemplateReleaseSummaries } from "@workspace/core/managed-releases/providers"
+import { getAvatarStorage } from "@workspace/core/avatars/storage"
+import { githubTemplateRepositoryProvider } from "@workspace/core/integrations/github"
 import { createGitHubTemplateSourceAdapter } from "@workspace/registry/v1"
 
 const accessDeniedErrors = {

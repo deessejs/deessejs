@@ -9,8 +9,8 @@ import {
   user,
 } from "@workspace/database"
 import type { NewTemplateRow } from "@workspace/database"
-import { TEMPLATE_IMAGE_FILENAMES } from "../../templates-images.js"
-import { CATEGORY_SLUGS } from "../../templates-labels.js"
+import { TEMPLATE_IMAGE_FILENAMES } from "@workspace/core/templates/image-names"
+import { CATEGORY_SLUGS } from "@workspace/core/templates/labels"
 import {
   acquireTemplateRepository,
   InvalidTemplateSourceError,
@@ -22,9 +22,9 @@ import {
 import { adminProcedure } from "../admin-middleware.js"
 import { API_BASE_PATH } from "../../constants/base-path.js"
 import { serverEnv } from "@workspace/env/server"
-import { getManagedTemplateReleaseSummaries } from "../../adapters/managed-releases.js"
-import { getAvatarStorage } from "../../adapters/avatars/storage.js"
-import { githubTemplateRepositoryProvider } from "../../adapters/github/template-repositories.js"
+import { getManagedTemplateReleaseSummaries } from "@workspace/core/managed-releases/providers"
+import { getAvatarStorage } from "@workspace/core/avatars/storage"
+import { githubTemplateRepositoryProvider } from "@workspace/core/integrations/github"
 import { createGitHubTemplateSourceAdapter } from "@workspace/registry/v1"
 
 const adminTemplate = z.object({

@@ -456,6 +456,9 @@ importers:
       '@workspace/cookies':
         specifier: workspace:*
         version: link:../../packages/cookies
+      '@workspace/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@workspace/env':
         specifier: workspace:*
         version: link:../../packages/env
@@ -950,6 +953,9 @@ importers:
       '@workspace/cookies':
         specifier: workspace:*
         version: link:../../packages/cookies
+      '@workspace/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@workspace/env':
         specifier: workspace:*
         version: link:../../packages/env
@@ -1371,9 +1377,6 @@ importers:
       '@workspace/registry':
         specifier: workspace:*
         version: link:../registry
-      '@workspace/storage':
-        specifier: workspace:*
-        version: link:../storage
       better-auth:
         specifier: 'catalog:'
         version: 1.7.25(drizzle-kit@0.31.10)(drizzle-orm@0.45.2(@types/pg@8.20.0)(@upstash/redis@1.41.1)(kysely@0.29.2)(pg@8.22.0)(postgres@3.4.9))(next@16.4.6(@playwright/test@1.62.1)(@types/node@24.13.2)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(pg@8.22.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(vitest@4.1.10)
@@ -1383,9 +1386,6 @@ importers:
       hono:
         specifier: ^4.12.28
         version: 4.12.28
-      postgres:
-        specifier: 'catalog:'
-        version: 3.4.9
       zod:
         specifier: 'catalog:'
         version: 4.4.3
@@ -1405,6 +1405,9 @@ importers:
       '@vitest/coverage-v8':
         specifier: 'catalog:'
         version: 4.1.10(vitest@4.1.10)
+      '@workspace/storage':
+        specifier: workspace:*
+        version: link:../storage
       '@workspace/typescript-config':
         specifier: workspace:*
         version: link:../typescript-config
@@ -1414,6 +1417,12 @@ importers:
       oxlint:
         specifier: 'catalog:'
         version: 1.90.0(oxlint-tsgolint@7.0.2005)
+      postgres:
+        specifier: 'catalog:'
+        version: 3.4.9
+      sharp:
+        specifier: 'catalog:'
+        version: 0.35.5(@types/node@24.13.2)
       tar:
         specifier: 'catalog:'
         version: 7.5.22
@@ -1593,6 +1602,9 @@ importers:
       '@workspace/auth':
         specifier: workspace:*
         version: link:../auth
+      '@workspace/cache':
+        specifier: workspace:*
+        version: link:../cache
       '@workspace/database':
         specifier: workspace:*
         version: link:../database
@@ -1605,12 +1617,21 @@ importers:
       '@workspace/registry':
         specifier: workspace:*
         version: link:../registry
+      '@workspace/storage':
+        specifier: workspace:*
+        version: link:../storage
       drizzle-orm:
         specifier: 'catalog:'
         version: 0.45.2(@types/pg@8.20.0)(@upstash/redis@1.41.1)(kysely@0.29.2)(pg@8.22.0)(postgres@3.4.9)
+      postgres:
+        specifier: 'catalog:'
+        version: 3.4.9
       sharp:
         specifier: 'catalog:'
         version: 0.35.5(@types/node@24.13.2)
+      zod:
+        specifier: 'catalog:'
+        version: 4.4.3
     devDependencies:
       '@types/node':
         specifier: 'catalog:'

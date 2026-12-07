@@ -7,7 +7,7 @@ import {
   AvatarUploadResponseV1,
 } from "@workspace/contracts/v1"
 import { hasManagingRole } from "@workspace/auth/organization/roles"
-import { getAvatarStorage } from "../../adapters/avatars/storage.js"
+import { getAvatarStorage } from "@workspace/core/avatars/storage"
 import { API_BASE_PATH } from "../../constants/base-path.js"
 import { base } from "../base.js"
 import { authGuard } from "../auth-middleware.js"

@@ -53,7 +53,7 @@ const TemplateCatalogIntro = () => (
  *     and the `(content)` layout's final block).
  *
  * Category and framework slug lists are derived from the canonical
- * `CATEGORY_LABELS` / `FRAMEWORK_LABELS` maps in `@workspace/api/templates-labels`
+ * `CATEGORY_LABELS` / `FRAMEWORK_LABELS` maps in `@workspace/core/templates/labels`
  * — single source of truth shared with `CategorySidebar`. The filter
  * itself lives in `@/lib/template-filters` so it can be tested directly.
  */

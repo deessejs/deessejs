@@ -40,7 +40,7 @@ If your PR touches `apps/cli/**` and changes the CLI's published surface, you mu
 
 - ✅ New command, new flag, user-visible behavior change, bug fix.
 - ❌ Internal package changes, other apps, test-only changes, docs-only, catalog dependency bumps without API changes.
-- ❌ **Adding, updating, or removing a template entry** in `packages/api/src/templates.ts` (templates are content served by the API; the CLI is just a client). The rationale and the edge cases where a template-related change IS a CLI change are documented in [.changeset/README.md](.changeset/README.md#when-to-add-one).
+- ❌ **Adding, updating, or removing a template in the persisted catalog** (templates are content served by the API; the CLI is a client). The rationale and the edge cases where a template-related change IS a CLI change are documented in [.changeset/README.md](.changeset/README.md#when-to-add-one).
 
 **Quick start:**
 

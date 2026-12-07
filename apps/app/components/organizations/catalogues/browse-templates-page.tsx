@@ -13,7 +13,7 @@ import {
   CATEGORY_SLUGS,
   FRAMEWORK_LABELS,
   FRAMEWORK_SLUGS,
-} from "@workspace/api/templates-labels"
+} from "@workspace/core/templates/labels"
 import { Badge } from "@workspace/ui/components/badge"
 import { Input } from "@workspace/ui/components/input"
 import { Card } from "@workspace/ui/components/card"

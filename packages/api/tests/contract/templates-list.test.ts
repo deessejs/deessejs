@@ -20,7 +20,7 @@ vi.mock("@workspace/database", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@workspace/database")>()
   return { ...actual, db: { select: selectMock } }
 })
-vi.mock("../../src/adapters/managed-releases.js", () => ({
+vi.mock("@workspace/core/managed-releases/providers", () => ({
   getManagedTemplateReleaseSummaries: releaseSummariesMock,
 }))
 

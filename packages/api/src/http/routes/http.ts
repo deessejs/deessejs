@@ -19,7 +19,7 @@ import type { ApiEnv } from "../env.js"
 import { rateLimit } from "../middleware/rate-limit.js"
 import { mountGitHubAppSetup } from "./github-app.js"
 import { cleanupAvatars } from "@workspace/core/avatars"
-import { getAvatarStorage } from "../../adapters/avatars/storage.js"
+import { getAvatarStorage } from "@workspace/core/avatars/storage"
 import {
   templatePublications,
   templateRepositorySnapshots,
@@ -27,7 +27,7 @@ import {
 } from "@workspace/database/schema"
 import { user } from "@workspace/database/schema"
 import { cleanupTemplateImageUploads } from "@workspace/core/templates"
-import { cleanupExpiredManagedReleaseUploads } from "../../adapters/managed-releases.js"
+import { cleanupExpiredManagedReleaseUploads } from "@workspace/core/managed-releases/providers"
 import { mountBlogRoutes } from "./blog.js"
 import { mountChangelogRoutes } from "./changelog.js"
 import { mountRegistryRoutes } from "./registry.js"

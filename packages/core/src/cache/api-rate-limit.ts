@@ -5,7 +5,6 @@ import {
   type RateLimitResult,
 } from "@workspace/cache"
 import { serverEnv } from "@workspace/env/server"
-import { logger } from "../constants/logger.js"
 
 let cacheService: CacheService | null | undefined
 
@@ -46,6 +45,7 @@ export function createApiRateLimiter(
     | Pick<CacheService, "rateLimit">
     | undefined
     | (() => Pick<CacheService, "rateLimit"> | undefined),
+  onDegraded: (scope: string, reason: string) => void = () => {},
 ): RateLimitCheck {
   return async (policy, identifier) => {
     const resolvedService =
@@ -63,10 +63,7 @@ export function createApiRateLimiter(
     try {
       result = await resolvedService.rateLimit(policy, identifier)
     } catch {
-      logger.warn("rate_limit_degraded", {
-        scope: policy.scope,
-        reason: "provider-error",
-      })
+      onDegraded(policy.scope, "provider-error")
       return {
         allowed: true,
         limit: policy.limit,
@@ -75,23 +72,17 @@ export function createApiRateLimiter(
       }
     }
     if (result.degraded) {
-      logger.warn("rate_limit_degraded", {
-        scope: policy.scope,
-        reason: result.degraded,
-      })
+      onDegraded(policy.scope, result.degraded)
     }
     return result
   }
 }
 
-// Resolve the provider on the first API operation, not while the module is
-// imported. Next imports the API route during `next build`, when production
-// credentials may not be available. A real request still resolves the
-// service here and fails fast in production if its configuration is missing.
-const apiRateLimiter = createApiRateLimiter(getCacheService)
-
-export function getApiCacheOperations(): CacheService["cache"] | undefined {
-  return getCacheService()?.cache
+/** Resolve provider credentials on first operation, not module import. */
+export function createApiCache(onDegraded: (scope: string, reason: string) => void) {
+  const apiRateLimiter = createApiRateLimiter(getCacheService, onDegraded)
+  return {
+    apiRateLimiter,
+    getApiCacheOperations: () => getCacheService()?.cache,
+  }
 }
-
-export { apiRateLimiter }

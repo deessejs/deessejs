@@ -7,7 +7,7 @@ import { ORPCError } from "@orpc/client"
 import {
   CATEGORY_LABELS,
   CATEGORY_SLUGS,
-} from "@workspace/api/templates-labels"
+} from "@workspace/core/templates/labels"
 import { Button } from "@workspace/ui/components/button"
 import {
   Dialog,

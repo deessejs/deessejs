@@ -1,32 +1,24 @@
 /**
  * Canonical human-label maps for the templates registry.
  *
- * Single source of truth for "what slug maps to what display string" on
- * the categories and frameworks axes. Both apps/web (filter sidebar,
- * index page validation, marketing copy) and apps/cli (when present)
- * import from this module — keeping the human labels here means a new
- * template slug added in `templates.ts` shows up in the registry UI
- * without manual sync across files.
+ * Single source of truth for the display labels on the category and
+ * framework axes. The web catalogue and app forms import these maps so
+ * the persisted template catalog and its filters use the same labels.
  *
- * Pure data module. No runtime imports beyond types. Importing this
- * file from a client component MUST NOT transitively drag
- * `@workspace/auth` → `@workspace/database` → `postgres` into the
- * browser bundle (Turbopack rejects node builtins). Verified safe:
- * the module imports only TypeScript types.
+ * This module has no runtime imports, so client components can use it
+ * without pulling server dependencies into their bundles.
  *
  * Adding a new category or framework:
  *   1. Add the slug as a key below.
  *   2. Reference the slug from at least one entry in
- *      `./templates.ts` (`category` for categories, `labels` for frameworks).
+ *      the persisted template catalog (`category` for categories, `labels` for frameworks).
  *   3. The two axes differ in when a key becomes visible. A category
  *      appears in the Type filter as soon as the key exists, counting
  *      the templates that carry it, so a key no template uses sits at
  *      zero. A framework stays hidden until a template carries its
  *      label.
  *
- * `packages/api/tests/unit/category-maps.test.ts` pins the category half
- * of that contract: every category a template uses has a label, and the
- * keys no template uses are listed.
+ * Unit tests pin the public category keys and the deployed image names.
  */
 export const CATEGORY_SLUGS = [
   "saas",
@@ -56,10 +48,10 @@ export const FRAMEWORK_SLUGS = [
 export type FrameworkSlug = (typeof FRAMEWORK_SLUGS)[number]
 
 /**
- * Categories — coarse surface grouping used by the registry index page
+ * Categories: coarse surface grouping used by the registry index page
  * to filter templates (e.g. "SaaS starters", "AI", "Landing pages").
  *
- * The key is the slug written into `RegistryEntry.category`. The value
+ * The key is the slug written into a template's `category`. The value
  * is the human-readable label rendered in the sidebar and metadata.
  *
  * `ai` and `landing` are keys no template currently uses. They are kept
@@ -79,12 +71,12 @@ export const CATEGORY_LABELS = {
 } as const satisfies Record<CategorySlug, string>
 
 /**
- * Frameworks — technical labels surfaced in the registry sidebar as
- * filter chips. The key is the slug that appears in `RegistryEntry.labels`.
+ * Frameworks: technical labels surfaced in the registry sidebar as
+ * filter chips. The key is the slug that appears in a template's `labels`.
  *
  * Themes like "auth" or "marketing" intentionally stay out of this map
- * — those are not frameworks. Adding one requires a slug reference in
- * `templates.ts` and a label here.
+ * Those are not frameworks. Adding one requires a slug reference in
+ * the persisted template catalog and a label here.
  */
 export const FRAMEWORK_LABELS = {
   nextjs: "Next.js",

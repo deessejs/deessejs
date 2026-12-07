@@ -1,8 +1,8 @@
 import {
   cleanupExpiredManagedReleaseUploads as cleanupExpiredUploads,
-  getManagedTemplateReleaseSummaries as getReleaseSummaries,
-} from "@workspace/core/managed-releases"
-import { getManagedReleaseStorage } from "./managed-release-storage.js"
+} from "./lifecycle.js"
+import { getManagedTemplateReleaseSummaries as getReleaseSummaries } from "./template-previews.js"
+import { getManagedReleaseStorage } from "./storage.js"
 
 /** Composes release domain operations with the configured storage adapters. */
 export function cleanupExpiredManagedReleaseUploads(limit = 50) {

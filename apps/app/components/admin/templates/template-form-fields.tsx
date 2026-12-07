@@ -4,8 +4,8 @@ import type { ReactNode } from "react"
 import {
   CATEGORY_LABELS,
   CATEGORY_SLUGS,
-} from "@workspace/api/templates-labels"
-import { TEMPLATE_IMAGE_FILENAMES } from "@workspace/api/templates-images"
+} from "@workspace/core/templates/labels"
+import { TEMPLATE_IMAGE_FILENAMES } from "@workspace/core/templates/image-names"
 import { Input } from "@workspace/ui/components/input"
 import { Label } from "@workspace/ui/components/label"
 import { Textarea } from "@workspace/ui/components/textarea"

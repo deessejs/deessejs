@@ -25,11 +25,11 @@ import {
   neonProjectExists,
   recoverNeonProject,
   selectDatabaseRows,
-} from "../../adapters/managed-databases/neon.js"
+} from "@workspace/core/managed-databases"
 import {
   decryptDatabaseUri,
   encryptDatabaseUri,
-} from "../../adapters/managed-databases/secrets.js"
+} from "@workspace/core/managed-databases"
 import { base } from "../base.js"
 import { authGuard } from "../auth-middleware.js"
 

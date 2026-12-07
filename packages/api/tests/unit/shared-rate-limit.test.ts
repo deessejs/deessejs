@@ -1,6 +1,7 @@
 import { Hono } from "hono"
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { createApiRateLimiter } from "../../src/adapters/cache.js"
+import { createApiRateLimiter } from "@workspace/core/cache"
+import { logger } from "../../src/constants/logger.js"
 import { rateLimit } from "../../src/http/middleware/rate-limit.js"
 import {
   checkEmailDedup,
@@ -255,7 +256,7 @@ describe("shared rate limiting", () => {
         remaining: 5,
         resetAt: Date.now() + 60_000,
       }),
-    })
+    }, (scope, reason) => logger.warn("rate_limit_degraded", { scope, reason }))
     const result = await degraded(
       { scope: "orpc:ip", limit: 5, windowSeconds: 60 },
       "private-ip",

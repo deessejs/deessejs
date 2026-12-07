@@ -5,8 +5,8 @@ import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { ORPCError } from "@orpc/client"
 import { toast } from "sonner"
-import { CATEGORY_SLUGS } from "@workspace/api/templates-labels"
-import { TEMPLATE_IMAGE_FILENAMES } from "@workspace/api/templates-images"
+import { CATEGORY_SLUGS } from "@workspace/core/templates/labels"
+import { TEMPLATE_IMAGE_FILENAMES } from "@workspace/core/templates/image-names"
 import { Button } from "@workspace/ui/components/button"
 import {
   Dialog,

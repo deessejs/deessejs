@@ -13,7 +13,7 @@ import { eq } from "drizzle-orm"
 import { afterEach, describe, expect, inject, it } from "vitest"
 import { blockPublications, db, managedReleases, member, organization, organizationProSeat, subscription, templates, user } from "@workspace/database"
 import type { ObjectStorage } from "@workspace/storage"
-import { setManagedReleaseStorageForTests } from "../../../src/adapters/managed-release-storage.js"
+import { setManagedReleaseStorageForTests } from "@workspace/core/managed-releases/storage"
 import { appRouter } from "../../../src/orpc/index.js"
 import { api } from "../../../src/index.js"
 

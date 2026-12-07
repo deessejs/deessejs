@@ -20,3 +20,4 @@ export {
   type AvatarStoragePort,
   type AvatarStorageProvider,
 } from "./storage-port.js"
+export { getAvatarStorage } from "./storage.js"

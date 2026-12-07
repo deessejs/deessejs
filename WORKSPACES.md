@@ -37,6 +37,7 @@ graph TD
   end
 
   WEB --> API
+  WEB --> CORE
   WEB --> CONTRACTS
   WEB --> ENV
   WEB --> UI
@@ -44,6 +45,7 @@ graph TD
   UIEXAMPLE --> PUBLICUI
 
   APPAPP --> API
+  APPAPP --> CORE
   APPAPP --> AUTH
   APPAPP --> CONTRACTS
   APPAPP --> ENV
@@ -70,6 +72,8 @@ graph TD
   CORE --> AUTH
   CORE --> DB
   CORE --> REGISTRY
+  CORE --> STORAGE
+  CORE --> CACHE
 
   AUTH --> DB
   AUTH --> EMAIL
@@ -91,7 +95,7 @@ Reading the graph:
 - **`packages/auth` owns the identity rules**, and it reaches the database through `packages/database` and the mailer through `packages/email`. It never imports `packages/api`, which is what keeps the dependency direction clean.
 - **`packages/contracts` and `packages/registry` are leaves.** `packages/contracts` owns versioned HTTP wire contracts; `packages/registry` owns the author-side template descriptor and its shared interpreter. Neither depends on another workspace package.
 - **`packages/env` is the foundation.** Five packages depend on it and it depends on none.
-- **`packages/cache` is an internal server capability.** `packages/api` composes its Upstash client from validated server config and owns route-specific rate-limit policy; no application imports cache runtime code directly.
+- **`packages/cache` is an internal server capability.** `packages/core` composes its Upstash client from validated server config and exposes domain operations; the API keeps route-specific rate-limit policy and logging composition. Applications do not import cache runtime code directly.
 - **`apps/cli` carries the registry client inside its bundle.** `packages/api` and `packages/contracts` are devDependencies that tsup inlines, so the published CLI resolves nothing at run time.
 - **`apps/create-deesse-app` and `apps/agent` stand alone.** The scaffolder fetches a template by commit and runs no workspace code; the bot is a GitHub webhook handler with no shared runtime.
   - **`apps/ui` publishes `@deessejs/ui`, independently of the product-private `packages/ui`.** `examples/ui-consumer/apps/web` exercises the public package as a workspace dependency and owns its own theme values.
@@ -108,7 +112,7 @@ Reading the graph:
 | Where is the API URL prefix defined? | `packages/api/src/constants/base-path.ts` |
 | What shape does a template entry have on the wire? | `packages/contracts/src/v1/` |
 | What is the author-side template descriptor contract? | `packages/registry/src/v1/` |
-| Which templates does the runtime catalog serve? | `packages/database` rows read by `packages/api/src/orpc/routes/templates.ts`; GitHub snapshots are acquired through `packages/core/templates` and the API GitHub adapter. |
+| Which templates does the runtime catalog serve? | `packages/database` rows read by `packages/api/src/orpc/routes/templates.ts`; GitHub snapshots are acquired through `packages/core/templates` and its GitHub integration. |
 | What are the design tokens? | `packages/ui/src/styles/globals.css` |
 | Where are the public React UI primitives? | `apps/ui/src/` |
 | What are the design rules? | `DESIGN.md` |

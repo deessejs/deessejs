@@ -1,4 +1,4 @@
-import type { TemplateRepositoryProvider } from "@workspace/core/templates"
+import type { TemplateRepositoryProvider } from "../../templates/repository-acquisition.js"
 import { serverEnv } from "@workspace/env/server"
 import {
   fetchCommit as fetchGitHubCommit,

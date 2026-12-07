@@ -13,8 +13,8 @@ import { inspectManagedReleaseArchive, MAX_MANAGED_ARCHIVE_BYTES } from "@worksp
 import { authGuard } from "../auth-middleware.js"
 import { adminProcedure } from "../admin-middleware.js"
 import { base } from "../base.js"
-import { getManagedReleaseStorage } from "../../adapters/managed-release-storage.js"
-import { cleanupExpiredManagedReleaseUploads } from "../../adapters/managed-releases.js"
+import { getManagedReleaseStorage } from "@workspace/core/managed-releases/storage"
+import { cleanupExpiredManagedReleaseUploads } from "@workspace/core/managed-releases/providers"
 
 const stableVersion = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/
 function compareVersion(left: string, right: string): number {

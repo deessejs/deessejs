@@ -25,7 +25,7 @@ const storageFake = vi.hoisted(() => ({
     },
   },
 }))
-vi.mock("../../../src/adapters/avatars/storage.js", () => ({
+vi.mock("@workspace/core/avatars/storage", () => ({
   getAvatarStorage: () => storageFake.storage,
 }))
 

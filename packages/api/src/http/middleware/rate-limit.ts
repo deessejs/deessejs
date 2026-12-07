@@ -1,8 +1,8 @@
 import type { Context, MiddlewareHandler } from "hono"
 import { HTTPException } from "hono/http-exception"
 import { logger } from "../../constants/logger.js"
-import { apiRateLimiter } from "../../adapters/cache.js"
-import type { RateLimitCheck } from "../../adapters/cache.js"
+import { apiRateLimiter } from "../../cache.js"
+import type { RateLimitCheck } from "../../cache.js"
 
 /**
  * Per-IP fixed-window rate limiter backed by shared Upstash state.
