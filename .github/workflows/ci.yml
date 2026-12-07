@@ -42,12 +42,18 @@ jobs:
         run: pnpm lint:next-routes
       - name: Test Next route handler boundary
         run: pnpm test:next-routes
+      - name: Enforce app route component folder boundary
+        run: pnpm lint:app-component-folders
+      - name: Test app route component folder boundary
+        run: pnpm test:app-component-folders
+      - name: Enforce TSX physical line limit
+        run: pnpm lint:tsx-line-limit
+      - name: Test TSX physical line limit
+        run: pnpm test:tsx-line-limit
       - name: Test React effect and hook rules
         run: pnpm test:react-rules
-      - name: Enforce tracked TSX file line limit
-        run: pnpm lint:tsx-line-limit
-      - name: Test tracked TSX line counting
-        run: pnpm test:tsx-line-limit
+      - name: Test final review readiness policy fixtures
+        run: node --test scripts/ready-for-final-review-policy.test.mjs
       - name: Lint suppression guard
         run: pnpm lint:guard
       - run: pnpm turbo lint --summarize -- --max-warnings=0

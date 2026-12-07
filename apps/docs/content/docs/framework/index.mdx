@@ -1,0 +1,25 @@
+---
+title: Framework
+description: Extend the DeesseJS runtime with code plugins or install project changes with blocks.
+---
+
+The `deesse` package provides a server runtime, typed React client, host bridges, and framework plugins. Plugins add code and capabilities to a running DeesseJS instance. Blocks package files and supported project edits for installation.
+
+Use a **plugin** for reusable runtime behavior, such as an API router, schema contribution, or authentication integration. Use a **block** to distribute files, dependencies, environment declarations, or supported configuration edits. A block can install and register a plugin. Plugins also work on their own.
+
+## Start with the task
+
+- [Plugins](./plugins) explains the plugin contract, a minimal plugin, how to register it, and the optional UI styling used by the built-in Admin plugin.
+- [Blocks](./blocks) walks through the block manifest, the first-party Redis block, source validation, and installation into a project.
+
+## Published packages and examples
+
+These examples target `deesse@1.1.0` and `@deessejs/cli@3.6.1`. On December 5, 2026, npm `latest` pointed to these versions. The documented commands exist in both. Repository source tracks `staging`. Check npm for changes after your installed version.
+
+The [`deesse` package exports](https://github.com/deessejs/deessejs/blob/31a506620bb5579fa45c0c4c2b705e73a22b26ac/apps/deesse/package.json) list supported entry points. See the [first-party Posts plugin](https://github.com/deessejs/deessejs/blob/31a506620bb5579fa45c0c4b2b705e73a22b26ac/examples/next-shadcn-monorepo/apps/web/plugins/posts.ts) for a database-backed plugin with an oRPC router. The [CLI block guide](/docs/cli-blocks) covers block inspection. This section covers authoring and installation.
+
+## Current boundaries
+
+When the runtime starts, plugin database contributions pass schema to the adapter. Startup doesn't create tables or run migrations. The application generates schema, reviews migrations, and runs them. Block installation copies declared files and applies supported manifest operations. It doesn't execute arbitrary scripts, provision accounts, or update blocks.
+
+The [DeesseJS overview](/docs/what-is-deessejs) still says the product has no framework. This section describes the published framework package. Updating the overview remains an outstanding documentation correction.

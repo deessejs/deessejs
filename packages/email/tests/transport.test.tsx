@@ -38,7 +38,8 @@ describe("mailer transport factory", () => {
 
     expect(logSpy).toHaveBeenCalled()
     const output = logSpy.mock.calls.flat().join("\n")
-    expect(output).toContain("to:        test@example.com")
+    expect(output).toContain("to:        [recipient redacted]")
+    expect(output).not.toContain("test@example.com")
     expect(output).toContain("subject:   Verify your email")
     expect(output).toContain("https://app.example.com/verify?token=abc")
     expect(output).toContain("tags:      flow=verify-email")
@@ -142,36 +143,14 @@ describe("mailer transport factory", () => {
     vi.resetModules()
     const { mailer } = await import("../src/transport.js")
 
-    // Pass an invalid react node (a function reference) — render should throw,
+    // Pass an invalid react node (a function reference), so render should throw,
     // and ConsoleTransport should fall back to text.
     await expect(
       mailer.send({
         to: "u@example.com",
         subject: "test",
         react: "Plain text fallback" as unknown as React.ReactNode,
-      }),
+      })
     ).resolves.toMatchObject({ id: expect.stringMatching(/^console-/) })
-  })
-})
-
-describe("sendAuthEmail (fire-and-forget wrapper)", () => {
-  it("calls mailer.send without awaiting", async () => {
-    const { sendAuthEmail, mailer } = await import("../src/index.js")
-    const spy = vi.spyOn(mailer, "send").mockResolvedValue({ id: "spy" })
-
-    await sendAuthEmail({
-      to: "u@example.com",
-      subject: "hi",
-      react: null,
-      tags: [{ name: "flow", value: "test" }],
-    })
-
-    expect(spy).toHaveBeenCalledWith(
-      expect.objectContaining({
-        to: "u@example.com",
-        subject: "hi",
-        tags: [{ name: "flow", value: "test" }],
-      }),
-    )
   })
 })

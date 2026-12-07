@@ -3,10 +3,8 @@
 import { useRef, useState, type FormEvent } from "react"
 import { Controller, useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { PROJECT_INQUIRY_PROJECT_TYPES } from "@workspace/contracts/v1"
 
 import { orpc } from "@/lib/orpc"
-import { Checkbox } from "@workspace/ui/components/checkbox"
 import {
   Field,
   FieldDescription,
@@ -17,12 +15,11 @@ import { Input } from "@workspace/ui/components/input"
 import { Textarea } from "@workspace/ui/components/textarea"
 import {
   EMPTY_VALUES,
-  PROJECT_TYPE_LABELS,
   projectInquiryFormSchema,
-  toggleProjectType,
   type ProjectInquiryFormInput,
   type ProjectInquiryFormOutput,
 } from "./project-inquiry-form-schema"
+import { ProjectTypeSelector } from "./project-inquiry-project-type-selector"
 import { ProjectInquirySubmitFooter } from "./project-inquiry-submit-footer"
 
 export function ProjectInquiryForm({ idPrefix }: { idPrefix: string }) {
@@ -98,50 +95,32 @@ export function ProjectInquiryForm({ idPrefix }: { idPrefix: string }) {
         />
         <FieldError errors={[errors.workEmail]} />
       </Field>
-      <fieldset
-        className="flex flex-col gap-2"
-        aria-describedby={`${idPrefix}-types-error`}
-      >
-        <legend className="text-label-13 font-medium">
+      <Field>
+        <FieldLabel htmlFor={`${idPrefix}-types-trigger`}>
           What are you building?
-        </legend>
+        </FieldLabel>
         <p className="text-copy-13 text-muted-foreground">
           Select every project type that applies.
         </p>
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-          {PROJECT_INQUIRY_PROJECT_TYPES.map((type) => (
-            <Controller
-              key={type}
-              control={control}
-              name="projectTypes"
-              render={({ field }) => {
-                const checkboxId = `${idPrefix}-type-${type}`
-                return (
-                  <div className="flex items-center gap-2 text-copy-14">
-                    <Checkbox
-                      id={checkboxId}
-                      checked={field.value.includes(type)}
-                      onCheckedChange={(checked) =>
-                        field.onChange(
-                          toggleProjectType(field.value, type, checked)
-                        )
-                      }
-                      aria-invalid={!!errors.projectTypes}
-                    />
-                    <label htmlFor={checkboxId}>
-                      {PROJECT_TYPE_LABELS[type]}
-                    </label>
-                  </div>
-                )
-              }}
-            />
-          ))}
-        </div>
+        <Controller
+          control={control}
+          name="projectTypes"
+          render={({ field }) => {
+            return (
+              <ProjectTypeSelector
+                idPrefix={idPrefix}
+                value={field.value}
+                invalid={!!errors.projectTypes}
+                onChange={field.onChange}
+              />
+            )
+          }}
+        />
         <FieldError
           id={`${idPrefix}-types-error`}
           errors={[errors.projectTypes]}
         />
-      </fieldset>
+      </Field>
       <Field>
         <FieldLabel htmlFor={`${idPrefix}-message`}>
           Project description

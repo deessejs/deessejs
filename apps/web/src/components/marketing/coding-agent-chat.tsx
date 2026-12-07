@@ -1,5 +1,3 @@
-"use client"
-
 import { ArrowUp, Plus, Image as ImageIcon, Paperclip, Telescope, Globe } from "lucide-react"
 import { AnimatePresence, LazyMotion, domAnimation } from "motion/react"
 import * as m from "motion/react-m"
@@ -11,7 +9,7 @@ import { ChatMessage, CliCard } from "./coding-agent-turns"
 
 export function CodingAgentChat({ scenario, reduceMotion }: { scenario: Scenario; reduceMotion: boolean }) {
   return (
-    <div
+      <div
         role="img"
         aria-label={`Chat thread showing the ${scenario.title} scenario.`}
         className="flex h-full flex-col gap-4 p-4 text-copy-13 leading-6 text-foreground lg:p-6"
@@ -107,7 +105,5 @@ export function CodingAgentChat({ scenario, reduceMotion }: { scenario: Scenario
           </InputGroupAddon>
         </InputGroup>
       </div>
-
-
   )
 }

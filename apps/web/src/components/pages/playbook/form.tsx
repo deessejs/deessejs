@@ -1,7 +1,7 @@
 "use client"
 
 import { zodResolver } from "@hookform/resolvers/zod"
-import { useId, useRef, type FormEvent } from "react"
+import { useId, type FormEvent } from "react"
 import { Controller, useForm } from "react-hook-form"
 import { z } from "zod"
 
@@ -16,10 +16,7 @@ import {
 import { Input } from "@workspace/ui/components/input"
 import Link from "next/link"
 import { orpc } from "@/lib/orpc"
-import {
-  handlePlaybookSignupError,
-  markPlaybookDelivered,
-} from "./form-actions"
+import { handlePlaybookSignupError } from "./form-actions"
 
 /**
  * /playbook signup form.
@@ -90,26 +87,19 @@ export function Form() {
   // that is already narrower than that.
   const formClassName = "flex w-full max-w-md flex-col gap-5"
 
-  // Tracks an already-shown "duplicate" so we don't fire the same
-  // success toast twice if the user clicks Submit again within the
-  // 60s dedup window. Server returns 409 either way; we treat
-  // both occurrences as success because the first one already
-  // delivered the email. Used only inside the submit handlers
-  // (set + read both happen there), so useRef rather than
-  // useState. There is no UI that needs to re-render when it
-  // flips. Triggers the `rerender-state-only-in-handlers`
-  // React Doctor lint if it stays as state.
-  const deliveredRef = useRef(false)
-
   const onSubmit = async (data: PlaybookInput) => {
     try {
       const { ok } = await orpc.playbook.signup({
         email: data.email,
         consentMarketing: data.consentMarketing,
       })
-      if (ok) markPlaybookDelivered(deliveredRef)
+      if (ok) {
+        toast.success(
+          "The email service accepted your playbook request. Check your inbox soon."
+        )
+      }
     } catch (err) {
-      handlePlaybookSignupError(err, deliveredRef)
+      handlePlaybookSignupError(err)
     }
   }
 
@@ -187,3 +177,4 @@ export function Form() {
     </form>
   )
 }
+

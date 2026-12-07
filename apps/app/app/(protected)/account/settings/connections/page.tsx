@@ -19,7 +19,7 @@ export default function ConnectionsPage() {
       </SettingsCard>
       <SettingsCard
         title="Authorized apps"
-        description="Review the access you granted to connected apps. Revoke access at any time."
+        description="Review and remove saved consent for connected apps. Previously issued access tokens may remain valid until they expire."
       >
         <AuthorizedOAuthClients />
       </SettingsCard>

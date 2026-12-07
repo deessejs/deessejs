@@ -1,6 +1,7 @@
 "use client"
 
 import Link from "next/link"
+import Image from "next/image"
 import {
   createColumnHelper,
   createSortedRowModel,
@@ -9,19 +10,13 @@ import {
   sortFn_basic,
   tableFeatures,
 } from "@tanstack/react-table"
-import type { RouterClient } from "@orpc/server"
-import type { appRouter } from "@workspace/api/router"
-import Image from "next/image"
-
-type AdminClient = RouterClient<typeof appRouter>
-export type AdminTemplate = Awaited<
-  ReturnType<AdminClient["admin"]["templates"]["list"]>
->["templates"][number]
+import type { AdminTemplate } from "./admin-template-types"
 
 const fetchedAtFormatter = new Intl.DateTimeFormat("en-US", {
   dateStyle: "medium",
   timeZone: "UTC",
 })
+
 export const features = tableFeatures({
   rowSortingFeature,
   sortedRowModel: createSortedRowModel(),
@@ -30,7 +25,9 @@ export const features = tableFeatures({
     basic: sortFn_basic,
   },
 })
+
 const column = createColumnHelper<typeof features, AdminTemplate>()
+
 export const columns = column.columns([
   column.accessor("name", {
     id: "template",

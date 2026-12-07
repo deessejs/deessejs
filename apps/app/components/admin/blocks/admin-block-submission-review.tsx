@@ -1,27 +1,31 @@
 "use client"
-import Link from "next/link"
+
 import { useState } from "react"
+import Link from "next/link"
 import { useRouter } from "next/navigation"
+import { client } from "@/lib/client"
 import { Button } from "@workspace/ui/components/button"
 import { Textarea } from "@workspace/ui/components/textarea"
-import { client } from "@/lib/client"
 
-export function AdminBlockSubmissionsPage({
+type BlockSubmission = {
+  id: string
+  name: string
+  organizationSlug: string | null
+  slug: string
+  category: string
+  repositoryUrl: string
+  sourceCommit: string
+}
+
+export function AdminBlockSubmissionReview({
   submissions,
 }: {
-  submissions: Array<{
-    id: string
-    organizationSlug: string | null
-    slug: string
-    name: string
-    category: string
-    repositoryUrl: string
-    sourceCommit: string
-  }>
+  submissions: BlockSubmission[]
 }) {
   const router = useRouter()
   const [reason, setReason] = useState("")
   const [error, setError] = useState("")
+
   async function decide(id: string, approve: boolean) {
     setError("")
     try {
@@ -41,19 +45,17 @@ export function AdminBlockSubmissionsPage({
       setError("Review decision failed. Refresh and retry.")
     }
   }
+
   return (
-    <main className="mx-auto flex max-w-5xl flex-col gap-6 p-6">
-      <h1 className="text-3xl font-bold">Block submissions</h1>
-      {error && <p role="alert">{error}</p>}
-      {submissions.length === 0 ? (
-        <p>No block submissions are waiting for review.</p>
-      ) : (
-        submissions.map((item) => (
+    <>
+      {error ? <p role="alert">{error}</p> : null}
+      <div className="flex flex-col gap-6">
+        {submissions.map((item) => (
           <section
             key={item.id}
             className="flex flex-col gap-3 rounded-lg border p-4"
           >
-            <h2 className="text-xl font-semibold">{item.name}</h2>
+            <h3 className="text-xl font-semibold">{item.name}</h3>
             <p>
               {item.organizationSlug ?? "Official"}/{item.slug} ·{" "}
               {item.category}
@@ -68,7 +70,7 @@ export function AdminBlockSubmissionsPage({
             <Textarea
               placeholder="Review note or rejection reason"
               value={reason}
-              onChange={(e) => setReason(e.target.value)}
+              onChange={(event) => setReason(event.target.value)}
             />
             <div className="flex gap-2">
               <Button onClick={() => void decide(item.id, true)}>
@@ -83,8 +85,8 @@ export function AdminBlockSubmissionsPage({
               </Button>
             </div>
           </section>
-        ))
-      )}
-    </main>
+        ))}
+      </div>
+    </>
   )
 }

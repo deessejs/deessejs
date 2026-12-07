@@ -1,9 +1,10 @@
 import { ORPCError } from "@orpc/server"
-import { and, asc, eq, max } from "drizzle-orm"
+import { and, asc, eq, inArray, max } from "drizzle-orm"
 import { z } from "zod"
 import {
   db,
   templateRepositorySnapshots,
+  templatePublications,
   templates,
   user,
 } from "@workspace/database"
@@ -20,6 +21,10 @@ import { API_BASE_PATH } from "../../constants/base-path.js"
 import { serverEnv } from "@workspace/env/server"
 import { getManagedTemplateReleaseSummaries } from "../../core/managed-releases/template-previews.js"
 import { storeRepositoryPreview } from "../../core/templates/repository-preview.js"
+import {
+  deleteUnreferencedTemplateDraft,
+  TemplateDeleteUnavailableError,
+} from "../../core/templates/lifecycle.js"
 
 const adminTemplate = z.object({
   id: z.string().uuid(),
@@ -37,6 +42,7 @@ const adminTemplate = z.object({
   imageName: z.string().nullable(),
   imageUrl: z.string().url().nullable(),
   previewImageUrl: z.string().url().nullable(),
+  hasPublicationHistory: z.boolean(),
   repositoryName: z.string().nullable(),
   canonicalUrl: z.string().url().nullable(),
   stars: z.number().int().nonnegative().nullable(),
@@ -136,6 +142,21 @@ export const list = adminProcedure
       .map((row) => row.id)
     const releaseSummaries =
       await getManagedTemplateReleaseSummaries(managedIds)
+    const publicationRows =
+      rows.length > 0
+        ? await db
+            .select({ templateId: templatePublications.templateId })
+            .from(templatePublications)
+            .where(
+              inArray(
+                templatePublications.templateId,
+                rows.map((row) => row.id)
+              )
+            )
+        : []
+    const templatesWithPublicationHistory = new Set(
+      publicationRows.map((row) => row.templateId)
+    )
     return {
       templates: rows.map((row) => ({
         ...row,
@@ -146,6 +167,7 @@ export const list = adminProcedure
           ? `${serverEnv.API_BASE_URL}${API_BASE_PATH}/images/${row.imageObjectId}`
           : null,
         previewImageUrl: releaseSummaries.get(row.id)?.previewImageUrl ?? null,
+        hasPublicationHistory: templatesWithPublicationHistory.has(row.id),
       })),
     }
   })
@@ -300,4 +322,46 @@ export const update = adminProcedure
     })
   })
 
-export const adminTemplatesRouter = { list, create, update }
+export const permanentlyDeleteDraft = adminProcedure
+  .input(z.object({ id: z.string().uuid() }))
+  .errors({
+    TEMPLATE_DELETE_UNAVAILABLE: {
+      status: 409,
+      message:
+        "Only an unpublished managed draft with no publication history or stored dependencies can be permanently deleted.",
+    },
+  })
+  .output(z.object({ id: z.string().uuid() }))
+  .handler(async ({ context, input, errors }) => {
+    return db.transaction(async (tx) => {
+      const [actor] = await tx
+        .select({ id: user.id })
+        .from(user)
+        .where(and(eq(user.id, context.user.id), eq(user.role, "admin")))
+        .limit(1)
+        .for("share")
+
+      if (!actor) throw new ORPCError("FORBIDDEN")
+
+      try {
+        const id = await deleteUnreferencedTemplateDraft(tx, {
+          templateId: input.id,
+          ownerType: "platform",
+        })
+        if (!id) throw new ORPCError("NOT_FOUND")
+        return { id }
+      } catch (error) {
+        if (error instanceof TemplateDeleteUnavailableError) {
+          throw errors.TEMPLATE_DELETE_UNAVAILABLE()
+        }
+        throw error
+      }
+    })
+  })
+
+export const adminTemplatesRouter = {
+  list,
+  create,
+  update,
+  permanentlyDeleteDraft,
+}

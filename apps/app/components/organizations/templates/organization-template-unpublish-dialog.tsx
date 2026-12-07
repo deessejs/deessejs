@@ -1,3 +1,5 @@
+"use client"
+
 import { Button } from "@workspace/ui/components/button"
 import {
   Dialog,
@@ -9,25 +11,21 @@ import {
 } from "@workspace/ui/components/dialog"
 import type { OrganizationTemplate } from "./template-table-model"
 
-export function UnpublishTemplateDialog({
-  open,
-  onOpenChange,
+export function OrganizationTemplateUnpublishDialog({
   template,
-  actionError,
+  error,
   submitting,
-  onCancel,
-  onConfirm,
+  onOpenChange,
+  onSubmit,
 }: {
-  open: boolean
-  onOpenChange: (open: boolean) => void
   template: OrganizationTemplate | null
-  actionError: string | null
+  error: string | null
   submitting: boolean
-  onCancel: () => void
-  onConfirm: () => void
+  onOpenChange: (open: boolean) => void
+  onSubmit: () => void
 }) {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={template !== null} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Unpublish template?</DialogTitle>
@@ -37,9 +35,9 @@ export function UnpublishTemplateDialog({
               : "Remove this template from the community catalog."}
           </DialogDescription>
         </DialogHeader>
-        {actionError ? (
+        {error ? (
           <p className="text-sm text-destructive" role="alert">
-            {actionError}
+            {error}
           </p>
         ) : null}
         <DialogFooter>
@@ -47,7 +45,7 @@ export function UnpublishTemplateDialog({
             type="button"
             variant="outline"
             disabled={submitting}
-            onClick={onCancel}
+            onClick={() => onOpenChange(false)}
           >
             Cancel
           </Button>
@@ -55,7 +53,7 @@ export function UnpublishTemplateDialog({
             type="button"
             variant="destructive"
             disabled={submitting || !template}
-            onClick={onConfirm}
+            onClick={onSubmit}
           >
             {submitting ? "Unpublishing…" : "Unpublish template"}
           </Button>

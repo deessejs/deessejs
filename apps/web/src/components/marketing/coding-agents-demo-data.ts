@@ -81,7 +81,7 @@ export const SCENARIOS: ReadonlyArray<Scenario> = [
       {
         id: "observability-cli-1",
         kind: "cli",
-        command: "deessejs add observability",
+        command: "deessejs block add observability --target web",
         output: [
           "Added observability contract",
           "Configured Sentry for Next.js",
@@ -134,3 +134,4 @@ export const SCENARIOS: ReadonlyArray<Scenario> = [
     ],
   },
 ]
+

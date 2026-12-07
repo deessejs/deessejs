@@ -1,6 +1,6 @@
 import { organizationRouter } from "./organization.js"
 import { templatesRouter } from "./templates.js"
-import { playbookRouter } from "./playbook.js"
+import { adminPlaybookSignupsRouter, playbookRouter } from "./playbook.js"
 import { adminTemplatesRouter } from "./admin-templates.js"
 import { githubAppRouter } from "./github-app.js"
 import { organizationTemplatesRouter } from "./organization-templates.js"
@@ -26,6 +26,7 @@ export const appRouter = {
   admin: {
     blocks: adminBlocksRouter,
     projectInquiries: adminProjectInquiriesRouter,
+    playbookSignups: adminPlaybookSignupsRouter,
     templates: {
       ...adminTemplatesRouter,
       publications: adminTemplatePublicationsRouter,
