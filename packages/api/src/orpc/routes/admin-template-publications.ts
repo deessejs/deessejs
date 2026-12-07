@@ -8,7 +8,7 @@ import { serverEnv } from "@workspace/env/server"
 import {
   detachSupersededPublicationImageReferences,
   transitionPendingPublicationImageReference,
-} from "../../core/templates/images.js"
+} from "@workspace/core/templates"
 
 const publicationSummary = z.object({
   id: z.string().uuid(),

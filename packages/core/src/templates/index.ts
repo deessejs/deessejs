@@ -12,3 +12,12 @@ export {
   parseGitHubRepositoryUrl,
   type GitHubRepositorySource,
 } from "./repository-source.js"
+export {
+  cleanupTemplateImageUploads,
+  completeTemplateImageUpload,
+  createTemplateImageUpload,
+  detachSupersededPublicationImageReferences,
+  hasActiveTemplateImageReferences,
+  transitionPendingPublicationImageReference,
+} from "./images.js"
+export type { TemplateImageStorage } from "./storage-port.js"

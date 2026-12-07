@@ -29,7 +29,7 @@ import {
 } from "@workspace/core/templates"
 import { findOrganizationForMember } from "@workspace/core/organization"
 import { authGuard } from "../auth-middleware.js"
-import { transitionPendingPublicationImageReference } from "../../core/templates/images.js"
+import { transitionPendingPublicationImageReference } from "@workspace/core/templates"
 import { base } from "../base.js"
 import { API_BASE_PATH } from "../../constants/base-path.js"
 import { serverEnv } from "@workspace/env/server"

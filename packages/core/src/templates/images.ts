@@ -11,7 +11,7 @@ import {
   user,
 } from "@workspace/database"
 import { hasManagingRole } from "@workspace/auth/organization/roles"
-import { getAvatarStorage } from "../avatars/storage.js"
+import type { TemplateImageStorage } from "./storage-port.js"
 
 export function hasActiveTemplateImageReferences(refs: {
   working: boolean
@@ -101,7 +101,8 @@ export async function createTemplateImageUpload(
   templateId: string,
   userId: string,
   contentType: string,
-  byteSize: number
+  byteSize: number,
+  storage: TemplateImageStorage
 ) {
   const template = await authorize(templateId, userId)
   if (
@@ -134,7 +135,7 @@ export async function createTemplateImageUpload(
     })
     .returning({ id: templateImageUploads.id })
   if (!upload) throw new Error("TEMPLATE_IMAGE_INVALID")
-  const uploadUrl = await getAvatarStorage().createUploadUrl({
+  const uploadUrl = await storage.createUploadUrl({
     key: stagedKey,
     contentType,
     expiresInSeconds: 300,
@@ -148,7 +149,7 @@ export async function createTemplateImageUpload(
 }
 
 async function validateAndNormalizeUpload(
-  storage: ReturnType<typeof getAvatarStorage>,
+  storage: TemplateImageStorage,
   stagedKey: string,
   expectedByteSize: number,
   expectedContentType: string
@@ -193,7 +194,8 @@ async function validateAndNormalizeUpload(
 export async function completeTemplateImageUpload(
   templateId: string,
   userId: string,
-  uploadId: string
+  uploadId: string,
+  storage: TemplateImageStorage
 ) {
   await authorize(templateId, userId)
   const [upload] = await db
@@ -209,7 +211,6 @@ export async function completeTemplateImageUpload(
     .limit(1)
   if (!upload || upload.expiresAt.getTime() < Date.now())
     throw new Error("TEMPLATE_IMAGE_NOT_FOUND")
-  const storage = getAvatarStorage()
   const output = await validateAndNormalizeUpload(
     storage,
     upload.stagedKey,
@@ -267,7 +268,7 @@ export async function completeTemplateImageUpload(
   } catch {
     /* expired staging cleanup handles retry */
   }
-  return { imageUrl: `/api/v1/images/${upload.objectId}` }
+  return { imageObjectId: upload.objectId }
 }
 
 export async function detachSupersededPublicationImageReferences(
@@ -363,7 +364,9 @@ export async function transitionPendingPublicationImageReference(
   return { id: existing.id }
 }
 
-export async function cleanupTemplateImageUploads() {
+export async function cleanupTemplateImageUploads(
+  storage: TemplateImageStorage
+) {
   const expired = await db
     .select()
     .from(templateImageUploads)
@@ -377,8 +380,8 @@ export async function cleanupTemplateImageUploads() {
         .from(storageObjects)
         .where(eq(storageObjects.id, upload.objectId))
         .limit(1)
-      await getAvatarStorage().deleteObject(upload.stagedKey)
-      if (object) await getAvatarStorage().deleteObject(object.key)
+      await storage.deleteObject(upload.stagedKey)
+      if (object) await storage.deleteObject(object.key)
       await db
         .delete(templateImageUploads)
         .where(eq(templateImageUploads.id, upload.id))

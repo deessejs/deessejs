@@ -1,0 +1,23 @@
+export interface TemplateImageStorage {
+  createUploadUrl(input: {
+    key: string
+    contentType?: string
+    expiresInSeconds?: number
+  }): Promise<string>
+  deleteObject(key: string): Promise<void>
+  getObject(key: string): Promise<{
+    body: AsyncIterable<Buffer | Uint8Array | string> | undefined
+    contentLength?: number
+    contentType?: string
+  }>
+  headObject(key: string): Promise<{
+    contentLength?: number
+    contentType?: string
+  }>
+  putObject(input: {
+    key: string
+    body: Uint8Array
+    contentLength?: number
+    contentType?: string
+  }): Promise<void>
+}

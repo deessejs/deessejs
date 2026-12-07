@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { hasActiveTemplateImageReferences } from "../../src/core/templates/images.js"
+import { hasActiveTemplateImageReferences } from "../src/templates/images.js"
 
 describe("template image reference lifecycle", () => {
   it("keeps a pending publication snapshot ready when the working image changes", () => {

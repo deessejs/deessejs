@@ -26,7 +26,7 @@ import {
   templates,
 } from "@workspace/database/schema"
 import { user } from "@workspace/database/schema"
-import { cleanupTemplateImageUploads } from "../../core/templates/images.js"
+import { cleanupTemplateImageUploads } from "@workspace/core/templates"
 import { cleanupExpiredManagedReleaseUploads } from "../../adapters/managed-releases.js"
 import { mountBlogRoutes } from "./blog.js"
 import { mountChangelogRoutes } from "./changelog.js"
@@ -317,7 +317,7 @@ export const mountHttp = (api: Hono<ApiEnv>): void => {
       return c.json({ error: "Unauthorized." }, 401)
     }
     const avatars = await cleanupAvatars()
-    const templateImages = await cleanupTemplateImageUploads()
+    const templateImages = await cleanupTemplateImageUploads(getAvatarStorage())
     return c.json({ ...avatars, templateImages })
   })
 
