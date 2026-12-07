@@ -53,6 +53,11 @@
       "types": "./dist/queries/admin.d.ts",
       "import": "./dist/queries/admin.js",
       "default": "./dist/queries/admin.js"
+    },
+    "./queries/template-catalog": {
+      "types": "./dist/queries/template-catalog.d.ts",
+      "import": "./dist/queries/template-catalog.js",
+      "default": "./dist/queries/template-catalog.js"
     }
   },
   "types": "./dist/index.d.ts",

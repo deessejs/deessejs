@@ -1,6 +1,5 @@
 import { ORPCError } from "@orpc/server"
 import { z } from "zod"
-import { and, asc, eq } from "drizzle-orm"
 import {
   CommunityTemplateV1,
   CommunityTemplatesListResponseV1,
@@ -8,73 +7,18 @@ import {
   TemplatesListResponseV1,
 } from "@workspace/contracts/v1"
 import {
-  db,
-  templatePublications,
-  templateRepositorySnapshots,
-  templates,
-} from "@workspace/database"
+  getCommunityTemplateCatalog,
+  getPlatformTemplateCatalog,
+  listCommunityTemplateCatalog,
+  listPlatformTemplateCatalog,
+  resolveCommunityTemplateCatalog,
+  resolvePlatformTemplateCatalog,
+} from "@workspace/core/templates"
 import { base } from "../../base.js"
 import { logger } from "../../../constants/logger.js"
 import { serverEnv } from "@workspace/env/server"
 import { API_BASE_PATH } from "../../../constants/base-path.js"
 import { getManagedTemplateReleaseSummaries } from "@workspace/core/managed-releases/providers"
-
-const publicTemplateColumns = {
-  id: templates.id,
-  slug: templates.slug,
-  name: templates.name,
-  descriptionOverride: templates.descriptionOverride,
-  owner: templates.owner,
-  repo: templates.repo,
-  sourceType: templates.sourceType,
-  category: templates.category,
-  labels: templates.labels,
-  licenseFallback: templates.licenseFallback,
-  imageName: templates.imageName,
-  imageObjectId: templates.imageObjectId,
-  previewImageObjectId: templateRepositorySnapshots.previewImageObjectId,
-  repositoryDescription: templateRepositorySnapshots.repositoryDescription,
-  canonicalUrl: templateRepositorySnapshots.canonicalUrl,
-  license: templateRepositorySnapshots.license,
-  repositoryUpdatedAt: templateRepositorySnapshots.repositoryUpdatedAt,
-  stars: templateRepositorySnapshots.stars,
-  access: templates.access,
-}
-
-const publicTemplateDetailColumns = {
-  ...publicTemplateColumns,
-  readme: templateRepositorySnapshots.readme,
-}
-
-const communityListColumns = {
-  organizationSlug: templatePublications.organizationSlug,
-  organizationName: templatePublications.organizationName,
-  slug: templatePublications.slug,
-  name: templatePublications.name,
-  description: templatePublications.description,
-  owner: templatePublications.owner,
-  repo: templatePublications.repo,
-  license: templatePublications.license,
-  category: templatePublications.category,
-  labels: templatePublications.labels,
-  imageName: templatePublications.imageName,
-  imageObjectId: templatePublications.imageObjectId,
-  previewImageObjectId: templatePublications.previewImageObjectId,
-  canonicalUrl: templatePublications.canonicalUrl,
-  repositoryUpdatedAt: templatePublications.repositoryUpdatedAt,
-  stars: templatePublications.stars,
-  sourceCommit: templatePublications.sourceCommit,
-}
-
-const communityDetailColumns = {
-  ...communityListColumns,
-  readme: templatePublications.readme,
-}
-
-const publicCommunity = and(
-  eq(templatePublications.reviewStatus, "approved"),
-  eq(templatePublications.publicationState, "current")
-)
 
 function toCommunityTemplate(row: {
   organizationSlug: string
@@ -235,15 +179,7 @@ export const list = base
     if (forced !== null) return forced
 
     try {
-      const rows = await db
-        .select(publicTemplateColumns)
-        .from(templates)
-        .leftJoin(
-          templateRepositorySnapshots,
-          eq(templates.id, templateRepositorySnapshots.templateId)
-        )
-        .where(eq(templates.ownerType, "platform"))
-        .orderBy(asc(templates.sortOrder), asc(templates.slug))
+      const rows = await listPlatformTemplateCatalog()
 
       const managedIds = rows
         .filter((row) => row.sourceType === "managed")
@@ -284,24 +220,14 @@ export const detail = base
   .input(z.object({ slug: z.string().min(1) }))
   .output(TemplateV1.nullable())
   .handler(async ({ input }): Promise<TemplateV1 | null> => {
-    const [row] = await db
-      .select(publicTemplateDetailColumns)
-      .from(templates)
-      .leftJoin(
-        templateRepositorySnapshots,
-        eq(templates.id, templateRepositorySnapshots.templateId)
-      )
-      .where(
-        and(eq(templates.slug, input.slug), eq(templates.ownerType, "platform"))
-      )
-      .limit(1)
+    const row = await getPlatformTemplateCatalog(input.slug)
     if (!row) return null
     const releaseSummary =
       row.sourceType === "managed"
         ? (await getManagedTemplateReleaseSummaries([row.id])).get(row.id)
         : undefined
     return {
-      ...toPublicTemplate(row as PublicTemplateRow, true),
+      ...toPublicTemplate(row, true),
       installable: row.sourceType === "github" || Boolean(releaseSummary),
       ...(releaseSummary?.previewImageUrl
         ? { previewImageUrl: releaseSummary.previewImageUrl }
@@ -325,24 +251,7 @@ export const resolve = base
       .nullable()
   )
   .handler(async ({ input }) => {
-    const [template] = await db
-      .select({
-        id: templates.id,
-        slug: templates.slug,
-        owner: templates.owner,
-        repo: templates.repo,
-        sourceType: templates.sourceType,
-        access: templates.access,
-      })
-      .from(templates)
-      .leftJoin(
-        templateRepositorySnapshots,
-        eq(templates.id, templateRepositorySnapshots.templateId)
-      )
-      .where(
-        and(eq(templates.slug, input.slug), eq(templates.ownerType, "platform"))
-      )
-      .limit(1)
+    const template = await resolvePlatformTemplateCatalog(input.slug)
 
     if (!template) return null
     return {
@@ -360,15 +269,7 @@ const community = {
   list: base
     .output(CommunityTemplatesListResponseV1)
     .handler(async (): Promise<CommunityTemplatesListResponseV1> => {
-      const rows = await db
-        .select(communityListColumns)
-        .from(templatePublications)
-        .where(and(publicCommunity))
-        .orderBy(
-          asc(templatePublications.organizationName),
-          asc(templatePublications.name),
-          asc(templatePublications.slug)
-        )
+      const rows = await listCommunityTemplateCatalog()
 
       return {
         templates: rows.map((row) => toCommunityTemplate(row)),
@@ -384,17 +285,7 @@ const community = {
     )
     .output(CommunityTemplateV1.nullable())
     .handler(async ({ input }): Promise<CommunityTemplateV1 | null> => {
-      const [row] = await db
-        .select(communityDetailColumns)
-        .from(templatePublications)
-        .where(
-          and(
-            publicCommunity,
-            eq(templatePublications.organizationSlug, input.organizationSlug),
-            eq(templatePublications.slug, input.templateSlug)
-          )
-        )
-        .limit(1)
+      const row = await getCommunityTemplateCatalog(input)
       return row ? toCommunityTemplate(row) : null
     }),
 
@@ -420,22 +311,10 @@ const community = {
       const templateSlug = match?.[2]
       if (!organizationSlug || !templateSlug) return null
 
-      const [publication] = await db
-        .select({
-          owner: templatePublications.owner,
-          repo: templatePublications.repo,
-          sourceCommit: templatePublications.sourceCommit,
-        })
-        .from(templatePublications)
-        .where(
-          and(
-            eq(templatePublications.organizationSlug, organizationSlug),
-            eq(templatePublications.slug, templateSlug),
-            eq(templatePublications.reviewStatus, "approved"),
-            eq(templatePublications.publicationState, "current")
-          )
-        )
-        .limit(1)
+      const publication = await resolveCommunityTemplateCatalog({
+        organizationSlug,
+        templateSlug,
+      })
 
       if (!publication) return null
       return {

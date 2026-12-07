@@ -4,6 +4,14 @@ export {
   type TemplateDeleteScope,
 } from "./lifecycle.js"
 export {
+  getCommunityTemplateCatalog,
+  getPlatformTemplateCatalog,
+  listCommunityTemplateCatalog,
+  listPlatformTemplateCatalog,
+  resolveCommunityTemplateCatalog,
+  resolvePlatformTemplateCatalog,
+} from "./catalog-persistence.js"
+export {
   InvalidTemplatePublicationSourceError,
   validateTemplatePublicationSource,
 } from "./validate-publication-source.js"
