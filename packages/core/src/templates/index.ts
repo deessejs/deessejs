@@ -12,6 +12,11 @@ export {
   resolvePlatformTemplateCatalog,
 } from "./catalog-persistence.js"
 export {
+  approveTemplatePublication,
+  listPendingTemplatePublications,
+  rejectTemplatePublication,
+} from "./publications-persistence.js"
+export {
   InvalidTemplatePublicationSourceError,
   validateTemplatePublicationSource,
 } from "./validate-publication-source.js"

@@ -63,6 +63,11 @@
       "types": "./dist/queries/blocks.d.ts",
       "import": "./dist/queries/blocks.js",
       "default": "./dist/queries/blocks.js"
+    },
+    "./queries/template-publications": {
+      "types": "./dist/queries/template-publications.d.ts",
+      "import": "./dist/queries/template-publications.js",
+      "default": "./dist/queries/template-publications.js"
     }
   },
   "types": "./dist/index.d.ts",
