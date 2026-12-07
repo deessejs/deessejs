@@ -75,4 +75,4 @@ For example, a block with a package exporting `featurePlugin` and its stylesheet
 
 These operations add `featurePlugin()` to the existing `createDeesse` plugin list and add the package stylesheet import to the consumer's global CSS. They belong to the block manifest, not the framework plugin API. The package import must resolve after installation. The CLI inserts the CSS import string but doesn't install CSS or check the import path. Plugin registration and CSS imports remain optional. Applications can register a plugin directly. Blocks can also install files without registering a plugin.
 
-`mergeAdminPages` helps when the feature package exports an Admin page. The consuming runtime also needs the Admin plugin and its page list. See [Add an Admin page](../plugins/admin) for the page contract, navigation, and server-side authorization.
+`mergeAdminPages` helps when the feature package exports an Admin page. The consuming runtime also needs the Admin plugin and its page list. See [Add an Admin page](/docs/framework/plugins/admin) for the page contract, navigation, and server-side authorization.
