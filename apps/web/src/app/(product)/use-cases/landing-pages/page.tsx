@@ -1,9 +1,7 @@
 import type { Metadata } from "next"
 import { codeToHtml } from "shiki"
-import Link from "next/link"
 import {
   RelatedUseCases,
-  type RelatedUseCaseItem,
 } from "@/components/product/use-case/related-use-cases"
 
 import { Section } from "@/components/marketing/section"
@@ -12,84 +10,17 @@ import { UseCaseHero } from "@/components/product/use-case/use-case-page"
 import { TechStackGrid } from "@/components/marketing/tech-stack-grid"
 import { UseCaseTabs } from "@/components/product/use-case/use-case-tabs"
 import { LANDING_PAGES_SNIPPETS } from "@/components/product/use-case/landing-pages-snippets"
+import { UseCaseBuiltTemplates, UseCaseProcess } from "@/components/product/use-case/use-case-sections"
 import { FinalCta } from "@/components/pages/use-cases/final-cta"
 
 import { GROUP_1, GROUP_2 } from "./landing-pages-tabs"
 
+import { BUILT_TEMPLATES, RELATED, STACK, STEPS } from "./landing-pages-content"
 export const metadata: Metadata = {
   title: "Landing pages | DeesseJS",
   description:
     "High-converting marketing surfaces, tuned for the B2B SaaS shelf.",
 }
-
-const STACK = [
-  { name: "Astro", logo: "astro" },
-  { name: "Tailwind", logo: "tailwindcss" },
-  { name: "shadcn blocks", logo: "shadcnui" },
-  { name: "MDX", logo: "shadcnui" },
-  { name: "RSS", logo: "shadcnui" },
-  { name: "Sitemap", logo: "shadcnui" },
-  { name: "Open Graph", logo: "shadcnui" },
-  { name: "Analytics", logo: "cloudflare" },
-] as const
-
-const STEPS = [
-  {
-    heading: "Scaffold the page",
-    body: "The landing template ships with the same hero, surface grid, process, and FAQ recipe that ships on the marketing site you're reading.",
-  },
-  {
-    heading: "Drop in your content",
-    body: "Replace the placeholder copy with your product, your surfaces, your social proof. The conversion-tested structure stays.",
-  },
-  {
-    heading: "Ship and measure",
-    body: "Lighthouse score ships green by default. Static output, no hydration cost on the parts you don't need.",
-  },
-] as const
-
-const RELATED = [
-  {
-    slug: "saas-apps",
-    title: "SaaS apps",
-    tagline:
-      "Multi-tenant B2B SaaS with auth, billing, and a working dashboard on day one.",
-  },
-  {
-    slug: "open-source",
-    title: "Open source",
-    tagline:
-      "Maintainer-friendly starters, MIT-licensed, versioned through the same registry.",
-  },
-  {
-    slug: "internal-tools",
-    title: "Internal tools",
-    tagline: "Admin dashboards and operator consoles that work behind SSO.",
-  },
-] as const satisfies ReadonlyArray<RelatedUseCaseItem>
-
-const BUILT_TEMPLATES = [
-  {
-    slug: "landing-page",
-    title: "landing-page",
-    body: "Marketing-ready hero, surfaces, FAQ, two-door CTA.",
-  },
-  {
-    slug: "pricing-template",
-    title: "pricing-template",
-    body: "Tier matrix + plan comparison + signup CTA.",
-  },
-  {
-    slug: "blog-template",
-    title: "blog-template",
-    body: "MDX + taxonomy + author pages, ready to ship.",
-  },
-  {
-    slug: "changelog",
-    title: "changelog",
-    body: "Tagged entries + author credits + RSS feed.",
-  },
-] as const
 
 export default async function LandingPagesPage() {
   const htmlBySlug: Record<string, { tabName: string; html: string }[]> = {
@@ -173,73 +104,11 @@ export default async function LandingPagesPage() {
         </div>
       </Section>
 
-      {/* 5. Process */}
-      <div className="grid grid-cols-1 border-t border-border lg:grid-cols-12 lg:divide-x lg:divide-border">
-        <div className="flex flex-col justify-center gap-3 p-6 lg:col-span-3 lg:p-10">
-          <p className="text-label-13 tracking-wider text-muted-foreground uppercase">
-            Process
-          </p>
-          <h2 className="max-w-2xl text-heading-32 font-medium tracking-tight text-balance lg:text-heading-40">
-            How a landing page ships.
-          </h2>
-        </div>
-        <ol className="grid grid-cols-1 divide-y divide-border border-0 !p-0 md:grid-cols-3 md:divide-x md:divide-y-0 lg:col-span-9">
-          {STEPS.map((step, idx) => (
-            <li key={step.heading} className="flex flex-col gap-3 p-6 lg:p-8">
-              <span className="font-mono text-copy-13 text-muted-foreground">
-                Step {String(idx + 1).padStart(2, "0")}
-              </span>
-              <h3 className="text-heading-20 font-medium tracking-tight text-foreground">
-                {step.heading}
-              </h3>
-              <p className="text-copy-14 leading-6 text-muted-foreground">
-                {step.body}
-              </p>
-            </li>
-          ))}
-        </ol>
-      </div>
+      <UseCaseProcess title={'How a landing page ships.'} steps={STEPS} />
 
-      {/* 6. Built on this */}
-      <section className="flex flex-col border-t border-border">
-        <div className="flex flex-col gap-3 border-b border-border px-6 py-10 lg:px-10 lg:py-12">
-          <p className="text-label-13 tracking-wider text-muted-foreground uppercase">
-            Built on this
-          </p>
-          <h2 className="max-w-3xl text-heading-32 font-medium tracking-tight text-balance lg:text-heading-40">
-            Four templates, each on its own surface.
-          </h2>
-          <p className="max-w-3xl text-copy-16 leading-7 text-muted-foreground [&:not(:first-child)]:mt-0">
-            Production-ready starter templates, each deployed at its own URL.
-            Used as the reference set for what the registry can ship.
-          </p>
-        </div>
-        <div className="grid grid-cols-1 divide-y divide-border sm:grid-cols-2 sm:divide-x sm:divide-y-0 sm:divide-border lg:grid-cols-4">
-          {BUILT_TEMPLATES.map((tpl) => (
-            <Link
-              key={tpl.slug}
-              href="#"
-              aria-label={`Visit ${tpl.slug}`}
-              className="group flex flex-col transition-colors hover:bg-accent/40"
-            >
-              <div
-                aria-hidden
-                className="aspect-[16/10] w-full border-b border-border bg-muted/40 transition-colors group-hover:bg-muted/60"
-              />
-              <div className="flex flex-1 flex-col gap-2 p-6">
-                <h3 className="font-mono text-copy-16 font-medium text-foreground">
-                  {tpl.title}
-                </h3>
-                <p className="text-copy-14 leading-6 text-muted-foreground">
-                  {tpl.body}
-                </p>
-              </div>
-            </Link>
-          ))}
-        </div>
-      </section>
+      <UseCaseBuiltTemplates templates={BUILT_TEMPLATES} />
 
-      {/* 7. Related */}
+      {/* 6. Related */}      {/* 7. Related */}
       <RelatedUseCases items={RELATED} />
 
       <FinalCta />

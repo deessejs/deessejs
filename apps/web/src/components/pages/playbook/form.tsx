@@ -1,6 +1,5 @@
 "use client"
 
-import { ORPCError } from "@orpc/client"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useId, type FormEvent } from "react"
 import { Controller, useForm } from "react-hook-form"
@@ -18,6 +17,7 @@ import {
 import { Input } from "@workspace/ui/components/input"
 import Link from "next/link"
 import { orpc } from "@/lib/orpc"
+import { handlePlaybookSignupError } from "./form-actions"
 
 /**
  * /playbook signup form.
@@ -179,37 +179,3 @@ export function Form() {
   )
 }
 
-function handlePlaybookSignupError(error: unknown): void {
-  if (!(error instanceof ORPCError)) {
-    toast.error(
-      "Something went wrong. Try again, or email support@deessejs.com."
-    )
-    return
-  }
-
-  switch (error.code) {
-    case "DUPLICATE_SIGNUP":
-      toast.error(
-        "We recently received a request for this email. Please wait a minute before trying again."
-      )
-      return
-    case "RATE_LIMITED":
-      toast.error(
-        "You've sent a few signups recently. Please wait a minute and try again."
-      )
-      return
-    case "EMAIL_SEND_FAILED":
-      toast.error(
-        "We couldn't confirm the email request. Check your inbox before trying again."
-      )
-      return
-    case "BAD_REQUEST":
-    case "INVALID_EMAIL":
-      toast.error("That email looks off. Please double-check it.")
-      return
-    default:
-      toast.error(
-        "Something went wrong. Try again, or email support@deessejs.com."
-      )
-  }
-}

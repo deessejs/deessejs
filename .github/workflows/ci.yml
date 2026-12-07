@@ -46,6 +46,10 @@ jobs:
         run: pnpm lint:app-component-folders
       - name: Test app route component folder boundary
         run: pnpm test:app-component-folders
+      - name: Enforce TSX physical line limit
+        run: pnpm lint:tsx-line-limit
+      - name: Test TSX physical line limit
+        run: pnpm test:tsx-line-limit
       - name: Test React effect and hook rules
         run: pnpm test:react-rules
       - name: Test final review readiness policy fixtures

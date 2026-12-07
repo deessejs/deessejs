@@ -4,7 +4,7 @@ import Link from "next/link"
 import Image from "next/image"
 import { ArrowLeft, ArrowRight } from "lucide-react"
 import { Separator } from "@workspace/ui/components/separator"
-import { WEB_URL } from "@/lib/urls"
+import { ArticleStructuredData } from "@/components/blog/article-structured-data"
 import { PostCardGrid } from "@/components/blog/blog-post-grid"
 import { PostMeta } from "@/components/blog/post-meta"
 import { MdxRenderer } from "@/components/blog/mdx-renderer"
@@ -15,8 +15,6 @@ import {
   getRelatedPosts,
 } from "@/lib/blog/posts"
 import { allPosts } from "content-collections"
-import { ORG_ID } from "@/lib/seo/organization"
-import { buildPersonJsonLd } from "@/lib/seo/person-jsonld"
 
 type Params = { slug: string }
 
@@ -33,7 +31,7 @@ export async function generateMetadata({
   const post = getPostBySlug(slug)
   if (!post) return {}
   return {
-    title: `${post.title} — Blog`,
+    title: `${post.title} - Blog`,
     description: post.description,
     authors: post.author ? [{ name: post.author.name }] : [],
     alternates: { canonical: post.url },
@@ -71,47 +69,7 @@ export default async function PostPage({
 
   return (
     <article className="mx-auto w-full max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify({
-            "@context": "https://schema.org",
-            "@type": "Article",
-            headline: post.title,
-            description: post.description,
-            // schema.org expects ISO 8601 timestamps. Our frontmatter
-            // stores `date` as `YYYY-MM-DD`, so anchor it at start of
-            // day UTC. `updated` falls back to `datePublished` only
-            // when the editorial record has no `updated` field; never
-            // pretend an article was modified when it was not.
-            datePublished: `${post.date}T00:00:00.000Z`,
-            dateModified: post.updated
-              ? `${post.updated}T00:00:00.000Z`
-              : `${post.date}T00:00:00.000Z`,
-            inLanguage: "en",
-            keywords: post.tags,
-            mainEntityOfPage: {
-              "@type": "WebPage",
-              "@id": `${WEB_URL}${post.url}`,
-            },
-            url: `${WEB_URL}${post.url}`,
-            ...(post.cover
-              ? {
-                  image: {
-                    "@type": "ImageObject",
-                    url: post.cover,
-                  },
-                }
-              : {}),
-            // Person node uses the same factory as /blog/author/[handle],
-            // so the article-side and author-page-side Person share one
-            // @id anchor in the crawler graph. See
-            // `apps/web/src/lib/seo/person-jsonld.ts`.
-            author: post.author ? buildPersonJsonLd(post.author) : undefined,
-            publisher: { "@id": ORG_ID },
-          }),
-        }}
-      />
+      <ArticleStructuredData post={post} />
 
       <Link
         href="/blog"
@@ -159,13 +117,6 @@ export default async function PostPage({
           <TableOfContents targetId="article-prose" />
         </aside>
       </div>
-
-      {/* Hidden: redundant with the byline already shown in <PostMeta>
-          at the top of the article (date + author + reading time + tags).
-          AuthorBio, the import, and the export all stay in place;
-          uncomment to reactivate if a future article genuinely needs a
-          longer-form author block below the body. */}
-      {/* <AuthorBio authors={post.authors} /> */}
 
       {(prev || next) && (
         <>
