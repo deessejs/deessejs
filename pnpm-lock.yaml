@@ -1450,6 +1450,9 @@ importers:
       drizzle-orm:
         specifier: 'catalog:'
         version: 0.45.2(@types/pg@8.20.0)(@upstash/redis@1.41.1)(kysely@0.29.2)(pg@8.22.0)(postgres@3.4.9)
+      jose:
+        specifier: 'catalog:'
+        version: 6.2.3
       pg:
         specifier: 'catalog:'
         version: 8.22.0

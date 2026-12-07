@@ -72,11 +72,11 @@ The authenticated app also imports its preview interceptor so auth requests on V
 
 `deesseProvider` composes the pinned Better Auth Generic OAuth/OIDC plugin into
 an existing server configuration. It pins discovery to the canonical Deesse
-issuer, verifies OIDC ID tokens, requests only `openid email`, maps only the
-verified account email, and rejects linking a Deesse identity to an existing
-account. Existing
-configuration and user-info validators are preserved. Nothing changes for
-applications that do not call it.
+issuer and checks the verified ID token's issuer against that fixed value. It
+requests only `openid email`, maps only the verified account email, and rejects
+linking a Deesse identity to an existing account. Existing configuration and
+user-info validators are preserved. Nothing changes for applications that do
+not call it.
 
 This integration does not change account-linking settings. On consumer hosts
 whose Better Auth version supports it, including the Starter's 1.7.29 runtime,

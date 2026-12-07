@@ -1,10 +1,14 @@
 import { describe, expect, it, vi } from "vitest"
+import { SignJWT } from "jose"
 import type { BetterAuthOptions } from "better-auth"
 import { genericOAuth } from "better-auth/plugins"
 import {
   DEESSE_ISSUER,
+  DEESSE_OIDC_SCOPES,
   DEESSE_PROVIDER_ID,
   deesseProvider,
+  mapDeesseProfile,
+  resolveDeesseAccountSubject,
 } from "../src/deesse-provider.js"
 
 const validIdentity = {
@@ -33,6 +37,72 @@ function identityData(
 describe("Deesse Better Auth provider", () => {
   it("pins discovery to the trusted issuer", () => {
     expect(DEESSE_ISSUER).toBe("https://app.deessejs.com/api/v1/auth")
+    expect(DEESSE_OIDC_SCOPES).toEqual(["openid", "email"])
+  })
+
+  it("maps only the existing email and its verified state", () => {
+    expect(
+      mapDeesseProfile({
+        id: "user-123",
+        sub: "user-123",
+        email: "person@example.test",
+        emailVerified: true,
+        email_verified: true,
+        name: "Not requested",
+        image: "https://example.test/avatar.png",
+      })
+    ).toEqual({ email: "person@example.test", emailVerified: true })
+  })
+
+  it("returns the subject only for a matching issuer and profile", async () => {
+    // This synthetic token exercises claim interpretation only. Generic OAuth
+    // verifies signature, audience, issuer metadata, and nonce before the
+    // accountSubject callback runs.
+    const key = new Uint8Array(32).fill(7)
+    const makeToken = (iss: string, sub: string) =>
+      new SignJWT({ iss, sub })
+        .setProtectedHeader({ alg: "HS256" })
+        .sign(key)
+    const profile = {
+      id: "user-123",
+      sub: "user-123",
+      email: "person@example.test",
+      name: "",
+    }
+
+    const validToken = await makeToken(DEESSE_ISSUER, "user-123")
+    expect(
+      resolveDeesseAccountSubject({
+        tokens: { idToken: validToken },
+        profile: { ...profile, emailVerified: true },
+      })
+    ).toBe("user-123")
+
+    const otherIssuerToken = await makeToken(
+      "https://issuer.example.test",
+      "user-123"
+    )
+    expect(
+      resolveDeesseAccountSubject({
+        tokens: { idToken: otherIssuerToken },
+        profile: { ...profile, emailVerified: true },
+      })
+    ).toBe("")
+
+    const otherSubjectToken = await makeToken(DEESSE_ISSUER, "other-user")
+    expect(
+      resolveDeesseAccountSubject({
+        tokens: { idToken: otherSubjectToken },
+        profile: { ...profile, emailVerified: true },
+      })
+    ).toBe("")
+
+    expect(
+      resolveDeesseAccountSubject({
+        tokens: {},
+        profile: { ...profile, emailVerified: true },
+      })
+    ).toBe("")
   })
 
   it("accepts a verified callback identity and preserves the OIDC subject", async () => {

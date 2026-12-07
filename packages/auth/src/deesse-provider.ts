@@ -1,11 +1,49 @@
 import type { BetterAuthOptions } from "better-auth"
 import { genericOAuth } from "better-auth/plugins"
+import type { GenericOAuthUserInfo } from "better-auth/plugins/generic-oauth"
+import type { OAuthAccountKeyContext } from "better-auth/oauth2"
+import { decodeJwt } from "jose"
 
-/** The issuer is fixed to the canonical production auth origin. */
+/** Fixed issuer checked against the already-verified ID token. */
 export const DEESSE_ISSUER = "https://app.deessejs.com/api/v1/auth"
+/** Better Auth keys this provider ID to the fixed issuer above. */
 export const DEESSE_PROVIDER_ID = "deesse"
+export const DEESSE_OIDC_SCOPES = ["openid", "email"] as const
 
 const DISCOVERY_URL = `${DEESSE_ISSUER}/.well-known/openid-configuration`
+
+/**
+ * Generic OAuth calls this after its ID-token verification. Decode only to
+ * compare the already-verified issuer and subject with the fixed contract.
+ */
+export function resolveDeesseAccountSubject({
+  tokens,
+  profile,
+}: OAuthAccountKeyContext<GenericOAuthUserInfo>): string {
+  if (typeof tokens.idToken !== "string") return ""
+
+  try {
+    const claims = decodeJwt(tokens.idToken)
+    if (
+      claims.iss !== DEESSE_ISSUER ||
+      typeof claims.sub !== "string" ||
+      claims.sub !== profile.sub
+    ) {
+      return ""
+    }
+    return claims.sub
+  } catch {
+    return ""
+  }
+}
+
+/** Maps only the Deesse email identity fields into Better Auth's user model. */
+export function mapDeesseProfile(profile: GenericOAuthUserInfo) {
+  return {
+    email: typeof profile.email === "string" ? profile.email : "",
+    emailVerified: profile.emailVerified === true,
+  }
+}
 
 type ValidateUserInfo = NonNullable<
   NonNullable<BetterAuthOptions["user"]>["validateUserInfo"]
@@ -102,12 +140,9 @@ export function deesseProvider(
               : {}),
             discoveryUrl: DISCOVERY_URL,
             requireIdTokenVerification: true,
-            scopes: ["openid", "email"],
-            accountSubject: ({ profile }) =>
-              typeof profile.sub === "string" ? profile.sub : "",
-            mapProfileToUser: (profile) => ({
-              emailVerified: profile.emailVerified === true,
-            }),
+            scopes: [...DEESSE_OIDC_SCOPES],
+            accountSubject: resolveDeesseAccountSubject,
+            mapProfileToUser: mapDeesseProfile,
           },
         ],
       }),

@@ -80,6 +80,7 @@
     "@workspace/env": "workspace:*",
     "better-auth": "catalog:",
     "drizzle-orm": "catalog:",
+    "jose": "catalog:",
     "pg": "catalog:",
     "postgres": "catalog:",
     "stripe": "catalog:"
