@@ -1,14 +1,24 @@
 import { randomUUID } from "node:crypto"
-import { and, asc, eq, isNull, lte } from "drizzle-orm"
-import { db } from "@workspace/database"
 import { hasManagingRole } from "@workspace/auth/organization/roles"
 import {
-  member,
-  organizationAvatars,
-  storageObjects,
-  storageUploads,
-  userAvatars,
-} from "@workspace/database/schema"
+  createAvatarObject,
+  createAvatarUploadRow,
+  deleteAvatarObject,
+  deleteAvatarStorageObject,
+  deleteAvatarUpload,
+  getAvatarObjectKey,
+  getAvatarStorageObject,
+  getAvatarUpload,
+  getOrganizationAvatarReference,
+  getUserAvatarReference,
+  listExpiredAvatarObjects,
+  listExpiredAvatarUploads,
+  markAvatarObjectForCleanup,
+  markAvatarUploadForCleanupRow,
+  promoteAvatarUpload,
+  removeOrganizationAvatarReferenceFromDatabase,
+  removeUserAvatarReferenceFromDatabase,
+} from "./persistence.js"
 import {
   AVATAR_INPUT_TYPES,
   AVATAR_MAX_BYTES,
@@ -56,32 +66,20 @@ export async function createAvatarUpload(
   const now = new Date()
   const expiresAt = new Date(now.getTime() + UPLOAD_EXPIRY_SECONDS * 1000)
   const cleanupAfter = new Date(now.getTime() + CLEANUP_RETENTION_MS)
-  const [object] = await db
-    .insert(storageObjects)
-    .values({
-      objectKey,
-      state: "pending",
-      createdByUserId: target.userId,
-      cleanupAfter,
-    })
-    .returning({ id: storageObjects.id })
+  const object = await createAvatarObject({ objectKey, createdByUserId: target.userId, cleanupAfter })
 
   if (!object) throw new Error("Could not create avatar upload.")
 
-  const [upload] = await db
-    .insert(storageUploads)
-    .values({
-      objectId: object.id,
-      stagedKey,
-      userId: target.userId,
-      organizationId:
-        target.kind === "organization" ? target.organizationId : null,
-      expectedContentType: contentType,
-      expectedByteSize: byteSize,
-      expiresAt,
-      cleanupAfter,
-    })
-    .returning({ id: storageUploads.id })
+  const upload = await createAvatarUploadRow({
+    objectId: object.id,
+    stagedKey,
+    userId: target.userId,
+    organizationId: target.kind === "organization" ? target.organizationId : null,
+    expectedContentType: contentType,
+    expectedByteSize: byteSize,
+    expiresAt,
+    cleanupAfter,
+  })
 
   if (!upload) throw new Error("Could not create avatar upload.")
 
@@ -98,7 +96,7 @@ export async function createAvatarUpload(
       expiresAt: expiresAt.toISOString(),
     }
   } catch (error) {
-    await db.delete(storageObjects).where(eq(storageObjects.id, object.id))
+    await deleteAvatarStorageObject(object.id)
     throw error
   }
 }
@@ -134,14 +132,7 @@ async function discardUpload(
   stagedKey: string
 ) {
   const now = new Date()
-  await db
-    .update(storageUploads)
-    .set({ state: "delete_pending", cleanupAfter: now })
-    .where(eq(storageUploads.id, uploadId))
-  await db
-    .update(storageObjects)
-    .set({ state: "delete_pending", cleanupAfter: now })
-    .where(eq(storageObjects.id, objectId))
+  await markAvatarUploadForCleanupRow({ uploadId, objectId, cleanupAfter: now })
   await deleteStaged(storage, stagedKey)
 }
 
@@ -158,37 +149,15 @@ async function removeObject(
   storage: AvatarStorageProvider,
   objectId: string
 ) {
-  const [object] = await db
-    .select({ id: storageObjects.id, objectKey: storageObjects.objectKey })
-    .from(storageObjects)
-    .where(eq(storageObjects.id, objectId))
-    .limit(1)
+  const object = await getAvatarStorageObject(objectId)
   if (!object) return
 
   try {
     await resolveAvatarStorage(storage).deleteObject(object.objectKey)
-    await db.delete(storageObjects).where(eq(storageObjects.id, object.id))
+    await deleteAvatarObject(object.id)
   } catch {
     // Keep the delete_pending row so the cleanup request can retry it.
   }
-}
-
-async function markObjectForCleanup(
-  transaction: Parameters<Parameters<typeof db.transaction>[0]>[0],
-  objectId: string
-) {
-  const [upload] = await transaction
-    .select({ cleanupAfter: storageUploads.cleanupAfter })
-    .from(storageUploads)
-    .where(eq(storageUploads.objectId, objectId))
-    .limit(1)
-  await transaction
-    .update(storageObjects)
-    .set({
-      state: "delete_pending",
-      cleanupAfter: upload?.cleanupAfter ?? new Date(),
-    })
-    .where(eq(storageObjects.id, objectId))
 }
 
 export async function completeAvatarUpload(
@@ -196,20 +165,12 @@ export async function completeAvatarUpload(
   uploadId: string,
   storage: AvatarStorageProvider
 ) {
-  const [upload] = await db
-    .select()
-    .from(storageUploads)
-    .where(
-      and(
-        eq(storageUploads.id, uploadId),
-        eq(storageUploads.userId, target.userId),
-        target.kind === "organization"
-          ? eq(storageUploads.organizationId, target.organizationId)
-          : isNull(storageUploads.organizationId),
-        eq(storageUploads.state, "pending")
-      )
-    )
-    .limit(1)
+  const upload = await getAvatarUpload({
+    uploadId,
+    userId: target.userId,
+    organizationId: target.kind === "organization" ? target.organizationId : null,
+    pendingOnly: true,
+  })
   if (!upload) throw new Error("AVATAR_UPLOAD_NOT_FOUND")
 
   const resolvedStorage = resolveAvatarStorage(storage)
@@ -228,11 +189,7 @@ export async function completeAvatarUpload(
       throw new Error("AVATAR_UPLOAD_INVALID")
     }
     const normalized = await normalizeAvatar(input, upload.expectedContentType)
-    const [targetObject] = await db
-      .select({ objectKey: storageObjects.objectKey })
-      .from(storageObjects)
-      .where(eq(storageObjects.id, upload.objectId))
-      .limit(1)
+    const targetObject = await getAvatarObjectKey(upload.objectId)
     if (!targetObject) throw new Error("AVATAR_UPLOAD_NOT_FOUND")
     await resolvedStorage.putObject({
       key: targetObject.objectKey,
@@ -241,86 +198,13 @@ export async function completeAvatarUpload(
       contentType: "image/webp",
     })
 
-    await db.transaction(async (tx) => {
-      const [locked] = await tx
-        .select({ state: storageUploads.state })
-        .from(storageUploads)
-        .where(eq(storageUploads.id, upload.id))
-        .for("update")
-        .limit(1)
-      if (locked?.state !== "pending")
-        throw new Error("AVATAR_UPLOAD_NOT_FOUND")
-
-      if (target.kind === "organization") {
-        const [membership] = await tx
-          .select({ role: member.role })
-          .from(member)
-          .where(
-            and(
-              eq(member.organizationId, target.organizationId),
-              eq(member.userId, target.userId)
-            )
-          )
-          .for("update")
-          .limit(1)
-        if (!membership || !hasManagingRole(membership.role)) {
-          throw new Error("AVATAR_ACCESS_DENIED")
-        }
-      }
-
-      const ownerId =
-        target.kind === "user" ? target.userId : target.organizationId
-      const [previous] =
-        target.kind === "user"
-          ? await tx
-              .select({ objectId: userAvatars.objectId })
-              .from(userAvatars)
-              .where(eq(userAvatars.userId, ownerId))
-              .limit(1)
-          : await tx
-              .select({ objectId: organizationAvatars.objectId })
-              .from(organizationAvatars)
-              .where(eq(organizationAvatars.organizationId, ownerId))
-              .limit(1)
-
-      await tx
-        .update(storageObjects)
-        .set({
-          state: "ready",
-          contentType: "image/webp",
-          byteSize: normalized.byteLength,
-          verifiedAt: new Date(),
-          cleanupAfter: null,
-        })
-        .where(eq(storageObjects.id, upload.objectId))
-
-      if (target.kind === "user") {
-        await tx
-          .insert(userAvatars)
-          .values({ userId: ownerId, objectId: upload.objectId })
-          .onConflictDoUpdate({
-            target: userAvatars.userId,
-            set: { objectId: upload.objectId, updatedAt: new Date() },
-          })
-      } else {
-        await tx
-          .insert(organizationAvatars)
-          .values({ organizationId: ownerId, objectId: upload.objectId })
-          .onConflictDoUpdate({
-            target: organizationAvatars.organizationId,
-            set: { objectId: upload.objectId, updatedAt: new Date() },
-          })
-      }
-
-      await tx
-        .update(storageUploads)
-        .set({ state: "promoted" })
-        .where(eq(storageUploads.id, upload.id))
-
-      const oldId = previous?.objectId
-      if (oldId && oldId !== upload.objectId) {
-        await markObjectForCleanup(tx, oldId)
-      }
+    await promoteAvatarUpload({
+      target,
+      uploadId: upload.id,
+      objectId: upload.objectId,
+      byteSize: normalized.byteLength,
+      verifiedAt: new Date(),
+      isManagingRole: hasManagingRole,
     })
 
     return { objectId: upload.objectId }
@@ -335,62 +219,22 @@ export async function completeAvatarUpload(
 }
 
 export async function getUserAvatar(userId: string) {
-  const [avatar] = await db
-    .select({ objectId: userAvatars.objectId })
-    .from(userAvatars)
-    .innerJoin(storageObjects, eq(storageObjects.id, userAvatars.objectId))
-    .where(
-      and(eq(userAvatars.userId, userId), eq(storageObjects.state, "ready"))
-    )
-    .limit(1)
+  const avatar = await getUserAvatarReference(userId)
   return { objectId: avatar?.objectId ?? null }
 }
 
 export async function getOrganizationAvatar(organizationId: string) {
-  const [avatar] = await db
-    .select({ objectId: organizationAvatars.objectId })
-    .from(organizationAvatars)
-    .innerJoin(
-      storageObjects,
-      eq(storageObjects.id, organizationAvatars.objectId)
-    )
-    .where(
-      and(
-        eq(organizationAvatars.organizationId, organizationId),
-        eq(storageObjects.state, "ready")
-      )
-    )
-    .limit(1)
+  const avatar = await getOrganizationAvatarReference(organizationId)
   return { objectId: avatar?.objectId ?? null }
 }
 
 export async function removeUserAvatar(userId: string) {
-  await db.transaction(async (tx) => {
-    const [avatar] = await tx
-      .select({ objectId: userAvatars.objectId })
-      .from(userAvatars)
-      .where(eq(userAvatars.userId, userId))
-      .limit(1)
-    if (!avatar) return
-    await tx.delete(userAvatars).where(eq(userAvatars.userId, userId))
-    await markObjectForCleanup(tx, avatar.objectId)
-  })
+  await removeUserAvatarReferenceFromDatabase(userId)
   return { success: true as const }
 }
 
 export async function removeOrganizationAvatar(organizationId: string) {
-  await db.transaction(async (tx) => {
-    const [avatar] = await tx
-      .select({ objectId: organizationAvatars.objectId })
-      .from(organizationAvatars)
-      .where(eq(organizationAvatars.organizationId, organizationId))
-      .limit(1)
-    if (!avatar) return
-    await tx
-      .delete(organizationAvatars)
-      .where(eq(organizationAvatars.organizationId, organizationId))
-    await markObjectForCleanup(tx, avatar.objectId)
-  })
+  await removeOrganizationAvatarReferenceFromDatabase(organizationId)
   return { success: true as const }
 }
 
@@ -398,43 +242,24 @@ async function cleanupExpiredUploadBatch(
   storage: AvatarStorageProvider,
   now: Date
 ) {
-  const expiredUploads = await db
-      .select({
-        id: storageUploads.id,
-        objectId: storageUploads.objectId,
-        stagedKey: storageUploads.stagedKey,
-        state: storageUploads.state,
-      })
-      .from(storageUploads)
-      .where(lte(storageUploads.cleanupAfter, now))
-      .orderBy(asc(storageUploads.cleanupAfter), asc(storageUploads.id))
-      .limit(CLEANUP_BATCH_SIZE)
+  const expiredUploads = await listExpiredAvatarUploads(now, CLEANUP_BATCH_SIZE)
   let cleaned = 0
 
   for (const upload of expiredUploads) {
     if (!(await deleteStaged(storage, upload.stagedKey))) continue
     if (upload.state === "pending") {
-      const [object] = await db
-          .select({ objectKey: storageObjects.objectKey })
-          .from(storageObjects)
-          .where(eq(storageObjects.id, upload.objectId))
-          .limit(1)
+      const object = await getAvatarObjectKey(upload.objectId)
       if (object) {
         try {
           await resolveAvatarStorage(storage).deleteObject(object.objectKey)
-          await db
-            .delete(storageObjects)
-            .where(eq(storageObjects.id, upload.objectId))
+          await deleteAvatarObject(upload.objectId)
         } catch {
-          await db
-            .update(storageObjects)
-            .set({ state: "delete_pending", cleanupAfter: now })
-            .where(eq(storageObjects.id, upload.objectId))
+          await markAvatarObjectForCleanup(upload.objectId, now)
           continue
         }
       }
     }
-    await db.delete(storageUploads).where(eq(storageUploads.id, upload.id))
+    await deleteAvatarUpload(upload.id)
     cleaned += 1
   }
   return { cleaned, count: expiredUploads.length }
@@ -444,17 +269,7 @@ async function cleanupExpiredObjectBatch(
   storage: AvatarStorageProvider,
   now: Date
 ) {
-  const expiredObjects = await db
-      .select({ id: storageObjects.id, objectKey: storageObjects.objectKey })
-      .from(storageObjects)
-      .where(
-        and(
-          eq(storageObjects.state, "delete_pending"),
-          lte(storageObjects.cleanupAfter, now)
-        )
-      )
-      .orderBy(asc(storageObjects.cleanupAfter), asc(storageObjects.id))
-      .limit(CLEANUP_BATCH_SIZE)
+  const expiredObjects = await listExpiredAvatarObjects(now, CLEANUP_BATCH_SIZE)
   for (const object of expiredObjects) {
     await removeObject(storage, object.id)
   }

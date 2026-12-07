@@ -49,6 +49,16 @@
       "import": "./dist/queries/template-assets.js",
       "default": "./dist/queries/template-assets.js"
     },
+    "./queries/template-images": {
+      "types": "./dist/queries/template-images.d.ts",
+      "import": "./dist/queries/template-images.js",
+      "default": "./dist/queries/template-images.js"
+    },
+    "./queries/avatars": {
+      "types": "./dist/queries/avatars.d.ts",
+      "import": "./dist/queries/avatars.js",
+      "default": "./dist/queries/avatars.js"
+    },
     "./queries/playbook": {
       "types": "./dist/queries/playbook.d.ts",
       "import": "./dist/queries/playbook.js",
