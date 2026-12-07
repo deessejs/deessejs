@@ -1,7 +1,7 @@
 import { betterAuth } from "better-auth"
 import { createRouterClient } from "@orpc/server"
 import { RPCHandler } from "@orpc/server/fetch"
-import { Hono, type Context, type Env } from "hono"
+import { Hono, type Context, type Env, type Handler } from "hono"
 import { DEESSE_AUTH_PATH, pathFromBaseURL as baseURLPathname, resolveDeessePaths } from "./paths.js"
 import type { AnyRouter, BetterAuthOptions, DeesseDatabaseSchema, DeesseFetchHandler, DeesseFieldDefinition, DeesseModelDefinition, DeesseServerApi, PluginContribution } from "./types.js"
 import type { DeesseMountOptions, RuntimeOptions, RuntimePlugin } from "./runtime-types.js"
@@ -217,7 +217,7 @@ export function createRuntime(options: RuntimeOptions): {
     const authHandler = (context: Context<TEnv>) => auth.handler(context.req.raw)
     host.on(["GET", "POST"], paths.auth, authHandler)
     host.on(["GET", "POST"], `${paths.auth}/*`, authHandler)
-    const rpcHandler = async (context, next) => {
+    const rpcHandler: Handler<TEnv> = async (context, next) => {
       const hostContext = mountOptions.context?.(context as unknown as Context<TEnv>)
       const result = await rpc.handle(context.req.raw, {
         prefix: paths.rpc,
