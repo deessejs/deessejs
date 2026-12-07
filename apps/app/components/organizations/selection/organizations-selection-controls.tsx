@@ -1,6 +1,5 @@
 "use client"
 
-import { useContext } from "react"
 import { Button } from "@workspace/ui/components/button"
 import { CardGridSkeleton } from "@/components/loading/page-skeleton"
 import {
@@ -9,13 +8,24 @@ import {
   InputGroupInput,
 } from "@workspace/ui/components/input-group"
 import { PlusIcon, SearchIcon } from "lucide-react"
-import { OrganizationsContext } from "./organizations-interactions"
+import type { useMyOrganizationsWithPlans } from "@/hooks/organizations/use-my-organizations-with-plans"
 
-export function OrganizationsToolbar() {
-  const context = useContext(OrganizationsContext)
-  if (!context) throw new Error("OrganizationsToolbar requires its provider")
-  const { isProIntent, query, setQuery, openCreate } = context
+type OrganizationsQuery = ReturnType<typeof useMyOrganizationsWithPlans>
+type Organization = NonNullable<
+  OrganizationsQuery["data"]
+>["organizations"][number]
 
+export function OrganizationsToolbar({
+  isProIntent,
+  query,
+  onQueryChange,
+  onCreate,
+}: {
+  isProIntent: boolean
+  query: string
+  onQueryChange: (value: string) => void
+  onCreate: () => void
+}) {
   return (
     <div className="flex items-center justify-between gap-x-2 md:gap-x-3">
       {isProIntent ? (
@@ -30,10 +40,10 @@ export function OrganizationsToolbar() {
         <InputGroupInput
           placeholder="Search for an organization"
           value={query}
-          onChange={(event) => setQuery(event.target.value)}
+          onChange={(event) => onQueryChange(event.target.value)}
         />
       </InputGroup>
-      <Button onClick={openCreate}>
+      <Button onClick={onCreate}>
         <PlusIcon aria-hidden />
         New organization
       </Button>
@@ -41,13 +51,17 @@ export function OrganizationsToolbar() {
   )
 }
 
-export function OrganizationsSelectionStatus() {
-  const context = useContext(OrganizationsContext)
-  if (!context) {
-    throw new Error("OrganizationsSelectionStatus requires its provider")
-  }
-  const { organizations, list, filtered, failure } = context
-
+export function OrganizationsSelectionStatus({
+  organizations,
+  list,
+  filtered,
+  failure,
+}: {
+  organizations: OrganizationsQuery
+  list: Organization[]
+  filtered: Organization[]
+  failure: string | null
+}) {
   return (
     <>
       {failure ? (

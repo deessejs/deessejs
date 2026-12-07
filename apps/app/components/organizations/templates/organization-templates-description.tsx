@@ -1,19 +1,14 @@
 "use client"
 
-import { useContext } from "react"
-import { OrganizationTemplateActionsContext } from "./organization-template-interactions"
+import { useOrganization } from "@/hooks/workspace/use-organization"
 
 export function OrganizationTemplatesDescription() {
-  const actions = useContext(OrganizationTemplateActionsContext)
-  if (!actions) {
-    throw new Error("OrganizationTemplatesDescription requires its provider")
-  }
-  const { organizationName } = actions
+  const { name } = useOrganization()
 
   return (
     <p className="text-sm text-muted-foreground">
-      Private templates for {organizationName}. Only members of this
-      organization can see them.
+      Private templates for {name}. Only members of this organization can see
+      them.
     </p>
   )
 }

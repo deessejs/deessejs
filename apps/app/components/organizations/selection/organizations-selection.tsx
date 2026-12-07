@@ -1,14 +1,6 @@
 "use client"
 
-import {
-  createContext,
-  useCallback,
-  useMemo,
-  useState,
-  type Dispatch,
-  type ReactNode,
-  type SetStateAction,
-} from "react"
+import { useCallback, useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { client } from "@/lib/client"
 import {
@@ -17,6 +9,11 @@ import {
 } from "@/lib/workspace-paths"
 import { CreateOrganizationDialog } from "@/components/organizations/create-organization-dialog"
 import { useMyOrganizationsWithPlans } from "@/hooks/organizations/use-my-organizations-with-plans"
+import { OrganizationsCards } from "./organizations-cards"
+import {
+  OrganizationsSelectionStatus,
+  OrganizationsToolbar,
+} from "./organizations-selection-controls"
 
 type OrganizationsQuery = ReturnType<typeof useMyOrganizationsWithPlans>
 type Organization = NonNullable<
@@ -24,26 +21,7 @@ type Organization = NonNullable<
 >["organizations"][number]
 const emptyOrganizations: Organization[] = []
 
-type OrganizationsContextValue = {
-  isProIntent: boolean
-  organizations: OrganizationsQuery
-  list: Organization[]
-  filtered: Organization[]
-  query: string
-  setQuery: Dispatch<SetStateAction<string>>
-  failure: string | null
-  choose: (organizationId: string, slug: string) => Promise<void>
-  openCreate: () => void
-}
-
-export const OrganizationsContext =
-  createContext<OrganizationsContextValue | null>(null)
-
-export function OrganizationsInteractionsProvider({
-  children,
-}: {
-  children: ReactNode
-}) {
+export function OrganizationsSelection() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const isProIntent = searchParams.get("intent") === "pro"
@@ -86,41 +64,27 @@ export function OrganizationsInteractionsProvider({
     },
     [isProIntent, router]
   )
-  const openCreate = useCallback(() => setDialogOpen(true), [])
-  const contextValue = useMemo(
-    () => ({
-      isProIntent,
-      organizations,
-      list,
-      filtered,
-      query,
-      setQuery,
-      failure,
-      choose,
-      openCreate,
-    }),
-    [
-      choose,
-      failure,
-      filtered,
-      isProIntent,
-      list,
-      openCreate,
-      organizations,
-      query,
-    ]
-  )
 
   return (
-    <OrganizationsContext.Provider value={contextValue}>
-      {children}
+    <>
+      <OrganizationsToolbar
+        isProIntent={isProIntent}
+        query={query}
+        onQueryChange={setQuery}
+        onCreate={() => setDialogOpen(true)}
+      />
+      <OrganizationsSelectionStatus
+        organizations={organizations}
+        list={list}
+        filtered={filtered}
+        failure={failure}
+      />
+      <OrganizationsCards organizations={filtered} onChoose={choose} />
       <CreateOrganizationDialog
         open={dialogOpen}
         onOpenChange={setDialogOpen}
-        onCreated={() => {
-          void organizations.refetch()
-        }}
+        onCreated={() => void organizations.refetch()}
       />
-    </OrganizationsContext.Provider>
+    </>
   )
 }

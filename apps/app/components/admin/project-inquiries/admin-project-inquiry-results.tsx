@@ -1,19 +1,28 @@
 "use client"
 
-import { useContext } from "react"
 import { Badge } from "@workspace/ui/components/badge"
 import { Button } from "@workspace/ui/components/button"
-import { projectTypeLabels, statusLabels, formatInquiryDate } from "./admin-project-inquiry-labels"
-import { ProjectInquiriesContext } from "./admin-project-inquiries-context"
-import type { InquiryStatus } from "@/hooks/admin/use-project-inquiries"
+import {
+  projectTypeLabels,
+  statusLabels,
+  formatInquiryDate,
+} from "./admin-project-inquiry-labels"
+import type {
+  InquiryStatus,
+  useProjectInquiries,
+} from "@/hooks/admin/use-project-inquiries"
 
-export function AdminProjectInquiryResults() {
-  const context = useContext(ProjectInquiriesContext)
-  if (!context) {
-    throw new Error("AdminProjectInquiryResults requires its provider")
-  }
-  const { query, offset, setOffset, selectInquiry } = context
-
+export function AdminProjectInquiryResults({
+  query,
+  offset,
+  onOffsetChange,
+  onSelectInquiry,
+}: {
+  query: ReturnType<typeof useProjectInquiries>
+  offset: number
+  onOffsetChange: (offset: number) => void
+  onSelectInquiry: (id: string) => void
+}) {
   if (query.isPending) {
     return (
       <div
@@ -62,10 +71,18 @@ export function AdminProjectInquiryResults() {
           <caption className="sr-only">Project inquiry inbox</caption>
           <thead className="border-b bg-muted/50 text-muted-foreground">
             <tr>
-              <th scope="col" className="h-11 px-4 font-medium">Contact</th>
-              <th scope="col" className="h-11 px-4 font-medium">Project types</th>
-              <th scope="col" className="h-11 px-4 font-medium">Status</th>
-              <th scope="col" className="h-11 px-4 font-medium">Received</th>
+              <th scope="col" className="h-11 px-4 font-medium">
+                Contact
+              </th>
+              <th scope="col" className="h-11 px-4 font-medium">
+                Project types
+              </th>
+              <th scope="col" className="h-11 px-4 font-medium">
+                Status
+              </th>
+              <th scope="col" className="h-11 px-4 font-medium">
+                Received
+              </th>
               <th scope="col" className="h-11 px-4 font-medium">
                 <span className="sr-only">Open inquiry</span>
               </th>
@@ -79,7 +96,7 @@ export function AdminProjectInquiryResults() {
                     type="button"
                     variant="ghost"
                     className="h-auto min-h-11 flex-col items-start justify-center px-0 text-left"
-                    onClick={() => selectInquiry(inquiry.id)}
+                    onClick={() => onSelectInquiry(inquiry.id)}
                   >
                     <span className="font-medium text-foreground">
                       {inquiry.fullName}
@@ -97,14 +114,14 @@ export function AdminProjectInquiryResults() {
                 <td className="px-4 py-3">
                   <StatusBadge status={inquiry.status} />
                 </td>
-                <td className="whitespace-nowrap px-4 py-3 text-muted-foreground">
+                <td className="px-4 py-3 whitespace-nowrap text-muted-foreground">
                   {formatInquiryDate(inquiry.createdAt)}
                 </td>
                 <td className="px-4 py-3">
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={() => selectInquiry(inquiry.id)}
+                    onClick={() => onSelectInquiry(inquiry.id)}
                   >
                     View
                   </Button>
@@ -125,14 +142,14 @@ export function AdminProjectInquiryResults() {
           <Button
             variant="outline"
             disabled={offset === 0 || query.isFetching}
-            onClick={() => setOffset(Math.max(0, offset - 25))}
+            onClick={() => onOffsetChange(Math.max(0, offset - 25))}
           >
             Previous
           </Button>
           <Button
             variant="outline"
             disabled={query.data.nextOffset === null || query.isFetching}
-            onClick={() => setOffset(query.data.nextOffset ?? offset)}
+            onClick={() => onOffsetChange(query.data.nextOffset ?? offset)}
           >
             Next
           </Button>

@@ -1,13 +1,16 @@
 "use client"
 
-import { useContext, useState } from "react"
+import { useState } from "react"
+import { useRouter } from "next/navigation"
+import { hasManagingRole } from "@workspace/auth/organization/roles"
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupInput,
 } from "@workspace/ui/components/input-group"
 import { SearchIcon } from "lucide-react"
-import { OrganizationBlockActionsContext } from "./organization-block-interactions"
+import { useOrganization } from "@/hooks/workspace/use-organization"
+import { SubmitOrganizationBlockDialog } from "./submit-organization-block-dialog"
 import { OrganizationBlocksTable } from "./organization-blocks-table"
 import type { OrganizationBlock } from "./organization-block-types"
 
@@ -16,11 +19,12 @@ export function OrganizationBlocksCatalog({
 }: {
   blocks: OrganizationBlock[]
 }) {
-  const actions = useContext(OrganizationBlockActionsContext)
-  if (!actions) {
-    throw new Error("OrganizationBlocksCatalog requires its interactions provider")
-  }
-  const { canManage, openSubmit } = actions
+  const { slug, role } = useOrganization()
+  const canManage = hasManagingRole(role)
+  const router = useRouter()
+  const [selectedBlock, setSelectedBlock] = useState<OrganizationBlock | null>(
+    null
+  )
   const [query, setQuery] = useState("")
   const needle = query.trim().toLocaleLowerCase()
   const filtered = needle
@@ -58,9 +62,18 @@ export function OrganizationBlocksCatalog({
         <OrganizationBlocksTable
           blocks={filtered}
           canManage={canManage}
-          onSubmit={openSubmit}
+          onSubmit={setSelectedBlock}
         />
       )}
+      {selectedBlock ? (
+        <SubmitOrganizationBlockDialog
+          open
+          onOpenChange={(open) => !open && setSelectedBlock(null)}
+          organizationSlug={slug}
+          block={selectedBlock}
+          onSubmitted={() => router.refresh()}
+        />
+      ) : null}
     </div>
   )
 }

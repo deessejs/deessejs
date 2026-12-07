@@ -3,7 +3,6 @@ import {
   OrganizationBlockCreateButton,
   OrganizationBlockEmptyState,
   OrganizationBlocksDescription,
-  OrganizationBlockInteractionsProvider,
 } from "@/components/organizations/blocks/organization-block-interactions"
 import { OrganizationBlocksCatalog } from "@/components/organizations/blocks/organization-blocks-catalog"
 import { Badge } from "@workspace/ui/components/badge"
@@ -37,68 +36,72 @@ export default async function Page({
   }
 
   return (
-    <OrganizationBlockInteractionsProvider>
-      <div className="flex w-full flex-col gap-6">
-        <header className="flex flex-wrap items-start justify-between gap-4">
-          <div className="flex flex-col gap-2">
-            <p className="flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-muted-foreground">
-              Library
-            </p>
-            <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
-              Blocks
-            </h1>
-            <OrganizationBlocksDescription />
+    <div className="flex w-full flex-col gap-6">
+      <header className="flex flex-wrap items-start justify-between gap-4">
+        <div className="flex flex-col gap-2">
+          <p className="flex items-center gap-2 text-xs font-medium tracking-wider text-muted-foreground uppercase">
+            Library
+          </p>
+          <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
+            Blocks
+          </h1>
+          <OrganizationBlocksDescription />
+        </div>
+        <OrganizationBlockCreateButton />
+      </header>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <BlocksIcon aria-hidden className="size-4 text-muted-foreground" />
+            Organization Blocks
+          </CardTitle>
+          <CardDescription>
+            Import a GitHub repository with a valid deesse-block.json
+            descriptor, then submit a pinned revision for community review.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap gap-2">
+            <Badge variant="secondary">{blocks.length} total</Badge>
+            <Badge>
+              {
+                blocks.filter((block) => block.publicationState === "current")
+                  .length
+              }{" "}
+              published
+            </Badge>
+            <Badge variant="outline">
+              {
+                blocks.filter((block) => block.reviewStatus === "pending")
+                  .length
+              }{" "}
+              in review
+            </Badge>
           </div>
-          <OrganizationBlockCreateButton />
-        </header>
+          <p className="text-sm text-muted-foreground">
+            Published revisions stay available while updates are reviewed.
+          </p>
+        </CardContent>
+      </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <BlocksIcon aria-hidden className="size-4 text-muted-foreground" />
-              Organization Blocks
-            </CardTitle>
-            <CardDescription>
-              Import a GitHub repository with a valid deesse-block.json
-              descriptor, then submit a pinned revision for community review.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap gap-2">
-              <Badge variant="secondary">{blocks.length} total</Badge>
-              <Badge>
-                {blocks.filter((block) => block.publicationState === "current").length}{" "}
-                published
-              </Badge>
-              <Badge variant="outline">
-                {blocks.filter((block) => block.reviewStatus === "pending").length}{" "}
-                in review
-              </Badge>
-            </div>
-            <p className="text-sm text-muted-foreground">
-              Published revisions stay available while updates are reviewed.
-            </p>
-          </CardContent>
-        </Card>
-
-        <section aria-labelledby="organization-block-catalog-heading">
-          <h2 id="organization-block-catalog-heading" className="sr-only">
-            Organization block catalog
-          </h2>
-          {error ? (
-            <p
-              className="rounded-md border border-destructive/30 p-4 text-sm text-destructive"
-              role="alert"
-            >
-              {error}
-            </p>
-          ) : blocks.length === 0 ? (
-            <OrganizationBlockEmptyState />
-          ) : (
-            <OrganizationBlocksCatalog blocks={blocks} />
-          )}
-        </section>
-      </div>
-    </OrganizationBlockInteractionsProvider>
+      <section aria-labelledby="organization-block-catalog-heading">
+        <h2 id="organization-block-catalog-heading" className="sr-only">
+          Organization block catalog
+        </h2>
+        {error ? (
+          <p
+            className="rounded-md border border-destructive/30 p-4 text-sm text-destructive"
+            role="alert"
+          >
+            {error}
+          </p>
+        ) : blocks.length === 0 ? (
+          <OrganizationBlockEmptyState />
+        ) : (
+          <OrganizationBlocksCatalog blocks={blocks} />
+        )}
+      </section>
+    </div>
   )
 }

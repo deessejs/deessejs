@@ -1,6 +1,5 @@
 "use client"
 
-import { useContext } from "react"
 import { Label } from "@workspace/ui/components/label"
 import {
   Select,
@@ -14,22 +13,29 @@ import {
   INQUIRY_STATUSES,
 } from "@/hooks/admin/use-project-inquiries"
 import { projectTypeLabels, statusLabels } from "./admin-project-inquiry-labels"
-import { ProjectInquiriesContext } from "./admin-project-inquiries-context"
+import type {
+  InquiryProjectType,
+  InquiryStatus,
+} from "@/hooks/admin/use-project-inquiries"
 
-export function AdminProjectInquiryFilters() {
-  const context = useContext(ProjectInquiriesContext)
-  if (!context) {
-    throw new Error("AdminProjectInquiryFilters requires its provider")
-  }
-  const { status, projectType, setStatus, setProjectType } = context
-
+export function AdminProjectInquiryFilters({
+  status,
+  projectType,
+  onStatusChange,
+  onProjectTypeChange,
+}: {
+  status: InquiryStatus | "all"
+  projectType: InquiryProjectType | "all"
+  onStatusChange: (value: InquiryStatus | "all") => void
+  onProjectTypeChange: (value: InquiryProjectType | "all") => void
+}) {
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
       <div className="grid gap-2">
         <Label htmlFor="inquiry-status-filter">Status</Label>
         <Select
           value={status}
-          onValueChange={(value) => setStatus(value as typeof status)}
+          onValueChange={(value) => onStatusChange(value as typeof status)}
         >
           <SelectTrigger id="inquiry-status-filter" className="w-full sm:w-48">
             <SelectValue />
@@ -48,7 +54,9 @@ export function AdminProjectInquiryFilters() {
         <Label htmlFor="inquiry-project-type-filter">Project type</Label>
         <Select
           value={projectType}
-          onValueChange={(value) => setProjectType(value as typeof projectType)}
+          onValueChange={(value) =>
+            onProjectTypeChange(value as typeof projectType)
+          }
         >
           <SelectTrigger
             id="inquiry-project-type-filter"
