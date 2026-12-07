@@ -10,7 +10,7 @@ This directory implements the DeesseJS HTTP API and its typed procedures. For th
 | `client/` | Browser client factory for the typed oRPC API, with the API URL based on the page origin by default. |
 | `constants/` | API path constants, logger setup, and version values. `base-path.ts` is the source of the API prefix and derived paths. |
 | `adapters/` | API-side provider integrations and composition, including avatar storage, cache/rate-limit composition, GitHub, GitHub App, managed database, managed release storage, and template repository acquisition, preview processing, and registry enrichment. |
-| `core/` | Product-domain lifecycle and orchestration are separated into `@workspace/core`. API route composition, request/session checks, storage/provider configuration, procedure contracts and wire mapping stay in this package. |
+| `core/` | Compatibility barrels from the former in-package domain layer. Domain lifecycle and orchestration live in `@workspace/core`; provider configuration and integration live in `adapters/`. |
 | `http/` | Hono environment, middleware, direct HTTP route mounts, and the adapter that connects Hono requests to oRPC. `http/index.ts` is the barrel for this layer. |
 | `orpc/` | Shared procedure context and middleware, router composition, and typed procedure implementations. |
 | `templates.ts`, `templates-images.ts`, `templates-labels.ts` | Curated template registry rows and template label/image exports used by API features. |

@@ -63,7 +63,9 @@ graph TD
   API --> ENV
   API --> STORAGE
   API --> CACHE
+  API --> EMAIL
 
+  CORE --> EMAIL
   CORE --> ENV
   CORE --> AUTH
   CORE --> DB
