@@ -89,6 +89,12 @@ describe("Deesse Better Auth provider", () => {
     const existingOptions: BetterAuthOptions = {
       emailAndPassword: { enabled: true },
       plugins: [existingPlugin],
+      account: {
+        accountLinking: {
+          enabled: true,
+          trustedProviders: ["github"],
+        },
+      },
       user: { validateUserInfo },
     }
     const options = deesseProvider(existingOptions, {
@@ -99,6 +105,13 @@ describe("Deesse Better Auth provider", () => {
     expect(options.plugins).toHaveLength(2)
     expect(options.plugins?.[0]).toBe(existingPlugin)
     expect(options.emailAndPassword).toEqual({ enabled: true })
+    expect(options.account?.accountLinking).toEqual({
+      enabled: true,
+      trustedProviders: ["github"],
+    })
+    expect(options.account?.accountLinking?.trustedProviders).not.toContain(
+      DEESSE_PROVIDER_ID
+    )
 
     await options.user?.validateUserInfo?.(
       {

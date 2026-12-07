@@ -78,6 +78,13 @@ account. Existing
 configuration and user-info validators are preserved. Nothing changes for
 applications that do not call it.
 
+This integration does not change account-linking settings. On consumer hosts
+whose Better Auth version supports it, including the Starter's 1.7.29 runtime,
+set `account.accountLinking.disableImplicitLinking: true` and do not add
+`deesse` to `trustedProviders`. Better Auth 1.7.25 does not support that option;
+the provider-scoped validator here independently rejects the `link-account`
+action without changing global settings.
+
 ```ts
 import { betterAuth } from "better-auth"
 import { deesseProvider } from "@workspace/auth/deesse-provider"
