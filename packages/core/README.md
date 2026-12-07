@@ -11,6 +11,7 @@ Private product-domain services and orchestration used by the API package. This 
 | `@workspace/core/managed-releases` | Expired upload cleanup and release summary queries. The API supplies lazy object storage operations so provider configuration is accessed at the same point in each flow. |
 | `@workspace/core/templates` | Managed draft deletion invariants and validation that a reviewed repository revision matches the supported template installation plan. |
 | `@workspace/core/project-inquiries` | Post-persistence acknowledgement and support email orchestration through `@workspace/email`. The API supplies failure logging. |
+| `@workspace/core/avatars` | Upload image type, dimension, pixel, size and normalization rules. The API owns upload/session handling, persistence, object storage and URL construction. |
 
 The root export groups the available domain modules. Add a domain subpath to `package.json` when the API needs to depend on it directly.
 

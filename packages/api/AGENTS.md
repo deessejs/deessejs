@@ -19,6 +19,8 @@ The [root guide](../../AGENTS.md) holds the rules that cut across every workspac
 | `src/adapters/github-app/` | GitHub App OAuth/install state, repository and project-config provider operations, and encrypted user-connection access. |
 | `src/adapters/templates/` | GitHub-backed template repository acquisition and registry enrichment. |
 | `src/adapters/cache.ts` | API cache client composition and rate-limit fallback behavior used by middleware. |
+| `src/core/avatars/` | Avatar upload lifecycle and storage integration. Image policy and normalization are in `@workspace/core/avatars`. |
+| `src/core/templates/` | Template image lifecycle and repository preview operations. GitHub-backed repository acquisition and registry enrichment are in `src/adapters/templates/`. |
 | `src/templates.ts` | The registry rows themselves. |
 | `src/http/env.ts` | The typed environment of the Hono context. |
 

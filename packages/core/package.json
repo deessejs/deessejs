@@ -33,6 +33,11 @@
       "types": "./dist/project-inquiries/index.d.ts",
       "import": "./dist/project-inquiries/index.js",
       "default": "./dist/project-inquiries/index.js"
+    },
+    "./avatars": {
+      "types": "./dist/avatars/index.d.ts",
+      "import": "./dist/avatars/index.js",
+      "default": "./dist/avatars/index.js"
     }
   },
   "types": "./dist/index.d.ts",
@@ -49,7 +54,8 @@
     "@workspace/email": "workspace:*",
     "@workspace/env": "workspace:*",
     "@workspace/registry": "workspace:*",
-    "drizzle-orm": "catalog:"
+    "drizzle-orm": "catalog:",
+    "sharp": "catalog:"
   },
   "devDependencies": {
     "@types/node": "catalog:",

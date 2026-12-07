@@ -12,7 +12,7 @@ import {
   AVATAR_INPUT_TYPES,
   AVATAR_MAX_BYTES,
   normalizeAvatar,
-} from "./image.js"
+} from "@workspace/core/avatars"
 import { createAvatarKeys, getAvatarStorage } from "./storage.js"
 import { API_BASE_PATH } from "../../constants/base-path.js"
 
