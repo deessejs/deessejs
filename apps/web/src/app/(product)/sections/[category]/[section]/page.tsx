@@ -14,7 +14,10 @@ import {
   getPublishedDesignSystemItem,
   getDesignSystemCategory,
 } from "@/lib/published-design-system"
-import { PublishedDesignSystemDetail } from "@/components/catalog/published-design-system"
+import {
+  PublishedDesignSystemDetail,
+  PublishedDesignSystemHeader,
+} from "@/components/catalog/published-design-system"
 
 export const dynamic = "force-dynamic"
 
@@ -67,15 +70,7 @@ export default async function SectionRoute({
     if (!item || getDesignSystemCategory(item) !== category) notFound()
     return (
       <>
-        <header className="border-b border-border px-6 py-16 lg:px-10">
-          <p className="text-label-13 text-muted-foreground uppercase">
-            {category}
-          </p>
-          <h1 className="mt-3 text-heading-40 font-medium">{item.title}</h1>
-          <p className="mt-3 max-w-2xl text-muted-foreground">
-            {item.description}
-          </p>
-        </header>
+        <PublishedDesignSystemHeader category={category} item={item} />
         <PublishedDesignSystemDetail item={item} />
       </>
     )

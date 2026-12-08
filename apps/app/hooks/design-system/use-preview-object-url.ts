@@ -8,10 +8,9 @@ export function usePreviewObjectUrl() {
   const currentUrl = useRef<string | null>(null)
 
   useEffect(() => {
-    return () => {
-      if (currentUrl.current) URL.revokeObjectURL(currentUrl.current)
-    }
-  }, [])
+    if (!url) return
+    return () => URL.revokeObjectURL(url)
+  }, [url])
 
   const clear = useCallback(() => {
     if (currentUrl.current) URL.revokeObjectURL(currentUrl.current)

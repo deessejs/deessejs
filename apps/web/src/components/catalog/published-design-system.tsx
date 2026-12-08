@@ -10,6 +10,24 @@ export type PublishedDesignSystemItem = Awaited<
   ReturnType<typeof getPublishedDesignSystemItems>
 >[number]
 
+export function PublishedDesignSystemHeader({
+  category,
+  item,
+}: {
+  category: string
+  item: PublishedDesignSystemItem
+}) {
+  return (
+    <header className="border-b border-border px-6 py-16 lg:px-10">
+      <p className="text-label-13 text-muted-foreground uppercase">
+        {category}
+      </p>
+      <h1 className="mt-3 text-heading-40 font-medium">{item.title}</h1>
+      <p className="mt-3 max-w-2xl text-muted-foreground">{item.description}</p>
+    </header>
+  )
+}
+
 export function PublishedDesignSystemCards({
   items,
 }: {

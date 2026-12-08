@@ -3,15 +3,15 @@ title: Components and Sections
 description: How the global design-system registry is reviewed, published, and installed.
 ---
 
-The global design-system registry publishes reusable shadcn Components and multi-file Sections. Global administrators manage entries at **Administration → Design system** in the DeesseJS app.
+The global design-system registry publishes reusable shadcn Components and Sections with several source files. Global administrators manage entries at **Administration → Design system** in the DeesseJS app.
 
 ## Draft workflow
 
-Create an item with a stable lowercase slug, metadata, registry source files, and a static JPEG, PNG, or WebP preview. Components contain exactly one `registry:ui` file. Sections contain multiple files and at least one TSX source file, with files represented as `registry:component` or another non-UI registry file type. Existing catalogue slugs are reserved, including examples without installable source.
+Create an item with a stable lowercase slug, metadata, registry source files, and a static image (`.jpg`, `.png`, or `.webp`). A Component contains one `registry:ui` file. A Section contains several files and at least one TypeScript JSX source file. Each file uses `registry:component` or another non-UI registry type. Keep existing catalogue slugs, including entries without installable source.
 
-Save creates a new draft revision. Validate checks the saved source and preview and returns their SHA-256 content digest. An administrator records a separate approve or reject decision against that exact revision and digest. Publish requires a matching approval. Saving any change requires validation and review again. Publication creates an immutable version. Rollback moves the current public pointer to an existing version; unpublish removes the current public pointer while retaining version history.
+Save creates a new draft revision. The validator checks the saved source and preview, then returns a content digest. An administrator approves or rejects that exact revision and digest. Publish requires a matching approval. Save any change, then validate and review it again. Publication creates an immutable version. Rollback points the public catalogue to an existing version. Unpublish removes that pointer and keeps version history.
 
-TSX source is stored and served as text for shadcn installation. Preview images are normalized to WebP. Draft source and images stay private; only published immutable versions and their version-scoped previews are public. The DeesseJS website, dashboard, and server don’t compile, evaluate, import, or execute registry TSX. The initial dependency profile rejects package and registry dependencies.
+The registry serves TypeScript JSX source as text for shadcn installation. The image processor converts previews to WebP. Draft source and images stay private. The public API serves immutable published versions and their version previews. The DeesseJS website, dashboard, and server never compile, run, import, or execute submitted source. The initial dependency profile rejects package and registry dependencies.
 
 ## Public registry paths
 
@@ -31,7 +31,7 @@ Immutable versions use:
 /api/v1/r/versions/sections/{slug}/{version}/preview.webp
 ```
 
-The merged registry index is `/api/v1/r/registry.json`. Drafts are excluded. The Components and Sections pages read published catalogue metadata on each request so publication, rollback, and unpublish appear without rebuilding the web app. Registry reads must succeed; the page doesn’t substitute an empty catalogue when the API fails.
+The merged registry index lives at `/api/v1/r/registry.json`. It omits drafts. The Components and Sections pages read published catalogue metadata on each request. Publication, rollback, and unpublish appear without a web app rebuild. Registry reads must succeed. When the API fails, the page reports the error instead of showing an empty catalogue.
 
 From a project configured for shadcn, install an item using its live registry URL:
 
