@@ -1,3 +1,4 @@
+import type { ComponentType } from "react"
 import Link from "next/link"
 
 import { getParentPageId, REFERENCE_PAGES, type ReferencePageId } from "./data"
@@ -22,39 +23,41 @@ import {
   TemplateCataloguePatternSpecimen,
 } from "./template-multiselect-patterns"
 
+function FoundationsIndexPage() {
+  return <IndexPage id="foundations" />
+}
+
+function ComponentsIndexPage() {
+  return <IndexPage id="components" />
+}
+
+function PatternsIndexPage() {
+  return <IndexPage id="patterns" />
+}
+
+const PAGE_COMPONENTS: Record<ReferencePageId, ComponentType> = {
+  index: OverviewPage,
+  foundations: FoundationsIndexPage,
+  "foundations.color": ColorFoundation,
+  "foundations.typography": TypographyFoundation,
+  "foundations.spacing": SpacingFoundation,
+  "foundations.surfaces": SurfacesFoundation,
+  components: ComponentsIndexPage,
+  "components.badges": BadgesSpecimen,
+  "components.controls": ControlsSpecimen,
+  "components.navigation": NavigationSpecimenPage,
+  "components.cards": CardsSpecimen,
+  patterns: PatternsIndexPage,
+  "patterns.pricing": PricingPatternSpecimen,
+  "patterns.product-menu": ProductMenuPatternSpecimen,
+  "patterns.template-catalogue": TemplateCataloguePatternSpecimen,
+  "patterns.application-type-multiselect":
+    ApplicationTypeMultiSelectPatternSpecimen,
+}
+
 function PageBody({ id }: { id: ReferencePageId }) {
-  switch (id) {
-    case "index":
-      return <OverviewPage />
-    case "foundations":
-    case "components":
-    case "patterns":
-      return <IndexPage id={id} />
-    case "foundations.color":
-      return <ColorFoundation />
-    case "foundations.typography":
-      return <TypographyFoundation />
-    case "foundations.spacing":
-      return <SpacingFoundation />
-    case "foundations.surfaces":
-      return <SurfacesFoundation />
-    case "components.badges":
-      return <BadgesSpecimen />
-    case "components.controls":
-      return <ControlsSpecimen />
-    case "components.navigation":
-      return <NavigationSpecimenPage />
-    case "components.cards":
-      return <CardsSpecimen />
-    case "patterns.pricing":
-      return <PricingPatternSpecimen />
-    case "patterns.product-menu":
-      return <ProductMenuPatternSpecimen />
-    case "patterns.template-catalogue":
-      return <TemplateCataloguePatternSpecimen />
-    case "patterns.application-type-multiselect":
-      return <ApplicationTypeMultiSelectPatternSpecimen />
-  }
+  const PageComponent = PAGE_COMPONENTS[id]
+  return <PageComponent />
 }
 
 export function ReferencePage({ id }: { id: ReferencePageId }) {

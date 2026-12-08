@@ -77,7 +77,7 @@ test.describe("public visual design system", () => {
         "/design-system/patterns/application-type-multiselect",
         "mobile-multiselect",
       ],
-    ]) {
+    ] as const) {
       await page.setViewportSize({ width: 390, height: 844 })
       await page.goto(path, { waitUntil: "commit" })
       await expect(page.locator("h1")).toBeVisible()
