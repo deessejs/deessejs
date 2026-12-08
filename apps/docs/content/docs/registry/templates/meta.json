@@ -1,0 +1,6 @@
+{
+  "title": "Templates",
+  "icon": "PanelsTopLeft",
+  "pagesIndex": "index",
+  "pages": ["index", "community-templates", "template-authoring"]
+}

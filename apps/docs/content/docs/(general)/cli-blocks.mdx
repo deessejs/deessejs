@@ -3,7 +3,28 @@ title: Blocks
 description: Inspect DeesseJS block descriptors with the CLI.
 ---
 
-The CLI can inspect a block descriptor and check that its declared source files and package manifests exist. These read-only commands leave project files and dependencies untouched.
+The `info` and `check` commands inspect block descriptors and source files without changing project files. Use `add` to apply a block to a declared project package. See [Managed releases](./managed-releases) for `publish`.
+
+## `deessejs block add <source>`
+
+Add a published block, a GitHub block directory, or a local block directory to a package target declared in `deesse.json`.
+
+```bash
+deessejs block add upstash-redis --target web --dry-run
+deessejs block add ./blocks/upstash-redis --target web --yes
+```
+
+The command previews its plan and asks for confirmation before writing. Use `--dry-run` to preview without changes or `--yes` to apply without a prompt. When the process has no interactive terminal, pass `--yes` to approve writes.
+
+| Option | Effect |
+| --- | --- |
+| `--target <id>` | Required package target from `deesse.json`. |
+| `--ref <ref>` | Git ref for a GitHub source. |
+| `--organization <slug>` | Resolve an organization-owned block release. |
+| `--dry-run` | Print the plan without writing files. |
+| `--install` | Install dependencies after applying the plan. |
+| `--yes` | Confirm and apply without an interactive prompt. |
+| `--verbose`, `--json` | Select human-readable or JSON output. |
 
 ## `deessejs block info <source>`
 

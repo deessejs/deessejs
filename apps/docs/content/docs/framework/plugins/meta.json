@@ -1,5 +1,7 @@
 {
   "title": "Plugins",
+  "icon": "Puzzle",
+  "collapsible": true,
   "pagesIndex": "index",
   "pages": [
     "index",
