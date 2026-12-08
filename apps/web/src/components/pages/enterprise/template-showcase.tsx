@@ -1,7 +1,10 @@
 import Link from "next/link"
 
 import { TemplateCard } from "@/components/templates/template-card"
-import type { CatalogTemplate } from "@/lib/templates/catalog"
+import {
+  splitTemplatesByImage,
+  type CatalogTemplate,
+} from "@/lib/templates/catalog"
 import { getPlatformTemplateCatalog } from "@/lib/template-catalog-cache"
 
 const FEATURED_TEMPLATE_SLUGS = [
@@ -35,6 +38,24 @@ async function getFeaturedTemplates(): Promise<CatalogTemplate[]> {
 
 export async function TemplateShowcase() {
   const templates = await getFeaturedTemplates()
+  const { withImage, withoutImage } = splitTemplatesByImage(templates)
+
+  const renderGrid = (rows: CatalogTemplate[], testId: string) =>
+    rows.length > 0 ? (
+      <ul
+        data-testid={testId}
+        className="-mr-px -mb-px grid list-none auto-rows-fr grid-cols-1 border-t border-l border-border p-0 sm:grid-cols-2 lg:grid-cols-4"
+      >
+        {rows.map((template) => (
+          <li
+            key={template.slug}
+            className="flex min-w-0 border-r border-b border-border"
+          >
+            <TemplateCard template={template} />
+          </li>
+        ))}
+      </ul>
+    ) : null
 
   return (
     <section
@@ -53,16 +74,10 @@ export async function TemplateShowcase() {
         </p>
       </div>
       {templates.length > 0 ? (
-        <ul className="-mr-px -mb-px grid list-none auto-rows-fr grid-cols-1 border-t border-l border-border p-0 sm:grid-cols-2 lg:grid-cols-4">
-          {templates.map((template) => (
-            <li
-              key={template.slug}
-              className="flex min-w-0 border-r border-b border-border"
-            >
-              <TemplateCard template={template} />
-            </li>
-          ))}
-        </ul>
+        <>
+          {renderGrid(withImage, "enterprise-template-grid")}
+          {renderGrid(withoutImage, "enterprise-template-grid-imageless")}
+        </>
       ) : (
         <Link
           href="/templates"
