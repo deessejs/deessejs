@@ -185,6 +185,43 @@ jobs:
       - name: Test local agent worktree URL selection
         run: pnpm test:dev-agent
 
+  test-unit-affected:
+    name: Test (Affected Unit Feedback)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      NODE_ENV: test
+      BETTER_AUTH_SECRET: ci-test-secret-which-is-long-enough-to-pass-the-32-char-validation
+      AFFECTED_TEST_BASE: ${{ github.event.pull_request.base.sha }}
+      AFFECTED_TEST_HEAD: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+      - uses: vercel/setup-turborepo-remote-cache-action@v1.1.0
+        with:
+          team: ${{ vars.TURBO_TEAM }}
+      # Match the existing test task's ^build prerequisite before invoking Vitest directly.
+      - run: pnpm turbo build
+      - name: Verify Vitest related selection fixture
+        run: |
+          pnpm --filter app exec vitest related --reporter=json --outputFile=/tmp/affected-selection.json tests/fixtures/selection-source.ts
+          node -e 'const report = require("/tmp/affected-selection.json"); const paths = report.testResults.map(({ name }) => name); if (paths.length !== 1 || !paths[0].endsWith("related-selection.test.ts") || paths.some((path) => path.endsWith("unrelated-selection.test.ts"))) { console.error(paths); process.exit(1) } console.log(`Selected ${paths[0]}; unrelated fixture excluded.`)'
+      - name: Run related Vitest tests or safely fall back to the full suite
+        run: node scripts/affected-vitest.mjs
+
   cli-init-e2e:
     name: CLI init consumer E2E
     runs-on: ubuntu-latest
