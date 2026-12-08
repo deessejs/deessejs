@@ -11,9 +11,12 @@ export type ResolvedDeessePaths = {
   readonly rpc: `/${string}`
 }
 
+const pathSegmentCharacters = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-"
+
 export function pathFromBaseURL(baseURL: string): string | undefined {
-  const pathname = new URL(baseURL).pathname.replace(/\/+$/, "")
-  return pathname || undefined
+  let pathname = new URL(baseURL).pathname
+  while (pathname.length > 1 && pathname.endsWith("/")) pathname = pathname.slice(0, -1)
+  return pathname === "/" ? undefined : pathname
 }
 
 function validatePath(name: string, path: string): `/${string}` {
@@ -23,9 +26,7 @@ function validatePath(name: string, path: string): `/${string}` {
   const valid = segments.length > 0 && segments.every((segment) => {
     if (segment.length === 0) return false
     for (let index = 0; index < segment.length; index += 1) {
-      const code = segment.charCodeAt(index)
-      const alphanumeric = (code >= 48 && code <= 57) || (code >= 65 && code <= 90) || (code >= 97 && code <= 122)
-      if (!alphanumeric && code !== 45 && code !== 95) return false
+      if (!pathSegmentCharacters.includes(segment[index] ?? "")) return false
     }
     return true
   })
