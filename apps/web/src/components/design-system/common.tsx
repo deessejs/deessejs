@@ -1,24 +1,12 @@
 import Link from "next/link"
 import type { ReactNode } from "react"
 
-export type EvidenceKind = "Rule" | "Shipped example" | "Illustrative variation"
-
-export function EvidenceLabel({ kind }: { kind: EvidenceKind }) {
-  return (
-    <span className="inline-flex w-fit items-center rounded-sm border border-border px-2 py-1 text-label-12 font-medium text-muted-foreground">
-      {kind}
-    </span>
-  )
-}
-
 export function SpecimenPanel({
   title,
-  kind,
   children,
   className = "",
 }: {
   title: string
-  kind: EvidenceKind
   children: ReactNode
   className?: string
 }) {
@@ -26,9 +14,8 @@ export function SpecimenPanel({
     <section
       className={`space-y-5 rounded-md border border-border bg-card p-5 sm:p-6 ${className}`}
     >
-      <header className="flex flex-wrap items-start justify-between gap-3">
+      <header className="flex flex-wrap items-start gap-3">
         <h2 className="text-heading-20 tracking-tight">{title}</h2>
-        <EvidenceLabel kind={kind} />
       </header>
       {children}
     </section>

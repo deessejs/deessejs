@@ -12,8 +12,7 @@ import {
   SpacingFoundation,
   SurfacesFoundation,
 } from "./spacing-surface-foundations"
-import { BadgesSpecimen, ControlsSpecimen } from "./badges-controls"
-import { CardsSpecimen, NavigationSpecimenPage } from "./navigation-cards"
+import { ComponentSpecimenPage } from "./component-page"
 import {
   PricingPatternSpecimen,
   ProductMenuPatternSpecimen,
@@ -35,7 +34,10 @@ function PatternsIndexPage() {
   return <IndexPage id="patterns" />
 }
 
-const PAGE_COMPONENTS: Record<ReferencePageId, ComponentType> = {
+const PAGE_COMPONENTS: Record<
+  Exclude<ReferencePageId, `components.${string}`>,
+  ComponentType
+> = {
   index: OverviewPage,
   foundations: FoundationsIndexPage,
   "foundations.color": ColorFoundation,
@@ -43,10 +45,6 @@ const PAGE_COMPONENTS: Record<ReferencePageId, ComponentType> = {
   "foundations.spacing": SpacingFoundation,
   "foundations.surfaces": SurfacesFoundation,
   components: ComponentsIndexPage,
-  "components.badges": BadgesSpecimen,
-  "components.controls": ControlsSpecimen,
-  "components.navigation": NavigationSpecimenPage,
-  "components.cards": CardsSpecimen,
   patterns: PatternsIndexPage,
   "patterns.pricing": PricingPatternSpecimen,
   "patterns.product-menu": ProductMenuPatternSpecimen,
@@ -56,7 +54,15 @@ const PAGE_COMPONENTS: Record<ReferencePageId, ComponentType> = {
 }
 
 function PageBody({ id }: { id: ReferencePageId }) {
-  const PageComponent = PAGE_COMPONENTS[id]
+  if (id.startsWith("components.")) {
+    return (
+      <ComponentSpecimenPage
+        slug={id.slice("components.".length) as import("./data").ComponentSlug}
+      />
+    )
+  }
+  const PageComponent =
+    PAGE_COMPONENTS[id as Exclude<ReferencePageId, `components.${string}`>]
   return <PageComponent />
 }
 

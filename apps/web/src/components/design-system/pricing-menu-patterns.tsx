@@ -9,7 +9,7 @@ import { SourceLink, SourceNote, SpecimenPanel } from "./common"
 export function PricingPatternSpecimen() {
   return (
     <div className="space-y-6">
-      <SpecimenPanel title="Current offer row" kind="Shipped example">
+      <SpecimenPanel title="Current offer row">
         <p className="text-copy-14 text-muted-foreground">
           Rendered from the live pricing page components and offer data.
         </p>
@@ -17,7 +17,7 @@ export function PricingPatternSpecimen() {
           <Pricing.LicenseTypes proHref="/pricing" />
         </div>
       </SpecimenPanel>
-      <SpecimenPanel title="Comparison stays in context" kind="Shipped example">
+      <SpecimenPanel title="Comparison stays in context">
         <div className="overflow-hidden rounded-sm border border-border">
           <Pricing.Comparison />
         </div>
@@ -27,7 +27,7 @@ export function PricingPatternSpecimen() {
           page adds no benefits or terms.
         </SourceNote>
       </SpecimenPanel>
-      <SpecimenPanel title="Continue through the existing page" kind="Rule">
+      <SpecimenPanel title="Continue through the existing page">
         <p className="text-copy-14 text-muted-foreground">
           The full page continues to the current Enterprise-ready content, FAQ
           and final CTA. Those sections and actions remain owned by the live
@@ -62,19 +62,19 @@ function ProductMenuExample({ variant }: { variant: "desktop" | "mobile" }) {
 export function ProductMenuPatternSpecimen() {
   return (
     <div className="space-y-6">
-      <SpecimenPanel title="Desktop flyout" kind="Shipped example">
+      <SpecimenPanel title="Desktop flyout">
         <p className="text-copy-14 text-muted-foreground">
           Open Products or Resources to inspect the actual destination groups
           and item descriptions.
         </p>
         <ProductMenuExample variant="desktop" />
       </SpecimenPanel>
-      <SpecimenPanel title="Mobile menu groups" kind="Shipped example">
+      <SpecimenPanel title="Mobile menu groups">
         <div className="max-w-sm">
           <ProductMenuExample variant="mobile" />
         </div>
       </SpecimenPanel>
-      <SpecimenPanel title="Availability and keyboard" kind="Rule">
+      <SpecimenPanel title="Availability and keyboard">
         <ul className="list-inside list-disc space-y-2 text-copy-14 text-muted-foreground">
           <li>Keep group labels visible when menu content is open.</li>
           <li>Show “Coming soon” as a status, not as a destination.</li>

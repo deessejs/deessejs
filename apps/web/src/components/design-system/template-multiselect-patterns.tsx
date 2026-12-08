@@ -52,10 +52,7 @@ function SyntheticTemplateCard({ hasPreview }: { hasPreview: boolean }) {
 export function TemplateCataloguePatternSpecimen() {
   return (
     <div className="space-y-6">
-      <SpecimenPanel
-        title="Synthetic catalogue grid"
-        kind="Illustrative variation"
-      >
+      <SpecimenPanel title="Synthetic catalogue grid">
         <p className="text-copy-14 text-muted-foreground">
           The four fixture cards are intentionally bounded to a clear two-axis
           comparison. The shipped catalogue adapts to one, two or three columns
@@ -80,10 +77,7 @@ export function TemplateCataloguePatternSpecimen() {
           .
         </SourceNote>
       </SpecimenPanel>
-      <SpecimenPanel
-        title="Imageless detail acceptance target"
-        kind="Illustrative variation"
-      >
+      <SpecimenPanel title="Imageless detail acceptance target">
         <div
           data-testid="template-no-media-detail"
           className="grid gap-6 rounded-sm border border-border bg-background p-5 sm:grid-cols-[minmax(0,1fr)_16rem] sm:p-6"
@@ -119,7 +113,7 @@ export function TemplateCataloguePatternSpecimen() {
           The synthetic target above omits the media region entirely.
         </p>
       </SpecimenPanel>
-      <SpecimenPanel title="Current implementation note" kind="Shipped example">
+      <SpecimenPanel title="Keyboard and focus">
         <p className="text-copy-14 text-muted-foreground">
           The current <code>TemplateHeroPreview</code> renders a bordered
           aspect-video wrapper even when the image is absent. That is a known
@@ -143,10 +137,7 @@ export function TemplateCataloguePatternSpecimen() {
 export function ApplicationTypeMultiSelectPatternSpecimen() {
   return (
     <div className="space-y-6">
-      <SpecimenPanel
-        title="Interactive checkbox multi-select"
-        kind="Shipped example"
-      >
+      <SpecimenPanel title="Interactive checkbox multi-select">
         <p className="text-copy-14 text-muted-foreground">
           This is the existing project inquiry selector. Try it empty, choose
           one or more options, and clear the selection.
@@ -157,7 +148,7 @@ export function ApplicationTypeMultiSelectPatternSpecimen() {
           items so each choice has a visible selected state.
         </SourceNote>
       </SpecimenPanel>
-      <SpecimenPanel title="States to review" kind="Rule">
+      <SpecimenPanel title="States to review">
         <ul className="list-inside list-disc space-y-2 text-copy-14 text-muted-foreground">
           <li>Closed with zero selections and its validation message.</li>
           <li>Open with the highlighted keyboard item and checked choices.</li>
@@ -172,7 +163,7 @@ export function ApplicationTypeMultiSelectPatternSpecimen() {
           flow before proposing a change. Check the same flow at mobile width.
         </p>
       </SpecimenPanel>
-      <SpecimenPanel title="Source boundary" kind="Shipped example">
+      <SpecimenPanel title="Source boundary">
         <p className="text-copy-14 text-muted-foreground">
           The selector reuses the actual project inquiry control. This visual
           reference adds no form submission, API call, registry lookup or

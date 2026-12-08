@@ -36,7 +36,7 @@ export function IndexPage({
         </div>
       </section>
       {id === "foundations" ? (
-        <SpecimenPanel title="Foundation workflow" kind="Rule">
+        <SpecimenPanel title="Foundation workflow">
           <ol className="list-inside list-decimal space-y-2 text-copy-14 text-muted-foreground">
             <li>Find the token or layout rule in DESIGN.md.</li>
             <li>
@@ -50,7 +50,7 @@ export function IndexPage({
         </SpecimenPanel>
       ) : null}
       {id === "components" ? (
-        <SpecimenPanel title="Component ownership" kind="Shipped example">
+        <SpecimenPanel title="Component ownership">
           <p className="text-copy-14 text-muted-foreground">
             Shared primitives are implemented in <code>packages/ui</code>. This
             reference displays those primitives and the existing marketing
@@ -66,7 +66,7 @@ export function IndexPage({
         </SpecimenPanel>
       ) : null}
       {id === "patterns" ? (
-        <SpecimenPanel title="Pattern boundary" kind="Rule">
+        <SpecimenPanel title="Pattern boundary">
           <p className="text-copy-14 text-muted-foreground">
             Pattern pages reuse current apps/web UI or synthetic fixtures. A
             specimen does not authorize changes to an existing product journey.

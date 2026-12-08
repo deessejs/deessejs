@@ -8,7 +8,7 @@ const spacingSteps = [4, 8, 12, 16, 24, 32, 40, 64, 96] as const
 export function SpacingFoundation() {
   return (
     <div className="space-y-6">
-      <SpecimenPanel title="Spacing scale" kind="Rule">
+      <SpecimenPanel title="Spacing scale">
         <ul className="space-y-2">
           {spacingSteps.map((step) => (
             <li
@@ -31,7 +31,7 @@ export function SpacingFoundation() {
           32–40px between sections.
         </p>
       </SpecimenPanel>
-      <SpecimenPanel title="Responsive catalogue grid" kind="Shipped example">
+      <SpecimenPanel title="Responsive catalogue grid">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {["First result", "Second result", "Third result"].map(
             (title, index) => (
@@ -54,7 +54,7 @@ export function SpacingFoundation() {
           current CSS before changing breakpoints.
         </SourceNote>
       </SpecimenPanel>
-      <SpecimenPanel title="Review at the route width" kind="Rule">
+      <SpecimenPanel title="Review at the route width">
         <p className="text-copy-14 text-muted-foreground">
           Compare the same content at desktop and mobile widths. Check for
           clipped controls, uneven rows, overflow, and unused space before
@@ -76,7 +76,7 @@ export function SpacingFoundation() {
 export function SurfacesFoundation() {
   return (
     <div className="space-y-6">
-      <SpecimenPanel title="Surface roles" kind="Shipped example">
+      <SpecimenPanel title="Surface roles">
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="rounded-sm border border-border bg-background p-4">
             <p className="text-label-14 font-medium">Page</p>
@@ -108,12 +108,12 @@ export function SurfacesFoundation() {
           reserved for raised cards, popovers and dialogs.
         </p>
       </SpecimenPanel>
-      <SpecimenPanel title="Radius source mismatch" kind="Rule">
+      <SpecimenPanel title="Radius source mismatch">
         <div className="rounded-sm border border-border bg-muted/50 p-4 text-copy-14 text-muted-foreground">
           <p>
             <code>DESIGN.md</code> lists a 12px base radius. The current shared
             stylesheet defines <code>--radius: 0.625rem</code>, or 10px. This
-            page preserves the shipped token and does not change it.
+            page preserves the current token and does not change it.
           </p>
         </div>
         <p className="text-copy-14 text-muted-foreground">
@@ -128,10 +128,7 @@ export function SurfacesFoundation() {
           together.
         </p>
       </SpecimenPanel>
-      <SpecimenPanel
-        title="Nested border restraint"
-        kind="Illustrative variation"
-      >
+      <SpecimenPanel title="Nested border restraint">
         <div className="rounded-md border border-border bg-background p-4">
           <div className="rounded-sm border border-border bg-card p-4">
             <p className="text-label-14 font-medium">One nested surface</p>

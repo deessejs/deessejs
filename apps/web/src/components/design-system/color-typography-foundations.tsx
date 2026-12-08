@@ -48,10 +48,7 @@ function TokenSwatches({ theme }: { theme: "Light" | "Dark" }) {
 export function ColorFoundation() {
   return (
     <div className="space-y-6">
-      <SpecimenPanel
-        title="Semantic roles across themes"
-        kind="Shipped example"
-      >
+      <SpecimenPanel title="Semantic roles across themes">
         <p className="text-copy-14 text-muted-foreground">
           Each swatch reads its value from the shared CSS variables. The light
           and dark specimens use the same token names.
@@ -70,7 +67,7 @@ export function ColorFoundation() {
         </SourceNote>
       </SpecimenPanel>
 
-      <SpecimenPanel title="Contrast review" kind="Rule">
+      <SpecimenPanel title="Contrast review">
         <ul className="grid gap-3 text-copy-14 text-muted-foreground sm:grid-cols-3">
           <li className="rounded-sm border border-border p-3">
             <strong className="text-foreground">Body text</strong>
@@ -94,10 +91,7 @@ export function ColorFoundation() {
         </p>
       </SpecimenPanel>
 
-      <SpecimenPanel
-        title="Focus and error color"
-        kind="Illustrative variation"
-      >
+      <SpecimenPanel title="Focus and error color">
         <div className="flex flex-wrap gap-3">
           <span className="rounded-sm border border-border bg-background px-3 py-2 text-copy-14 text-foreground">
             Default surface
@@ -112,8 +106,8 @@ export function ColorFoundation() {
         <SourceNote>
           <code>DESIGN.md</code> specifies a two-layer focus shadow. Current
           shared controls use their component focus styles. Treat the written
-          rule as normative and the rendered control as shipped evidence; review
-          both before proposing a flow change.
+          rule as normative and the rendered control as implementation evidence;
+          review both before proposing a flow change.
         </SourceNote>
       </SpecimenPanel>
     </div>
@@ -123,7 +117,7 @@ export function ColorFoundation() {
 export function TypographyFoundation() {
   return (
     <div className="space-y-6">
-      <SpecimenPanel title="Type roles" kind="Rule">
+      <SpecimenPanel title="Type roles">
         <div className="space-y-6">
           <div className="space-y-2 border-b border-border pb-5">
             <p className="text-label-12 text-muted-foreground">Heading</p>
@@ -155,7 +149,7 @@ export function TypographyFoundation() {
           introduce a font choice.
         </SourceNote>
       </SpecimenPanel>
-      <SpecimenPanel title="Role inventory" kind="Shipped example">
+      <SpecimenPanel title="Role inventory">
         <ul className="grid gap-3 text-copy-14 text-muted-foreground sm:grid-cols-2">
           <li>
             <code>text-heading-*</code> for page and section titles

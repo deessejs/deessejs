@@ -15,38 +15,6 @@ import { SourceLink, SourceNote, SpecimenPanel } from "./common"
 const DESIGN_SOURCE =
   "https://github.com/deessejs/deessejs/blob/staging/DESIGN.md"
 
-function EvidenceLegend() {
-  const items = [
-    {
-      label: "Rule",
-      detail:
-        "Normative guidance from DESIGN.md or an accepted pattern criterion.",
-    },
-    {
-      label: "Shipped example",
-      detail: "Current shared UI or a currently rendered product example.",
-    },
-    {
-      label: "Illustrative variation",
-      detail: "A synthetic teaching example that is not a supported variant.",
-    },
-  ] as const
-
-  return (
-    <div className="grid gap-3 md:grid-cols-3">
-      {items.map((item) => (
-        <div
-          key={item.label}
-          className="space-y-2 rounded-sm border border-border p-4"
-        >
-          <p className="text-label-14 font-medium">{item.label}</p>
-          <p className="text-copy-13 text-muted-foreground">{item.detail}</p>
-        </div>
-      ))}
-    </div>
-  )
-}
-
 function OverviewSpecimen() {
   return (
     <div
@@ -75,19 +43,19 @@ function OverviewSpecimen() {
 export function OverviewPage() {
   return (
     <div className="space-y-8">
-      <SpecimenPanel title="How to read this reference" kind="Rule">
-        <EvidenceLegend />
+      <SpecimenPanel title="How to read this reference">
+        <p className="text-copy-14 text-muted-foreground">
+          Normative rules come from DESIGN.md. UI specimens use the current
+          shared components; synthetic content is illustrative.
+        </p>
         <SourceNote>
           <SourceLink href={DESIGN_SOURCE}>DESIGN.md</SourceLink> remains the
-          normative cross-product specification. If a shipped example conflicts
-          with a rule, this page names the difference instead of treating
-          implementation as approval.
+          normative cross-product specification. If current implementation
+          differs from a rule, this page names the difference instead of
+          treating implementation as approval.
         </SourceNote>
       </SpecimenPanel>
-      <SpecimenPanel
-        title="One hierarchy at two widths"
-        kind="Illustrative variation"
-      >
+      <SpecimenPanel title="One hierarchy at two widths">
         <p className="text-copy-14 text-muted-foreground">
           This synthetic overview uses shared Card and Badge primitives. Resize
           the page to compare the one-column mobile layout with the wider
@@ -106,7 +74,7 @@ export function OverviewPage() {
         </div>
         <GroupCards />
       </section>
-      <SpecimenPanel title="Related references" kind="Shipped example">
+      <SpecimenPanel title="Related references">
         <ul className="grid gap-3 text-copy-14 sm:grid-cols-2">
           <li>
             <SourceLink href={DESIGN_SOURCE}>
@@ -135,7 +103,7 @@ export function OverviewPage() {
           code.
         </p>
       </SpecimenPanel>
-      <SpecimenPanel title="Keep the product journey intact" kind="Rule">
+      <SpecimenPanel title="Keep the product journey intact">
         <p className="text-copy-14 text-muted-foreground">
           Use these examples to review a proposed change. Preserve the current
           route, copy meaning, actions, focus flow, selection behavior and

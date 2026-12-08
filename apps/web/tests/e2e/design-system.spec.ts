@@ -1,6 +1,7 @@
 import { mkdir } from "node:fs/promises"
 
 import { expect, test } from "@playwright/test"
+import { COMPONENT_PAGES } from "../../src/components/design-system/data"
 
 const pages = [
   ["/design-system", "Visual design system"],
@@ -10,10 +11,9 @@ const pages = [
   ["/design-system/foundations/spacing-and-layout", "Spacing and layout"],
   ["/design-system/foundations/borders-and-surfaces", "Borders and surfaces"],
   ["/design-system/components", "Components"],
-  ["/design-system/components/badges", "Badges"],
-  ["/design-system/components/controls", "Controls"],
-  ["/design-system/components/navigation", "Navigation"],
-  ["/design-system/components/cards", "Cards"],
+  ...COMPONENT_PAGES.map(
+    ([slug, title]) => [`/design-system/components/${slug}`, title] as const
+  ),
   ["/design-system/patterns", "Patterns"],
   ["/design-system/patterns/pricing", "Pricing"],
   ["/design-system/patterns/product-menu", "Product menu"],
@@ -70,7 +70,8 @@ test.describe("public visual design system", () => {
 
     for (const [path, name] of [
       ["/design-system/foundations/color", "mobile-color"],
-      ["/design-system/components/controls", "mobile-controls"],
+      ["/design-system/components/button", "mobile-button"],
+      ["/design-system/components/input", "mobile-input"],
       ["/design-system/patterns/pricing", "mobile-pricing"],
       ["/design-system/patterns/template-catalogue", "mobile-catalogue"],
       [
@@ -129,10 +130,10 @@ test.describe("public visual design system", () => {
   }, testInfo) => {
     const screenshotDir = testInfo.outputPath("screenshots")
     await mkdir(screenshotDir, { recursive: true })
-    await page.goto("/design-system/components/controls")
+    await page.goto("/design-system/components/button")
     await dismissCookieNotice(page)
 
-    const primaryButton = page.getByRole("button", { name: "Create project" })
+    const primaryButton = page.getByRole("button", { name: "Default" })
     await primaryButton.focus()
     await page.keyboard.press("Tab")
     await page.keyboard.press("Shift+Tab")
@@ -148,23 +149,31 @@ test.describe("public visual design system", () => {
     })
 
     await expect(
-      page.getByRole("button", { name: "Invite member" })
+      page.getByRole("button", { name: "Unavailable" })
     ).toBeDisabled()
     await expect(
-      page.getByRole("checkbox", { name: "Receive product updates" })
-    ).toBeChecked()
-    await expect(page.getByLabel("Work email")).toHaveAttribute(
+      page.getByRole("button", { name: "Delete project" })
+    ).toBeVisible()
+    await expect(
+      page.getByRole("button", { name: "Delete unavailable" })
+    ).toBeDisabled()
+
+    await page.goto("/design-system/components/checkbox")
+    await expect(page.getByRole("checkbox").nth(0)).toBeChecked()
+    await expect(page.getByRole("checkbox").nth(2)).toBeDisabled()
+
+    await page.goto("/design-system/components/input")
+    await expect(page.getByLabel("Invalid value")).toHaveAttribute(
       "aria-invalid",
       "true"
     )
 
-    const select = page.getByRole("combobox", { name: "Project type" })
+    await page.goto("/design-system/components/select")
+    const select = page.getByRole("combobox", { name: "Plan" })
     await select.click()
-    await expect(
-      page.getByRole("option", { name: "SaaS product" })
-    ).toBeVisible()
-    await page.getByRole("option", { name: "API or backend" }).click()
-    await expect(select).toContainText("API or backend")
+    await expect(page.getByRole("option", { name: "Starter" })).toBeVisible()
+    await page.getByRole("option", { name: "Team" }).click()
+    await expect(select).toContainText("Team")
   })
 
   test("supports zero and multiple selections with the existing checkbox menu", async ({
