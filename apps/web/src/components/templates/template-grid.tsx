@@ -6,6 +6,7 @@ import { TemplateCard } from "./template-card"
 export type TemplateGridProps = {
   templates: Template[]
   className?: string
+  "data-testid"?: string
 }
 
 /**
@@ -35,7 +36,11 @@ export type TemplateGridProps = {
  * still has `border-r`). The clipping only removes the borders that
  * touch the wrapper's outer edge.
  */
-export const TemplateGrid = ({ templates, className }: TemplateGridProps) => {
+export const TemplateGrid = ({
+  templates,
+  className,
+  "data-testid": testId = "templates-grid",
+}: TemplateGridProps) => {
   return (
     <div
       className={cn(
@@ -44,7 +49,7 @@ export const TemplateGrid = ({ templates, className }: TemplateGridProps) => {
       )}
     >
       <ul
-        data-testid="templates-grid"
+        data-testid={testId}
         className="-mr-px -mb-px grid list-none auto-rows-fr grid-cols-1 gap-0 p-0 md:grid-cols-2 lg:grid-cols-3"
       >
         {templates.map((template) => (
