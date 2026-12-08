@@ -12,10 +12,12 @@ export {
   resolvePlatformTemplateCatalog,
 } from "./catalog-persistence.js"
 export {
-  approveTemplatePublication,
   listPendingTemplatePublications,
-  rejectTemplatePublication,
 } from "./publications-persistence.js"
+export {
+  approveTemplatePublication,
+  rejectTemplatePublication,
+} from "./publications.js"
 export {
   createAdminPlatformTemplate,
   listAdminPlatformTemplatesForCaller,
