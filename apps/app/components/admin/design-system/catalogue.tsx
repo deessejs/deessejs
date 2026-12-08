@@ -1,7 +1,15 @@
 "use client"
 
 import Link from "next/link"
-import { useMemo, useState } from "react"
+import { useState } from "react"
+import { Input } from "@workspace/ui/components/input"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@workspace/ui/components/select"
 
 type Item = {
   id: string
@@ -14,68 +22,106 @@ type Item = {
   category: string | null
 }
 
+function matchesStatus(item: Item, status: string) {
+  if (status === "all") return true
+  if (status === "published") return item.currentVersion !== null
+  if (status === "draft") return item.draftRevision !== null
+  return item.currentVersion === null
+}
+
+function matchesItem(
+  item: Item,
+  filters: {
+    query: string
+    status: string
+    kind: string
+    category: string
+  }
+) {
+  const text =
+    `${item.slug} ${item.metadata?.title ?? ""} ${item.metadata?.description ?? ""}`.toLowerCase()
+  const matchesKind = filters.kind === "all" || item.kind === filters.kind
+  const matchesCategory =
+    filters.category === "all" || item.category === filters.category
+  return (
+    matchesStatus(item, filters.status) &&
+    matchesKind &&
+    matchesCategory &&
+    text.includes(filters.query)
+  )
+}
+
 export function DesignSystemCatalogue({ items }: { items: Item[] }) {
   const [query, setQuery] = useState("")
   const [status, setStatus] = useState("all")
   const [kind, setKind] = useState("all")
   const [category, setCategory] = useState("all")
-  const categories = [...new Set(items.map((item) => item.category).filter((value): value is string => value !== null))].sort()
-  const filtered = useMemo(
-    () =>
-      items.filter((item) => {
-        const text =
-          `${item.slug} ${item.metadata?.title ?? ""} ${item.metadata?.description ?? ""}`.toLowerCase()
-        const matchesStatus =
-          status === "all" ||
-          (status === "published"
-            ? item.currentVersion !== null
-            : status === "draft"
-              ? item.draftRevision !== null
-              : item.currentVersion === null)
-        return matchesStatus && (kind === "all" || item.kind === kind) && (category === "all" || item.category === category) && text.includes(query.toLowerCase())
-      }),
-    [items, query, status]
+  const categories = [
+    ...new Set(
+      items
+        .map((item) => item.category)
+        .filter((value): value is string => value !== null)
+    ),
+  ].sort()
+  const filtered = items.filter((item) =>
+    matchesItem(item, { query: query.toLowerCase(), status, kind, category })
   )
   return (
     <section className="flex flex-col gap-4">
       <div className="flex flex-wrap gap-3">
-        <input
+        <Input
           aria-label="Search design system"
           className="h-10 min-w-64 rounded-md border bg-background px-3 text-sm"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           placeholder="Search by title or slug"
         />
-        <select
+        <Select
           aria-label="Filter by kind"
-          className="h-10 rounded-md border bg-background px-3 text-sm"
           value={kind}
-          onChange={(event) => setKind(event.target.value)}
+          onValueChange={setKind}
         >
-          <option value="all">All kinds</option>
-          <option value="component">Components</option>
-          <option value="section">Sections</option>
-        </select>
-        <select
+          <SelectTrigger className="w-44">
+            <SelectValue placeholder="All kinds" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All kinds</SelectItem>
+            <SelectItem value="component">Components</SelectItem>
+            <SelectItem value="section">Sections</SelectItem>
+          </SelectContent>
+        </Select>
+        <Select
           aria-label="Filter by category"
-          className="h-10 rounded-md border bg-background px-3 text-sm"
           value={category}
-          onChange={(event) => setCategory(event.target.value)}
+          onValueChange={setCategory}
         >
-          <option value="all">All categories</option>
-          {categories.map((value) => <option key={value} value={value}>{value}</option>)}
-        </select>
-        <select
+          <SelectTrigger className="w-48">
+            <SelectValue placeholder="All categories" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All categories</SelectItem>
+            {categories.map((value) => (
+              <SelectItem key={value} value={value}>
+                {value}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Select
           aria-label="Filter by status"
-          className="h-10 rounded-md border bg-background px-3 text-sm"
           value={status}
-          onChange={(event) => setStatus(event.target.value)}
+          onValueChange={setStatus}
         >
-          <option value="all">All statuses</option>
-          <option value="published">Published</option>
-          <option value="draft">Draft</option>
-          <option value="unpublished">Unpublished</option>
-        </select>
+          <SelectTrigger className="w-48">
+            <SelectValue placeholder="All statuses" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All statuses</SelectItem>
+            <SelectItem value="published">Published</SelectItem>
+            <SelectItem value="draft">Draft</SelectItem>
+            <SelectItem value="unpublished">Unpublished</SelectItem>
+          </SelectContent>
+        </Select>
       </div>
       {filtered.length ? (
         <div className="overflow-hidden rounded-lg border">

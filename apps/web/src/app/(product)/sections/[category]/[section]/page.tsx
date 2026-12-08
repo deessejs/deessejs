@@ -2,7 +2,6 @@ import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import Link from "next/link"
 import { ArrowLeft } from "lucide-react"
-import Image from "next/image"
 
 import { CatalogPreviewTabs } from "@/components/catalog/catalog-preview-tabs"
 import { SectionPreview } from "@/components/catalog/sections/preview"
@@ -14,8 +13,8 @@ import { getSectionSnippet } from "@/components/catalog/sections/snippets"
 import {
   getPublishedDesignSystemItem,
   getDesignSystemCategory,
-  registryItemUrl,
 } from "@/lib/published-design-system"
+import { PublishedDesignSystemDetail } from "@/components/catalog/published-design-system"
 
 export const dynamic = "force-dynamic"
 
@@ -66,7 +65,6 @@ export default async function SectionRoute({
   if (!match) {
     const item = await getPublishedDesignSystemItem("section", section)
     if (!item || getDesignSystemCategory(item) !== category) notFound()
-    const installUrl = registryItemUrl(item)
     return (
       <>
         <header className="border-b border-border px-6 py-16 lg:px-10">
@@ -78,25 +76,7 @@ export default async function SectionRoute({
             {item.description}
           </p>
         </header>
-        <section className="mx-auto max-w-7xl px-6 py-10">
-          {item.previewImageUrl && <Image src={item.previewImageUrl} alt={`Static preview of ${item.title}`} width={1200} height={675} unoptimized className="mb-8 h-auto w-full rounded-lg border" />}
-          <p className="mb-3 text-sm">
-            Install this published registry item in a shadcn project:
-          </p>
-          <pre className="overflow-x-auto rounded-lg border bg-muted p-4 text-sm">
-            <code>{`pnpm dlx shadcn@latest add ${installUrl}`}</code>
-          </pre>
-          <a className="mt-3 inline-block text-sm underline" href={installUrl}>
-            Open registry JSON payload
-          </a>
-          <pre className="mt-6 overflow-x-auto rounded-lg border bg-muted p-5 text-sm">
-            <code>
-              {item.files
-                .map((file) => `// ${file.path}\n${file.content}`)
-                .join("\n")}
-            </code>
-          </pre>
-        </section>
+        <PublishedDesignSystemDetail item={item} />
       </>
     )
   }

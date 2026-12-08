@@ -50,23 +50,40 @@ const designSystemActorProcedure = base.use(async ({ context, next }) => {
   return next({ context: { ...context, designSystemActorId: actorId } })
 })
 
+function toUseCaseOrpcError(error: DesignSystemUseCaseError) {
+  const codes = {
+    forbidden: "FORBIDDEN",
+    "not-found": "NOT_FOUND",
+    conflict: "CONFLICT",
+    "bad-request": "BAD_REQUEST",
+  } as const
+  return new ORPCError(codes[error.code], { message: error.message })
+}
+
+function toImageOrpcError(error: unknown) {
+  if (!(error instanceof Error)) return null
+  if (error.message === "DESIGN_SYSTEM_FORBIDDEN")
+    return new ORPCError("FORBIDDEN")
+  if (
+    ["DESIGN_SYSTEM_NOT_FOUND", "DESIGN_SYSTEM_IMAGE_NOT_FOUND"].includes(
+      error.message
+    )
+  ) {
+    return new ORPCError("NOT_FOUND")
+  }
+  if (error.message === "DESIGN_SYSTEM_IMAGE_INVALID") {
+    return new ORPCError("BAD_REQUEST", { message: error.message })
+  }
+  return null
+}
+
 function runUseCase<T>(operation: () => Promise<T>): Promise<T> {
   return operation().catch((error: unknown) => {
-    if (!(error instanceof DesignSystemUseCaseError)) {
-      if (error instanceof Error && error.message === "DESIGN_SYSTEM_FORBIDDEN") throw new ORPCError("FORBIDDEN")
-      if (error instanceof Error && ["DESIGN_SYSTEM_NOT_FOUND", "DESIGN_SYSTEM_IMAGE_NOT_FOUND"].includes(error.message)) throw new ORPCError("NOT_FOUND")
-      if (error instanceof Error && error.message === "DESIGN_SYSTEM_IMAGE_INVALID") throw new ORPCError("BAD_REQUEST", { message: error.message })
-      throw error
-    }
-    const code =
-      error.code === "forbidden"
-        ? "FORBIDDEN"
-        : error.code === "not-found"
-          ? "NOT_FOUND"
-          : error.code === "conflict"
-            ? "CONFLICT"
-            : "BAD_REQUEST"
-    throw new ORPCError(code, { message: error.message })
+    if (error instanceof DesignSystemUseCaseError)
+      throw toUseCaseOrpcError(error)
+    const mapped = toImageOrpcError(error)
+    if (mapped) throw mapped
+    throw error
   })
 }
 
@@ -144,25 +161,45 @@ export const validate = designSystemActorProcedure
 export const review = designSystemActorProcedure
   .input(DesignSystemReviewInputV1)
   .handler(({ context, input }) =>
-    runUseCase(() => reviewAdminDesignSystemDraft(context.designSystemActorId, input))
+    runUseCase(() =>
+      reviewAdminDesignSystemDraft(context.designSystemActorId, input)
+    )
   )
 
 export const createImageUpload = designSystemActorProcedure
   .input(DesignSystemImageUploadInputV1)
   .handler(({ context, input }) =>
-    runUseCase(() => createDesignSystemPreviewUpload({ ...input, actorId: context.designSystemActorId, storage: getAvatarStorage() }))
+    runUseCase(() =>
+      createDesignSystemPreviewUpload({
+        ...input,
+        actorId: context.designSystemActorId,
+        storage: getAvatarStorage(),
+      })
+    )
   )
 
 export const completeImageUpload = designSystemActorProcedure
   .input(DesignSystemImageCompleteInputV1)
   .handler(({ context, input }) =>
-    runUseCase(() => completeDesignSystemPreviewUpload({ ...input, actorId: context.designSystemActorId, storage: getAvatarStorage() }))
+    runUseCase(() =>
+      completeDesignSystemPreviewUpload({
+        ...input,
+        actorId: context.designSystemActorId,
+        storage: getAvatarStorage(),
+      })
+    )
   )
 
 export const previewLink = designSystemActorProcedure
   .input(DesignSystemPreviewLinkInputV1)
   .handler(({ context, input }) =>
-    runUseCase(() => createDesignSystemPreviewLink({ ...input, actorId: context.designSystemActorId, storage: getAvatarStorage() }))
+    runUseCase(() =>
+      createDesignSystemPreviewLink({
+        ...input,
+        actorId: context.designSystemActorId,
+        storage: getAvatarStorage(),
+      })
+    )
   )
 
 export const rollback = designSystemActorProcedure

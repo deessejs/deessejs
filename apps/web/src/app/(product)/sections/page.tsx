@@ -1,4 +1,7 @@
 import type { Metadata } from "next"
+import Link from "next/link"
+import { Button } from "@workspace/ui/components/button"
+import { Input } from "@workspace/ui/components/input"
 
 import { calculateCatalogCounts } from "@/components/catalog/catalog-counts"
 import { CatalogBrowserShell } from "@/components/catalog/catalog-browser-shell"
@@ -34,11 +37,19 @@ export const metadata: Metadata = {
  * Inlined from the previously-separate `SectionsBrowser` and
  * `SectionsCategoryGrid` orchestrators. UI is identical.
  */
-export default async function SectionsPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+export default async function SectionsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string }>
+}) {
   const query = (await searchParams).q?.trim().toLowerCase() ?? ""
-  const publishedItems = (await getPublishedDesignSystemItems()).filter((item) => item.type === "registry:block")
-  const dynamicItems = publishedItems.filter(
-    (item) => `${item.title} ${item.description} ${item.name} ${item.categories.join(" ")}`.toLowerCase().includes(query)
+  const publishedItems = (await getPublishedDesignSystemItems()).filter(
+    (item) => item.type === "registry:block"
+  )
+  const dynamicItems = publishedItems.filter((item) =>
+    `${item.title} ${item.description} ${item.name} ${item.categories.join(" ")}`
+      .toLowerCase()
+      .includes(query)
   )
   // Map each category to a representative section.
   const categoryToSection = new Map(
@@ -115,31 +126,47 @@ export default async function SectionsPage({ searchParams }: { searchParams: Pro
             Published registry Sections
           </h2>
           <form action="/sections" className="mb-5 flex gap-2">
-            <label className="sr-only" htmlFor="section-search">Search published Sections</label>
-            <input id="section-search" name="q" defaultValue={query} className="h-10 min-w-0 flex-1 rounded-md border bg-background px-3 text-sm" placeholder="Search published Sections" />
-            <button className="rounded-md border px-4 text-sm" type="submit">Search</button>
+            <label className="sr-only" htmlFor="section-search">
+              Search published Sections
+            </label>
+            <Input
+              id="section-search"
+              name="q"
+              defaultValue={query}
+              className="min-w-0 flex-1"
+              placeholder="Search published Sections"
+            />
+            <Button type="submit" variant="outline">
+              Search
+            </Button>
           </form>
-          {dynamicItems.length === 0 ? <p className="text-sm text-muted-foreground">No published Sections match this search.</p> : <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {dynamicItems.map((item) => (
-              <li className="rounded-lg border p-5" key={item.name}>
-                <a
-                  className="font-medium underline-offset-4 hover:underline"
-                  href={`/sections/${getDesignSystemCategory(item)}/${item.name}`}
-                >
-                  {item.title}
-                </a>
-                <p className="mt-2 text-sm text-muted-foreground">
-                  {item.description}
-                </p>
-                <a
-                  className="mt-4 inline-block text-sm underline"
-                  href={registryItemUrl(item)}
-                >
-                  View install payload
-                </a>
-              </li>
-            ))}
-          </ul>}
+          {dynamicItems.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              No published Sections match this search.
+            </p>
+          ) : (
+            <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {dynamicItems.map((item) => (
+                <li className="rounded-lg border p-5" key={item.name}>
+                  <Link
+                    className="font-medium underline-offset-4 hover:underline"
+                    href={`/sections/${getDesignSystemCategory(item)}/${item.name}`}
+                  >
+                    {item.title}
+                  </Link>
+                  <p className="mt-2 text-sm text-muted-foreground">
+                    {item.description}
+                  </p>
+                  <Link
+                    className="mt-4 inline-block text-sm underline"
+                    href={registryItemUrl(item)}
+                  >
+                    View install payload
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
       )}
     </>

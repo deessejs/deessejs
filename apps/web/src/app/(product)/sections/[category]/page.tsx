@@ -8,10 +8,10 @@ import {
 } from "@/components/catalog/sections/categories"
 import { SECTION_CATALOGUE } from "@/components/catalog/sections/catalogue"
 import { SectionsCategoryBrowserClient } from "@/components/catalog/sections/category-browser"
+import { PublishedDesignSystemCards } from "@/components/catalog/published-design-system"
 import {
   getPublishedDesignSystemItems,
   getDesignSystemCategory,
-  registryItemUrl,
 } from "@/lib/published-design-system"
 
 export const dynamic = "force-dynamic"
@@ -76,27 +76,7 @@ export default async function SectionsCategoryRoute({
             Published Sections in this category.
           </p>
         </header>
-        <ul className="mx-auto grid max-w-7xl gap-4 px-6 py-10 sm:grid-cols-2 lg:grid-cols-3">
-          {items.map((item) => (
-            <li className="rounded-lg border p-5" key={item.name}>
-              <a
-                className="font-medium underline-offset-4 hover:underline"
-                href={`/sections/${category}/${item.name}`}
-              >
-                {item.title}
-              </a>
-              <p className="mt-2 text-sm text-muted-foreground">
-                {item.description}
-              </p>
-              <a
-                className="mt-4 inline-block text-sm underline"
-                href={registryItemUrl(item)}
-              >
-                View install payload
-              </a>
-            </li>
-          ))}
-        </ul>
+        <PublishedDesignSystemCards items={items} />
       </>
     )
   }
@@ -119,27 +99,7 @@ export default async function SectionsCategoryRoute({
           <h2 className="mb-4 text-heading-32 font-medium">
             Published registry Sections
           </h2>
-          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {publishedItems.map((item) => (
-              <li className="rounded-lg border p-5" key={item.name}>
-                <a
-                  className="font-medium underline-offset-4 hover:underline"
-                  href={`/sections/${category}/${item.name}`}
-                >
-                  {item.title}
-                </a>
-                <p className="mt-2 text-sm text-muted-foreground">
-                  {item.description}
-                </p>
-                <a
-                  className="mt-4 inline-block text-sm underline"
-                  href={registryItemUrl(item)}
-                >
-                  View install payload
-                </a>
-              </li>
-            ))}
-          </ul>
+          <PublishedDesignSystemCards items={publishedItems} />
         </section>
       )}
     </>

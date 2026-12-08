@@ -18,6 +18,7 @@ import {
   resolveTemplateImageAccess,
 } from "@workspace/core/templates"
 import { checkApplicationDatabaseConnection } from "@workspace/core"
+import { cleanupExpiredDesignSystemPreviewUploads } from "@workspace/core/design-system"
 import { cleanupExpiredManagedReleaseUploads } from "@workspace/core/managed-releases/providers"
 import { mountBlogRoutes } from "./blog.js"
 import { mountChangelogRoutes } from "./changelog.js"
@@ -132,7 +133,10 @@ export const mountHttp = (api: Hono<ApiEnv>): void => {
     }
     const avatars = await cleanupAvatars(getAvatarStorage)
     const templateImages = await cleanupTemplateImageUploads(getAvatarStorage)
-    return c.json({ ...avatars, templateImages })
+    const designSystemImages = await cleanupExpiredDesignSystemPreviewUploads({
+      storage: getAvatarStorage(),
+    })
+    return c.json({ ...avatars, templateImages, designSystemImages })
   })
 
   api.get("/internal/managed-releases/cleanup", async (c) => {

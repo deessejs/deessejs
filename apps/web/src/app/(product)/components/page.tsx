@@ -1,4 +1,7 @@
 import type { Metadata } from "next"
+import Link from "next/link"
+import { Button } from "@workspace/ui/components/button"
+import { Input } from "@workspace/ui/components/input"
 
 import { calculateCatalogCounts } from "@/components/catalog/catalog-counts"
 import { CatalogBrowserShell } from "@/components/catalog/catalog-browser-shell"
@@ -33,11 +36,21 @@ export const metadata: Metadata = {
  * Inlined from the previously-separate `ComponentBrowser` and
  * `ComponentGrid` orchestrators. UI is identical.
  */
-export default async function ComponentsPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+export default async function ComponentsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string }>
+}) {
   const query = (await searchParams).q?.trim().toLowerCase() ?? ""
-  const publishedItems = (await getPublishedDesignSystemItems()).filter((item) => item.type === "registry:ui")
+  const publishedItems = (await getPublishedDesignSystemItems()).filter(
+    (item) => item.type === "registry:ui"
+  )
   const dynamicItems = publishedItems.filter(
-    (item) => item.type === "registry:ui" && `${item.title} ${item.description} ${item.name} ${item.categories.join(" ")}`.toLowerCase().includes(query)
+    (item) =>
+      item.type === "registry:ui" &&
+      `${item.title} ${item.description} ${item.name} ${item.categories.join(" ")}`
+        .toLowerCase()
+        .includes(query)
   )
   // First component of each category drives the index card preview.
   const componentByCategory = new Map(
@@ -122,31 +135,47 @@ export default async function ComponentsPage({ searchParams }: { searchParams: P
             Published registry components
           </h2>
           <form action="/components" className="mb-5 flex gap-2">
-            <label className="sr-only" htmlFor="component-search">Search published components</label>
-            <input id="component-search" name="q" defaultValue={query} className="h-10 min-w-0 flex-1 rounded-md border bg-background px-3 text-sm" placeholder="Search published components" />
-            <button className="rounded-md border px-4 text-sm" type="submit">Search</button>
+            <label className="sr-only" htmlFor="component-search">
+              Search published components
+            </label>
+            <Input
+              id="component-search"
+              name="q"
+              defaultValue={query}
+              className="min-w-0 flex-1"
+              placeholder="Search published components"
+            />
+            <Button type="submit" variant="outline">
+              Search
+            </Button>
           </form>
-          {dynamicItems.length === 0 ? <p className="text-sm text-muted-foreground">No published components match this search.</p> : <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {dynamicItems.map((item) => (
-              <li className="rounded-lg border p-5" key={item.name}>
-                <a
-                  className="font-medium underline-offset-4 hover:underline"
-                  href={`/components/${getDesignSystemCategory(item)}/${item.name}`}
-                >
-                  {item.title}
-                </a>
-                <p className="mt-2 text-sm text-muted-foreground">
-                  {item.description}
-                </p>
-                <a
-                  className="mt-4 inline-block text-sm underline"
-                  href={registryItemUrl(item)}
-                >
-                  View install payload
-                </a>
-              </li>
-            ))}
-          </ul>}
+          {dynamicItems.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              No published components match this search.
+            </p>
+          ) : (
+            <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {dynamicItems.map((item) => (
+                <li className="rounded-lg border p-5" key={item.name}>
+                  <Link
+                    className="font-medium underline-offset-4 hover:underline"
+                    href={`/components/${getDesignSystemCategory(item)}/${item.name}`}
+                  >
+                    {item.title}
+                  </Link>
+                  <p className="mt-2 text-sm text-muted-foreground">
+                    {item.description}
+                  </p>
+                  <Link
+                    className="mt-4 inline-block text-sm underline"
+                    href={registryItemUrl(item)}
+                  >
+                    View install payload
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
       )}
     </>

@@ -14,7 +14,12 @@ export {
   validateAdminDesignSystemDraft,
   DesignSystemUseCaseError,
 } from "./use-cases.js"
-export { createDesignSystemPreviewUpload, completeDesignSystemPreviewUpload, createDesignSystemPreviewLink } from "./images.js"
+export {
+  createDesignSystemPreviewUpload,
+  completeDesignSystemPreviewUpload,
+  createDesignSystemPreviewLink,
+} from "./images.js"
+export { cleanupExpiredDesignSystemPreviewUploads } from "./images.js"
 export {
   designSystemContentDigest,
   parseDesignSystemDraft,

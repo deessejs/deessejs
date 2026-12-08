@@ -3,15 +3,120 @@ import sharp from "sharp"
 import {
   completeDesignSystemImageUpload,
   createDesignSystemImageUpload,
+  deleteExpiredDesignSystemImageUpload,
   findDesignSystemImageUpload,
   getDesignSystemImageObject,
   getDesignSystemItem,
   isGlobalAdmin,
+  listExpiredDesignSystemImageUploads,
 } from "@workspace/database/queries/design-system"
 import type { ObjectStorage } from "@workspace/storage"
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024
 const ACCEPTED_TYPES = new Set(["image/jpeg", "image/png", "image/webp"])
+
+type UploadRow = NonNullable<
+  Awaited<ReturnType<typeof findDesignSystemImageUpload>>
+>
+
+async function readUploadBytes(storage: ObjectStorage, key: string) {
+  const result = await storage.getObject(key)
+  if (!result.body) throw new Error("DESIGN_SYSTEM_IMAGE_INVALID")
+  const chunks: Buffer[] = []
+  let length = 0
+  for await (const part of result.body) {
+    const chunk = Buffer.isBuffer(part) ? part : Buffer.from(part)
+    length += chunk.length
+    if (length > MAX_IMAGE_BYTES) throw new Error("DESIGN_SYSTEM_IMAGE_INVALID")
+    chunks.push(chunk)
+  }
+  return Buffer.concat(chunks)
+}
+
+function detectedImageType(format: string | undefined) {
+  if (format === "jpeg") return "image/jpeg"
+  if (format === "png") return "image/png"
+  if (format === "webp") return "image/webp"
+  return null
+}
+
+function validImageDimensions(input: {
+  width?: number | undefined
+  height?: number | undefined
+  pages?: number | undefined
+}) {
+  const { width, height, pages } = input
+  const hasDimensions = Boolean(width && height)
+  const fitsBounds = Boolean(width && height && width <= 4096 && height <= 4096)
+  const fitsPixelLimit = Boolean(
+    width && height && width * height <= 16_000_000
+  )
+  const isSingleFrame = (pages ?? 1) === 1
+  return hasDimensions && fitsBounds && fitsPixelLimit && isSingleFrame
+}
+
+async function normalizePreviewImage(
+  storage: ObjectStorage,
+  upload: UploadRow
+) {
+  const metadata = await storage.headObject(upload.stagedKey)
+  if (
+    metadata.contentLength !== upload.expectedByteSize ||
+    metadata.contentType !== upload.expectedContentType ||
+    metadata.contentLength > MAX_IMAGE_BYTES
+  ) {
+    throw new Error("DESIGN_SYSTEM_IMAGE_INVALID")
+  }
+  const image = sharp(await readUploadBytes(storage, upload.stagedKey), {
+    failOn: "warning",
+    limitInputPixels: 16_000_000,
+    pages: 1,
+  })
+  const dimensions = await image.metadata()
+  if (
+    detectedImageType(dimensions.format) !== upload.expectedContentType ||
+    !validImageDimensions(dimensions)
+  ) {
+    throw new Error("DESIGN_SYSTEM_IMAGE_INVALID")
+  }
+  const normalized = await image.autoOrient().webp().toBuffer()
+  if (normalized.length < 1 || normalized.length > MAX_IMAGE_BYTES)
+    throw new Error("DESIGN_SYSTEM_IMAGE_INVALID")
+  return normalized
+}
+
+async function removeStagedObject(storage: ObjectStorage, key: string) {
+  try {
+    await storage.deleteObject(key)
+  } catch {
+    // Expired upload cleanup retries failed staging deletions.
+  }
+}
+
+/** Delete expired, incomplete uploads in bounded retryable batches. */
+export async function cleanupExpiredDesignSystemPreviewUploads(input: {
+  storage: ObjectStorage
+  limit?: number
+}): Promise<{ deleted: number }> {
+  const now = new Date()
+  const uploads = await listExpiredDesignSystemImageUploads({
+    now,
+    limit: input.limit ?? 50,
+  })
+  let deleted = 0
+  for (const upload of uploads) {
+    try {
+      await input.storage.deleteObject(upload.stagedKey)
+      await input.storage.deleteObject(upload.objectKey)
+      if (await deleteExpiredDesignSystemImageUpload({ id: upload.id, now })) {
+        deleted += 1
+      }
+    } catch {
+      // Keep the database record so the next cleanup run can retry both deletes.
+    }
+  }
+  return { deleted }
+}
 
 export async function createDesignSystemPreviewUpload(input: {
   actorId: string
@@ -20,7 +125,12 @@ export async function createDesignSystemPreviewUpload(input: {
   byteSize: number
   storage: ObjectStorage
 }) {
-  if (!ACCEPTED_TYPES.has(input.contentType) || !Number.isInteger(input.byteSize) || input.byteSize < 1 || input.byteSize > MAX_IMAGE_BYTES) {
+  if (
+    !ACCEPTED_TYPES.has(input.contentType) ||
+    !Number.isInteger(input.byteSize) ||
+    input.byteSize < 1 ||
+    input.byteSize > MAX_IMAGE_BYTES
+  ) {
     throw new Error("DESIGN_SYSTEM_IMAGE_INVALID")
   }
   const nonce = randomUUID()
@@ -39,8 +149,18 @@ export async function createDesignSystemPreviewUpload(input: {
   })
   if (upload.status === "forbidden") throw new Error("DESIGN_SYSTEM_FORBIDDEN")
   if (upload.status === "not-found") throw new Error("DESIGN_SYSTEM_NOT_FOUND")
-  const uploadUrl = await input.storage.createUploadUrl({ key: stagedKey, contentType: input.contentType, expiresInSeconds: 300 })
-  return { uploadId: upload.uploadId, objectId: upload.objectId, uploadUrl, requiredHeaders: { "Content-Type": input.contentType }, expiresAt: expiresAt.toISOString() }
+  const uploadUrl = await input.storage.createUploadUrl({
+    key: stagedKey,
+    contentType: input.contentType,
+    expiresInSeconds: 300,
+  })
+  return {
+    uploadId: upload.uploadId,
+    objectId: upload.objectId,
+    uploadUrl,
+    requiredHeaders: { "Content-Type": input.contentType },
+    expiresAt: expiresAt.toISOString(),
+  }
 }
 
 export async function completeDesignSystemPreviewUpload(input: {
@@ -50,36 +170,35 @@ export async function completeDesignSystemPreviewUpload(input: {
   objectId: string
   storage: ObjectStorage
 }) {
-  const upload = await findDesignSystemImageUpload({ uploadId: input.uploadId, itemId: input.itemId, actorId: input.actorId })
-  if (!upload || upload.completedAt || upload.expiresAt.getTime() <= Date.now()) throw new Error("DESIGN_SYSTEM_IMAGE_NOT_FOUND")
-  const metadata = await input.storage.headObject(upload.stagedKey)
-  if (metadata.contentLength !== upload.expectedByteSize || metadata.contentType !== upload.expectedContentType || metadata.contentLength > MAX_IMAGE_BYTES) {
-    throw new Error("DESIGN_SYSTEM_IMAGE_INVALID")
-  }
-  const source = await input.storage.getObject(upload.stagedKey)
-  if (!source.body) throw new Error("DESIGN_SYSTEM_IMAGE_INVALID")
-  const chunks: Buffer[] = []
-  let byteLength = 0
-  for await (const part of source.body) {
-    const chunk = Buffer.isBuffer(part) ? part : Buffer.from(part)
-    byteLength += chunk.length
-    if (byteLength > MAX_IMAGE_BYTES) throw new Error("DESIGN_SYSTEM_IMAGE_INVALID")
-    chunks.push(chunk)
-  }
-  const image = sharp(Buffer.concat(chunks), { failOn: "warning", limitInputPixels: 16_000_000, pages: 1 })
-  const dimensions = await image.metadata()
-  const formatType = dimensions.format === "jpeg" ? "image/jpeg" : dimensions.format === "png" ? "image/png" : dimensions.format === "webp" ? "image/webp" : null
-  if (formatType !== upload.expectedContentType || (dimensions.pages ?? 1) !== 1 || !dimensions.width || !dimensions.height || dimensions.width > 4096 || dimensions.height > 4096 || dimensions.width * dimensions.height > 16_000_000) {
-    throw new Error("DESIGN_SYSTEM_IMAGE_INVALID")
-  }
-  const normalized = await image.autoOrient().webp().toBuffer()
-  if (!normalized.length || normalized.length > MAX_IMAGE_BYTES) throw new Error("DESIGN_SYSTEM_IMAGE_INVALID")
-  if (upload.objectId !== input.objectId) throw new Error("DESIGN_SYSTEM_IMAGE_NOT_FOUND")
-  await input.storage.putObject({ key: upload.objectKey, body: normalized, contentType: "image/webp", contentLength: normalized.length, ifNoneMatch: "*" })
-  const result = await completeDesignSystemImageUpload({ uploadId: input.uploadId, itemId: input.itemId, actorId: input.actorId, objectId: input.objectId, byteSize: normalized.length, verifiedAt: new Date() })
+  const upload = await findDesignSystemImageUpload({
+    uploadId: input.uploadId,
+    itemId: input.itemId,
+    actorId: input.actorId,
+  })
+  if (!upload || upload.completedAt || upload.expiresAt.getTime() <= Date.now())
+    throw new Error("DESIGN_SYSTEM_IMAGE_NOT_FOUND")
+  if (upload.objectId !== input.objectId)
+    throw new Error("DESIGN_SYSTEM_IMAGE_NOT_FOUND")
+  const normalized = await normalizePreviewImage(input.storage, upload)
+  await input.storage.putObject({
+    key: upload.objectKey,
+    body: normalized,
+    contentType: "image/webp",
+    contentLength: normalized.length,
+    ifNoneMatch: "*",
+  })
+  const result = await completeDesignSystemImageUpload({
+    uploadId: input.uploadId,
+    itemId: input.itemId,
+    actorId: input.actorId,
+    objectId: input.objectId,
+    byteSize: normalized.length,
+    verifiedAt: new Date(),
+  })
   if (result.status === "forbidden") throw new Error("DESIGN_SYSTEM_FORBIDDEN")
-  if (result.status !== "completed") throw new Error("DESIGN_SYSTEM_IMAGE_NOT_FOUND")
-  try { await input.storage.deleteObject(upload.stagedKey) } catch { /* expired upload cleanup can retry */ }
+  if (result.status !== "completed")
+    throw new Error("DESIGN_SYSTEM_IMAGE_NOT_FOUND")
+  await removeStagedObject(input.storage, upload.stagedKey)
   return { objectId: input.objectId }
 }
 
@@ -89,10 +208,27 @@ export async function createDesignSystemPreviewLink(input: {
   expectedRevision: number
   storage: ObjectStorage
 }) {
-  if (!(await isGlobalAdmin(input.actorId))) throw new Error("DESIGN_SYSTEM_FORBIDDEN")
+  if (!(await isGlobalAdmin(input.actorId)))
+    throw new Error("DESIGN_SYSTEM_FORBIDDEN")
   const item = await getDesignSystemItem(input.itemId)
-  if (!item?.draft || item.draft.revision !== input.expectedRevision || !item.draft.previewImageObjectId) throw new Error("DESIGN_SYSTEM_IMAGE_NOT_FOUND")
-  const image = await getDesignSystemImageObject({ itemId: input.itemId, objectId: item.draft.previewImageObjectId })
+  if (
+    !item?.draft ||
+    item.draft.revision !== input.expectedRevision ||
+    !item.draft.previewImageObjectId
+  )
+    throw new Error("DESIGN_SYSTEM_IMAGE_NOT_FOUND")
+  const image = await getDesignSystemImageObject({
+    itemId: input.itemId,
+    objectId: item.draft.previewImageObjectId,
+  })
   if (!image) throw new Error("DESIGN_SYSTEM_IMAGE_NOT_FOUND")
-  return { previewUrl: await input.storage.createDownloadUrl({ key: image.key, expiresInSeconds: 120 }), expiresInSeconds: 120, revision: item.draft.revision, contentDigest: item.draft.contentDigest }
+  return {
+    previewUrl: await input.storage.createDownloadUrl({
+      key: image.key,
+      expiresInSeconds: 120,
+    }),
+    expiresInSeconds: 120,
+    revision: item.draft.revision,
+    contentDigest: item.draft.contentDigest,
+  }
 }

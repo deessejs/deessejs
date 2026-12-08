@@ -1,5 +1,5 @@
 {
-  "id": "f4393b4f-2cda-4afc-a047-cc1ba0d18da5",
+  "id": "64dea9c1-7f5a-462f-bfe5-c703c35519ec",
   "prevId": "b6e8db03-9dd5-4d6f-b16d-fed6e5cf490a",
   "version": "7",
   "dialect": "postgresql",
@@ -5868,12 +5868,12 @@
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
-        "design_system_drafts_preview_image_object_id_storage_objects_id_fk": {
-          "name": "design_system_drafts_preview_image_object_id_storage_objects_id_fk",
+        "design_system_drafts_updated_by_user_id_fk": {
+          "name": "design_system_drafts_updated_by_user_id_fk",
           "tableFrom": "design_system_drafts",
-          "tableTo": "storage_objects",
+          "tableTo": "user",
           "columnsFrom": [
-            "preview_image_object_id"
+            "updated_by"
           ],
           "columnsTo": [
             "id"
@@ -5881,12 +5881,12 @@
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
-        "design_system_drafts_updated_by_user_id_fk": {
-          "name": "design_system_drafts_updated_by_user_id_fk",
+        "ds_drafts_preview_object_fk": {
+          "name": "ds_drafts_preview_object_fk",
           "tableFrom": "design_system_drafts",
-          "tableTo": "user",
+          "tableTo": "storage_objects",
           "columnsFrom": [
-            "updated_by"
+            "preview_image_object_id"
           ],
           "columnsTo": [
             "id"
@@ -5977,7 +5977,29 @@
           "default": "now()"
         }
       },
-      "indexes": {},
+      "indexes": {
+        "design_system_image_uploads_expiry_idx": {
+          "name": "design_system_image_uploads_expiry_idx",
+          "columns": [
+            {
+              "expression": "completed_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "expires_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
       "foreignKeys": {
         "design_system_image_uploads_item_id_design_system_items_id_fk": {
           "name": "design_system_image_uploads_item_id_design_system_items_id_fk",
@@ -6257,9 +6279,20 @@
       "columns": {
         "id": {
           "name": "id",
-          "type": "bigserial",
+          "type": "bigint",
           "primaryKey": true,
-          "notNull": true
+          "notNull": true,
+          "identity": {
+            "type": "byDefault",
+            "name": "design_system_reviews_id_seq",
+            "schema": "public",
+            "increment": "1",
+            "startWith": "1",
+            "minValue": "1",
+            "maxValue": "9223372036854775807",
+            "cache": "1",
+            "cycle": false
+          }
         },
         "item_id": {
           "name": "item_id",
@@ -6463,12 +6496,12 @@
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
-        "design_system_versions_preview_image_object_id_storage_objects_id_fk": {
-          "name": "design_system_versions_preview_image_object_id_storage_objects_id_fk",
+        "design_system_versions_published_by_user_id_fk": {
+          "name": "design_system_versions_published_by_user_id_fk",
           "tableFrom": "design_system_versions",
-          "tableTo": "storage_objects",
+          "tableTo": "user",
           "columnsFrom": [
-            "preview_image_object_id"
+            "published_by"
           ],
           "columnsTo": [
             "id"
@@ -6476,12 +6509,12 @@
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
-        "design_system_versions_published_by_user_id_fk": {
-          "name": "design_system_versions_published_by_user_id_fk",
+        "ds_versions_preview_object_fk": {
+          "name": "ds_versions_preview_object_fk",
           "tableFrom": "design_system_versions",
-          "tableTo": "user",
+          "tableTo": "storage_objects",
           "columnsFrom": [
-            "published_by"
+            "preview_image_object_id"
           ],
           "columnsTo": [
             "id"
