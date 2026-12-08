@@ -3,7 +3,7 @@ import { requireAdmin } from "@/lib/admin-auth"
 import { orpc } from "@/lib/orpc"
 import { DesignSystemCatalogue } from "@/components/admin/design-system/catalogue"
 
-export default async function DesignSystemPage() {
+export default async function Page() {
   await requireAdmin()
   const { items } = await orpc.admin.designSystem.list()
   return (
