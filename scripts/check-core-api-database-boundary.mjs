@@ -100,42 +100,53 @@ export function inspectSource(sourceText, sourcePath, packageName, options = {})
   }
 
   function collectAliases(node) {
-    if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer && ts.isIdentifier(node.initializer) && queryImports.has(node.initializer.text)) {
-      queryAliases.add(node.name.text)
-    }
+    if (!ts.isVariableDeclaration(node) || !ts.isIdentifier(node.name)) return ts.forEachChild(node, collectAliases)
+    if (!node.initializer || !ts.isIdentifier(node.initializer)) return ts.forEachChild(node, collectAliases)
+    if (queryImports.has(node.initializer.text)) queryAliases.add(node.name.text)
     ts.forEachChild(node, collectAliases)
   }
 
-  function visit(node) {
-    if (ts.isImportDeclaration(node) && ts.isStringLiteralLike(node.moduleSpecifier)) {
-      inspect(node.moduleSpecifier, node.moduleSpecifier.text, node)
-    } else if (ts.isExportDeclaration(node) && node.moduleSpecifier && ts.isStringLiteralLike(node.moduleSpecifier)) {
-      inspect(node.moduleSpecifier, node.moduleSpecifier.text, node)
-    } else if (ts.isExportDeclaration(node) && !node.moduleSpecifier && node.exportClause && ts.isNamedExports(node.exportClause)) {
-      for (const element of node.exportClause.elements) {
-        if (queryImports.has(element.propertyName?.text ?? element.name.text) || queryAliases.has(element.propertyName?.text ?? element.name.text)) {
-          const { line } = sourceFile.getLineAndCharacterOfPosition(element.getStart(sourceFile))
-          findings.push(`${normalizedPath}: Core cannot re-export database query imports:${line + 1}`)
-        }
-      }
-    } else if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument) && ts.isStringLiteralLike(node.argument.literal)) {
-      inspect(node.argument.literal, node.argument.literal.text, node)
-    } else if (ts.isCallExpression(node)) {
-      const isDynamicImport = node.expression.kind === ts.SyntaxKind.ImportKeyword
-      const isRequire = ts.isIdentifier(node.expression) && node.expression.text === "require"
-      if ((isDynamicImport || isRequire) && node.arguments.length > 0 && ts.isStringLiteralLike(node.arguments[0])) {
-        inspect(node.arguments[0], node.arguments[0].text, node)
-      }
-    } else if (ts.isImportEqualsDeclaration(node) && ts.isExternalModuleReference(node.moduleReference) && node.moduleReference.expression && ts.isStringLiteralLike(node.moduleReference.expression)) {
-      inspect(node.moduleReference.expression, node.moduleReference.expression.text, node)
-    } else if (packageName === "core" && ts.isVariableStatement(node) && node.modifiers?.some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword)) {
-      for (const declaration of node.declarationList.declarations) {
-        if (ts.isIdentifier(declaration.name) && declaration.initializer && ts.isIdentifier(declaration.initializer) && (queryImports.has(declaration.initializer.text) || queryAliases.has(declaration.initializer.text))) {
-          const { line } = sourceFile.getLineAndCharacterOfPosition(declaration.getStart(sourceFile))
-          findings.push(`${normalizedPath}: Core cannot export a local alias of a database query import:${line + 1}`)
-        }
-      }
+  function isQueryAlias(declaration) {
+    if (!ts.isIdentifier(declaration.name) || !declaration.initializer || !ts.isIdentifier(declaration.initializer)) return false
+    return queryImports.has(declaration.initializer.text) || queryAliases.has(declaration.initializer.text)
+  }
+
+  function inspectDynamicCall(node) {
+    const dynamicLoad = node.expression.kind === ts.SyntaxKind.ImportKeyword || (ts.isIdentifier(node.expression) && node.expression.text === "require")
+    if (!dynamicLoad || node.arguments.length === 0) return
+    const specifier = node.arguments[0]
+    if (specifier && ts.isStringLiteralLike(specifier)) return inspect(specifier, specifier.text, node)
+    const { line } = sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile))
+    findings.push(`${normalizedPath}: non-literal dynamic module specifier cannot be boundary-checked:${line + 1}`)
+  }
+
+  function inspectLocalReExport(node) {
+    if (node.moduleSpecifier || !node.exportClause || !ts.isNamedExports(node.exportClause)) return
+    for (const element of node.exportClause.elements) {
+      const localName = element.propertyName?.text ?? element.name.text
+      if (!queryImports.has(localName) && !queryAliases.has(localName)) continue
+      const { line } = sourceFile.getLineAndCharacterOfPosition(element.getStart(sourceFile))
+      findings.push(`${normalizedPath}: Core cannot re-export database query imports:${line + 1}`)
     }
+  }
+
+  function inspectLocalAliasExports(node) {
+    if (packageName !== "core" || !ts.isVariableStatement(node) || !node.modifiers?.some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword)) return
+    for (const declaration of node.declarationList.declarations) {
+      if (!isQueryAlias(declaration)) continue
+      const { line } = sourceFile.getLineAndCharacterOfPosition(declaration.getStart(sourceFile))
+      findings.push(`${normalizedPath}: Core cannot export a local alias of a database query import:${line + 1}`)
+    }
+  }
+
+  function visit(node) {
+    if (ts.isImportDeclaration(node) && ts.isStringLiteralLike(node.moduleSpecifier)) inspect(node.moduleSpecifier, node.moduleSpecifier.text, node)
+    if (ts.isExportDeclaration(node) && node.moduleSpecifier && ts.isStringLiteralLike(node.moduleSpecifier)) inspect(node.moduleSpecifier, node.moduleSpecifier.text, node)
+    if (ts.isExportDeclaration(node)) inspectLocalReExport(node)
+    if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument) && ts.isStringLiteralLike(node.argument.literal)) inspect(node.argument.literal, node.argument.literal.text, node)
+    if (ts.isCallExpression(node)) inspectDynamicCall(node)
+    if (ts.isImportEqualsDeclaration(node) && ts.isExternalModuleReference(node.moduleReference) && node.moduleReference.expression && ts.isStringLiteralLike(node.moduleReference.expression)) inspect(node.moduleReference.expression, node.moduleReference.expression.text, node)
+    if (ts.isVariableStatement(node)) inspectLocalAliasExports(node)
     ts.forEachChild(node, visit)
   }
 

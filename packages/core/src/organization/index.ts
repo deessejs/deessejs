@@ -20,3 +20,4 @@ export {
   type PendingAccountInvitation,
   type PendingOrganizationInvitation,
 } from "./persistence.js"
+export { hasOrganizationProEntitlement, subscriptionGrantsPro } from "./entitlement.js"

@@ -1,11 +1,12 @@
 import { z } from "zod"
-import { listPublishedBlocks, resolvePublishedBlock } from "@workspace/core/blocks"
+import { listPublishedBlocksForCaller, resolvePublishedBlockForCaller } from "@workspace/core/blocks"
 import { base } from "../base.js"
-import { callerHasActiveOrganizationPro } from "../organization-entitlement.js"
 
 export const list = base.handler(async ({ context }) => {
-  const hasPro = await callerHasActiveOrganizationPro(context)
-  const rows = await listPublishedBlocks(hasPro)
+  const rows = await listPublishedBlocksForCaller({
+    ...(context.user?.id ? { userId: context.user.id } : {}),
+    activeOrganizationId: context.session?.activeOrganizationId ?? null,
+  })
   return {
     blocks: rows.map((row) => ({
       ...row,
@@ -18,11 +19,11 @@ export const resolve = base
     z.object({ organizationSlug: z.string().min(1), slug: z.string().min(1) })
   )
   .handler(async ({ input, context }) => {
-    const hasPro = await callerHasActiveOrganizationPro(context)
-    const row = await resolvePublishedBlock({
+    const row = await resolvePublishedBlockForCaller({
       organizationSlug: input.organizationSlug,
       slug: input.slug,
-      hasPro,
+      ...(context.user?.id ? { userId: context.user.id } : {}),
+      activeOrganizationId: context.session?.activeOrganizationId ?? null,
     })
     return row
       ? {

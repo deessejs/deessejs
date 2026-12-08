@@ -1,372 +1,122 @@
-import { createHash, randomUUID } from "node:crypto"
 import { ORPCError } from "@orpc/server"
 import { z } from "zod"
-import { hasManagingRole } from "@workspace/auth/organization/roles"
-import { hasOrganizationProEntitlement } from "@workspace/auth/organization/entitlement"
-import { callerHasActiveOrganizationPro } from "../../organization-entitlement.js"
 import { MAX_MANAGED_ARCHIVE_BYTES } from "@workspace/registry/v1"
+import {
+  beginManagedRelease,
+  finalizeManagedRelease,
+  listManagedReleasesForCaller,
+  resolveManagedRelease,
+  withdrawManagedRelease,
+  ManagedReleaseUseCaseError,
+  ManagedReleaseArchiveValidationError,
+  ManagedReleaseUploadExpiredError,
+  ManagedReleaseVersionNotNewerError,
+  ManagedReleaseInsertFailedError,
+} from "@workspace/core/managed-releases"
+import { cleanupExpiredManagedReleaseUploads } from "@workspace/core/managed-releases/providers"
 import { authGuard } from "../../auth-middleware.js"
 import { adminProcedure } from "../../admin-middleware.js"
 import { base } from "../../base.js"
-import {
-  cleanupExpiredManagedReleaseUploads,
-} from "@workspace/core/managed-releases/providers"
-import { getManagedReleaseStorage } from "@workspace/core/managed-releases/storage"
-import {
-  createManagedReleaseUpload,
-  failManagedReleaseUpload,
-  finalizeManagedReleaseUploadFromStaging,
-  ManagedReleaseArchiveValidationError,
-  findManagedBlockReleaseRequirement,
-  findManagedBlockTarget,
-  getManagedReleaseById,
-  getManagedReleaseMemberRole,
-  findManagedReleaseOrganization,
-  findManagedReleaseOrganizationDestination,
-  findManagedReleaseTargetId,
-  getManagedReleaseTargetAccess,
-  findManagedReleaseUpload,
-  findManagedReleaseUploadByKey,
-  findManagedReleaseVersion,
-  findManagedTemplateReleaseRequirement,
-  findManagedTemplateTarget,
-  isCurrentManagedReleaseAdmin,
-  listEligibleManagedReleases,
-  listManagedReleases,
-  listManagedReleaseVersions,
-  listPublicPaidManagedReleaseTargets,
-  withdrawManagedReleaseById,
-  ManagedReleaseInsertFailedError,
-  ManagedReleaseUploadExpiredError,
-  ManagedReleaseVersionNotNewerError,
-  type ManagedReleaseRecord,
-  type ManagedReleaseUpload,
-} from "@workspace/core/managed-releases"
 
 const stableVersion = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/
-function compareVersion(left: string, right: string): number {
-  const a = left.split(".").map(BigInt)
-  const b = right.split(".").map(BigInt)
-  for (let index = 0; index < 3; index += 1) {
-    if ((a[index] ?? 0) !== (b[index] ?? 0)) return (a[index] ?? 0) < (b[index] ?? 0) ? -1 : 1
-  }
-  return 0
-}
-function sha(bytes: Uint8Array): string { return createHash("sha256").update(bytes).digest("hex") }
-
-type Target = { kind: "template" | "block"; targetId: string; destination: string }
-async function findTarget(kind: "template" | "block", slug: string, destination: string) {
-  const targetId = await findManagedReleaseTargetId({ kind, slug, destination })
-  if (!targetId) throw new ORPCError("NOT_FOUND")
-  return targetId
-}
-type AuthorizedOwner =
-  | { ownerType: "platform"; organizationId: null; slug: string }
-  | { ownerType: "organization"; organizationId: string; slug: string }
-
-async function requirePlatformAdmin(userId: string) {
-  if (!(await isCurrentManagedReleaseAdmin(userId)))
-    throw new ORPCError("FORBIDDEN")
-}
-
-async function requireOrganizationPublisher(userId: string, organizationId: string) {
-  const role = await getManagedReleaseMemberRole({ userId, organizationId })
-  if (!role) throw new ORPCError("NOT_FOUND")
-  if (!hasManagingRole(role) || !(await hasOrganizationProEntitlement(userId, organizationId))) {
-    throw new ORPCError("FORBIDDEN", { message: "Organization publishing requires a managing role and an assigned active Pro seat." })
-  }
-}
-
-async function authorizeTemplateTarget(userId: string, destination: string, targetId: string): Promise<AuthorizedOwner> {
-  const row = await findManagedTemplateTarget(targetId)
-  if (!row) throw new ORPCError("NOT_FOUND")
-  if (row.ownerType === "platform") {
-    if (destination !== "deessejs") throw new ORPCError("FORBIDDEN")
-    await requirePlatformAdmin(userId)
-    return { ownerType: "platform", organizationId: null, slug: row.slug }
-  }
-  const organizationId = row.organizationId
-  if (!organizationId) throw new ORPCError("NOT_FOUND")
-  if (destination !== organizationId) {
-    const org = await findManagedReleaseOrganizationDestination({
-      organizationId,
-      destination,
-    })
-    if (!org) throw new ORPCError("FORBIDDEN")
-  }
-  await requireOrganizationPublisher(userId, organizationId)
-  return { ownerType: "organization", organizationId, slug: row.slug }
-}
-
-async function authorizeBlockTarget(userId: string, destination: string, targetId: string): Promise<AuthorizedOwner> {
-  const row = await findManagedBlockTarget(targetId)
-  if (!row) throw new ORPCError("NOT_FOUND")
-  if (row.ownerType === "platform") {
-    if (row.publicationState !== "current" || row.reviewStatus !== "approved") throw new ORPCError("NOT_FOUND")
-    if (destination !== "deessejs") throw new ORPCError("FORBIDDEN")
-    await requirePlatformAdmin(userId)
-    return { ownerType: "platform", organizationId: null, slug: row.slug }
-  }
-  if (row.publicationState !== "private" && (row.publicationState !== "current" || row.reviewStatus !== "approved")) throw new ORPCError("NOT_FOUND")
-  const organizationId = row.organizationId
-  if (!organizationId) throw new ORPCError("NOT_FOUND")
-  const org = await findManagedReleaseOrganizationDestination({
-    organizationId,
-    destination,
-  })
-  if (!org) throw new ORPCError("FORBIDDEN")
-  await requireOrganizationPublisher(userId, organizationId)
-  return { ownerType: "organization", organizationId, slug: row.slug }
-}
-
-async function authorizeTarget(userId: string, target: Target): Promise<AuthorizedOwner> {
-  return target.kind === "template"
-    ? authorizeTemplateTarget(userId, target.destination, target.targetId)
-    : authorizeBlockTarget(userId, target.destination, target.targetId)
-}
-
 const beginInput = z.object({
-  kind: z.enum(["template", "block"]), slug: z.string().min(1).max(100), destination: z.string().min(1),
-  version: z.string().regex(stableVersion), digest: z.string().regex(/^[a-f0-9]{64}$/), descriptorDigest: z.string().regex(/^[a-f0-9]{64}$/),
-  archiveSize: z.number().int().positive().max(MAX_MANAGED_ARCHIVE_BYTES), idempotencyKey: z.string().uuid(),
+  kind: z.enum(["template", "block"]),
+  slug: z.string().min(1).max(100),
+  destination: z.string().min(1),
+  version: z.string().regex(stableVersion),
+  digest: z.string().regex(/^[a-f0-9]{64}$/),
+  descriptorDigest: z.string().regex(/^[a-f0-9]{64}$/),
+  archiveSize: z.number().int().positive().max(MAX_MANAGED_ARCHIVE_BYTES),
+  idempotencyKey: z.string().uuid(),
 })
 
-async function resumeUploadAttempt(attempt: ManagedReleaseUpload, fingerprint: string) {
-  if (attempt.requestFingerprint !== fingerprint) throw new ORPCError("CONFLICT", { message: "IDEMPOTENCY_KEY_REUSED" })
-  const targetId = attempt.kind === "template" ? attempt.templateId : attempt.blockPublicationId
-  if (!targetId) throw new ORPCError("CONFLICT", { message: "UPLOAD_ATTEMPT_EXPIRED" })
-  const release = await findManagedReleaseVersion({
-    kind: attempt.kind,
-    targetId,
-    version: attempt.version,
-  })
-  if (release?.digest === attempt.digest && release.descriptorDigest === attempt.descriptorDigest) {
-    if (attempt.state === "pending") {
-      await failManagedReleaseUpload(attempt.id)
-      const { staging } = getManagedReleaseStorage()
-      await staging.deleteObject(attempt.stagedKey)
-    }
-    return { uploadId: "", uploadUrl: "", alreadyPublished: true }
+function mapUseCaseFailure(error: ManagedReleaseUseCaseError): never {
+  const message = error.failure.message
+  switch (error.failure.kind) {
+    case "unauthorized": throw new ORPCError("UNAUTHORIZED", message ? { message } : undefined)
+    case "forbidden": throw new ORPCError("FORBIDDEN", message ? { message } : undefined)
+    case "not-found": throw new ORPCError("NOT_FOUND", message ? { message } : undefined)
+    case "conflict": throw new ORPCError("CONFLICT", message ? { message } : undefined)
+    case "bad-request": throw new ORPCError("BAD_REQUEST", message ? { message } : undefined)
+    case "internal": throw new ORPCError("INTERNAL_SERVER_ERROR", message ? { message } : undefined)
   }
-  if (attempt.state === "completed") throw new ORPCError("CONFLICT", { message: "UPLOAD_ATTEMPT_EXPIRED" })
-  if (attempt.state !== "pending" || attempt.expiresAt <= new Date()) throw new ORPCError("CONFLICT", { message: "UPLOAD_ATTEMPT_EXPIRED" })
-  const { staging } = getManagedReleaseStorage()
-  return { uploadId: attempt.id, uploadUrl: await staging.createUploadUrl({ key: attempt.stagedKey, contentType: "application/gzip", expiresInSeconds: 300 }), alreadyPublished: false }
+}
+
+function mapFinalizationError(error: unknown): never {
+  if (error instanceof ManagedReleaseArchiveValidationError) {
+    const message = error.reason === "digest"
+      ? "Uploaded archive size or digest does not match the publish request."
+      : "Embedded descriptor digest does not match the publish request."
+    throw new ORPCError("BAD_REQUEST", { message })
+  }
+  if (error instanceof ManagedReleaseUploadExpiredError) throw new ORPCError("CONFLICT", { message: "UPLOAD_ATTEMPT_EXPIRED" })
+  if (error instanceof ManagedReleaseVersionNotNewerError) throw new ORPCError("CONFLICT", { message: "VERSION_NOT_NEWER" })
+  if (error instanceof ManagedReleaseInsertFailedError) throw new ORPCError("INTERNAL_SERVER_ERROR")
+  throw error
+}
+
+function mapUseCaseError(error: unknown): never {
+  if (error instanceof ManagedReleaseUseCaseError) return mapUseCaseFailure(error)
+  return mapFinalizationError(error)
 }
 
 const begin = base.input(beginInput).use(authGuard).handler(async ({ input, context }) => {
-  const targetId = await findTarget(input.kind, input.slug, input.destination)
-  const owner = await authorizeTarget(context.user.id, { ...input, targetId })
-  const fingerprint = sha(Buffer.from(JSON.stringify({ ...input, destination: owner.organizationId ?? "deessejs", slug: owner.slug })))
-  const attempt = await findManagedReleaseUploadByKey({
-    userId: context.user.id,
-    idempotencyKey: input.idempotencyKey,
-  })
-  if (attempt) return resumeUploadAttempt(attempt, fingerprint)
-  const sameVersion = await findManagedReleaseVersion({
-    kind: input.kind,
-    targetId,
-    version: input.version,
-  })
-  if (sameVersion) {
-    if (sameVersion.digest !== input.digest || sameVersion.descriptorDigest !== input.descriptorDigest) throw new ORPCError("CONFLICT", { message: "VERSION_ALREADY_PUBLISHED" })
-    return { uploadId: "", uploadUrl: "", alreadyPublished: true }
+  try {
+    return await beginManagedRelease({ ...input, userId: context.user.id })
+  } catch (error) {
+    return mapUseCaseError(error)
   }
-  const versions = await listManagedReleaseVersions({
-    kind: input.kind,
-    targetId,
-  })
-  const highest = versions.map((item) => item.version).sort(compareVersion).at(-1)
-  if (highest && compareVersion(input.version, highest) <= 0) throw new ORPCError("CONFLICT", { message: "VERSION_NOT_NEWER" })
-  const id = randomUUID()
-  const stagedKey = `managed-releases/staging/${id}`
-  const expiresAt = new Date(Date.now() + 15 * 60_000)
-  const values = { id, idempotencyKey: input.idempotencyKey, requestFingerprint: fingerprint, kind: input.kind, ownerType: owner.ownerType, organizationId: owner.organizationId, templateId: input.kind === "template" ? targetId : null, blockPublicationId: input.kind === "block" ? targetId : null, slug: owner.slug, version: input.version, digest: input.digest, descriptorDigest: input.descriptorDigest, archiveSize: input.archiveSize, stagedKey, expiresAt, createdBy: context.user.id }
-  const created = await createManagedReleaseUpload(values)
-  if (!created) {
-    const raced = await findManagedReleaseUploadByKey({
-      userId: context.user.id,
-      idempotencyKey: input.idempotencyKey,
-    })
-    if (!raced) throw new ORPCError("CONFLICT", { message: "IDEMPOTENCY_KEY_REUSED" })
-    return resumeUploadAttempt(raced, fingerprint)
-  }
-  const { staging } = getManagedReleaseStorage()
-  return { uploadId: id, uploadUrl: await staging.createUploadUrl({ key: stagedKey, contentType: "application/gzip", expiresInSeconds: 300 }), alreadyPublished: false }
 })
 
 const finalize = base.input(z.object({ uploadId: z.string().uuid() })).use(authGuard).handler(async ({ input, context }) => {
-  const attempt = await findManagedReleaseUpload(input.uploadId)
-  if (!attempt || attempt.createdBy !== context.user.id || attempt.state !== "pending" || attempt.expiresAt <= new Date()) throw new ORPCError("NOT_FOUND")
-  const targetId = attempt.kind === "template" ? attempt.templateId : attempt.blockPublicationId
-  if (!targetId) throw new ORPCError("NOT_FOUND")
-  await authorizeTarget(context.user.id, { kind: attempt.kind, targetId, destination: attempt.organizationId ?? "deessejs" })
-  const { staging, sealed } = getManagedReleaseStorage()
   try {
-    return await finalizeManagedReleaseUploadFromStaging({
-      upload: attempt,
-      targetId,
-      publishedBy: context.user.id,
-      staging,
-      sealed,
-    })
+    return await finalizeManagedRelease({ uploadId: input.uploadId, userId: context.user.id })
   } catch (error) {
-    if (error instanceof ManagedReleaseArchiveValidationError && error.reason === "digest") {
-      throw new ORPCError("BAD_REQUEST", { message: "Uploaded archive size or digest does not match the publish request." })
-    }
-    if (error instanceof ManagedReleaseArchiveValidationError) {
-      throw new ORPCError("BAD_REQUEST", { message: "Embedded descriptor digest does not match the publish request." })
-    }
-    if (error instanceof ManagedReleaseUploadExpiredError) {
-      throw new ORPCError("CONFLICT", { message: "UPLOAD_ATTEMPT_EXPIRED" })
-    }
-    if (error instanceof ManagedReleaseVersionNotNewerError) {
-      throw new ORPCError("CONFLICT", { message: "VERSION_NOT_NEWER" })
-    }
-    if (error instanceof ManagedReleaseInsertFailedError) {
-      throw new ORPCError("INTERNAL_SERVER_ERROR")
-    }
-    throw error
+    return mapUseCaseError(error)
   }
 })
 
 const list = base.input(z.object({ organizationSlug: z.string().optional() })).handler(async ({ input, context }) => {
-  let orgId: string | undefined
-  if (input.organizationSlug) {
-    if (!context.user) throw new ORPCError("UNAUTHORIZED")
-    const org = await findManagedReleaseOrganization({
-      userId: context.user.id,
-      organizationSlug: input.organizationSlug,
+  try {
+    return await listManagedReleasesForCaller({
+      ...(input.organizationSlug ? { organizationSlug: input.organizationSlug } : {}),
+      ...(context.user ? { userId: context.user.id } : {}),
+      ...(context.session?.activeOrganizationId ? { activeOrganizationId: context.session.activeOrganizationId } : {}),
     })
-    if (!org) throw new ORPCError("FORBIDDEN")
-    orgId = org.id
-    if (!(await hasOrganizationProEntitlement(context.user.id, org.id))) throw new ORPCError("FORBIDDEN", { message: "An active assigned Pro seat is required to access organization releases." })
+  } catch (error) {
+    if (input.organizationSlug && error instanceof ManagedReleaseUseCaseError && error.failure.kind === "not-found") {
+      throw new ORPCError("FORBIDDEN")
+    }
+    return mapUseCaseError(error)
   }
-  const rows = await listManagedReleases(orgId ? { organizationId: orgId } : {})
-  const hasPro = await callerHasActiveOrganizationPro(context)
-  let paidTemplateIds = new Set<string>()
-  let paidBlockIds = new Set<string>()
-  if (!hasPro && !orgId) {
-    const paidTargets = await listPublicPaidManagedReleaseTargets()
-    paidTemplateIds = new Set(paidTargets.templateIds)
-    paidBlockIds = new Set(paidTargets.blockPublicationIds)
-  }
-  const releases = rows.filter((row) => releaseIsVisible(row, hasPro, paidTemplateIds, paidBlockIds))
-  return { releases: releases.map(({ previewKey, ...row }) => ({ ...row, hasPreview: previewKey !== null })) }
 })
 
-function releaseIsVisible(
-  row: { kind: string; templateId: string | null; blockPublicationId: string | null },
-  hasPro: boolean,
-  paidTemplateIds: Set<string>,
-  paidBlockIds: Set<string>
-) {
-  if (hasPro) return true
-  if (row.kind === "template") return row.templateId !== null && !paidTemplateIds.has(row.templateId)
-  return row.blockPublicationId !== null && !paidBlockIds.has(row.blockPublicationId)
-}
-
-async function resolveOrganizationScope(organizationSlug: string | undefined, caller: { id: string } | null | undefined) {
-  if (!organizationSlug) return undefined
-  if (!caller) throw new ORPCError("UNAUTHORIZED")
-  const org = await findManagedReleaseOrganization({
-    userId: caller.id,
-    organizationSlug,
-  })
-  if (!org) throw new ORPCError("NOT_FOUND")
-  if (!(await hasOrganizationProEntitlement(caller.id, org.id))) {
-    throw new ORPCError("FORBIDDEN", { message: "An active assigned Pro seat is required to access this organization release." })
-  }
-  return org.id
-}
-
-async function managedResolutionRequired(kind: "template" | "block", slug: string, ownerType: "platform" | "organization", organizationId?: string) {
-  if (kind === "template") {
-    const target = await findManagedTemplateReleaseRequirement({
-      slug,
-      ownerType,
-      ...(organizationId ? { organizationId } : {}),
+const resolve = base.input(z.object({
+  kind: z.enum(["template", "block"]),
+  slug: z.string().min(1),
+  organizationSlug: z.string().optional(),
+  version: z.string().regex(stableVersion).optional(),
+})).handler(async ({ input, context }) => {
+  try {
+    return await resolveManagedRelease({
+      kind: input.kind,
+      slug: input.slug,
+      ...(input.organizationSlug ? { organizationSlug: input.organizationSlug } : {}),
+      ...(input.version ? { version: input.version } : {}),
+      ...(context.user ? { userId: context.user.id } : {}),
+      ...(context.session?.activeOrganizationId ? { activeOrganizationId: context.session.activeOrganizationId } : {}),
     })
-    return {
-      required: ownerType === "organization" || target?.access === "paid" || target?.sourceType === "managed",
-      paid: ownerType === "platform" && target?.access === "paid",
-    }
+  } catch (error) {
+    return mapUseCaseError(error)
   }
-  const target = await findManagedBlockReleaseRequirement({
-    slug,
-    ownerType,
-    ...(organizationId ? { organizationId } : {}),
-  })
-  return {
-    required: ownerType === "organization" || target?.access === "paid",
-    paid: ownerType === "platform" && target?.access === "paid",
-  }
-}
-
-async function findEligibleRelease(input: { kind: "template" | "block"; slug: string; version?: string }, ownerType: "platform" | "organization", organizationId?: string) {
-  const rows = await listEligibleManagedReleases({
-    kind: input.kind,
-    slug: input.slug,
-    ownerType,
-    ...(organizationId ? { organizationId } : {}),
-    ...(input.version ? { version: input.version } : {}),
-  })
-  const eligible = rows.filter((row) => row.status === "ready").sort((a, b) => compareVersion(b.version, a.version))
-  return input.version ? eligible.find((row) => row.version === input.version) : eligible[0]
-}
-
-async function authorizeResolvedRelease(release: ManagedReleaseRecord, context: Parameters<typeof callerHasActiveOrganizationPro>[0]) {
-  if (release.ownerType === "organization") return
-  let access: string | undefined
-  if (release.kind === "template") {
-    const targetId = release.templateId
-    if (!targetId) throw new ORPCError("NOT_FOUND")
-    access = await getManagedReleaseTargetAccess({ kind: "template", targetId })
-  } else {
-    const targetId = release.blockPublicationId
-    if (!targetId) throw new ORPCError("NOT_FOUND")
-    access = await getManagedReleaseTargetAccess({ kind: "block", targetId })
-  }
-  if (access === "paid" && !(await callerHasActiveOrganizationPro(context))) {
-    throw new ORPCError("FORBIDDEN", { message: "An active Pro seat is required to access this protected release." })
-  }
-}
-
-const resolve = base.input(z.object({ kind: z.enum(["template", "block"]), slug: z.string().min(1), organizationSlug: z.string().optional(), version: z.string().regex(stableVersion).optional() })).handler(async ({ input, context }) => {
-  const ownerType = input.organizationSlug ? "organization" : "platform"
-  const orgId = await resolveOrganizationScope(input.organizationSlug, context.user)
-  const resolution = await managedResolutionRequired(input.kind, input.slug, ownerType, orgId)
-  if (!orgId && resolution.paid && !(await callerHasActiveOrganizationPro(context))) {
-    throw new ORPCError("FORBIDDEN", { message: "An active Pro seat is required to access this protected release." })
-  }
-  const release = await findEligibleRelease({ kind: input.kind, slug: input.slug, ...(input.version ? { version: input.version } : {}) }, ownerType, orgId)
-  if (!release) return { release: null, requiresManaged: resolution.required }
-  await authorizeResolvedRelease(release, context)
-  const { sealed } = getManagedReleaseStorage()
-  return { release: { id: release.id, kind: release.kind, slug: release.slug, version: release.version, digest: release.digest, downloadUrl: await sealed.createDownloadUrl({ key: release.archiveKey, expiresInSeconds: 300 }), preview: release.previewKey ? await sealed.createDownloadUrl({ key: release.previewKey, expiresInSeconds: 300 }) : null }, requiresManaged: resolution.required }
 })
 
 const withdraw = base.input(z.object({ releaseId: z.string().uuid() })).use(authGuard).handler(async ({ input, context }) => {
-  const release = await getManagedReleaseById(input.releaseId)
-  if (!release || release.status !== "ready") throw new ORPCError("NOT_FOUND")
-  if (release.ownerType === "platform") {
-    if (!(await isCurrentManagedReleaseAdmin(context.user.id)))
-      throw new ORPCError("FORBIDDEN")
-  } else {
-    const organizationId = release.organizationId
-    if (!organizationId) throw new ORPCError("NOT_FOUND")
-    const role = await getManagedReleaseMemberRole({
-      userId: context.user.id,
-      organizationId,
-    })
-    if (!role || !hasManagingRole(role) || !(await hasOrganizationProEntitlement(context.user.id, organizationId))) throw new ORPCError("FORBIDDEN")
+  try {
+    return await withdrawManagedRelease({ releaseId: input.releaseId, userId: context.user.id })
+  } catch (error) {
+    return mapUseCaseError(error)
   }
-  const row = await withdrawManagedReleaseById({
-    releaseId: input.releaseId,
-    withdrawnAt: new Date(),
-  })
-  if (!row) throw new ORPCError("NOT_FOUND")
-  return row
 })
 
 const cleanupExpired = adminProcedure.input(z.object({ limit: z.number().int().min(1).max(100).default(50) })).handler(async ({ input }) => {

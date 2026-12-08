@@ -11,6 +11,7 @@ import {
   withBlockPublicationApprovalTransaction,
 } from "@workspace/database/queries/blocks"
 import { hasManagingRole } from "@workspace/auth/organization/roles"
+import { hasOrganizationProEntitlement } from "../organization/entitlement.js"
 
 export interface BlockPublicationRecord {
   id: string
@@ -139,26 +140,38 @@ export async function submitOrganizationBlockRevision(input: {
   })
 }
 
-export async function listPublishedBlocks(
-  hasPro: boolean
-): Promise<PublicBlockRecord[]> {
+async function callerHasOrganizationPro(input: {
+  userId?: string
+  activeOrganizationId?: string | null
+}): Promise<boolean> {
+  if (!input.userId || !input.activeOrganizationId) return false
+  return hasOrganizationProEntitlement(input.userId, input.activeOrganizationId)
+}
+
+export async function listPublishedBlocksForCaller(input: {
+  userId?: string
+  activeOrganizationId?: string | null
+}): Promise<PublicBlockRecord[]> {
+  const hasPro = await callerHasOrganizationPro(input)
   return listPublishedBlockRows({
     platformAccess: hasPro ? "all" : "free",
     organizationAccess: "all",
   })
 }
 
-export async function resolvePublishedBlock(input: {
+export async function resolvePublishedBlockForCaller(input: {
   organizationSlug: string
   slug: string
-  hasPro: boolean
+  userId?: string
+  activeOrganizationId?: string | null
 }): Promise<PublicBlockRecord | null> {
+  const hasPro = await callerHasOrganizationPro(input)
   return findPublishedBlockRow({
     ownerType: input.organizationSlug === "official" ? "platform" : "organization",
     ...(input.organizationSlug === "official" ? {} : { organizationSlug: input.organizationSlug }),
     slug: input.slug,
     access:
-      input.organizationSlug === "official" && !input.hasPro ? "free" : "all",
+      input.organizationSlug === "official" && !hasPro ? "free" : "all",
   })
 }
 

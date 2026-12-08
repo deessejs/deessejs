@@ -1,4 +1,8 @@
 export {
+  createOrganizationBlock,
+  submitOrganizationBlockRevisionFromSource,
+} from "./use-cases.js"
+export {
   approveBlockPublication,
   createOfficialBlockPublication,
   createOrganizationBlockDraft,
@@ -6,8 +10,8 @@ export {
   listOfficialBlockPublications,
   listOrganizationBlockPublications,
   listPendingBlockPublications,
-  listPublishedBlocks,
-  resolvePublishedBlock,
+  listPublishedBlocksForCaller,
+  resolvePublishedBlockForCaller,
   rejectBlockPublication,
   submitOrganizationBlockRevision,
 } from "./persistence.js"

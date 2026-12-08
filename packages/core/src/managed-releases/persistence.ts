@@ -97,11 +97,10 @@ function compareVersion(left: string, right: string): number {
 export async function findManagedReleaseTargetId(input: {
   kind: "template" | "block"
   slug: string
-  destination: string
+  ownerType: "platform" | "organization"
+  organizationSlug?: string
 }): Promise<string | null> {
-  return findManagedReleaseTarget(input.destination === "deessejs"
-    ? { kind: input.kind, slug: input.slug, ownerType: "platform" }
-    : { kind: input.kind, slug: input.slug, ownerType: "organization", organizationSlug: input.destination })
+  return findManagedReleaseTarget(input)
 }
 
 export async function isCurrentManagedReleaseAdmin(userId: string): Promise<boolean> {

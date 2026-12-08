@@ -32,6 +32,7 @@ test("Core rejects raw clients, schema, internal paths, and query namespaces", (
     'export { db } from "@workspace/database"',
     'export * from "../../database/src/index.js"',
     'const database = await import("@workspace/database")',
+    'const suffix = "database"; const database = await import("@workspace/" + suffix)',
     'const database = require("@workspace/database/src/client.js")',
     'import postgres from "postgres"',
     'import { eq } from "drizzle-orm"',
@@ -50,6 +51,7 @@ test("API rejects all database workspace imports including named query and type 
     'import { schema } from "@workspace/database/schema"',
     'export * from "../../database/src/index.js"',
     'const database = await import("@workspace/database/queries/template")',
+    'const suffix = "database"; const database = await import("@workspace/" + suffix)',
     'const database = require("packages/database/src/index.js")',
     'import { eq } from "drizzle-orm"',
   ]

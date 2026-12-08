@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto"
-import { subscriptionGrantsPro } from "@workspace/auth/organization/entitlement"
+import { subscriptionGrantsPro } from "./entitlement.js"
 import {
   findOrganizationBySlug,
   listOrganizationProSeatMemberIds as queryOrganizationProSeatMemberIds,

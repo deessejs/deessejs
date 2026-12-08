@@ -11,9 +11,9 @@ import { checkProjectInquirySubmissionLimit } from "../middleware/rate-limit.js"
 import {
   findProjectInquiryRecord,
   listProjectInquiryRecords,
+  changeProjectInquiryStatus,
   PROJECT_INQUIRY_STATUSES,
   submitProjectInquiry,
-  updateProjectInquiryRecordStatus,
 } from "@workspace/core/project-inquiries"
 import { logger } from "../../constants/logger.js"
 
@@ -129,11 +129,10 @@ const updateStatus = adminProcedure
     })
   )
   .handler(async ({ input, context }) => {
-    const row = await updateProjectInquiryRecordStatus({
+    const row = await changeProjectInquiryStatus({
       id: input.id,
       status: input.status,
-      statusUpdatedAt: new Date(),
-      statusUpdatedBy: context.user.id,
+      changedBy: context.user.id,
     })
     if (!row) throw new ORPCError("NOT_FOUND")
     return row

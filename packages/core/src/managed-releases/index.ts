@@ -12,6 +12,14 @@ export {
   ManagedReleaseArchiveValidationError,
 } from "./finalize-upload.js"
 export {
+  beginManagedRelease,
+  finalizeManagedRelease,
+  listManagedReleasesForCaller,
+  resolveManagedRelease,
+  withdrawManagedRelease,
+  ManagedReleaseUseCaseError,
+} from "./use-cases.js"
+export {
   cleanupExpiredManagedReleaseUploads as cleanupExpiredManagedReleaseUploadsWithStorage,
   getManagedTemplateReleaseSummaries as getManagedTemplateReleaseSummariesWithStorage,
 } from "./providers.js"

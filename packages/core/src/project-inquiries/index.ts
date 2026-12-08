@@ -20,3 +20,4 @@ export {
   submitProjectInquiry,
   type PreparedProjectInquirySubmission,
 } from "./submission.js"
+export { changeProjectInquiryStatus } from "./management.js"
