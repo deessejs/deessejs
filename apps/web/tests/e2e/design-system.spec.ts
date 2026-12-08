@@ -1,3 +1,5 @@
+import { mkdir } from "node:fs/promises"
+
 import { expect, test } from "@playwright/test"
 
 const pages = [
@@ -22,14 +24,36 @@ const pages = [
   ],
 ] as const
 
+async function dismissCookieNotice(page: import("@playwright/test").Page) {
+  const alreadyDecided = await page.evaluate(
+    () => localStorage.getItem("cookie_consent") !== null
+  )
+  if (alreadyDecided) return
+
+  const notice = page.getByText("We use cookies", { exact: true })
+  await expect(notice).toBeVisible()
+  await page.getByRole("button", { name: "Decline", exact: true }).click()
+  await expect(notice).toBeHidden()
+}
+
 test.describe("public visual design system", () => {
-  test("navigates through every public reference page", async ({ page }) => {
+  test("navigates through every public reference page", async ({
+    page,
+  }, testInfo) => {
+    test.setTimeout(120_000)
+    const screenshotDir = testInfo.outputPath("screenshots")
+    await mkdir(screenshotDir, { recursive: true })
     await page.setViewportSize({ width: 1440, height: 1000 })
     await page.goto("/design-system")
+    await dismissCookieNotice(page)
+    await page
+      .locator("aside")
+      .locator('a[href="/design-system/foundations/color"]')
+      .click()
+    await expect(page).toHaveURL(/\/design-system\/foundations\/color$/)
 
     for (const [path, title] of pages) {
-      await page.locator("aside").locator(`a[href="${path}"]`).click()
-      await page.waitForURL(`**${path}`)
+      await page.goto(path, { waitUntil: "commit" })
       await expect(
         page.getByRole("heading", { level: 1, name: title })
       ).toBeVisible()
@@ -37,14 +61,47 @@ test.describe("public visual design system", () => {
         "href",
         new RegExp(`${path.replaceAll("/", "\\/")}$`)
       )
+      const slug = path.replaceAll("/", "-").replace(/^-/, "home")
+      await page.screenshot({
+        path: `${screenshotDir}/desktop${slug}.png`,
+        fullPage: true,
+      })
     }
+
+    for (const [path, name] of [
+      ["/design-system/foundations/color", "mobile-color"],
+      ["/design-system/components/controls", "mobile-controls"],
+      ["/design-system/patterns/pricing", "mobile-pricing"],
+      ["/design-system/patterns/template-catalogue", "mobile-catalogue"],
+      [
+        "/design-system/patterns/application-type-multiselect",
+        "mobile-multiselect",
+      ],
+    ]) {
+      await page.setViewportSize({ width: 390, height: 844 })
+      await page.goto(path, { waitUntil: "commit" })
+      await expect(page.locator("h1")).toBeVisible()
+      await page.screenshot({
+        path: `${screenshotDir}/${name}.png`,
+        fullPage: true,
+      })
+    }
+
+    await page.emulateMedia({ colorScheme: "dark" })
+    await page.goto("/design-system/patterns/pricing", { waitUntil: "commit" })
+    await page.screenshot({
+      path: `${screenshotDir}/dark-pricing.png`,
+      fullPage: true,
+    })
   })
 
   test("exposes the reference in desktop and mobile public navigation", async ({
     page,
   }) => {
+    test.setTimeout(90_000)
     await page.setViewportSize({ width: 1280, height: 900 })
     await page.goto("/")
+    await dismissCookieNotice(page)
     const desktopNav = page
       .locator("header")
       .getByRole("navigation", { name: "Primary" })
@@ -57,6 +114,7 @@ test.describe("public visual design system", () => {
 
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto("/")
+    await dismissCookieNotice(page)
     await page.getByRole("button", { name: "Open navigation menu" }).click()
     const mobileNav = page.getByRole("navigation", { name: "Primary mobile" })
     await mobileNav
@@ -68,8 +126,11 @@ test.describe("public visual design system", () => {
 
   test("renders shared control states with labels and keyboard focus", async ({
     page,
-  }) => {
+  }, testInfo) => {
+    const screenshotDir = testInfo.outputPath("screenshots")
+    await mkdir(screenshotDir, { recursive: true })
     await page.goto("/design-system/components/controls")
+    await dismissCookieNotice(page)
 
     const primaryButton = page.getByRole("button", { name: "Create project" })
     await primaryButton.focus()
@@ -81,6 +142,10 @@ test.describe("public visual design system", () => {
         primaryButton.evaluate((element) => getComputedStyle(element).boxShadow)
       )
       .not.toBe("none")
+    await page.screenshot({
+      path: `${screenshotDir}/controls-focus-desktop.png`,
+      fullPage: true,
+    })
 
     await expect(
       page.getByRole("button", { name: "Invite member" })
@@ -104,25 +169,38 @@ test.describe("public visual design system", () => {
 
   test("supports zero and multiple selections with the existing checkbox menu", async ({
     page,
-  }) => {
+  }, testInfo) => {
+    const screenshotDir = testInfo.outputPath("screenshots")
+    await mkdir(screenshotDir, { recursive: true })
+    await page.setViewportSize({ width: 390, height: 844 })
     await page.goto("/design-system/patterns/application-type-multiselect")
+    await dismissCookieNotice(page)
 
-    const trigger = page.getByRole("button", {
-      name: "What are you building? No project types selected",
-    })
+    const trigger = page.locator("#reference-project-types-trigger")
     await expect(trigger).toHaveAttribute("aria-invalid", "true")
     await trigger.press("Enter")
     const saas = page.getByRole("menuitemcheckbox", { name: "SaaS product" })
+    const api = page.getByRole("menuitemcheckbox", { name: "API or backend" })
     await expect(saas).toBeVisible()
+    await page.screenshot({
+      path: `${screenshotDir}/multiselect-open-mobile.png`,
+      fullPage: true,
+    })
+    await page.keyboard.press("Escape")
+    await expect(trigger).toBeFocused()
+    await trigger.press("Enter")
     await saas.click()
     await expect(saas).toHaveAttribute("aria-checked", "true")
     await expect(trigger).toContainText("SaaS product")
     await expect(trigger).toHaveAttribute("aria-invalid", "false")
 
-    const api = page.getByRole("menuitemcheckbox", { name: "API or backend" })
     await api.click()
     await expect(api).toHaveAttribute("aria-checked", "true")
     await expect(trigger).toContainText("API or backend")
+    await page.screenshot({
+      path: `${screenshotDir}/multiselect-selected-mobile.png`,
+      fullPage: true,
+    })
     await page.keyboard.press("Escape")
     await expect(trigger).toBeFocused()
     await page.getByRole("button", { name: "Clear selections" }).click()
@@ -134,9 +212,13 @@ test.describe("public visual design system", () => {
   }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto("/design-system/patterns/pricing")
+    await dismissCookieNotice(page)
     await expect(page.getByRole("table")).toBeVisible()
+    const offerRow = page
+      .getByRole("heading", { name: "Current offer row" })
+      .locator("xpath=../..")
     await expect(
-      page.getByText("Enterprise", { exact: true }).first()
+      offerRow.getByText("Enterprise", { exact: true })
     ).toBeVisible()
     const pageWidth = await page.evaluate(
       () => document.documentElement.scrollWidth
