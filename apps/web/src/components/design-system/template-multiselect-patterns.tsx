@@ -55,7 +55,7 @@ export function TemplateCataloguePatternSpecimen() {
       <SpecimenPanel title="Synthetic catalogue grid">
         <p className="text-copy-14 text-muted-foreground">
           The four fixture cards are intentionally bounded to a clear two-axis
-          comparison. The shipped catalogue adapts to one, two or three columns
+          comparison. The current catalogue adapts to one, two or three columns
           and sizes each row consistently.
         </p>
         <div
@@ -72,7 +72,7 @@ export function TemplateCataloguePatternSpecimen() {
           <code>auto-rows-fr</code> to align card heights, with its responsive
           columns documented in{" "}
           <SourceLink href="https://github.com/deessejs/deessejs/blob/staging/apps/web/src/components/templates/template-grid.tsx">
-            the shipped implementation
+            the current implementation
           </SourceLink>
           .
         </SourceNote>

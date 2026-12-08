@@ -12,6 +12,11 @@ import {
   FieldTitle,
 } from "@workspace/ui/components/field"
 import {
+  FieldGroup,
+  FieldLegend,
+  FieldSet,
+} from "@workspace/ui/components/field-layout"
+import {
   InputGroup,
   InputGroupAddon,
   InputGroupInput,
@@ -29,28 +34,39 @@ import { SpecimenPanel } from "./common"
 export function FieldSpecimen() {
   return (
     <div className="max-w-lg">
-      <Field>
-        <FieldLabel htmlFor="field-email">
-          <FieldTitle>Email address</FieldTitle>
-        </FieldLabel>
-        <FieldContent>
-          <Input id="field-email" type="email" placeholder="you@example.com" />
-          <FieldDescription>Used for account notifications.</FieldDescription>
-        </FieldContent>
-      </Field>
-      <Field data-invalid="true" className="mt-5">
-        <FieldLabel htmlFor="field-invalid">
-          <FieldTitle>Invalid entry</FieldTitle>
-        </FieldLabel>
-        <FieldContent>
-          <Input
-            id="field-invalid"
-            aria-invalid="true"
-            defaultValue="not-an-email"
-          />
-          <FieldDescription>Enter a valid email address.</FieldDescription>
-        </FieldContent>
-      </Field>
+      <FieldSet>
+        <FieldLegend>Contact details</FieldLegend>
+        <FieldGroup>
+          <Field>
+            <FieldLabel htmlFor="field-email">
+              <FieldTitle>Email address</FieldTitle>
+            </FieldLabel>
+            <FieldContent>
+              <Input
+                id="field-email"
+                type="email"
+                placeholder="you@example.com"
+              />
+              <FieldDescription>
+                Used for account notifications.
+              </FieldDescription>
+            </FieldContent>
+          </Field>
+          <Field data-invalid="true">
+            <FieldLabel htmlFor="field-invalid">
+              <FieldTitle>Invalid entry</FieldTitle>
+            </FieldLabel>
+            <FieldContent>
+              <Input
+                id="field-invalid"
+                aria-invalid="true"
+                defaultValue="not-an-email"
+              />
+              <FieldDescription>Enter a valid email address.</FieldDescription>
+            </FieldContent>
+          </Field>
+        </FieldGroup>
+      </FieldSet>
     </div>
   )
 }

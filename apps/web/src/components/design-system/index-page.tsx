@@ -1,7 +1,7 @@
 import Link from "next/link"
 
 import { REFERENCE_NAV_GROUPS, REFERENCE_PAGES } from "./data"
-import { SourceLink, SpecimenPanel } from "./common"
+import { SpecimenPanel } from "./common"
 
 export function IndexPage({
   id,
@@ -55,13 +55,6 @@ export function IndexPage({
             Shared primitives are implemented in <code>packages/ui</code>. This
             reference displays those primitives and the existing marketing
             navigation; it does not add another component library.
-          </p>
-          <p className="text-copy-14 text-muted-foreground">
-            For isolated interaction and component documentation, continue to{" "}
-            <SourceLink href="https://storybook.deessejs.com">
-              the public Storybook
-            </SourceLink>
-            .
           </p>
         </SpecimenPanel>
       ) : null}

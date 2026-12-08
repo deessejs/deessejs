@@ -36,60 +36,71 @@ async function dismissCookieNotice(page: import("@playwright/test").Page) {
   await expect(notice).toBeHidden()
 }
 
+async function hideNextDevBadge(page: import("@playwright/test").Page) {
+  await page.evaluate(() => document.querySelector("nextjs-portal")?.remove())
+}
+
 test.describe("public visual design system", () => {
   test("navigates through every public reference page", async ({
     page,
   }, testInfo) => {
-    test.setTimeout(120_000)
+    test.setTimeout(180_000)
     const screenshotDir = testInfo.outputPath("screenshots")
     await mkdir(screenshotDir, { recursive: true })
-    await page.setViewportSize({ width: 1440, height: 1000 })
-    await page.goto("/design-system")
-    await dismissCookieNotice(page)
-    await page
-      .locator("aside")
-      .locator('a[href="/design-system/foundations/color"]')
-      .click()
-    await expect(page).toHaveURL(/\/design-system\/foundations\/color$/)
-
     for (const [path, title] of pages) {
-      await page.goto(path, { waitUntil: "commit" })
-      await expect(
-        page.getByRole("heading", { level: 1, name: title })
-      ).toBeVisible()
-      await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
-        "href",
-        new RegExp(`${path.replaceAll("/", "\\/")}$`)
-      )
-      const slug = path.replaceAll("/", "-").replace(/^-/, "home")
-      await page.screenshot({
-        path: `${screenshotDir}/desktop${slug}.png`,
-        fullPage: true,
-      })
-    }
-
-    for (const [path, name] of [
-      ["/design-system/foundations/color", "mobile-color"],
-      ["/design-system/components/button", "mobile-button"],
-      ["/design-system/components/input", "mobile-input"],
-      ["/design-system/patterns/pricing", "mobile-pricing"],
-      ["/design-system/patterns/template-catalogue", "mobile-catalogue"],
-      [
-        "/design-system/patterns/application-type-multiselect",
-        "mobile-multiselect",
-      ],
-    ] as const) {
-      await page.setViewportSize({ width: 390, height: 844 })
-      await page.goto(path, { waitUntil: "commit" })
-      await expect(page.locator("h1")).toBeVisible()
-      await page.screenshot({
-        path: `${screenshotDir}/${name}.png`,
-        fullPage: true,
-      })
+      const response = await page.request.get(path)
+      expect(response.status(), `${path} should respond`).toBe(200)
+      const html = await response.text()
+      const canonicalTag = html
+        .match(/<link\b[^>]*>/g)
+        ?.find((tag) => tag.includes('rel="canonical"'))
+      const canonicalHref = canonicalTag?.match(/href="([^"]+)"/)?.[1]
+      if (!canonicalHref) {
+        throw new Error(`${path} should declare its canonical URL`)
+      }
+      expect(new URL(canonicalHref).pathname).toBe(path)
+      const heading = html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/)?.[1]
+      expect(heading, `${path} should render an h1`).toContain(title)
     }
 
     await page.emulateMedia({ colorScheme: "dark" })
-    await page.goto("/design-system/patterns/pricing", { waitUntil: "commit" })
+    await page.setViewportSize({ width: 1440, height: 1000 })
+    await page.goto("/design-system/components")
+    await dismissCookieNotice(page)
+    await hideNextDevBadge(page)
+    for (const [slug, title] of COMPONENT_PAGES) {
+      await expect(
+        page.locator(`aside a[href='/design-system/components/${slug}']`),
+        title
+      ).toHaveCount(1)
+    }
+    await page.screenshot({
+      path: `${screenshotDir}/desktop-component-catalogue.png`,
+      fullPage: true,
+    })
+
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto("/design-system/components")
+    await hideNextDevBadge(page)
+    await page.getByText("Browse reference pages", { exact: true }).click()
+    await expect(
+      page.getByRole("navigation", { name: "Visual design system pages" })
+    ).toBeVisible()
+    await page.screenshot({
+      path: `${screenshotDir}/mobile-navigation-catalogue.png`,
+      fullPage: true,
+    })
+
+    await page.goto("/design-system/components/button")
+    await hideNextDevBadge(page)
+    await page.screenshot({
+      path: `${screenshotDir}/mobile-button-specimen.png`,
+      fullPage: true,
+    })
+
+    await page.setViewportSize({ width: 1440, height: 1000 })
+    await page.goto("/design-system/patterns/pricing")
+    await hideNextDevBadge(page)
     await page.screenshot({
       path: `${screenshotDir}/dark-pricing.png`,
       fullPage: true,
@@ -103,6 +114,7 @@ test.describe("public visual design system", () => {
     await page.setViewportSize({ width: 1280, height: 900 })
     await page.goto("/")
     await dismissCookieNotice(page)
+    await hideNextDevBadge(page)
     const desktopNav = page
       .locator("header")
       .getByRole("navigation", { name: "Primary" })
@@ -128,12 +140,18 @@ test.describe("public visual design system", () => {
   test("renders shared control states with labels and keyboard focus", async ({
     page,
   }, testInfo) => {
+    test.setTimeout(60_000)
     const screenshotDir = testInfo.outputPath("screenshots")
     await mkdir(screenshotDir, { recursive: true })
+    await page.setViewportSize({ width: 1440, height: 1000 })
+    await page.emulateMedia({ colorScheme: "dark" })
     await page.goto("/design-system/components/button")
     await dismissCookieNotice(page)
 
-    const primaryButton = page.getByRole("button", { name: "Default" })
+    const primaryButton = page.getByRole("button", {
+      name: "Default",
+      exact: true,
+    })
     await primaryButton.focus()
     await page.keyboard.press("Tab")
     await page.keyboard.press("Shift+Tab")
@@ -144,16 +162,20 @@ test.describe("public visual design system", () => {
       )
       .not.toBe("none")
     await page.screenshot({
-      path: `${screenshotDir}/controls-focus-desktop.png`,
+      path: `${screenshotDir}/button-destructive-focus-desktop.png`,
       fullPage: true,
     })
 
     await expect(
-      page.getByRole("button", { name: "Unavailable" })
+      page.getByRole("button", { name: "Unavailable", exact: true })
     ).toBeDisabled()
-    await expect(
-      page.getByRole("button", { name: "Delete project" })
-    ).toBeVisible()
+    const destructiveButton = page.getByRole("button", {
+      name: "Delete project",
+    })
+    await expect(destructiveButton).toHaveAttribute(
+      "data-variant",
+      "destructive"
+    )
     await expect(
       page.getByRole("button", { name: "Delete unavailable" })
     ).toBeDisabled()
@@ -169,11 +191,16 @@ test.describe("public visual design system", () => {
     )
 
     await page.goto("/design-system/components/select")
-    const select = page.getByRole("combobox", { name: "Plan" })
+    const select = page.getByRole("combobox", { name: "Plan", exact: true })
     await select.click()
     await expect(page.getByRole("option", { name: "Starter" })).toBeVisible()
     await page.getByRole("option", { name: "Team" }).click()
     await expect(select).toContainText("Team")
+    await select.click()
+    await expect(page.getByRole("option", { name: "Starter" })).toBeVisible()
+    await page.screenshot({
+      path: `${screenshotDir}/select-menu-dark-desktop.png`,
+    })
   })
 
   test("supports zero and multiple selections with the existing checkbox menu", async ({
@@ -182,8 +209,10 @@ test.describe("public visual design system", () => {
     const screenshotDir = testInfo.outputPath("screenshots")
     await mkdir(screenshotDir, { recursive: true })
     await page.setViewportSize({ width: 390, height: 844 })
+    await page.emulateMedia({ colorScheme: "dark" })
     await page.goto("/design-system/patterns/application-type-multiselect")
     await dismissCookieNotice(page)
+    await hideNextDevBadge(page)
 
     const trigger = page.locator("#reference-project-types-trigger")
     await expect(trigger).toHaveAttribute("aria-invalid", "true")

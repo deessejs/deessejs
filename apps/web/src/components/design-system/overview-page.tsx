@@ -74,7 +74,7 @@ export function OverviewPage() {
         </div>
         <GroupCards />
       </section>
-      <SpecimenPanel title="Related references">
+      <SpecimenPanel title="Implementation sources">
         <ul className="grid gap-3 text-copy-14 sm:grid-cols-2">
           <li>
             <SourceLink href={DESIGN_SOURCE}>
@@ -82,25 +82,19 @@ export function OverviewPage() {
             </SourceLink>
           </li>
           <li>
-            <SourceLink href="https://storybook.deessejs.com">
-              Interactive shared UI in Storybook
+            <SourceLink href="https://github.com/deessejs/deessejs/tree/staging/packages/ui/src/components">
+              Shared component implementations
             </SourceLink>
           </li>
           <li>
-            <SourceLink href="https://deessejs.com/components">
-              Installable Components catalogue
-            </SourceLink>
-          </li>
-          <li>
-            <SourceLink href="https://deessejs.com/sections">
-              Installable Sections catalogue
+            <SourceLink href="https://github.com/deessejs/deessejs/tree/staging/apps/web/src/components">
+              Marketing components and patterns
             </SourceLink>
           </li>
         </ul>
         <p className="text-copy-13 text-muted-foreground">
-          The Components and Sections registry and Storybook remain separate,
-          linked products. This reference does not execute or publish registry
-          code.
+          These source locations own the components shown in this reference.
+          Synthetic content demonstrates visual hierarchy only.
         </p>
       </SpecimenPanel>
       <SpecimenPanel title="Keep the product journey intact">
