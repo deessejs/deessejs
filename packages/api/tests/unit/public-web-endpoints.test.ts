@@ -25,7 +25,7 @@ const publishedRegistry = vi.hoisted(() => ({
   }),
 }))
 
-vi.mock("../../src/core/design-system/publication.js", () => ({
+vi.mock("@workspace/core/design-system", () => ({
   listPublishedRegistryItems: publishedRegistry.list,
   getPublishedRegistryItem: publishedRegistry.get,
 }))

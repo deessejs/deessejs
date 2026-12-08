@@ -3,7 +3,7 @@ import { dirname, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { describe, expect, it } from "vitest"
 import { DesignSystemRegistryItemV1 } from "@workspace/contracts/v1"
-import { designSystemContentDigest, parseDesignSystemDraft } from "../../src/core/design-system/manifest.js"
+import { designSystemContentDigest, parseDesignSystemDraft } from "@workspace/core/design-system"
 
 const fixtureRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../fixtures/design-system")
 

@@ -2,7 +2,7 @@ import { CATALOGUE, ITEMS } from "@workspace/content/registry"
 import type { Context, Hono } from "hono"
 import { API_BASE_PATH } from "../../constants/base-path.js"
 import type { ApiEnv } from "../env.js"
-import { getPublishedRegistryItem, listPublishedRegistryItems } from "../../core/design-system/publication.js"
+import { getPublishedRegistryItem, listPublishedRegistryItems } from "@workspace/core/design-system"
 
 export const mountRegistryRoutes = (api: Hono<ApiEnv>): void => {
   api.get("/r/registry.json", serveRegistryIndex)

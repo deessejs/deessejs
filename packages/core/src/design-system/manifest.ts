@@ -28,9 +28,7 @@ function assertDraftMetadata(input: DraftInput): void {
 
 function assertRegistryKind(input: DraftInput): void {
   const expectedType = input.kind === "component" ? "registry:ui" : "registry:block"
-  if (input.registryItem.type !== expectedType) {
-    throw new Error("Registry item type does not match the item kind.")
-  }
+  if (input.registryItem.type !== expectedType) throw new Error("Registry item type does not match the item kind.")
   if (input.kind === "component") {
     if (input.registryItem.files.length !== 1 || input.registryItem.files[0]?.type !== "registry:ui") {
       throw new Error("A Component must contain one registry:ui file.")
@@ -67,12 +65,8 @@ function assertRegistryFiles(input: DraftInput): void {
 }
 
 function assertSafePath(path: string, label: string): void {
-  if (
-    path.startsWith("/") ||
-    path.includes("\\") ||
-    path.includes(":") ||
-    path.split("/").some((part) => part === ".." || part === "" || part === ".")
-  ) {
+  if (path.startsWith("/") || path.includes("\\") || path.includes(":") ||
+    path.split("/").some((part) => part === ".." || part === "" || part === ".")) {
     throw new Error(`${label} must be safe relative paths.`)
   }
 }
