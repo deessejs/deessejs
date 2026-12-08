@@ -1,23 +1,27 @@
 import { randomUUID } from "node:crypto"
 import sharp from "sharp"
 import {
+  beginDesignSystemImageUploadCompletion,
   completeDesignSystemImageUpload,
   claimExpiredDesignSystemImageUploads,
   createDesignSystemImageUpload,
   deleteExpiredDesignSystemImageUpload,
-  findDesignSystemImageUpload,
   getDesignSystemImageObject,
   getDesignSystemItem,
   isGlobalAdmin,
+  markCompletedDesignSystemImageStageDeleted,
+  markDesignSystemImageStageDeletedByCleanup,
+  releaseDesignSystemImageUploadCompletion,
 } from "@workspace/database/queries/design-system"
 import type { ObjectStorage } from "@workspace/storage"
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024
 const ACCEPTED_TYPES = new Set(["image/jpeg", "image/png", "image/webp"])
 
-type UploadRow = NonNullable<
-  Awaited<ReturnType<typeof findDesignSystemImageUpload>>
->
+type UploadRow = Extract<
+  Awaited<ReturnType<typeof beginDesignSystemImageUploadCompletion>>,
+  { status: "claimed" }
+>["upload"]
 
 async function readUploadBytes(storage: ObjectStorage, key: string) {
   const result = await storage.getObject(key)
@@ -85,11 +89,12 @@ async function normalizePreviewImage(
   return normalized
 }
 
-async function removeStagedObject(storage: ObjectStorage, key: string) {
+async function removeObject(storage: ObjectStorage, key: string) {
   try {
     await storage.deleteObject(key)
+    return true
   } catch {
-    // Expired upload cleanup retries failed staging deletions.
+    return false
   }
 }
 
@@ -101,12 +106,23 @@ export async function cleanupExpiredDesignSystemPreviewUploads(input: {
   const now = new Date()
   const uploads = await claimExpiredDesignSystemImageUploads({
     now,
-    retryBefore: new Date(now.getTime() - 5 * 60 * 1000),
+    retryBefore: new Date(now.getTime() - 60 * 60 * 1000),
     limit: input.limit ?? 50,
   })
   let deleted = 0
   for (const upload of uploads) {
     try {
+      if (upload.cleanupType === "staged") {
+        const stageDeleted = await removeObject(input.storage, upload.stagedKey)
+        if (stageDeleted) {
+          await markDesignSystemImageStageDeletedByCleanup({
+            id: upload.id,
+            claimedAt: upload.claimedAt,
+            deletedAt: now,
+          })
+        }
+        continue
+      }
       await input.storage.deleteObject(upload.stagedKey)
       await input.storage.deleteObject(upload.objectKey)
       if (
@@ -177,36 +193,74 @@ export async function completeDesignSystemPreviewUpload(input: {
   objectId: string
   storage: ObjectStorage
 }) {
-  const upload = await findDesignSystemImageUpload({
+  const now = new Date()
+  const completion = await beginDesignSystemImageUploadCompletion({
     uploadId: input.uploadId,
     itemId: input.itemId,
     actorId: input.actorId,
+    now,
+    retryBefore: new Date(now.getTime() - 60 * 60 * 1000),
   })
-  if (!upload || upload.completedAt || upload.expiresAt.getTime() <= Date.now())
+  if (completion.status === "forbidden")
+    throw new Error("DESIGN_SYSTEM_FORBIDDEN")
+  if (completion.status !== "claimed")
     throw new Error("DESIGN_SYSTEM_IMAGE_NOT_FOUND")
-  if (upload.objectId !== input.objectId)
+  const { upload, claimedAt } = completion
+  if (upload.objectId !== input.objectId) {
+    await releaseDesignSystemImageUploadCompletion({
+      uploadId: input.uploadId,
+      claimedAt,
+    })
     throw new Error("DESIGN_SYSTEM_IMAGE_NOT_FOUND")
-  const normalized = await normalizePreviewImage(input.storage, upload)
-  await input.storage.putObject({
-    key: upload.objectKey,
-    body: normalized,
-    contentType: "image/webp",
-    contentLength: normalized.length,
-    ifNoneMatch: "*",
-  })
-  const result = await completeDesignSystemImageUpload({
-    uploadId: input.uploadId,
-    itemId: input.itemId,
-    actorId: input.actorId,
-    objectId: input.objectId,
-    byteSize: normalized.length,
-    verifiedAt: new Date(),
-  })
-  if (result.status === "forbidden") throw new Error("DESIGN_SYSTEM_FORBIDDEN")
-  if (result.status !== "completed")
-    throw new Error("DESIGN_SYSTEM_IMAGE_NOT_FOUND")
-  await removeStagedObject(input.storage, upload.stagedKey)
-  return { objectId: input.objectId }
+  }
+  let normalizedUploaded = false
+  let completed = false
+  try {
+    const normalized = await normalizePreviewImage(input.storage, upload)
+    await input.storage.putObject({
+      key: upload.objectKey,
+      body: normalized,
+      contentType: "image/webp",
+      contentLength: normalized.length,
+      ifNoneMatch: "*",
+    })
+    normalizedUploaded = true
+    const result = await completeDesignSystemImageUpload({
+      uploadId: input.uploadId,
+      itemId: input.itemId,
+      actorId: input.actorId,
+      objectId: input.objectId,
+      byteSize: normalized.length,
+      verifiedAt: new Date(),
+      claimedAt,
+    })
+    if (result.status === "forbidden")
+      throw new Error("DESIGN_SYSTEM_FORBIDDEN")
+    if (result.status !== "completed")
+      throw new Error("DESIGN_SYSTEM_IMAGE_NOT_FOUND")
+    completed = true
+    if (await removeObject(input.storage, upload.stagedKey)) {
+      await markCompletedDesignSystemImageStageDeleted({
+        uploadId: input.uploadId,
+        claimedAt,
+        deletedAt: new Date(),
+      })
+    } else {
+      await releaseDesignSystemImageUploadCompletion({
+        uploadId: input.uploadId,
+        claimedAt,
+      })
+    }
+    return { objectId: input.objectId }
+  } catch (error) {
+    if (normalizedUploaded && !completed)
+      await removeObject(input.storage, upload.objectKey)
+    await releaseDesignSystemImageUploadCompletion({
+      uploadId: input.uploadId,
+      claimedAt,
+    })
+    throw error
+  }
 }
 
 export async function createDesignSystemPreviewLink(input: {

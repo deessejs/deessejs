@@ -195,6 +195,14 @@ export const designSystemImageUploads = pgTable(
       withTimezone: true,
       mode: "date",
     }),
+    completionClaimedAt: timestamp("completion_claimed_at", {
+      withTimezone: true,
+      mode: "date",
+    }),
+    stagedDeletedAt: timestamp("staged_deleted_at", {
+      withTimezone: true,
+      mode: "date",
+    }),
     cleanupClaimedAt: timestamp("cleanup_claimed_at", {
       withTimezone: true,
       mode: "date",
@@ -211,6 +219,11 @@ export const designSystemImageUploads = pgTable(
     index("design_system_image_uploads_cleanup_idx").on(
       table.cleanupClaimedAt,
       table.expiresAt
+    ),
+    index("design_system_image_uploads_stage_cleanup_idx").on(
+      table.completedAt,
+      table.stagedDeletedAt,
+      table.completionClaimedAt
     ),
   ]
 )

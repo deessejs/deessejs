@@ -246,37 +246,69 @@ export async function createDesignSystemImageUpload(
   })
 }
 
-export async function findDesignSystemImageUpload(input: {
+export async function beginDesignSystemImageUploadCompletion(input: {
   uploadId: string
   itemId: string
   actorId: string
+  now: Date
+  retryBefore: Date
 }) {
-  const [row] = await db
-    .select({
-      id: designSystemImageUploads.id,
-      objectId: designSystemImageUploads.objectId,
-      objectKey: storageObjects.objectKey,
-      stagedKey: designSystemImageUploads.stagedKey,
-      expectedContentType: designSystemImageUploads.expectedContentType,
-      expectedByteSize: designSystemImageUploads.expectedByteSize,
-      expiresAt: designSystemImageUploads.expiresAt,
-      completedAt: designSystemImageUploads.completedAt,
-      cleanupClaimedAt: designSystemImageUploads.cleanupClaimedAt,
-    })
-    .from(designSystemImageUploads)
-    .innerJoin(
-      storageObjects,
-      eq(storageObjects.id, designSystemImageUploads.objectId)
-    )
-    .where(
-      and(
-        eq(designSystemImageUploads.id, input.uploadId),
-        eq(designSystemImageUploads.itemId, input.itemId),
-        eq(designSystemImageUploads.createdBy, input.actorId)
+  return db.transaction(async (tx) => {
+    const [actor] = await tx
+      .select({ id: user.id })
+      .from(user)
+      .where(and(eq(user.id, input.actorId), eq(user.role, "admin")))
+      .for("share")
+      .limit(1)
+    if (!actor) return { status: "forbidden" as const }
+    const [upload] = await tx
+      .select()
+      .from(designSystemImageUploads)
+      .where(
+        and(
+          eq(designSystemImageUploads.id, input.uploadId),
+          eq(designSystemImageUploads.itemId, input.itemId),
+          eq(designSystemImageUploads.createdBy, input.actorId)
+        )
       )
+      .for("update")
+      .limit(1)
+    if (
+      !upload ||
+      upload.completedAt ||
+      upload.cleanupClaimedAt ||
+      upload.expiresAt <= input.now
     )
-    .limit(1)
-  return row ?? null
+      return { status: "not-found" as const }
+    if (
+      upload.completionClaimedAt &&
+      upload.completionClaimedAt > input.retryBefore
+    )
+      return { status: "in-progress" as const }
+    const [object] = await tx
+      .select({ objectKey: storageObjects.objectKey })
+      .from(storageObjects)
+      .where(eq(storageObjects.id, upload.objectId))
+      .limit(1)
+    if (!object) return { status: "not-found" as const }
+    await tx
+      .update(designSystemImageUploads)
+      .set({ completionClaimedAt: input.now })
+      .where(eq(designSystemImageUploads.id, upload.id))
+    return {
+      status: "claimed" as const,
+      upload: {
+        id: upload.id,
+        objectId: upload.objectId,
+        objectKey: object.objectKey,
+        stagedKey: upload.stagedKey,
+        expectedContentType: upload.expectedContentType,
+        expectedByteSize: upload.expectedByteSize,
+        expiresAt: upload.expiresAt,
+      },
+      claimedAt: input.now,
+    }
+  })
 }
 
 export async function completeDesignSystemImageUpload(input: {
@@ -286,6 +318,7 @@ export async function completeDesignSystemImageUpload(input: {
   objectId: string
   byteSize: number
   verifiedAt: Date
+  claimedAt: Date
 }) {
   return db.transaction(async (tx) => {
     const [actor] = await tx
@@ -308,12 +341,13 @@ export async function completeDesignSystemImageUpload(input: {
       )
       .for("update")
       .limit(1)
-    if (
-      !upload ||
-      upload.completedAt ||
-      upload.cleanupClaimedAt ||
-      upload.expiresAt < input.verifiedAt
-    )
+    if (!upload) return { status: "not-found" as const }
+    if (upload.completedAt) return { status: "not-found" as const }
+    if (upload.cleanupClaimedAt) return { status: "not-found" as const }
+    if (!upload.completionClaimedAt) return { status: "not-found" as const }
+    if (upload.completionClaimedAt.getTime() !== input.claimedAt.getTime())
+      return { status: "not-found" as const }
+    if (upload.expiresAt < input.verifiedAt)
       return { status: "not-found" as const }
     await tx
       .update(storageObjects)
@@ -330,6 +364,41 @@ export async function completeDesignSystemImageUpload(input: {
       .where(eq(designSystemImageUploads.id, input.uploadId))
     return { status: "completed" as const }
   })
+}
+
+export async function markCompletedDesignSystemImageStageDeleted(input: {
+  uploadId: string
+  claimedAt: Date
+  deletedAt: Date
+}) {
+  const [updated] = await db
+    .update(designSystemImageUploads)
+    .set({ stagedDeletedAt: input.deletedAt, completionClaimedAt: null })
+    .where(
+      and(
+        eq(designSystemImageUploads.id, input.uploadId),
+        isNotNull(designSystemImageUploads.completedAt),
+        isNull(designSystemImageUploads.stagedDeletedAt),
+        eq(designSystemImageUploads.completionClaimedAt, input.claimedAt)
+      )
+    )
+    .returning({ id: designSystemImageUploads.id })
+  return updated !== undefined
+}
+
+export async function releaseDesignSystemImageUploadCompletion(input: {
+  uploadId: string
+  claimedAt: Date
+}) {
+  await db
+    .update(designSystemImageUploads)
+    .set({ completionClaimedAt: null })
+    .where(
+      and(
+        eq(designSystemImageUploads.id, input.uploadId),
+        eq(designSystemImageUploads.completionClaimedAt, input.claimedAt)
+      )
+    )
 }
 
 export async function getDesignSystemImageObject(input: {
@@ -398,6 +467,7 @@ export async function claimExpiredDesignSystemImageUploads(input: {
         objectId: designSystemImageUploads.objectId,
         objectKey: storageObjects.objectKey,
         stagedKey: designSystemImageUploads.stagedKey,
+        completedAt: designSystemImageUploads.completedAt,
       })
       .from(designSystemImageUploads)
       .innerJoin(
@@ -406,8 +476,31 @@ export async function claimExpiredDesignSystemImageUploads(input: {
       )
       .where(
         and(
-          isNull(designSystemImageUploads.completedAt),
-          lte(designSystemImageUploads.expiresAt, input.now),
+          or(
+            and(
+              isNull(designSystemImageUploads.completedAt),
+              lte(designSystemImageUploads.expiresAt, input.now),
+              or(
+                isNull(designSystemImageUploads.completionClaimedAt),
+                lte(
+                  designSystemImageUploads.completionClaimedAt,
+                  input.retryBefore
+                )
+              )
+            ),
+            and(
+              isNotNull(designSystemImageUploads.completedAt),
+              isNull(designSystemImageUploads.stagedDeletedAt),
+              lte(designSystemImageUploads.completedAt, input.retryBefore),
+              or(
+                isNull(designSystemImageUploads.completionClaimedAt),
+                lte(
+                  designSystemImageUploads.completionClaimedAt,
+                  input.retryBefore
+                )
+              )
+            )
+          ),
           or(
             isNull(designSystemImageUploads.cleanupClaimedAt),
             lte(designSystemImageUploads.cleanupClaimedAt, input.retryBefore)
@@ -424,11 +517,37 @@ export async function claimExpiredDesignSystemImageUploads(input: {
     for (const upload of uploads) {
       await tx
         .update(designSystemImageUploads)
-        .set({ cleanupClaimedAt: input.now })
+        .set({ cleanupClaimedAt: input.now, completionClaimedAt: null })
         .where(eq(designSystemImageUploads.id, upload.id))
     }
-    return uploads.map((upload) => ({ ...upload, claimedAt: input.now }))
+    return uploads.map((upload) => ({
+      ...upload,
+      cleanupType: upload.completedAt
+        ? ("staged" as const)
+        : ("expired" as const),
+      claimedAt: input.now,
+    }))
   })
+}
+
+export async function markDesignSystemImageStageDeletedByCleanup(input: {
+  id: string
+  claimedAt: Date
+  deletedAt: Date
+}) {
+  const [updated] = await db
+    .update(designSystemImageUploads)
+    .set({ stagedDeletedAt: input.deletedAt, cleanupClaimedAt: null })
+    .where(
+      and(
+        eq(designSystemImageUploads.id, input.id),
+        isNotNull(designSystemImageUploads.completedAt),
+        isNull(designSystemImageUploads.stagedDeletedAt),
+        eq(designSystemImageUploads.cleanupClaimedAt, input.claimedAt)
+      )
+    )
+    .returning({ id: designSystemImageUploads.id })
+  return updated !== undefined
 }
 
 export async function deleteExpiredDesignSystemImageUpload(input: {

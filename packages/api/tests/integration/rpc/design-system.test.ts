@@ -23,9 +23,11 @@ import {
 import { DesignSystemRegistryItemV1 } from "@workspace/contracts/v1"
 import { serverEnv } from "@workspace/env/server"
 import {
+  beginDesignSystemImageUploadCompletion,
   claimExpiredDesignSystemImageUploads,
   completeDesignSystemImageUpload,
-  deleteExpiredDesignSystemImageUpload,
+  markDesignSystemImageStageDeletedByCleanup,
+  releaseDesignSystemImageUploadCompletion,
 } from "@workspace/database/queries/design-system"
 import { afterEach, describe, expect, inject, it } from "vitest"
 import { API_BASE_PATH } from "../../../src/constants/base-path.js"
@@ -78,12 +80,13 @@ describe("global Components and Sections publication", () => {
       }
     })
 
-    it("claims expired image uploads before completion and retries failed cleanup", async () => {
+    it("keeps completion claims safe from cleanup and retries staged deletion", async () => {
       const userId = `design-admin-${randomUUID()}`
       const itemId = randomUUID()
       const imageObjectId = randomUUID()
+      const uploadId = randomUUID()
       const now = new Date()
-      const expiresAt = new Date(now.getTime() - 1_000)
+      const expiresAt = new Date(now.getTime() + 5 * 60 * 1000)
       await db.insert(user).values({
         id: userId,
         name: userId,
@@ -105,6 +108,7 @@ describe("global Components and Sections publication", () => {
         createdByUserId: userId,
       })
       await db.insert(designSystemImageUploads).values({
+        id: uploadId,
         itemId,
         objectId: imageObjectId,
         stagedKey: `design-system/test/staging/${imageObjectId}`,
@@ -114,38 +118,47 @@ describe("global Components and Sections publication", () => {
         expiresAt,
       })
 
-      const claimed = await claimExpiredDesignSystemImageUploads({
+      const completion = await beginDesignSystemImageUploadCompletion({
+        uploadId,
+        itemId,
+        actorId: userId,
         now,
-        retryBefore: new Date(now.getTime() - 5 * 60 * 1000),
-        limit: 10,
+        retryBefore: new Date(now.getTime() - 60 * 60 * 1000),
       })
-      expect(claimed).toHaveLength(1)
-      const upload = claimed[0]
-      expect(upload).toBeDefined()
-      if (!upload) throw new Error("Expected the expired image upload claim")
+      expect(completion.status).toBe("claimed")
+      if (completion.status !== "claimed")
+        throw new Error("Expected a design system image completion claim")
+
+      const cleanupDuringCompletion =
+        await claimExpiredDesignSystemImageUploads({
+          now: new Date(expiresAt.getTime() + 1_000),
+          retryBefore: new Date(expiresAt.getTime() - 60 * 60 * 1000),
+          limit: 10,
+        })
+      expect(cleanupDuringCompletion).toHaveLength(0)
 
       await expect(
         completeDesignSystemImageUpload({
-          uploadId: upload.id,
+          uploadId: completion.upload.id,
           itemId,
           actorId: userId,
           objectId: imageObjectId,
           byteSize: 100,
           verifiedAt: new Date(expiresAt.getTime() - 1),
+          claimedAt: completion.claimedAt,
         })
-      ).resolves.toEqual({ status: "not-found" })
+      ).resolves.toEqual({ status: "completed" })
 
-      const prematureRetry = await claimExpiredDesignSystemImageUploads({
-        now: new Date(now.getTime() + 60_000),
-        retryBefore: new Date(now.getTime() - 4 * 60 * 1000),
-        limit: 10,
+      await releaseDesignSystemImageUploadCompletion({
+        uploadId: completion.upload.id,
+        claimedAt: completion.claimedAt,
       })
-      expect(prematureRetry).toHaveLength(0)
 
-      const retryNow = new Date(now.getTime() + 6 * 60 * 1000)
+      const completedAt = new Date(expiresAt.getTime() - 1)
+      const retryNow = new Date(completedAt.getTime() + 60 * 60 * 1000 + 1)
       const retried = await claimExpiredDesignSystemImageUploads({
         now: retryNow,
-        retryBefore: new Date(now.getTime() + 60_000),
+        retryBefore: new Date(retryNow.getTime() - 60 * 60 * 1000),
         limit: 10,
       })
       expect(retried).toHaveLength(1)
@@ -153,11 +166,12 @@ describe("global Components and Sections publication", () => {
       expect(retry).toBeDefined()
       if (!retry) throw new Error("Expected the expired image upload retry")
       expect(retry.claimedAt).toEqual(retryNow)
+      expect(retry.cleanupType).toBe("staged")
       await expect(
-        deleteExpiredDesignSystemImageUpload({
+        markDesignSystemImageStageDeletedByCleanup({
           id: retry.id,
-          now: retryNow,
           claimedAt: retry.claimedAt,
+          deletedAt: retryNow,
         })
       ).resolves.toBe(true)
     })
