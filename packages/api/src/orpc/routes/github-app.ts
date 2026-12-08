@@ -1,16 +1,7 @@
 import { randomUUID } from "node:crypto"
-import { and, asc, desc, eq, inArray } from "drizzle-orm"
 import { z } from "zod"
 import { hasManagingRole } from "@workspace/auth/organization/roles"
 import { ProjectDisplayNameUpdateV1 } from "@workspace/contracts/v1"
-import {
-  db,
-  githubAppInstallation,
-  githubProject,
-  githubProjectCheck,
-  githubUserConnection,
-} from "@workspace/database"
-import { member, organization } from "@workspace/database/schema"
 import { serverEnv } from "@workspace/env/server"
 
 import { getGitHubUserAccessToken } from "@workspace/core/integrations/github-app"
@@ -21,6 +12,17 @@ import {
 import {
   GitHubProjectConfigRequestError,
   inspectGitHubProjectConfig,
+  findGitHubAppWorkspaceForMember,
+  getGitHubAppInstallation,
+  getGitHubAccountTokenExpiry,
+  getGitHubInstallationId,
+  getGitHubProjects,
+  getGitHubProjectChecks,
+  getGitHubProject,
+  getLatestGitHubProjectCheck,
+  updateGitHubProjectDisplayName,
+  createGitHubProject,
+  disconnectGitHubAppInstallation,
 } from "@workspace/core/integrations/github-app"
 import { base } from "../base.js"
 import { authGuard } from "../auth-middleware.js"
@@ -81,17 +83,7 @@ const repositoryErrors = {
 }
 
 async function findOrganizationForMember(userId: string, slug: string) {
-  const rows = await db
-    .select({
-      id: organization.id,
-      slug: organization.slug,
-      role: member.role,
-    })
-    .from(member)
-    .innerJoin(organization, eq(member.organizationId, organization.id))
-    .where(and(eq(member.userId, userId), eq(organization.slug, slug)))
-    .limit(1)
-  return rows[0] ?? null
+  return findGitHubAppWorkspaceForMember({ userId, slug })
 }
 
 function hasUsableGitHubConnection(
@@ -123,27 +115,10 @@ export const status = base
     )
     if (!organization) throw errors.ORGANIZATION_ACCESS_DENIED()
 
-    const [installations, linkedAccounts] = await Promise.all([
-      db
-        .select({
-          accountLogin: githubAppInstallation.accountLogin,
-          accountType: githubAppInstallation.accountType,
-          createdAt: githubAppInstallation.createdAt,
-        })
-        .from(githubAppInstallation)
-        .where(eq(githubAppInstallation.organizationId, organization.id))
-        .limit(1),
-      db
-        .select({
-          accessTokenExpiresAt: githubUserConnection.accessTokenExpiresAt,
-          refreshTokenExpiresAt: githubUserConnection.refreshTokenExpiresAt,
-        })
-        .from(githubUserConnection)
-        .where(eq(githubUserConnection.userId, context.user.id))
-        .limit(1),
+    const [installation, linkedAccount] = await Promise.all([
+      getGitHubAppInstallation(organization.id),
+      getGitHubAccountTokenExpiry(context.user.id),
     ])
-    const installation = installations[0]
-    const linkedAccount = linkedAccounts[0]
 
     return {
       installation: installation
@@ -182,11 +157,7 @@ const listRepositories = base
       throw errors.ORGANIZATION_ACCESS_DENIED()
     }
 
-    const [installation] = await db
-      .select({ installationId: githubAppInstallation.installationId })
-      .from(githubAppInstallation)
-      .where(eq(githubAppInstallation.organizationId, organization.id))
-      .limit(1)
+    const installation = await getGitHubInstallationId(organization.id)
     if (!installation) throw errors.GITHUB_INSTALLATION_NOT_CONNECTED()
 
     let accessToken: string
@@ -293,11 +264,7 @@ const inspectConfiguration = base
       throw errors.ORGANIZATION_ACCESS_DENIED()
     }
 
-    const [installation] = await db
-      .select({ installationId: githubAppInstallation.installationId })
-      .from(githubAppInstallation)
-      .where(eq(githubAppInstallation.organizationId, organization.id))
-      .limit(1)
+    const installation = await getGitHubInstallationId(organization.id)
     if (!installation) throw errors.GITHUB_INSTALLATION_NOT_CONNECTED()
 
     let accessToken: string
@@ -372,37 +339,11 @@ const listProjects = base
     )
     if (!organization) throw errors.ORGANIZATION_ACCESS_DENIED()
 
-    const projects = await db
-      .select({
-        id: githubProject.id,
-        displayName: githubProject.displayName,
-        repositoryId: githubProject.repositoryId,
-        repositoryFullName: githubProject.repositoryFullName,
-        repositoryUrl: githubProject.repositoryUrl,
-        isPrivate: githubProject.isPrivate,
-        defaultBranch: githubProject.defaultBranch,
-        configurationPath: githubProject.configurationPath,
-      })
-      .from(githubProject)
-      .where(eq(githubProject.organizationId, organization.id))
-      .orderBy(asc(githubProject.repositoryFullName))
+    const projects = await getGitHubProjects(organization.id)
 
     if (projects.length === 0) return { projects: [] }
 
-    const checks = await db
-      .select({
-        projectId: githubProjectCheck.projectId,
-        status: githubProjectCheck.status,
-        checkedAt: githubProjectCheck.checkedAt,
-      })
-      .from(githubProjectCheck)
-      .where(
-        inArray(
-          githubProjectCheck.projectId,
-          projects.map((project) => project.id)
-        )
-      )
-      .orderBy(desc(githubProjectCheck.checkedAt))
+    const checks = await getGitHubProjectChecks(projects.map((project) => project.id))
 
     const latestChecks = new Map<string, (typeof checks)[number]>()
     for (const check of checks) {
@@ -452,40 +393,14 @@ const getProject = base
     )
     if (!organization) throw errors.ORGANIZATION_ACCESS_DENIED()
 
-    const [project] = await db
-      .select({
-        id: githubProject.id,
-        displayName: githubProject.displayName,
-        repositoryFullName: githubProject.repositoryFullName,
-        repositoryUrl: githubProject.repositoryUrl,
-        isPrivate: githubProject.isPrivate,
-        defaultBranch: githubProject.defaultBranch,
-        configurationPath: githubProject.configurationPath,
-      })
-      .from(githubProject)
-      .where(
-        and(
-          eq(githubProject.id, input.projectId),
-          eq(githubProject.organizationId, organization.id)
-        )
-      )
-      .limit(1)
+    const project = await getGitHubProject({
+      projectId: input.projectId,
+      organizationId: organization.id,
+    })
 
     if (!project) throw errors.PROJECT_NOT_FOUND()
 
-    const [check] = await db
-      .select({
-        status: githubProjectCheck.status,
-        commitSha: githubProjectCheck.commitSha,
-        formatVersion: githubProjectCheck.formatVersion,
-        pathCount: githubProjectCheck.pathCount,
-        aliasCount: githubProjectCheck.aliasCount,
-        checkedAt: githubProjectCheck.checkedAt,
-      })
-      .from(githubProjectCheck)
-      .where(eq(githubProjectCheck.projectId, project.id))
-      .orderBy(desc(githubProjectCheck.checkedAt))
-      .limit(1)
+    const check = await getLatestGitHubProjectCheck(project.id)
 
     return {
       project: {
@@ -535,16 +450,11 @@ const updateProjectDisplayName = base
     }
 
     const displayName = input.displayName?.trim() || null
-    const [updated] = await db
-      .update(githubProject)
-      .set({ displayName })
-      .where(
-        and(
-          eq(githubProject.id, input.projectId),
-          eq(githubProject.organizationId, organization.id)
-        )
-      )
-      .returning({ id: githubProject.id })
+    const updated = await updateGitHubProjectDisplayName({
+      projectId: input.projectId,
+      organizationId: organization.id,
+      displayName,
+    })
     if (!updated) throw errors.PROJECT_NOT_FOUND()
 
     return { success: true as const, displayName }
@@ -570,11 +480,7 @@ const importProject = base
       throw errors.ORGANIZATION_ACCESS_DENIED()
     }
 
-    const [installation] = await db
-      .select({ installationId: githubAppInstallation.installationId })
-      .from(githubAppInstallation)
-      .where(eq(githubAppInstallation.organizationId, organization.id))
-      .limit(1)
+    const installation = await getGitHubInstallationId(organization.id)
     if (!installation) throw errors.GITHUB_INSTALLATION_NOT_CONNECTED()
 
     let accessToken: string
@@ -630,10 +536,8 @@ const importProject = base
 
     const projectId = randomUUID()
     const checkedAt = new Date()
-    const result = await db.transaction(async (tx) => {
-      const [createdProject] = await tx
-        .insert(githubProject)
-        .values({
+    const result = await createGitHubProject({
+      project: {
           id: projectId,
           organizationId: organization.id,
           repositoryId: String(repository.id),
@@ -644,29 +548,8 @@ const importProject = base
           configurationPath: "deesse.json",
           importedByUserId: context.user.id,
           importedAt: checkedAt,
-        })
-        .onConflictDoNothing()
-        .returning({ id: githubProject.id })
-
-      if (!createdProject) {
-        const [existingProject] = await tx
-          .select({ id: githubProject.id })
-          .from(githubProject)
-          .where(
-            and(
-              eq(githubProject.organizationId, organization.id),
-              eq(githubProject.repositoryId, String(repository.id)),
-              eq(githubProject.configurationPath, "deesse.json")
-            )
-          )
-          .limit(1)
-        return {
-          projectId: existingProject?.id ?? projectId,
-          alreadyImported: true,
-        }
-      }
-
-      await tx.insert(githubProjectCheck).values({
+      },
+      check: {
         id: randomUUID(),
         projectId,
         status: "valid",
@@ -675,9 +558,7 @@ const importProject = base
         pathCount: configuration.pathCount,
         aliasCount: configuration.aliasCount,
         checkedAt,
-      })
-
-      return { projectId, alreadyImported: false }
+      },
     })
 
     return result
@@ -696,9 +577,7 @@ export const disconnect = base
       throw errors.ORGANIZATION_ACCESS_DENIED()
     }
 
-    await db
-      .delete(githubAppInstallation)
-      .where(eq(githubAppInstallation.organizationId, organization.id))
+    await disconnectGitHubAppInstallation(organization.id)
     return { success: true as const }
   })
 

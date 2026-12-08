@@ -1,26 +1,26 @@
-import { createHash } from "node:crypto"
-import { and, arrayOverlaps, desc, eq } from "drizzle-orm"
 import { ORPCError } from "@orpc/server"
 import {
   ProjectInquiryAcceptedV1,
   ProjectInquirySubmissionV1,
   PROJECT_INQUIRY_PROJECT_TYPES,
 } from "@workspace/contracts/v1"
-import {
-  db,
-  projectInquiries,
-} from "@workspace/database"
 import { z } from "zod"
 import { adminProcedure } from "../admin-middleware.js"
 import { base } from "../base.js"
 import { checkProjectInquirySubmissionLimit } from "../middleware/rate-limit.js"
-import { sendProjectInquiryEmails } from "@workspace/core/project-inquiries"
+import {
+  findProjectInquiryRecord,
+  listProjectInquiryRecords,
+  changeProjectInquiryStatus,
+  PROJECT_INQUIRY_STATUSES,
+  submitProjectInquiry,
+} from "@workspace/core/project-inquiries"
 import { logger } from "../../constants/logger.js"
 
 const projectTypeSchema = z.enum(PROJECT_INQUIRY_PROJECT_TYPES)
 const inquiryFields = {
   id: z.string().uuid(),
-  status: z.enum(["new", "in_review", "qualified", "closed", "spam"]),
+  status: z.enum(PROJECT_INQUIRY_STATUSES),
   fullName: z.string(),
   workEmail: z.string(),
   projectTypes: z.array(projectTypeSchema).min(1),
@@ -39,25 +39,6 @@ const adminInquiryList = z.object({
   inquiries: z.array(adminInquiry),
   nextOffset: z.number().int().nullable(),
 })
-
-const inquirySelection = {
-  id: projectInquiries.id,
-  status: projectInquiries.status,
-  fullName: projectInquiries.fullName,
-  workEmail: projectInquiries.workEmail,
-  projectTypes: projectInquiries.projectTypes,
-  message: projectInquiries.message,
-  companyName: projectInquiries.companyName,
-  companySize: projectInquiries.companySize,
-  companyWebsite: projectInquiries.companyWebsite,
-  statusUpdatedAt: projectInquiries.statusUpdatedAt,
-  statusUpdatedBy: projectInquiries.statusUpdatedBy,
-  createdAt: projectInquiries.createdAt,
-  updatedAt: projectInquiries.updatedAt,
-}
-
-const fingerprint = (value: unknown) =>
-  createHash("sha256").update(JSON.stringify(value)).digest("hex")
 
 const serializeInquiry = <
   T extends { statusUpdatedAt: Date; createdAt: Date; updatedAt: Date },
@@ -80,105 +61,42 @@ export const submit = base
     },
   })
   .handler(async ({ input, context }) => {
-    const projectTypes = [...input.projectTypes].sort(
-      (left, right) =>
-        PROJECT_INQUIRY_PROJECT_TYPES.indexOf(left) -
-        PROJECT_INQUIRY_PROJECT_TYPES.indexOf(right)
-    )
-    const normalized = {
-      ...input,
-      workEmail: input.workEmail.trim().toLowerCase(),
-      projectTypes,
-      companyName: input.companyName ?? null,
-      companySize: input.companySize ?? null,
-      companyWebsite: input.companyWebsite ?? null,
-    }
-
-    const limit = await checkProjectInquirySubmissionLimit(
-      normalized.workEmail,
-      context.headers,
-    )
-    if (!limit.allowed) {
+    const result = await submitProjectInquiry({
+      submission: input,
+      requestId: context.requestId,
+      checkRateLimit: (email) => checkProjectInquirySubmissionLimit(email, context.headers),
+      onEmailFailure: (error, fields) =>
+        logger.error("project_inquiry_email_delivery_failed", error, fields),
+    })
+    if (result.kind === "rate-limited") {
       throw new ORPCError("RATE_LIMITED", {
         status: 429,
-        data: { retryAfterSeconds: limit.resetSeconds },
+        data: { retryAfterSeconds: result.resetSeconds },
       })
     }
-
-    const requestFingerprint = fingerprint(normalized)
-    const values = { ...normalized, requestFingerprint }
-
-    const created = await db.transaction(async (tx) => {
-      const [inquiry] = await tx
-        .insert(projectInquiries)
-        .values(values)
-        .onConflictDoNothing({ target: projectInquiries.idempotencyKey })
-        .returning({ id: projectInquiries.id })
-      return inquiry
-    })
-    if (created) {
-      await sendProjectInquiryEmails(
-        {
-          fullName: normalized.fullName,
-          workEmail: normalized.workEmail,
-          projectTypes: normalized.projectTypes,
-          message: normalized.message,
-          companyName: normalized.companyName,
-          companySize: normalized.companySize,
-          companyWebsite: normalized.companyWebsite,
-        },
-        created.id,
-        context.requestId,
-        (error, fields) =>
-          logger.error("project_inquiry_email_delivery_failed", error, fields),
-      )
-      return { accepted: true, inquiryId: created.id }
+    if (result.kind === "conflict" && result.reason === "missing-record") {
+      throw new ORPCError("CONFLICT")
     }
-
-    const [existing] = await db
-      .select({
-        id: projectInquiries.id,
-        requestFingerprint: projectInquiries.requestFingerprint,
-      })
-      .from(projectInquiries)
-      .where(eq(projectInquiries.idempotencyKey, input.idempotencyKey))
-      .limit(1)
-    if (!existing) throw new ORPCError("CONFLICT")
-    if (existing.requestFingerprint !== requestFingerprint) {
+    if (result.kind === "conflict") {
       throw new ORPCError("CONFLICT", {
         message: "IDEMPOTENCY_KEY_REUSED",
       })
     }
-    return { accepted: true, inquiryId: existing.id }
+    return { accepted: true, inquiryId: result.inquiryId }
   })
 
 const list = adminProcedure
   .input(
     z.object({
       projectType: projectTypeSchema.optional(),
-      status: z
-        .enum(["new", "in_review", "qualified", "closed", "spam"])
-        .optional(),
+      status: z.enum(PROJECT_INQUIRY_STATUSES).optional(),
       limit: z.number().int().min(1).max(100).default(25),
       offset: z.number().int().min(0).default(0),
     })
   )
   .output(adminInquiryList)
   .handler(async ({ input }) => {
-    const filters = []
-    if (input.projectType) {
-      filters.push(
-        arrayOverlaps(projectInquiries.projectTypes, [input.projectType])
-      )
-    }
-    if (input.status) filters.push(eq(projectInquiries.status, input.status))
-    const rows = await db
-      .select(inquirySelection)
-      .from(projectInquiries)
-      .where(filters.length ? and(...filters) : undefined)
-      .orderBy(desc(projectInquiries.createdAt), desc(projectInquiries.id))
-      .limit(input.limit + 1)
-      .offset(input.offset)
+    const rows = await listProjectInquiryRecords(input)
     const hasMore = rows.length > input.limit
     return {
       inquiries: (hasMore ? rows.slice(0, input.limit) : rows).map(
@@ -192,11 +110,7 @@ const getById = adminProcedure
   .input(z.object({ id: z.string().uuid() }))
   .output(adminInquiry)
   .handler(async ({ input }) => {
-    const [row] = await db
-      .select(inquirySelection)
-      .from(projectInquiries)
-      .where(eq(projectInquiries.id, input.id))
-      .limit(1)
+    const row = await findProjectInquiryRecord(input.id)
     if (!row) throw new ORPCError("NOT_FOUND")
     return serializeInquiry(row)
   })
@@ -205,25 +119,21 @@ const updateStatus = adminProcedure
   .input(
     z.object({
       id: z.string().uuid(),
-      status: z.enum(["new", "in_review", "qualified", "closed", "spam"]),
+      status: z.enum(PROJECT_INQUIRY_STATUSES),
     })
   )
   .output(
     z.object({
       id: z.string().uuid(),
-      status: z.enum(["new", "in_review", "qualified", "closed", "spam"]),
+      status: z.enum(PROJECT_INQUIRY_STATUSES),
     })
   )
   .handler(async ({ input, context }) => {
-    const [row] = await db
-      .update(projectInquiries)
-      .set({
-        status: input.status,
-        statusUpdatedAt: new Date(),
-        statusUpdatedBy: context.user.id,
-      })
-      .where(eq(projectInquiries.id, input.id))
-      .returning({ id: projectInquiries.id, status: projectInquiries.status })
+    const row = await changeProjectInquiryStatus({
+      id: input.id,
+      status: input.status,
+      changedBy: context.user.id,
+    })
     if (!row) throw new ORPCError("NOT_FOUND")
     return row
   })

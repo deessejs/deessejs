@@ -1,28 +1,16 @@
 import { ORPCError } from "@orpc/server"
-import { and, asc, eq, inArray, max } from "drizzle-orm"
 import { z } from "zod"
-import {
-  db,
-  templateRepositorySnapshots,
-  templatePublications,
-  templates,
-  user,
-} from "@workspace/database"
-import type { NewTemplateRow } from "@workspace/database"
 import { TEMPLATE_IMAGE_FILENAMES } from "@workspace/core/templates/image-names"
 import { CATEGORY_SLUGS } from "@workspace/core/templates/labels"
 import {
-  acquireTemplateRepository,
-  InvalidTemplateSourceError,
-  TemplateSourceFetchError,
-  storeTemplateRepositoryPreview,
-  deleteUnreferencedTemplateDraft,
-  TemplateDeleteUnavailableError,
+  createAdminPlatformTemplate,
+  listAdminPlatformTemplatesForCaller,
+  updateAdminPlatformTemplate,
+  deletePlatformTemplateDraft,
 } from "@workspace/core/templates"
 import { adminProcedure } from "../../admin-middleware.js"
 import { API_BASE_PATH } from "../../../constants/base-path.js"
 import { serverEnv } from "@workspace/env/server"
-import { getManagedTemplateReleaseSummaries } from "@workspace/core/managed-releases/providers"
 import { getAvatarStorage } from "@workspace/core/avatars/storage"
 import { githubTemplateRepositoryProvider } from "@workspace/core/integrations/github"
 import { createGitHubTemplateSourceAdapter } from "@workspace/registry/v1"
@@ -109,65 +97,17 @@ function hasPostgresCode(error: unknown, code: string): boolean {
 
 export const list = adminProcedure
   .output(adminTemplatesList)
-  .handler(async () => {
-    const rows = await db
-      .select({
-        id: templates.id,
-        slug: templates.slug,
-        name: templates.name,
-        descriptionOverride: templates.descriptionOverride,
-        owner: templates.owner,
-        repo: templates.repo,
-        sourceType: templates.sourceType,
-        category: templates.category,
-        labels: templates.labels,
-        licenseFallback: templates.licenseFallback,
-        access: templates.access,
-        imageName: templates.imageName,
-        imageObjectId: templates.imageObjectId,
-        repositoryName: templateRepositorySnapshots.repositoryName,
-        canonicalUrl: templateRepositorySnapshots.canonicalUrl,
-        stars: templateRepositorySnapshots.stars,
-        fetchedAt: templateRepositorySnapshots.fetchedAt,
-      })
-      .from(templates)
-      .leftJoin(
-        templateRepositorySnapshots,
-        eq(templates.id, templateRepositorySnapshots.templateId)
-      )
-      .where(eq(templates.ownerType, "platform"))
-      .orderBy(asc(templates.sortOrder), asc(templates.slug))
-
-    const managedIds = rows
-      .filter((row) => row.sourceType === "managed")
-      .map((row) => row.id)
-    const releaseSummaries =
-      await getManagedTemplateReleaseSummaries(managedIds)
-    const publicationRows =
-      rows.length > 0
-        ? await db
-            .select({ templateId: templatePublications.templateId })
-            .from(templatePublications)
-            .where(
-              inArray(
-                templatePublications.templateId,
-                rows.map((row) => row.id)
-              )
-            )
-        : []
-    const templatesWithPublicationHistory = new Set(
-      publicationRows.map((row) => row.templateId)
-    )
+  .handler(async ({ context }) => {
+    const listed = await listAdminPlatformTemplatesForCaller({ userId: context.user.id })
+    if (listed.kind === "forbidden") throw new ORPCError("FORBIDDEN")
+    const templatesWithPublicationHistory = new Set(listed.publicationIds)
     return {
-      templates: rows.map((row) => ({
+      templates: listed.rows.map((row) => ({
         ...row,
-        installable:
-          row.sourceType === "github" || releaseSummaries.has(row.id),
         fetchedAt: row.fetchedAt?.toISOString() ?? null,
         imageUrl: row.imageObjectId
           ? `${serverEnv.API_BASE_URL}${API_BASE_PATH}/images/${row.imageObjectId}`
           : null,
-        previewImageUrl: releaseSummaries.get(row.id)?.previewImageUrl ?? null,
         hasPublicationHistory: templatesWithPublicationHistory.has(row.id),
       })),
     }
@@ -178,111 +118,29 @@ export const create = adminProcedure
   .input(createTemplateInput)
   .output(createTemplateOutput)
   .handler(async ({ context, input, errors }) => {
-    const [existing] = await db
-      .select({ id: templates.id })
-      .from(templates)
-      .where(
-        and(eq(templates.slug, input.slug), eq(templates.ownerType, "platform"))
-      )
-      .limit(1)
-
-    if (existing) throw errors.TEMPLATE_SLUG_CONFLICT()
-
-    let acquired: Awaited<ReturnType<typeof acquireTemplateRepository>> | null =
-      null
     try {
-      if (input.sourceType === "github") {
-        if (!input.repositoryUrl) throw new InvalidTemplateSourceError()
-        acquired = await acquireTemplateRepository(
-          input.repositoryUrl,
-          githubTemplateRepositoryProvider
-        )
-      } else if (input.repositoryUrl) {
-        throw new InvalidTemplateSourceError()
-      }
-    } catch (error) {
-      if (error instanceof InvalidTemplateSourceError) {
-        throw errors.TEMPLATE_GITHUB_SOURCE_INVALID()
-      }
-      if (error instanceof TemplateSourceFetchError) {
-        throw errors.TEMPLATE_GITHUB_FETCH_FAILED()
-      }
-      throw error
-    }
-
-    const repositoryPreview = acquired
-      ? await storeTemplateRepositoryPreview(
-          { owner: acquired.owner, repo: acquired.repo },
-          {
-            source: createGitHubTemplateSourceAdapter(),
-            storage: () => getAvatarStorage(),
-          }
-        )
-      : null
-
-    try {
-      return await db.transaction(async (tx) => {
-        // Re-read the live role after GitHub acquisition and immediately
-        // before the short database transaction writes either row.
-        const [actor] = await tx
-          .select({ role: user.role })
-          .from(user)
-          .where(and(eq(user.id, context.user.id), eq(user.role, "admin")))
-          .limit(1)
-
-        if (!actor) throw new ORPCError("FORBIDDEN")
-
-        const [duplicate] = await tx
-          .select({ id: templates.id })
-          .from(templates)
-          .where(
-            and(
-              eq(templates.slug, input.slug),
-              eq(templates.ownerType, "platform")
-            )
-          )
-          .limit(1)
-        if (duplicate) throw errors.TEMPLATE_SLUG_CONFLICT()
-
-        const [order] = await tx
-          .select({ maximum: max(templates.sortOrder) })
-          .from(templates)
-          .where(eq(templates.ownerType, "platform"))
-        const sortOrder = (order?.maximum ?? -1) + 1
-
-        const values: NewTemplateRow = {
-          slug: input.slug,
-          ownerType: "platform",
-          name: input.name,
-          descriptionOverride: input.descriptionOverride || null,
-          owner: acquired?.owner ?? null,
-          repo: acquired?.repo ?? null,
-          sourceType: input.sourceType,
-          category: input.category,
-          labels: input.labels,
-          licenseFallback: input.licenseFallback || null,
-          access: input.access,
-          imageName: input.imageName ?? null,
-          sortOrder,
-        }
-
-        const [template] = await tx.insert(templates).values(values).returning({
-          id: templates.id,
-          slug: templates.slug,
-          name: templates.name,
-        })
-
-        if (!template) throw new Error("Template insert returned no row.")
-
-        if (acquired)
-          await tx.insert(templateRepositorySnapshots).values({
-            templateId: template.id,
-            ...acquired.snapshot,
-            previewImageObjectId: repositoryPreview,
-          })
-
-        return template
+      const created = await createAdminPlatformTemplate({
+        userId: context.user.id,
+        slug: input.slug,
+        name: input.name,
+        descriptionOverride: input.descriptionOverride,
+        repositoryUrl: input.repositoryUrl,
+        sourceType: input.sourceType,
+        category: input.category,
+        labels: input.labels,
+        licenseFallback: input.licenseFallback,
+        access: input.access,
+        imageName: input.imageName,
+      }, {
+        repositoryProvider: githubTemplateRepositoryProvider,
+        previewSource: createGitHubTemplateSourceAdapter(),
+        previewStorage: () => getAvatarStorage(),
       })
+      if (created.kind === "forbidden") throw new ORPCError("FORBIDDEN")
+      if (created.kind === "conflict") throw errors.TEMPLATE_SLUG_CONFLICT()
+      if (created.kind === "invalid-source") throw errors.TEMPLATE_GITHUB_SOURCE_INVALID()
+      if (created.kind === "fetch-failed") throw errors.TEMPLATE_GITHUB_FETCH_FAILED()
+      return created.row
     } catch (error) {
       if (hasPostgresCode(error, "23505")) {
         throw errors.TEMPLATE_SLUG_CONFLICT()
@@ -295,38 +153,20 @@ export const update = adminProcedure
   .input(updateTemplateInput)
   .output(createTemplateOutput)
   .handler(async ({ context, input }) => {
-    return db.transaction(async (tx) => {
-      const [actor] = await tx
-        .select({ id: user.id })
-        .from(user)
-        .where(and(eq(user.id, context.user.id), eq(user.role, "admin")))
-        .limit(1)
-
-      if (!actor) throw new ORPCError("FORBIDDEN")
-
-      const [template] = await tx
-        .update(templates)
-        .set({
-          name: input.name,
-          descriptionOverride: input.descriptionOverride || null,
-          category: input.category,
-          labels: input.labels,
-          licenseFallback: input.licenseFallback || null,
-          access: input.access,
-          imageName: input.imageName,
-        })
-        .where(
-          and(eq(templates.id, input.id), eq(templates.ownerType, "platform"))
-        )
-        .returning({
-          id: templates.id,
-          slug: templates.slug,
-          name: templates.name,
-        })
-
-      if (!template) throw new ORPCError("NOT_FOUND")
-      return template
+    const result = await updateAdminPlatformTemplate({
+      userId: context.user.id,
+      id: input.id,
+      name: input.name,
+      descriptionOverride: input.descriptionOverride || null,
+      category: input.category,
+      labels: input.labels,
+      licenseFallback: input.licenseFallback || null,
+      access: input.access,
+      imageName: input.imageName,
     })
+    if (result.kind === "forbidden") throw new ORPCError("FORBIDDEN")
+    if (result.kind === "not-found") throw new ORPCError("NOT_FOUND")
+    return result.row
   })
 
 export const permanentlyDeleteDraft = adminProcedure
@@ -340,30 +180,15 @@ export const permanentlyDeleteDraft = adminProcedure
   })
   .output(z.object({ id: z.string().uuid() }))
   .handler(async ({ context, input, errors }) => {
-    return db.transaction(async (tx) => {
-      const [actor] = await tx
-        .select({ id: user.id })
-        .from(user)
-        .where(and(eq(user.id, context.user.id), eq(user.role, "admin")))
-        .limit(1)
-        .for("share")
-
-      if (!actor) throw new ORPCError("FORBIDDEN")
-
-      try {
-        const id = await deleteUnreferencedTemplateDraft(tx, {
-          templateId: input.id,
-          ownerType: "platform",
-        })
-        if (!id) throw new ORPCError("NOT_FOUND")
-        return { id }
-      } catch (error) {
-        if (error instanceof TemplateDeleteUnavailableError) {
-          throw errors.TEMPLATE_DELETE_UNAVAILABLE()
-        }
-        throw error
-      }
+    const result = await deletePlatformTemplateDraft({
+      userId: context.user.id,
+      templateId: input.id,
     })
+    if (result.kind === "forbidden") throw new ORPCError("FORBIDDEN")
+    if (result.kind === "not-found") throw new ORPCError("NOT_FOUND")
+    if (result.kind === "unavailable")
+      throw errors.TEMPLATE_DELETE_UNAVAILABLE()
+    return { id: result.id }
   })
 
 export const adminTemplatesRouter = {

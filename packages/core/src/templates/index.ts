@@ -1,8 +1,29 @@
 export {
-  deleteUnreferencedTemplateDraft,
-  TemplateDeleteUnavailableError,
+  deleteOrganizationTemplateDraft,
+  deletePlatformTemplateDraft,
   type TemplateDeleteScope,
 } from "./lifecycle.js"
+export {
+  getCommunityTemplateCatalog,
+  getPlatformTemplateCatalog,
+  listCommunityTemplateCatalog,
+  listPlatformTemplateCatalog,
+  resolveCommunityTemplateCatalog,
+  resolvePlatformTemplateCatalog,
+} from "./catalog-persistence.js"
+export {
+  listPendingTemplatePublications,
+} from "./publications-persistence.js"
+export {
+  approveTemplatePublication,
+  rejectTemplatePublication,
+} from "./publications.js"
+export {
+  createAdminPlatformTemplate,
+  listAdminPlatformTemplatesForCaller,
+  updateAdminPlatformTemplate,
+} from "./admin-use-cases.js"
+export { resolveTemplateImageAccess } from "./image-access.js"
 export {
   InvalidTemplatePublicationSourceError,
   validateTemplatePublicationSource,
@@ -33,3 +54,12 @@ export {
   type TemplateImageStorage,
   type TemplateImageStorageProvider,
 } from "./storage-port.js"
+export {
+  createOrganizationTemplate,
+  unpublishOrganizationTemplate,
+  withdrawOrganizationTemplateSubmission,
+} from "./organization-persistence.js"
+export {
+  listOrganizationTemplatesForMember,
+  submitOrganizationTemplate,
+} from "./organization-use-cases.js"

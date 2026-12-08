@@ -13,3 +13,26 @@ export {
 } from "./neon.js"
 export type { ExistingNeonDatabase, ProvisionedNeonDatabase } from "./neon.js"
 export { decryptDatabaseUri, encryptDatabaseUri } from "./secrets.js"
+export { provisionManagedDatabase, type ManagedDatabaseProvisioningInput } from "./provisioning.js"
+export { deleteManagedDatabase, type ManagedDatabaseDeletionResult } from "./deletion.js"
+export { restoreManagedDatabase, type ManagedDatabaseRestoreResult } from "./restoration.js"
+export {
+  authorizeManagedDatabaseProject,
+  createManagedDatabase,
+  getManagedDatabaseViewerUri,
+  getManagedDatabaseForCaller,
+  getManagedDatabaseOverviewForCaller,
+  inspectManagedDatabaseRows,
+  inspectManagedDatabaseSchemas,
+  inspectManagedDatabaseTables,
+  listManagedDatabasesForCaller,
+  retryManagedDatabaseProvisioning,
+  revealManagedDatabaseConnection,
+} from "./use-cases.js"
+export { ManagedDatabaseRestoreCompletionConflictError } from "./persistence.js"
+export type {
+  ManagedDatabaseCredential,
+  ManagedDatabaseOperation,
+  ManagedDatabaseProjectAccess,
+  ManagedDatabaseResource,
+} from "./types.js"

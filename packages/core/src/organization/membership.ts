@@ -1,6 +1,8 @@
-import { and, eq } from "drizzle-orm"
-import { db } from "@workspace/database"
-import { member, organization } from "@workspace/database/schema"
+import {
+  findOrganizationForMember as queryOrganizationForMember,
+  findOrganizationForMemberById as queryOrganizationForMemberById,
+  findOrganizationsForMember as queryOrganizationsForMember,
+} from "@workspace/database/queries/organization"
 
 /** The organization, as the caller sees it. */
 export type OrganizationForMember = {
@@ -10,14 +12,6 @@ export type OrganizationForMember = {
   logo: string | null
   /** The caller's role in it. A comma-separated string, as Better Auth stores it. */
   role: string
-}
-
-const selection = {
-  id: organization.id,
-  slug: organization.slug,
-  name: organization.name,
-  logo: organization.logo,
-  role: member.role,
 }
 
 /**
@@ -41,46 +35,22 @@ const selection = {
  */
 export async function findOrganizationForMember(
   userId: string,
-  slug: string,
+  slug: string
 ): Promise<OrganizationForMember | null> {
-  const rows = await db
-    .select(selection)
-    .from(member)
-    .innerJoin(organization, eq(member.organizationId, organization.id))
-    .where(and(eq(member.userId, userId), eq(organization.slug, slug)))
-    .limit(1)
-
-  return rows[0] ?? null
+  return queryOrganizationForMember(userId, slug)
 }
 
 /** The same, for an organization the session already points at. */
 export async function findOrganizationForMemberById(
   userId: string,
-  organizationId: string,
+  organizationId: string
 ): Promise<OrganizationForMember | null> {
-  const rows = await db
-    .select(selection)
-    .from(member)
-    .innerJoin(organization, eq(member.organizationId, organization.id))
-    .where(
-      and(
-        eq(member.userId, userId),
-        eq(member.organizationId, organizationId),
-      ),
-    )
-    .limit(1)
-
-  return rows[0] ?? null
+  return queryOrganizationForMemberById(userId, organizationId)
 }
 
 /** Lists current memberships for one user, including each current role. */
 export async function findOrganizationsForMember(
   userId: string
 ): Promise<OrganizationForMember[]> {
-  return db
-    .select(selection)
-    .from(member)
-    .innerJoin(organization, eq(member.organizationId, organization.id))
-    .where(eq(member.userId, userId))
-    .orderBy(organization.name, organization.id)
+  return queryOrganizationsForMember(userId)
 }

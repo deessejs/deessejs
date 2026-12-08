@@ -8,3 +8,9 @@ export {
   type FeatureFlagKey,
 } from "./catalog.js"
 export { currentFeatureFlagEnvironment } from "./environment.js"
+export {
+  getManagedDatabasesFeatureFlagForCurrentEnvironment,
+  previewManagedDatabasesForCaller,
+  updateManagedDatabasesFeatureFlag,
+} from "./use-cases.js"
+export type { ManagedDatabasesFeatureFlagView } from "./use-cases.js"

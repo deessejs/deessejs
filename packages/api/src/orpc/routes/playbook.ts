@@ -1,8 +1,11 @@
 import { ORPCError } from "@orpc/server"
-import { eq, desc } from "drizzle-orm"
 import { z } from "zod"
 import { serverEnv } from "@workspace/env/server"
-import { db, playbookSignups } from "@workspace/database"
+import {
+  listPlaybookSignups,
+  recordPlaybookEmailOutcome,
+  recordPlaybookSignup,
+} from "@workspace/core/playbook"
 import { mailer, subscribeToPlaybookUpdates, templates } from "@workspace/email"
 import { base } from "../base.js"
 import { logger } from "../../constants/logger.js"
@@ -69,14 +72,11 @@ export const signup = base
 
     let signupId: string | undefined
     try {
-      const [created] = await db
-        .insert(playbookSignups)
-        .values({
-          email,
-          requestId,
-          consentMarketing: input.consentMarketing ?? null,
-        })
-        .returning({ id: playbookSignups.id })
+      const created = await recordPlaybookSignup({
+        email,
+        requestId,
+        consentMarketing: input.consentMarketing ?? null,
+      })
       signupId = created?.id
       if (!signupId) {
         logger.warn("playbook_signup_history_unavailable", {
@@ -151,10 +151,11 @@ async function updateSendOutcome(
 ) {
   if (!id) return
   try {
-    await db
-      .update(playbookSignups)
-      .set({ emailStatus: outcome, providerEmailId })
-      .where(eq(playbookSignups.id, id))
+    await recordPlaybookEmailOutcome({
+      id,
+      emailStatus: outcome,
+      providerEmailId,
+    })
   } catch {
     logger.warn("playbook_signup_outcome_update_failed", {
       requestId,
@@ -187,20 +188,7 @@ const signupList = adminProcedure
     })
   )
   .handler(async ({ input }) => {
-    const rows = await db
-      .select({
-        id: playbookSignups.id,
-        email: playbookSignups.email,
-        submittedAt: playbookSignups.submittedAt,
-        requestId: playbookSignups.requestId,
-        consentMarketing: playbookSignups.consentMarketing,
-        emailStatus: playbookSignups.emailStatus,
-        providerEmailId: playbookSignups.providerEmailId,
-      })
-      .from(playbookSignups)
-      .orderBy(desc(playbookSignups.submittedAt), desc(playbookSignups.id))
-      .limit(input.limit + 1)
-      .offset(input.offset)
+    const rows = await listPlaybookSignups(input)
     const hasMore = rows.length > input.limit
     return {
       signups: (hasMore ? rows.slice(0, input.limit) : rows).map((row) => ({

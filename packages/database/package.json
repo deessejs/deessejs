@@ -14,10 +14,105 @@
       "import": "./dist/schema/index.js",
       "default": "./dist/schema/index.js"
     },
-    "./queries": {
-      "types": "./dist/queries/index.d.ts",
-      "import": "./dist/queries/index.js",
-      "default": "./dist/queries/index.js"
+    "./queries/project-inquiries": {
+      "types": "./dist/queries/project-inquiries.d.ts",
+      "import": "./dist/queries/project-inquiries.js",
+      "default": "./dist/queries/project-inquiries.js"
+    },
+    "./queries/organization": {
+      "types": "./dist/queries/organization.d.ts",
+      "import": "./dist/queries/organization.js",
+      "default": "./dist/queries/organization.js"
+    },
+    "./queries/feature-flags": {
+      "types": "./dist/queries/feature-flags.d.ts",
+      "import": "./dist/queries/feature-flags.js",
+      "default": "./dist/queries/feature-flags.js"
+    },
+    "./queries/github-app": {
+      "types": "./dist/queries/github-app.d.ts",
+      "import": "./dist/queries/github-app.js",
+      "default": "./dist/queries/github-app.js"
+    },
+    "./queries/managed-releases": {
+      "types": "./dist/queries/managed-releases.d.ts",
+      "import": "./dist/queries/managed-releases.js",
+      "default": "./dist/queries/managed-releases.js"
+    },
+    "./queries/managed-databases": {
+      "types": "./dist/queries/managed-databases.d.ts",
+      "import": "./dist/queries/managed-databases.js",
+      "default": "./dist/queries/managed-databases.js"
+    },
+    "./queries/template-assets": {
+      "types": "./dist/queries/template-assets.d.ts",
+      "import": "./dist/queries/template-assets.js",
+      "default": "./dist/queries/template-assets.js"
+    },
+    "./queries/template-images": {
+      "types": "./dist/queries/template-images.d.ts",
+      "import": "./dist/queries/template-images.js",
+      "default": "./dist/queries/template-images.js"
+    },
+    "./queries/avatars": {
+      "types": "./dist/queries/avatars.d.ts",
+      "import": "./dist/queries/avatars.js",
+      "default": "./dist/queries/avatars.js"
+    },
+    "./queries/playbook": {
+      "types": "./dist/queries/playbook.d.ts",
+      "import": "./dist/queries/playbook.js",
+      "default": "./dist/queries/playbook.js"
+    },
+    "./queries/admin": {
+      "types": "./dist/queries/admin.d.ts",
+      "import": "./dist/queries/admin.js",
+      "default": "./dist/queries/admin.js"
+    },
+    "./queries/template-catalog": {
+      "types": "./dist/queries/template-catalog.d.ts",
+      "import": "./dist/queries/template-catalog.js",
+      "default": "./dist/queries/template-catalog.js"
+    },
+    "./queries/organization-templates": {
+      "types": "./dist/queries/organization-templates.d.ts",
+      "import": "./dist/queries/organization-templates.js",
+      "default": "./dist/queries/organization-templates.js"
+    },
+    "./queries/blocks": {
+      "types": "./dist/queries/blocks.d.ts",
+      "import": "./dist/queries/blocks.js",
+      "default": "./dist/queries/blocks.js"
+    },
+    "./queries/template-publications": {
+      "types": "./dist/queries/template-publications.d.ts",
+      "import": "./dist/queries/template-publications.js",
+      "default": "./dist/queries/template-publications.js"
+    },
+    "./queries/template-admin": {
+      "types": "./dist/queries/template-admin.d.ts",
+      "import": "./dist/queries/template-admin.js",
+      "default": "./dist/queries/template-admin.js"
+    },
+    "./queries/template-deletion": {
+      "types": "./dist/queries/template-deletion.d.ts",
+      "import": "./dist/queries/template-deletion.js",
+      "default": "./dist/queries/template-deletion.js"
+    },
+    "./queries/image-access": {
+      "types": "./dist/queries/image-access.d.ts",
+      "import": "./dist/queries/image-access.js",
+      "default": "./dist/queries/image-access.js"
+    },
+    "./queries/health": {
+      "types": "./dist/queries/health.d.ts",
+      "import": "./dist/queries/health.js",
+      "default": "./dist/queries/health.js"
+    },
+    "./queries/design-system": {
+      "types": "./dist/queries/design-system.d.ts",
+      "import": "./dist/queries/design-system.js",
+      "default": "./dist/queries/design-system.js"
     }
   },
   "types": "./dist/index.d.ts",

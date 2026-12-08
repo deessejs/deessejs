@@ -1,15 +1,14 @@
-import { and, asc, eq } from "drizzle-orm"
 import { ORPCError } from "@orpc/server"
 import { z } from "zod"
-import { db, blockPublications } from "@workspace/database"
+import {
+  approveBlockPublication,
+  listPendingBlockPublications,
+  rejectBlockPublication,
+} from "@workspace/core/blocks"
 import { adminProcedure } from "../../admin-middleware.js"
 
 export const list = adminProcedure.handler(async () => {
-  const rows = await db
-    .select()
-    .from(blockPublications)
-    .where(eq(blockPublications.reviewStatus, "pending"))
-    .orderBy(asc(blockPublications.submittedAt))
+  const rows = await listPendingBlockPublications()
   return {
     submissions: rows.map((row) => ({
       ...row,
@@ -26,51 +25,23 @@ const decision = z.object({
 })
 export const approve = adminProcedure
   .input(decision)
-  .handler(async ({ input, context }) =>
-    db.transaction(async (tx) => {
-      const [pending] = await tx
-        .select()
-        .from(blockPublications)
-        .where(
-          and(
-            eq(blockPublications.id, input.publicationId),
-            eq(blockPublications.reviewStatus, "pending")
-          )
-        )
-        .for("update")
-      if (!pending)
-        throw new ORPCError("CONFLICT", {
-          message: "Submission is no longer pending.",
-        })
-      if (pending.ownerType !== "organization" || !pending.organizationSlug) {
-        throw new ORPCError("CONFLICT", {
-          message: "Only organization submissions can be reviewed here.",
-        })
-      }
-      await tx
-        .update(blockPublications)
-        .set({ publicationState: "superseded" })
-        .where(
-          and(
-            eq(blockPublications.organizationSlug, pending.organizationSlug),
-            eq(blockPublications.slug, pending.slug),
-            eq(blockPublications.publicationState, "current")
-          )
-        )
-      const [row] = await tx
-        .update(blockPublications)
-        .set({
-          reviewStatus: "approved",
-          publicationState: "current",
-          reviewedBy: context.user.id,
-          reviewedAt: new Date(),
-          reviewReason: input.reason ?? null,
-        })
-        .where(eq(blockPublications.id, pending.id))
-        .returning({ id: blockPublications.id })
-      return row
+  .handler(async ({ input, context }) => {
+    const result = await approveBlockPublication({
+      publicationId: input.publicationId,
+      reviewedBy: context.user.id,
+      reviewedAt: new Date(),
+      reviewReason: input.reason ?? null,
     })
-  )
+    if (result.kind === "not-pending")
+      throw new ORPCError("CONFLICT", {
+        message: "Submission is no longer pending.",
+      })
+    if (result.kind === "invalid-owner")
+      throw new ORPCError("CONFLICT", {
+        message: "Only organization submissions can be reviewed here.",
+      })
+    return result.row
+  })
 
 export const reject = adminProcedure
   .input(decision)
@@ -79,21 +50,12 @@ export const reject = adminProcedure
       throw new ORPCError("BAD_REQUEST", {
         message: "A rejection reason is required.",
       })
-    const [row] = await db
-      .update(blockPublications)
-      .set({
-        reviewStatus: "rejected",
-        reviewedBy: context.user.id,
-        reviewedAt: new Date(),
-        reviewReason: input.reason,
-      })
-      .where(
-        and(
-          eq(blockPublications.id, input.publicationId),
-          eq(blockPublications.reviewStatus, "pending")
-        )
-      )
-      .returning({ id: blockPublications.id })
+    const row = await rejectBlockPublication({
+      publicationId: input.publicationId,
+      reviewedBy: context.user.id,
+      reviewedAt: new Date(),
+      reviewReason: input.reason,
+    })
     if (!row)
       throw new ORPCError("CONFLICT", {
         message: "Submission is no longer pending.",

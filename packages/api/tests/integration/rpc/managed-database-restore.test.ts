@@ -48,6 +48,17 @@ vi.mock("@workspace/core/managed-databases", async (importOriginal) => {
   }
 })
 
+vi.mock("../../../../core/dist/managed-databases/neon.js", async (importOriginal) => {
+  const original = await importOriginal<typeof import("../../../../core/dist/managed-databases/neon.js")>()
+  return {
+    ...original,
+    neonProjectExists: (...args: Parameters<typeof original.neonProjectExists>) => provider.exists(...args),
+    recoverNeonProject: (...args: Parameters<typeof original.recoverNeonProject>) => provider.recover(...args),
+    listNeonBranchIds: (...args: Parameters<typeof original.listNeonBranchIds>) => provider.listBranches(...args),
+    listDatabaseSchemas: (...args: Parameters<typeof original.listDatabaseSchemas>) => provider.verify(...args),
+  }
+})
+
 const POSTGRES_READY = inject("postgres:ready") === true
 
 describe("managed database restore", () => {

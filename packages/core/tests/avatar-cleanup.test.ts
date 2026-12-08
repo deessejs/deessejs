@@ -1,16 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 const harness = vi.hoisted(() => ({
-  db: {} as Record<string, unknown>,
+  tables: {} as Record<string, unknown>,
   rowsByTable: new Map<unknown, unknown[]>(),
   queuesByTable: new Map<unknown, unknown[][]>(),
   limits: [] as number[],
-  deletedIds: [] as unknown[],
-  updates: [] as unknown[],
   deleteObject: vi.fn(),
 }))
 
-vi.mock("@workspace/database", () => ({ db: harness.db }))
 vi.mock("@workspace/database/schema", () => ({
   member: { role: "role", organizationId: "organizationId", userId: "userId" },
   organizationAvatars: { objectId: "objectId", organizationId: "organizationId" },
@@ -18,42 +15,49 @@ vi.mock("@workspace/database/schema", () => ({
   storageUploads: { id: "uploadId", objectId: "objectId", stagedKey: "stagedKey", state: "state", cleanupAfter: "cleanupAfter" },
   userAvatars: { objectId: "objectId", userId: "userId" },
 }))
-function queryBuilder() {
-  let table: unknown
-  const builder = {
-    from(value: unknown) { table = value; return builder },
-    where() { return builder },
-    orderBy() { return builder },
-    limit(value: number) { harness.limits.push(value); return builder },
-    then(resolve: (value: unknown[]) => unknown) {
-      const queue = harness.queuesByTable.get(table)
-      const rows = queue?.length
-        ? (queue.shift() ?? [])
-        : harness.rowsByTable.get(table) ?? []
-      return Promise.resolve(resolve(rows))
-    },
+vi.mock("@workspace/database/queries/avatars", () => {
+  const rows = (table: unknown) => {
+    const queue = harness.queuesByTable.get(table)
+    return queue?.length
+      ? queue.shift() ?? []
+      : harness.rowsByTable.get(table) ?? []
   }
-  return builder
-}
-
-const harnessDb = {
-  select: vi.fn(() => queryBuilder()),
-  delete: vi.fn(() => ({ where: vi.fn((condition: unknown) => {
-    harness.deletedIds.push(condition)
-    return Promise.resolve()
-  }) })),
-  update: vi.fn(() => ({ set: vi.fn((value: unknown) => {
-    harness.updates.push(value)
-    return { where: vi.fn(() => Promise.resolve()) }
-  }) })),
-  transaction: vi.fn(),
-}
-
-// vi.mock is hoisted, so expose the database object through the shared harness.
-Object.assign(harness.db, harnessDb)
+  const noop = vi.fn(async () => undefined)
+  return {
+    deleteAvatarObjectRow: noop,
+    deleteAvatarStorageObject: noop,
+    deleteAvatarUploadRow: noop,
+    findAvatarObjectKey: vi.fn(async (id: string) =>
+      (harness.rowsByTable.get(harness.tables.storageObjects) as Array<{ id: string; objectKey: string }> | undefined)?.find((row) => row.id === id) ?? null
+    ),
+    findAvatarStorageObject: vi.fn(async (id: string) =>
+      (harness.rowsByTable.get(harness.tables.storageObjects) as Array<{ id: string; objectKey: string }> | undefined)?.find((row) => row.id === id) ?? null
+    ),
+    findAvatarUpload: vi.fn(async () => null),
+    findOrganizationAvatar: vi.fn(async () => null),
+    findUserAvatar: vi.fn(async () => null),
+    insertAvatarObject: vi.fn(async () => null),
+    insertAvatarUpload: vi.fn(async () => null),
+    listExpiredAvatarObjects: vi.fn(async (_now: Date, limit: number) => {
+      harness.limits.push(limit)
+      return rows(harness.tables.storageObjects)
+    }),
+    listExpiredAvatarUploads: vi.fn(async (_now: Date, limit: number) => {
+      harness.limits.push(limit)
+      return rows(harness.tables.storageUploads)
+    }),
+    markAvatarObjectForCleanupNow: noop,
+    markAvatarUploadForCleanup: noop,
+    promoteAvatarUpload: noop,
+    removeOrganizationAvatarReference: noop,
+    removeUserAvatarReference: noop,
+  }
+})
 
 import { storageObjects, storageUploads } from "@workspace/database/schema"
 import { cleanupAvatars } from "../src/avatars/lifecycle.js"
+
+Object.assign(harness.tables, { storageObjects, storageUploads })
 
 const avatarStorage = {
   createUploadUrl: async () => "",
@@ -68,10 +72,7 @@ describe("cleanupAvatars", () => {
     harness.rowsByTable.clear()
     harness.queuesByTable.clear()
     harness.limits.length = 0
-    harness.deletedIds.length = 0
-    harness.updates.length = 0
     harness.deleteObject.mockReset().mockResolvedValue(undefined)
-    harness.db.delete.mockImplementation(() => ({ where: vi.fn(() => Promise.resolve()) }))
   })
 
   it("bounds each invocation and resumes the remaining backlog on the next invocation", async () => {

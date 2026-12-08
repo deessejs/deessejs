@@ -8,16 +8,11 @@ const harness = vi.hoisted(() => ({
   inserted: [] as Array<Record<string, unknown>>,
 }))
 
-vi.mock("@workspace/database", () => ({
-  db: {
-    insert: vi.fn(() => ({
-      values: vi.fn(async (row: Record<string, unknown>) => {
-        harness.events.push("record")
-        harness.inserted.push(row)
-      }),
-    })),
-  },
-  storageObjects: "storageObjects",
+vi.mock("@workspace/database/queries/template-assets", () => ({
+  insertReadyTemplatePreview: vi.fn(async (row: Record<string, unknown>) => {
+    harness.events.push("record")
+    harness.inserted.push(row)
+  }),
 }))
 
 import { storeTemplateRepositoryPreview } from "../src/templates/repository-preview.js"
@@ -150,8 +145,8 @@ describe("storeTemplateRepositoryPreview", () => {
       expect.objectContaining({
         id,
         objectKey: `template-previews/${id}.webp`,
-        state: "ready",
-        contentType: "image/webp",
+        byteSize: expect.any(Number),
+        verifiedAt: expect.any(Date),
       }),
     ])
   })
