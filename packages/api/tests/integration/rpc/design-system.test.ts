@@ -8,8 +8,10 @@ import { dirname, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { call } from "@orpc/server"
 import { eq } from "drizzle-orm"
+import postgres from "postgres"
 import { db, designSystemDrafts, designSystemItems, designSystemPublicationEvents, designSystemVersions, user } from "@workspace/database"
 import { DesignSystemRegistryItemV1 } from "@workspace/contracts/v1"
+import { serverEnv } from "@workspace/env/server"
 import { afterEach, describe, expect, inject, it } from "vitest"
 import { API_BASE_PATH } from "../../../src/constants/base-path.js"
 import { api } from "../../../src/index.js"
@@ -107,6 +109,56 @@ describe("global Components and Sections publication", () => {
       expect((await api.request(`${API_BASE_PATH}/r/versions/sections/${slug}/2.json`)).status).toBe(200)
     })
 
+    it("waits for a concurrent draft save before deciding whether the expected revision can publish", async () => {
+      const suffix = randomUUID().slice(0, 8)
+      const userId = `design-admin-${randomUUID()}`
+      const slug = `notice-card-race-${suffix}`
+      const fixture = DesignSystemRegistryItemV1.parse(JSON.parse(await readFile(fixturePath, "utf8")))
+      const registryItem = {
+        ...fixture,
+        name: slug,
+        files: fixture.files.map((file) => ({ ...file, path: file.path.replace("notice-card", slug) })),
+      }
+      await db.insert(user).values({ id: userId, name: userId, email: `${userId}@example.test`, emailVerified: true, role: "admin" })
+      const cleanupEntry = { userId }
+      cleanup.push(cleanupEntry)
+      const context = { headers: new Headers(), user: { id: userId, role: "admin" }, session: { activeOrganizationId: null }, requestId: "design-system-race-test" } as never
+      const created = await call(appRouter.admin.designSystem.create, {
+        kind: "section",
+        slug,
+        metadata: { title: fixture.title, description: fixture.description, category: "content", tags: ["notice"], sortOrder: 11 },
+        registryItem,
+      }, { context })
+      cleanupEntry.itemId = created.id
+
+      const pool = postgres(serverEnv.DATABASE_URL, { prepare: false, max: 3 })
+      let publication: Promise<{ ok: boolean; error?: unknown }> | undefined
+      try {
+        await pool.begin(async (tx) => {
+          await tx`SELECT item_id FROM design_system_drafts WHERE item_id = ${created.id} FOR UPDATE`
+          publication = call(appRouter.admin.designSystem.publish, {
+            itemId: created.id,
+            expectedRevision: created.revision,
+            expectedCurrentVersion: null,
+            contentDigest: created.contentDigest,
+          }, { context }).then(
+            () => ({ ok: true }),
+            (error: unknown) => ({ ok: false, error }),
+          )
+          await waitForBlockedDraftPublish(pool)
+          await tx`UPDATE design_system_drafts SET revision = revision + 1, content_digest = ${"f".repeat(64)}, updated_at = ${new Date()} WHERE item_id = ${created.id}`
+        })
+        const publishResult = await publication
+        expect(publishResult?.ok).toBe(false)
+        expect(publishResult?.error).toMatchObject({ code: "CONFLICT" })
+        expect(await db.select().from(designSystemVersions).where(eq(designSystemVersions.itemId, created.id))).toHaveLength(0)
+        const [item] = await db.select().from(designSystemItems).where(eq(designSystemItems.id, created.id))
+        expect(item?.currentVersion).toBeNull()
+      } finally {
+        await pool.end()
+      }
+    })
+
     it("rejects a stale session admin role when the database role is not admin", async () => {
       const userId = `design-member-${randomUUID()}`
       await db.insert(user).values({ id: userId, name: userId, email: `${userId}@example.test`, emailVerified: true, role: "user" })
@@ -116,3 +168,18 @@ describe("global Components and Sections publication", () => {
     })
   }
 })
+
+async function waitForBlockedDraftPublish(pool: ReturnType<typeof postgres>): Promise<void> {
+  const deadline = Date.now() + 15_000
+  while (Date.now() < deadline) {
+    const rows = await pool`
+      SELECT count(*)::int AS waiting
+      FROM pg_stat_activity
+      WHERE wait_event_type = 'Lock'
+        AND query ILIKE '%from "design_system_drafts"%'
+    `
+    if ((rows[0]?.waiting ?? 0) > 0) return
+    await new Promise((resolve) => setTimeout(resolve, 50))
+  }
+  throw new Error("Publishing did not wait for the in-flight draft save lock.")
+}

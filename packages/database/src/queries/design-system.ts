@@ -154,7 +154,7 @@ export async function publishDesignSystemDraft(input: GlobalAdminPredicate & {
     if (!item) return { status: "not-found" as const }
     if (item.currentVersion !== input.expectedCurrentVersion) return { status: "stale-publication" as const }
     const [draft] = await tx.select().from(designSystemDrafts)
-      .where(eq(designSystemDrafts.itemId, item.id)).limit(1)
+      .where(eq(designSystemDrafts.itemId, item.id)).for("update").limit(1)
     if (!draft || draft.revision !== input.expectedRevision || draft.contentDigest !== input.contentDigest) {
       return { status: "stale-draft" as const }
     }
