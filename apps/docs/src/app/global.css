@@ -1,8 +1,8 @@
 @import "@workspace/ui/globals.css";
 @source "../../node_modules/@workspace/analytics";
 @source "../../node_modules/@workspace/cookies";
-@import 'fumadocs-ui/css/black.css';
-@import 'fumadocs-ui/css/preset.css';
+@import "fumadocs-ui/css/black.css";
+@import "fumadocs-ui/css/preset.css";
 
 html {
   scrollbar-gutter: stable;
@@ -13,8 +13,9 @@ html > body[data-scroll-locked] {
   --removed-body-scroll-bar-size: 0px !important;
 }
 
-@media (min-width: 1024px) {
-  #nd-docs-layout [data-toc] {
-    top: var(--fd-docs-row-2);
+@media (min-width: 1280px) {
+  #nd-toc {
+    top: calc(var(--fd-docs-row-2) + 1px);
+    height: calc(var(--fd-docs-height) - var(--fd-docs-row-2) - 1px);
   }
 }

@@ -5,6 +5,12 @@ description: Connect GitHub, review a repository's DeesseJS configuration, and i
 
 DeesseJS links a GitHub repository to an organization when you import a project. The app saves project details and a validation summary for `deesse.json`. GitHub keeps the repository files and the file's contents.
 
+## Project workflow
+
+The organization **Projects** page lists imported repositories by repository name. Open a project to see its GitHub repository, visibility, default branch, configuration path, and latest configuration check. The project home also links to its database area. Use **All projects** to return to the organization list.
+
+Owners and admins can import repositories and change a project's display name. Changing the display name only changes the label shown in DeesseJS. It does not rename the GitHub repository or change the project's address. Members can open projects and read their details.
+
 ## Prerequisites
 
 - Sign in to DeesseJS and open the organization that will own the project.
@@ -60,3 +66,29 @@ The review shows the validation result, commit, and counts for paths and import 
 - **File exceeds 64 KiB:** Reduce the root file to 64 KiB or less.
 - **GitHub canceled authorization or the authorization expired:** Connect the GitHub account again and retry. If GitHub can’t verify the installation, try again shortly.
 - **GitHub status won’t load:** Refresh the import page. If this environment lacks GitHub App credentials, ask an administrator to configure them.
+
+## Current project API operations
+
+The authenticated app uses typed oRPC procedures for the project workflow. These are app API operations, not public REST endpoints:
+
+| Procedure                                     | Purpose                                                                           |
+| --------------------------------------------- | --------------------------------------------------------------------------------- |
+| `githubApp.repositories.list`                 | Browse repositories available through the organization's GitHub App installation. |
+| `githubApp.repositories.inspectConfiguration` | Read and validate `deesse.json` from a repository's default branch before import. |
+| `githubApp.repositories.import`               | Import the inspected repository after confirming its commit has not changed.      |
+| `githubApp.projects.list`                     | List projects for an organization, including the latest check status.             |
+| `githubApp.projects.get`                      | Read one project's details and latest configuration summary.                      |
+| `githubApp.projects.updateDisplayName`        | Set or clear a display name. Requires an organization owner or admin.             |
+
+For example, the app reads a project's list through its authenticated typed client with `client.rpc.githubApp.projects.list({ slug })`. Callers need organization membership; import and display-name changes require a managing role. These procedure names describe the current app integration. They do not promise a separately supported public API client.
+
+## Continue
+
+<Cards>
+  <Card title="Organizations" href="/docs/organizations">
+    Review roles, invitations, and organization settings.
+  </Card>
+  <Card title="Organization CLI workflows" href="/docs/cli-organizations">
+    Sign in from the CLI and use organization template commands.
+  </Card>
+</Cards>
