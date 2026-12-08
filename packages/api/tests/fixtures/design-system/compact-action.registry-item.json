@@ -1,0 +1,18 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "compact-action",
+  "type": "registry:ui",
+  "title": "Compact action",
+  "description": "A simple native button with compact spacing.",
+  "dependencies": [],
+  "registryDependencies": [],
+  "categories": ["actions"],
+  "files": [
+    {
+      "path": "registry/default/compact-action.tsx",
+      "type": "registry:ui",
+      "target": "@ui/compact-action.tsx",
+      "content": "import type { ComponentProps } from 'react'\n\nexport function CompactAction(props: ComponentProps<'button'>) {\n  return <button {...props} className=\"rounded-md px-3 py-2 text-sm\" />\n}\n"
+    }
+  ]
+}

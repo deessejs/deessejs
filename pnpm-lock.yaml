@@ -1414,6 +1414,9 @@ importers:
       postgres:
         specifier: 'catalog:'
         version: 3.4.9
+      shadcn:
+        specifier: 'catalog:'
+        version: 4.12.0(typescript@6.0.3)
       sharp:
         specifier: 'catalog:'
         version: 0.35.5(@types/node@24.13.2)
@@ -1599,6 +1602,9 @@ importers:
       '@workspace/cache':
         specifier: workspace:*
         version: link:../cache
+      '@workspace/content':
+        specifier: workspace:*
+        version: link:../content
       '@workspace/contracts':
         specifier: workspace:*
         version: link:../contracts

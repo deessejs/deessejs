@@ -1,10 +1,10 @@
 import { betterAuth } from "better-auth"
 import { createRouterClient } from "@orpc/server"
 import { RPCHandler } from "@orpc/server/fetch"
-import { Hono } from "hono"
-import { DEESSE_AUTH_PATH, DEESSE_RPC_PATH } from "./paths.js"
-import type { AnyRouter, DeesseDatabaseSchema, DeesseFetchHandler, DeesseFieldDefinition, DeesseModelDefinition, DeesseServerApi, PluginContribution } from "./types.js"
-import type { RuntimeOptions, RuntimePlugin } from "./runtime-types.js"
+import { Hono, type Context, type Env, type Handler } from "hono"
+import { DEESSE_AUTH_PATH, pathFromBaseURL as baseURLPathname, resolveDeessePaths } from "./paths.js"
+import type { AnyRouter, BetterAuthOptions, DeesseDatabaseSchema, DeesseFetchHandler, DeesseFieldDefinition, DeesseModelDefinition, DeesseServerApi, PluginContribution } from "./types.js"
+import type { DeesseMountOptions, RuntimeOptions, RuntimePlugin } from "./runtime-types.js"
 
 function orderedPlugins(plugins: readonly RuntimePlugin[]): readonly RuntimePlugin[] {
   const byId = new Map<string, RuntimePlugin>()
@@ -132,6 +132,30 @@ function directApiClient(client: object): object {
   })
 }
 
+function pathFromBaseURL(baseURL: BetterAuthOptions["baseURL"]): string | undefined {
+  const configuredURL = typeof baseURL === "string"
+    ? baseURL
+    : baseURL && "fallback" in baseURL ? baseURL.fallback : undefined
+  if (!configuredURL) return undefined
+  return baseURLPathname(configuredURL)
+}
+
+function assertAuthPath(options: BetterAuthOptions, authPath: string, injected: boolean): void {
+  const baseURLPath = pathFromBaseURL(options.baseURL)
+  if (options.basePath !== undefined && options.basePath !== authPath) {
+    throw new Error(`Better Auth basePath must match Deesse auth path ${authPath}`)
+  }
+  if (baseURLPath !== undefined && baseURLPath !== authPath) {
+    throw new Error(`Better Auth baseURL path must match Deesse auth path ${authPath}`)
+  }
+  if (injected && authPath !== DEESSE_AUTH_PATH && options.baseURL === undefined) {
+    throw new Error(`Injected Better Auth instance needs an explicit baseURL for Deesse auth path ${authPath}`)
+  }
+  if (!injected && authPath !== DEESSE_AUTH_PATH && options.baseURL === undefined) {
+    throw new Error(`Custom Deesse auth path ${authPath} needs an explicit Better Auth baseURL`)
+  }
+}
+
 export function createRuntime(options: RuntimeOptions): {
   database: RuntimeOptions["database"]["database"]
   auth: unknown
@@ -141,7 +165,11 @@ export function createRuntime(options: RuntimeOptions): {
     entries(): readonly (readonly [string, unknown])[]
   }
   handler: DeesseFetchHandler
+  mount: <TEnv extends Env>(host: Hono<TEnv>, options?: DeesseMountOptions<TEnv>) => void
 } {
+  const paths = resolveDeessePaths(options.paths)
+  assertAuthPath(options.auth, paths.auth, false)
+  if (options.authInstance) assertAuthPath(options.authInstance.options, paths.auth, true)
   const plugins = orderedPlugins(options.plugins ?? [])
   const parsedPlugins = plugins.map((item) => ({ item, args: parsePluginArgs(item) }))
   const contributions = parsedPlugins.map(({ item, args }) => ({ item, contribution: contributionOf(item, args) }))
@@ -160,12 +188,16 @@ export function createRuntime(options: RuntimeOptions): {
   const router = { ...applicationRouter, ...pluginRouters } as AnyRouter
   const authOptions = {
     ...options.auth,
+    basePath: paths.auth,
     database: options.database.authAdapter,
     plugins: [...(options.auth.plugins ?? []), ...serverPlugins],
   }
-  const auth = betterAuth(authOptions)
-  const getRequestContext = async (headers: Headers, request?: Request) => {
-    const getSession = auth.api.getSession as unknown as (input: { headers: Headers }) => Promise<{ session: object; user: object } | null>
+  if (options.authInstance && (serverPlugins.length || options.auth.plugins?.length)) {
+    throw new Error("An injected Better Auth instance cannot be combined with configured auth plugins")
+  }
+  const auth = options.authInstance ?? betterAuth(authOptions)
+  const getRequestContext = async (headers: Headers, request?: Request, host?: Readonly<Record<string, unknown>>) => {
+    const getSession = (auth.api as { getSession: (input: { headers: Headers }) => Promise<{ session: object; user: object } | null> }).getSession
     const session = await getSession({ headers })
     return {
       database: options.database.database,
@@ -173,22 +205,31 @@ export function createRuntime(options: RuntimeOptions): {
       headers,
       session: session?.session ?? null,
       user: session?.user ?? null,
+      ...(host ? { host } : {}),
     }
   }
   const api = directApiClient(createRouterClient(router, {
     context: async ({ headers, request }: { headers: HeadersInit; request?: Request }) =>
       getRequestContext(new Headers(headers), request),
   })) as DeesseServerApi<AnyRouter>
-  const app = new Hono()
-  app.on(["GET", "POST"], `${DEESSE_AUTH_PATH}/*`, (context) => auth.handler(context.req.raw))
   const rpc = new RPCHandler(router)
-  app.all(`${DEESSE_RPC_PATH}/*`, async (context) => {
-    const result = await rpc.handle(context.req.raw, {
-      prefix: DEESSE_RPC_PATH,
-      context: await getRequestContext(context.req.raw.headers, context.req.raw),
-    })
-    return result.matched ? result.response : context.notFound()
-  })
+  const mount = <TEnv extends Env>(host: Hono<TEnv>, mountOptions: DeesseMountOptions<TEnv> = {}): void => {
+    const authHandler = (context: Context<TEnv>) => auth.handler(context.req.raw)
+    host.on(["GET", "POST"], paths.auth, authHandler)
+    host.on(["GET", "POST"], `${paths.auth}/*`, authHandler)
+    const rpcHandler: Handler<TEnv> = async (context, next) => {
+      const hostContext = mountOptions.context?.(context as unknown as Context<TEnv>)
+      const result = await rpc.handle(context.req.raw, {
+        prefix: paths.rpc,
+        context: await getRequestContext(context.req.raw.headers, context.req.raw, hostContext),
+      })
+      return result.matched ? result.response : next()
+    }
+    host.all(paths.rpc, rpcHandler)
+    host.all(`${paths.rpc}/*`, rpcHandler)
+  }
+  const app = new Hono()
+  mount(app)
   return {
     database: options.database.database,
     auth: auth as unknown,
@@ -198,5 +239,6 @@ export function createRuntime(options: RuntimeOptions): {
       entries: () => pluginEntries,
     }),
     handler: async (request) => app.fetch(request),
+    mount,
   }
 }

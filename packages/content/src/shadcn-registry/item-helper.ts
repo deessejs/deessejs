@@ -18,6 +18,22 @@ type Args = {
   registryDependencies?: string[]
 }
 
+export type RegistryCatalogueItem = {
+  $schema: "https://ui.shadcn.com/schema/registry-item.json"
+  name: string
+  type: "registry:ui"
+  title: string
+  description: string
+  dependencies: string[]
+  registryDependencies: string[]
+  files: {
+    path: string
+    content: string
+    type: "registry:ui"
+    target: string
+  }[]
+}
+
 /**
  * Builds a registry-item JSON object for a single-file
  * `registry:ui` item. Source content is inlined in
@@ -30,7 +46,7 @@ type Args = {
  * Multi-file `registry:block` items will get a sibling helper
  * in V2.
  */
-export function registryItem(args: Args) {
+export function registryItem(args: Args): RegistryCatalogueItem {
   return {
     $schema: "https://ui.shadcn.com/schema/registry-item.json",
     name: args.name,

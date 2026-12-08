@@ -1,6 +1,7 @@
 import type { AnyRouter } from "@orpc/server"
 import type { BetterAuthClientOptions } from "better-auth/client"
 import type { DeesseServerApiRouter } from "./types.js"
+import type { DeessePaths } from "./paths.js"
 
 export type DeesseServerSource = {
   readonly api: object
@@ -27,6 +28,7 @@ export type DeesseClientOptions = {
   auth?: BetterAuthClientOptions
   baseURL?: string
   fetch?: typeof globalThis.fetch
+  paths?: DeessePaths
 }
 
 type ServerFromOptions<TOptions extends DeesseClientOptions> = TOptions["server"] extends DeesseServerReference<infer TServer> ? TServer : DeesseServer

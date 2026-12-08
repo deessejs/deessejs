@@ -1,5 +1,6 @@
 {
-  "title": "DéesseJS",
+  "title": "DeesseJS",
+  "icon": "House",
   "description": "Guides for the DeesseJS platform, CLI, and projects.",
   "root": true,
   "pagesIndex": "index",
@@ -8,15 +9,20 @@
     "index",
     "what-is-deessejs",
     "comparisons",
+    "---Organization---",
     "organizations",
+    "---Projects---",
+    "projects-github-import",
     "---CLI---",
     "cli-introduction",
-    "cli-auth",
     "cli-commands",
+    "cli-templates",
     "cli-blocks",
-    "community-templates",
-    "template-authoring",
-    "---Projects---",
-    "projects-github-import"
+    "cli-auth",
+    "cli-organizations",
+    "cli-cache",
+    "cli-update",
+    "cli-reference",
+    "managed-releases"
   ]
 }

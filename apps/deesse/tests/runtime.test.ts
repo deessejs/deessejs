@@ -7,7 +7,8 @@ import { Hono } from "hono"
 import { z } from "zod"
 import { describe, expect, it, vi } from "vitest"
 import { createDeesse, plugin } from "../src/index.js"
-import type { AnyPlugin, DatabaseAdapter, DeesseDatabaseCapabilities, DeesseDatabaseService, DeesseRequestContext } from "../src/types.js"
+import { createClient, deesseServer } from "../src/react.js"
+import type { AnyPlugin, BetterAuthServerInstance, DatabaseAdapter, DeesseDatabaseCapabilities, DeesseDatabaseService, DeesseRequestContext } from "../src/types.js"
 import { toNextJsHandler } from "../src/next.js"
 
 type RequestContext = DeesseRequestContext<never, DeesseDatabaseCapabilities, { id: string }>
@@ -361,5 +362,133 @@ describe("Deesse runtime composition", () => {
     expect(response.headers.get("x-forwarded-response")).toBe("yes")
     expect(response.headers.get("set-cookie")).toContain("smoke=1")
     await expect(response.json()).resolves.toEqual({ method: "PATCH", path: "/api/bridge", query: "encoded value", body: "request-body", cookie: "session=abc", custom: "request-header" })
+  })
+
+  it("composes a configured runtime into a host Hono app and reuses an injected auth instance", async () => {
+    const authHandler = vi.fn(async (request: Request) => new Response(JSON.stringify({ path: new URL(request.url).pathname }), {
+      status: 202,
+      headers: { "content-type": "application/json", "x-auth-fixture": "stateless", "set-cookie": "fixture=1; Path=/" },
+    }))
+    const authInstance = {
+      handler: authHandler,
+      fetch: authHandler,
+      api: { getSession: vi.fn(async () => null) },
+      options: { basePath: "/api/v1/auth", baseURL: "http://localhost" },
+    }
+    const requestInfo = base.handler(({ context }) => ({ path: context.request ? new URL(context.request.url).pathname : null }))
+    const hostRequestId = base.handler(({ context }) => context.host?.requestId ?? null)
+    const runtime = createDeesse({
+      database: {
+        database: { capabilities: { transactions: true as const } } as unknown as DeesseDatabaseService,
+        authAdapter: memoryAdapter({ user: [], session: [], account: [], verification: [] }),
+      },
+      auth: { baseURL: "http://localhost", secret: "deesse-host-composition-test-secret-long-enough" },
+      authInstance: authInstance as unknown as BetterAuthServerInstance,
+      paths: { auth: "/api/v1/auth", rpc: "/api/v1/rpc" },
+      api: { router: { inspect: requestInfo, hostRequestId } },
+    })
+    const host = new Hono<{ Variables: { requestId: string } }>()
+    host.use("*", async (context, next) => {
+      context.set("requestId", context.req.header("x-request-id") ?? "generated-host-id")
+      await next()
+      context.header("access-control-allow-origin", "https://example.test")
+      context.header("x-host-middleware", "ran")
+    })
+    host.notFound((context) => context.text("host not found", 404))
+    runtime.mount(host, { context: (context) => ({ requestId: context.get("requestId") }) })
+    const next = toNextJsHandler({ handler: async (request) => host.fetch(request) })
+
+    expect(runtime.auth).toBe(authInstance)
+    const standaloneAuthResponse = await runtime.handler(new Request("http://localhost/api/v1/auth/ping"))
+    const authResponse = await next(new Request("http://localhost/api/v1/auth/ping"))
+    expect(authResponse.status).toBe(202)
+    expect(authResponse.status).toBe(standaloneAuthResponse.status)
+    expect(authResponse.headers.get("x-auth-fixture")).toBe("stateless")
+    expect(authResponse.headers.get("x-auth-fixture")).toBe(standaloneAuthResponse.headers.get("x-auth-fixture"))
+    expect(authResponse.headers.get("set-cookie")).toContain("fixture=1")
+    expect(authResponse.headers.get("set-cookie")).toBe(standaloneAuthResponse.headers.get("set-cookie"))
+    expect(authResponse.headers.get("access-control-allow-origin")).toBe("https://example.test")
+    expect(authResponse.headers.get("x-host-middleware")).toBe("ran")
+    await expect(authResponse.json()).resolves.toEqual({ path: "/api/v1/auth/ping" })
+    await expect(standaloneAuthResponse.json()).resolves.toEqual({ path: "/api/v1/auth/ping" })
+
+    const requestedUrls: string[] = []
+    let parityRequest: Request | undefined
+    let rpcResponse: Response | undefined
+    const client = createORPCClient(new RPCLink({
+      url: "http://localhost/api/v1/rpc",
+      fetch: async (request, init): Promise<Response> => {
+        const forwardedRequest = new Request(request, init)
+        requestedUrls.push(new URL(forwardedRequest.url).pathname)
+        const headers = new Headers(forwardedRequest.headers)
+        headers.set("x-request-id", "req-fixture-17")
+        const hostRequest = new Request(forwardedRequest, { headers })
+        const requestForParity = hostRequest.clone()
+        const response = await next(hostRequest)
+        if (!parityRequest) {
+          parityRequest = requestForParity
+          rpcResponse = response.clone()
+        }
+        return response
+      },
+    })) as RouterClient<{ inspect: typeof requestInfo; hostRequestId: typeof hostRequestId }>
+    await expect(client.inspect()).resolves.toEqual({ path: "/api/v1/rpc/inspect" })
+    await expect(client.hostRequestId()).resolves.toBe("req-fixture-17")
+    expect(requestedUrls).toEqual(["/api/v1/rpc/inspect", "/api/v1/rpc/hostRequestId"])
+    if (!parityRequest || !rpcResponse) throw new Error("The host RPC request did not produce a response")
+    const standaloneRpcResponse = await runtime.handler(parityRequest.clone())
+    expect(rpcResponse.status).toBe(standaloneRpcResponse.status)
+    expect(rpcResponse.headers.get("content-type")).toBe(standaloneRpcResponse.headers.get("content-type"))
+    await expect(rpcResponse.text()).resolves.toBe(await standaloneRpcResponse.text())
+    expect(rpcResponse.headers.get("access-control-allow-origin")).toBe("https://example.test")
+    expect(rpcResponse.headers.get("x-host-middleware")).toBe("ran")
+    const unmatchedRpc = await next(new Request("http://localhost/api/v1/rpc/missing"))
+    expect(unmatchedRpc.status).toBe(404)
+    await expect(unmatchedRpc.text()).resolves.toBe("host not found")
+    expect(authHandler).toHaveBeenCalledTimes(2)
+  })
+
+  it("fails closed for invalid paths and injected auth path mismatches", () => {
+    const database = {
+      database: { capabilities: { transactions: true as const } } as unknown as DeesseDatabaseService,
+      authAdapter: memoryAdapter({ user: [], session: [], account: [], verification: [] }),
+    } satisfies DatabaseAdapter
+    const auth = { baseURL: "http://localhost", secret: "deesse-invalid-path-test-secret-long-enough" }
+    expect(() => createDeesse({ database, auth, paths: { auth: "https://evil.example/api/auth" } })).toThrow("Invalid Deesse auth path")
+    const authInstance = {
+      handler: async () => new Response(),
+      fetch: async () => new Response(),
+      api: { getSession: async () => null },
+      options: { basePath: "/different/auth" },
+    }
+    expect(() => createDeesse({ database, auth, authInstance: authInstance as unknown as BetterAuthServerInstance })).toThrow("must match Deesse auth path")
+    expect(() => createDeesse({
+      database,
+      auth: { ...auth, baseURL: "http://localhost/api/auth", basePath: "/api/v1/auth" },
+      paths: { auth: "/api/v1/auth", rpc: "/api/v1/rpc" },
+    })).toThrow("Better Auth baseURL path must match Deesse auth path")
+    expect(() => createDeesse({
+      database,
+      auth,
+      authInstance: { ...authInstance, options: { basePath: "/api/v1/auth", baseURL: "http://localhost/api/auth" } } as unknown as BetterAuthServerInstance,
+      paths: { auth: "/api/v1/auth", rpc: "/api/v1/rpc" },
+    })).toThrow("Better Auth baseURL path must match Deesse auth path")
+    expect(() => createClient({
+      server: deesseServer<{ api: object }>(),
+      baseURL: "http://localhost/api/auth",
+      paths: { auth: "/api/v1/auth", rpc: "/api/v1/rpc" },
+    })).toThrow("Better Auth client baseURL path must match Deesse auth path")
+    expect(() => createDeesse({
+      database,
+      auth: { ...auth, plugins: [username()] },
+      authInstance: { ...authInstance, options: { basePath: "/api/auth", baseURL: "http://localhost" } } as unknown as BetterAuthServerInstance,
+    })).toThrow("cannot be combined with configured auth plugins")
+    const serverPlugin = plugin({ id: "auth-plugin", handler: () => ({ auth: { serverPlugins: [username()] } }) })
+    expect(() => createDeesse({
+      database,
+      auth,
+      authInstance: { ...authInstance, options: { basePath: "/api/auth", baseURL: "http://localhost" } } as unknown as BetterAuthServerInstance,
+      plugins: [serverPlugin()],
+    })).toThrow("cannot be combined with configured auth plugins")
   })
 })

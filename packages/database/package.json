@@ -108,6 +108,11 @@
       "types": "./dist/queries/health.d.ts",
       "import": "./dist/queries/health.js",
       "default": "./dist/queries/health.js"
+    },
+    "./queries/design-system": {
+      "types": "./dist/queries/design-system.d.ts",
+      "import": "./dist/queries/design-system.js",
+      "default": "./dist/queries/design-system.js"
     }
   },
   "types": "./dist/index.d.ts",

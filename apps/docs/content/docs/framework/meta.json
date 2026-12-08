@@ -1,7 +1,8 @@
 {
   "title": "Framework",
+  "icon": "Blocks",
   "description": "Build DeesseJS applications from reusable framework plugins and copy-first blocks.",
   "root": true,
   "pagesIndex": "index",
-  "pages": ["index", "---Plugins---", "...plugins", "---Blocks---", "...blocks"]
+  "pages": ["index", "---Plugins---", "plugins"]
 }
