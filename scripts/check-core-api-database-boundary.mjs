@@ -173,6 +173,32 @@ export function inspectSource(sourceText, sourcePath, packageName, options = {})
   return findings
 }
 
+export function inspectApiManifest(manifest, manifestPath = "packages/api/package.json") {
+  const findings = []
+  const dependencySections = [
+    "dependencies",
+    "devDependencies",
+    "optionalDependencies",
+    "peerDependencies",
+  ]
+
+  for (const section of dependencySections) {
+    const dependencies = manifest[section]
+    if (!dependencies || typeof dependencies !== "object" || Array.isArray(dependencies)) continue
+
+    for (const [name, specifier] of Object.entries(dependencies)) {
+      const aliasesDatabasePackage =
+        typeof specifier === "string" &&
+        /^(?:workspace|npm):@workspace\/database(?:@|$)/.test(specifier)
+      if (name === DATABASE_PACKAGE || aliasesDatabasePackage) {
+        findings.push(`${manifestPath}: API package manifest cannot declare ${DATABASE_PACKAGE} in ${section}.${name}`)
+      }
+    }
+  }
+
+  return findings
+}
+
 async function sourceFiles(directory) {
   let entries
   try {
@@ -212,8 +238,15 @@ async function scanPackage(packageName) {
   return findings
 }
 
+async function scanApiManifest() {
+  const manifestPath = join(packageRoot("api", ROOT), "package.json")
+  const manifest = JSON.parse(await readFile(manifestPath, "utf8"))
+  return inspectApiManifest(manifest)
+}
+
 async function main() {
   const packageFindings = await Promise.all(PACKAGES.map(async (name) => [name, await scanPackage(name)]))
+  packageFindings.push(["api manifest", await scanApiManifest()])
   const findings = packageFindings.flatMap(([, entries]) => entries)
   if (findings.length) {
     console.error(`Core/API application database boundary violations: ${findings.length}`)

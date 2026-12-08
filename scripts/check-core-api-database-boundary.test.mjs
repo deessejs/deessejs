@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { inspectSource } from "./check-core-api-database-boundary.mjs"
+import { inspectApiManifest, inspectSource } from "./check-core-api-database-boundary.mjs"
 
 const root = process.cwd()
 
@@ -64,6 +64,24 @@ test("API rejects all database workspace imports including named query and type 
 
   for (const source of fixtures) {
     assert.equal(inspect("api", "packages/api/src/fixture.ts", source).length, 1, source)
+  }
+})
+
+test("API manifest rejects direct and aliased database workspace dependencies", () => {
+  assert.deepEqual(
+    inspectApiManifest({ dependencies: { "@workspace/core": "workspace:*" } }),
+    []
+  )
+
+  const fixtures = [
+    { dependencies: { "@workspace/database": "workspace:*" } },
+    { devDependencies: { "@workspace/database": "workspace:*" } },
+    { optionalDependencies: { database: "workspace:@workspace/database@*" } },
+    { peerDependencies: { database: "npm:@workspace/database@1.0.0" } },
+  ]
+
+  for (const manifest of fixtures) {
+    assert.equal(inspectApiManifest(manifest).length, 1, JSON.stringify(manifest))
   }
 })
 
