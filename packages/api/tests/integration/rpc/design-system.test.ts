@@ -22,6 +22,11 @@ import {
 } from "@workspace/database"
 import { DesignSystemRegistryItemV1 } from "@workspace/contracts/v1"
 import { serverEnv } from "@workspace/env/server"
+import {
+  claimExpiredDesignSystemImageUploads,
+  completeDesignSystemImageUpload,
+  deleteExpiredDesignSystemImageUpload,
+} from "@workspace/database/queries/design-system"
 import { afterEach, describe, expect, inject, it } from "vitest"
 import { API_BASE_PATH } from "../../../src/constants/base-path.js"
 import { api } from "../../../src/index.js"
@@ -37,7 +42,11 @@ describe("global Components and Sections publication", () => {
   if (!POSTGRES_READY) {
     it.skip("requires Postgres", () => {})
   } else {
-    const cleanup: Array<{ userId: string; itemId?: string; imageObjectId?: string }> = []
+    const cleanup: Array<{
+      userId: string
+      itemId?: string
+      imageObjectId?: string
+    }> = []
     afterEach(async () => {
       for (const entry of cleanup.splice(0)) {
         const { itemId } = entry
@@ -48,18 +57,109 @@ describe("global Components and Sections publication", () => {
           await db
             .delete(designSystemVersions)
             .where(eq(designSystemVersions.itemId, itemId))
-          await db.delete(designSystemReviews).where(eq(designSystemReviews.itemId, itemId))
+          await db
+            .delete(designSystemReviews)
+            .where(eq(designSystemReviews.itemId, itemId))
           await db
             .delete(designSystemDrafts)
             .where(eq(designSystemDrafts.itemId, itemId))
           await db
             .delete(designSystemItems)
             .where(eq(designSystemItems.id, itemId))
-          await db.delete(designSystemImageUploads).where(eq(designSystemImageUploads.itemId, itemId))
+          await db
+            .delete(designSystemImageUploads)
+            .where(eq(designSystemImageUploads.itemId, itemId))
         }
-        if (entry.imageObjectId) await db.delete(storageObjects).where(eq(storageObjects.id, entry.imageObjectId))
+        if (entry.imageObjectId)
+          await db
+            .delete(storageObjects)
+            .where(eq(storageObjects.id, entry.imageObjectId))
         await db.delete(user).where(eq(user.id, entry.userId))
       }
+    })
+
+    it("claims expired image uploads before completion and retries failed cleanup", async () => {
+      const userId = `design-admin-${randomUUID()}`
+      const itemId = randomUUID()
+      const imageObjectId = randomUUID()
+      const now = new Date()
+      const expiresAt = new Date(now.getTime() - 1_000)
+      await db.insert(user).values({
+        id: userId,
+        name: userId,
+        email: `${userId}@example.test`,
+        emailVerified: true,
+        role: "admin",
+      })
+      cleanup.push({ userId, itemId, imageObjectId })
+      await db.insert(designSystemItems).values({
+        id: itemId,
+        kind: "component",
+        slug: `cleanup-${randomUUID().slice(0, 8)}`,
+        createdBy: userId,
+      })
+      await db.insert(storageObjects).values({
+        id: imageObjectId,
+        objectKey: `design-system/test/${imageObjectId}.webp`,
+        state: "pending",
+        createdByUserId: userId,
+      })
+      await db.insert(designSystemImageUploads).values({
+        itemId,
+        objectId: imageObjectId,
+        stagedKey: `design-system/test/staging/${imageObjectId}`,
+        createdBy: userId,
+        expectedContentType: "image/png",
+        expectedByteSize: 1,
+        expiresAt,
+      })
+
+      const claimed = await claimExpiredDesignSystemImageUploads({
+        now,
+        retryBefore: new Date(now.getTime() - 5 * 60 * 1000),
+        limit: 10,
+      })
+      expect(claimed).toHaveLength(1)
+      const upload = claimed[0]
+      expect(upload).toBeDefined()
+      if (!upload) throw new Error("Expected the expired image upload claim")
+
+      await expect(
+        completeDesignSystemImageUpload({
+          uploadId: upload.id,
+          itemId,
+          actorId: userId,
+          objectId: imageObjectId,
+          byteSize: 100,
+          verifiedAt: new Date(expiresAt.getTime() - 1),
+        })
+      ).resolves.toEqual({ status: "not-found" })
+
+      const prematureRetry = await claimExpiredDesignSystemImageUploads({
+        now: new Date(now.getTime() + 60_000),
+        retryBefore: new Date(now.getTime() - 4 * 60 * 1000),
+        limit: 10,
+      })
+      expect(prematureRetry).toHaveLength(0)
+
+      const retryNow = new Date(now.getTime() + 6 * 60 * 1000)
+      const retried = await claimExpiredDesignSystemImageUploads({
+        now: retryNow,
+        retryBefore: new Date(now.getTime() + 60_000),
+        limit: 10,
+      })
+      expect(retried).toHaveLength(1)
+      const retry = retried[0]
+      expect(retry).toBeDefined()
+      if (!retry) throw new Error("Expected the expired image upload retry")
+      expect(retry.claimedAt).toEqual(retryNow)
+      await expect(
+        deleteExpiredDesignSystemImageUpload({
+          id: retry.id,
+          now: retryNow,
+          claimedAt: retry.claimedAt,
+        })
+      ).resolves.toBe(true)
     })
 
     it("keeps drafts private and serves immutable published versions through the registry", async () => {
@@ -77,15 +177,13 @@ describe("global Components and Sections publication", () => {
           path: file.path.replace("notice-card", slug),
         })),
       }
-      await db
-        .insert(user)
-        .values({
-          id: userId,
-          name: userId,
-          email: `${userId}@example.test`,
-          emailVerified: true,
-          role: "admin",
-        })
+      await db.insert(user).values({
+        id: userId,
+        name: userId,
+        email: `${userId}@example.test`,
+        emailVerified: true,
+        role: "admin",
+      })
       const cleanupEntry = { userId }
       cleanup.push(cleanupEntry)
       const context = {
@@ -113,15 +211,22 @@ describe("global Components and Sections publication", () => {
       )
       cleanupEntry.itemId = created.id
 
-      const previewImageObjectId = await insertCompletedPreviewImage(userId, created.id)
+      const previewImageObjectId = await insertCompletedPreviewImage(
+        userId,
+        created.id
+      )
       cleanupEntry.imageObjectId = previewImageObjectId
-      const savedWithPreview = await call(appRouter.admin.designSystem.save, {
-        itemId: created.id,
-        expectedRevision: created.revision,
-        metadata: draftInput.metadata,
-        registryItem,
-        previewImageObjectId,
-      }, { context })
+      const savedWithPreview = await call(
+        appRouter.admin.designSystem.save,
+        {
+          itemId: created.id,
+          expectedRevision: created.revision,
+          metadata: draftInput.metadata,
+          registryItem,
+          previewImageObjectId,
+        },
+        { context }
+      )
 
       const reviewed = await call(
         appRouter.admin.designSystem.validate,
@@ -132,13 +237,17 @@ describe("global Components and Sections publication", () => {
         { context }
       )
       expect(reviewed.contentDigest).toBe(savedWithPreview.contentDigest)
-      await call(appRouter.admin.designSystem.review, {
-        itemId: created.id,
-        expectedRevision: reviewed.revision,
-        contentDigest: reviewed.contentDigest,
-        decision: "approved",
-        comment: "Verified test fixture.",
-      }, { context })
+      await call(
+        appRouter.admin.designSystem.review,
+        {
+          itemId: created.id,
+          expectedRevision: reviewed.revision,
+          contentDigest: reviewed.contentDigest,
+          decision: "approved",
+          comment: "Verified test fixture.",
+        },
+        { context }
+      )
       await expect(
         call(
           appRouter.admin.designSystem.validate,
@@ -167,7 +276,13 @@ describe("global Components and Sections publication", () => {
           )
         ).status
       ).toBe(404)
-      expect((await api.request(`${API_BASE_PATH}/r/versions/sections/${slug}/1/preview.webp`)).status).toBe(404)
+      expect(
+        (
+          await api.request(
+            `${API_BASE_PATH}/r/versions/sections/${slug}/1/preview.webp`
+          )
+        ).status
+      ).toBe(404)
       const publicCatalogue = await api.request(
         `${API_BASE_PATH}/r/design-system.json`
       )
@@ -221,12 +336,18 @@ describe("global Components and Sections publication", () => {
         { context }
       )
       expect(edited.revision).toBe(3)
-      await expect(call(appRouter.admin.designSystem.publish, {
-        itemId: created.id,
-        expectedRevision: edited.revision,
-        expectedCurrentVersion: publishedV1.version,
-        contentDigest: edited.contentDigest,
-      }, { context })).rejects.toMatchObject({ code: "CONFLICT" })
+      await expect(
+        call(
+          appRouter.admin.designSystem.publish,
+          {
+            itemId: created.id,
+            expectedRevision: edited.revision,
+            expectedCurrentVersion: publishedV1.version,
+            contentDigest: edited.contentDigest,
+          },
+          { context }
+        )
+      ).rejects.toMatchObject({ code: "CONFLICT" })
       expect(
         (
           await api
@@ -235,13 +356,17 @@ describe("global Components and Sections publication", () => {
         ).description
       ).toBe(draftInput.metadata.description)
 
-      await call(appRouter.admin.designSystem.review, {
-        itemId: created.id,
-        expectedRevision: edited.revision,
-        contentDigest: edited.contentDigest,
-        decision: "approved",
-        comment: "Verified updated fixture.",
-      }, { context })
+      await call(
+        appRouter.admin.designSystem.review,
+        {
+          itemId: created.id,
+          expectedRevision: edited.revision,
+          contentDigest: edited.contentDigest,
+          decision: "approved",
+          comment: "Verified updated fixture.",
+        },
+        { context }
+      )
 
       const publishedV2 = await call(
         appRouter.admin.designSystem.publish,
@@ -316,15 +441,13 @@ describe("global Components and Sections publication", () => {
           path: file.path.replace("notice-card", slug),
         })),
       }
-      await db
-        .insert(user)
-        .values({
-          id: userId,
-          name: userId,
-          email: `${userId}@example.test`,
-          emailVerified: true,
-          role: "admin",
-        })
+      await db.insert(user).values({
+        id: userId,
+        name: userId,
+        email: `${userId}@example.test`,
+        emailVerified: true,
+        role: "admin",
+      })
       const cleanupEntry = { userId }
       cleanup.push(cleanupEntry)
       const context = {
@@ -351,28 +474,39 @@ describe("global Components and Sections publication", () => {
       )
       cleanupEntry.itemId = created.id
 
-      const previewImageObjectId = await insertCompletedPreviewImage(userId, created.id)
+      const previewImageObjectId = await insertCompletedPreviewImage(
+        userId,
+        created.id
+      )
       cleanupEntry.imageObjectId = previewImageObjectId
-      const saved = await call(appRouter.admin.designSystem.save, {
-        itemId: created.id,
-        expectedRevision: created.revision,
-        metadata: {
-          title: fixture.title,
-          description: fixture.description,
-          category: "content",
-          tags: ["notice"],
-          sortOrder: 11,
+      const saved = await call(
+        appRouter.admin.designSystem.save,
+        {
+          itemId: created.id,
+          expectedRevision: created.revision,
+          metadata: {
+            title: fixture.title,
+            description: fixture.description,
+            category: "content",
+            tags: ["notice"],
+            sortOrder: 11,
+          },
+          registryItem,
+          previewImageObjectId,
         },
-        registryItem,
-        previewImageObjectId,
-      }, { context })
-      await call(appRouter.admin.designSystem.review, {
-        itemId: created.id,
-        expectedRevision: saved.revision,
-        contentDigest: saved.contentDigest,
-        decision: "approved",
-        comment: "Concurrency fixture approval.",
-      }, { context })
+        { context }
+      )
+      await call(
+        appRouter.admin.designSystem.review,
+        {
+          itemId: created.id,
+          expectedRevision: saved.revision,
+          contentDigest: saved.contentDigest,
+          decision: "approved",
+          comment: "Concurrency fixture approval.",
+        },
+        { context }
+      )
 
       const pool = postgres(serverEnv.DATABASE_URL, { prepare: false, max: 3 })
       let publication: Promise<{ ok: boolean; error?: unknown }> | undefined
@@ -416,15 +550,13 @@ describe("global Components and Sections publication", () => {
 
     it("rejects a stale session admin role when the database role is not admin", async () => {
       const userId = `design-member-${randomUUID()}`
-      await db
-        .insert(user)
-        .values({
-          id: userId,
-          name: userId,
-          email: `${userId}@example.test`,
-          emailVerified: true,
-          role: "user",
-        })
+      await db.insert(user).values({
+        id: userId,
+        name: userId,
+        email: `${userId}@example.test`,
+        emailVerified: true,
+        role: "user",
+      })
       cleanup.push({ userId })
       const context = {
         headers: new Headers(),
@@ -456,7 +588,10 @@ async function waitForBlockedDraftPublish(
   throw new Error("Publishing did not wait for the in-flight draft save lock.")
 }
 
-async function insertCompletedPreviewImage(userId: string, itemId: string): Promise<string> {
+async function insertCompletedPreviewImage(
+  userId: string,
+  itemId: string
+): Promise<string> {
   const imageObjectId = randomUUID()
   const now = new Date()
   await db.insert(storageObjects).values({

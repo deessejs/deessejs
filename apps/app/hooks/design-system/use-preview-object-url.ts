@@ -5,25 +5,29 @@ import { useCallback, useEffect, useRef, useState } from "react"
 /** Owns temporary object URLs and releases each one when the file changes. */
 export function usePreviewObjectUrl() {
   const [url, setUrl] = useState<string | null>(null)
-  const currentUrl = useRef<string | null>(null)
+  const cleanup = useRef<(() => void) | null>(null)
 
-  useEffect(() => {
-    if (!url) return
-    return () => URL.revokeObjectURL(url)
-  }, [url])
+  const release = useCallback(() => {
+    cleanup.current?.()
+    cleanup.current = null
+  }, [])
+
+  useEffect(() => release, [release])
 
   const clear = useCallback(() => {
-    if (currentUrl.current) URL.revokeObjectURL(currentUrl.current)
-    currentUrl.current = null
+    release()
     setUrl(null)
-  }, [])
+  }, [release])
 
-  const setFile = useCallback((file: File) => {
-    if (currentUrl.current) URL.revokeObjectURL(currentUrl.current)
-    const objectUrl = URL.createObjectURL(file)
-    currentUrl.current = objectUrl
-    setUrl(objectUrl)
-  }, [])
+  const setFile = useCallback(
+    (file: File) => {
+      release()
+      const objectUrl = URL.createObjectURL(file)
+      cleanup.current = () => URL.revokeObjectURL(objectUrl)
+      setUrl(objectUrl)
+    },
+    [release]
+  )
 
   return { url, setFile, clear }
 }

@@ -2,13 +2,13 @@ import { randomUUID } from "node:crypto"
 import sharp from "sharp"
 import {
   completeDesignSystemImageUpload,
+  claimExpiredDesignSystemImageUploads,
   createDesignSystemImageUpload,
   deleteExpiredDesignSystemImageUpload,
   findDesignSystemImageUpload,
   getDesignSystemImageObject,
   getDesignSystemItem,
   isGlobalAdmin,
-  listExpiredDesignSystemImageUploads,
 } from "@workspace/database/queries/design-system"
 import type { ObjectStorage } from "@workspace/storage"
 
@@ -99,8 +99,9 @@ export async function cleanupExpiredDesignSystemPreviewUploads(input: {
   limit?: number
 }): Promise<{ deleted: number }> {
   const now = new Date()
-  const uploads = await listExpiredDesignSystemImageUploads({
+  const uploads = await claimExpiredDesignSystemImageUploads({
     now,
+    retryBefore: new Date(now.getTime() - 5 * 60 * 1000),
     limit: input.limit ?? 50,
   })
   let deleted = 0
@@ -108,7 +109,13 @@ export async function cleanupExpiredDesignSystemPreviewUploads(input: {
     try {
       await input.storage.deleteObject(upload.stagedKey)
       await input.storage.deleteObject(upload.objectKey)
-      if (await deleteExpiredDesignSystemImageUpload({ id: upload.id, now })) {
+      if (
+        await deleteExpiredDesignSystemImageUpload({
+          id: upload.id,
+          now,
+          claimedAt: upload.claimedAt,
+        })
+      ) {
         deleted += 1
       }
     } catch {

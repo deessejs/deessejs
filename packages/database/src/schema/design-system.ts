@@ -195,6 +195,10 @@ export const designSystemImageUploads = pgTable(
       withTimezone: true,
       mode: "date",
     }),
+    cleanupClaimedAt: timestamp("cleanup_claimed_at", {
+      withTimezone: true,
+      mode: "date",
+    }),
     createdAt: timestamp("created_at", { withTimezone: true, mode: "date" })
       .notNull()
       .defaultNow(),
@@ -202,6 +206,10 @@ export const designSystemImageUploads = pgTable(
   (table) => [
     index("design_system_image_uploads_expiry_idx").on(
       table.completedAt,
+      table.expiresAt
+    ),
+    index("design_system_image_uploads_cleanup_idx").on(
+      table.cleanupClaimedAt,
       table.expiresAt
     ),
   ]

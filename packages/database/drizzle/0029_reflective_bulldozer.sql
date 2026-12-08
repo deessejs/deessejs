@@ -1,0 +1,2 @@
+ALTER TABLE "design_system_image_uploads" ADD COLUMN "cleanup_claimed_at" timestamp with time zone;--> statement-breakpoint
+CREATE INDEX "design_system_image_uploads_cleanup_idx" ON "design_system_image_uploads" USING btree ("cleanup_claimed_at","expires_at");
