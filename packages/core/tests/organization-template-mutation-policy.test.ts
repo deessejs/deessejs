@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-const { transaction, withTransaction, acquireRepository, storePreview } = vi.hoisted(() => ({
+const { transaction, withTransaction, acquireRepository, storePreview, memberForUser } = vi.hoisted(() => ({
   transaction: {
     findManagingMemberRole: vi.fn(),
     findDuplicateTemplate: vi.fn(),
@@ -17,6 +17,7 @@ const { transaction, withTransaction, acquireRepository, storePreview } = vi.hoi
   withTransaction: vi.fn(),
   acquireRepository: vi.fn(),
   storePreview: vi.fn(),
+  memberForUser: vi.fn(),
 }))
 
 vi.mock("@workspace/database/queries/organization-templates", () => ({
@@ -25,6 +26,12 @@ vi.mock("@workspace/database/queries/organization-templates", () => ({
   listOrganizationTemplatePublicationRows: vi.fn(),
   listOrganizationTemplateRows: vi.fn(),
   withOrganizationTemplateMutation: withTransaction,
+}))
+
+vi.mock("@workspace/database/queries/organization", () => ({
+  findOrganizationForMember: vi.fn(),
+  findOrganizationForMemberById: memberForUser,
+  findOrganizationsForMember: vi.fn(),
 }))
 
 vi.mock("../src/templates/repository-acquisition.js", () => ({
@@ -73,6 +80,7 @@ const input = {
 
 describe("organization template mutation policy", () => {
   beforeEach(() => {
+    memberForUser.mockReset().mockResolvedValue({ id: "org-1", slug: "acme", role: "owner" })
     transaction.findManagingMemberRole.mockReset().mockResolvedValue("owner")
     transaction.findDuplicateTemplate.mockReset().mockResolvedValue(false)
     transaction.insertTemplate.mockReset().mockResolvedValue({ id: "template-1", slug: "example", name: "Example" })
@@ -113,6 +121,15 @@ describe("organization template mutation policy", () => {
     await expect(createOrganizationTemplate(input)).resolves.toEqual({ kind: "forbidden" })
     expect(transaction.findDuplicateTemplate).not.toHaveBeenCalled()
     expect(transaction.insertTemplate).not.toHaveBeenCalled()
+  })
+
+  it("rejects a non-managing member before repository or preview access", async () => {
+    memberForUser.mockResolvedValue({ id: "org-1", slug: "acme", role: "member" })
+
+    await expect(createOrganizationTemplate(input)).resolves.toEqual({ kind: "forbidden" })
+    expect(acquireRepository).not.toHaveBeenCalled()
+    expect(storePreview).not.toHaveBeenCalled()
+    expect(withTransaction).not.toHaveBeenCalled()
   })
 
   it("applies Core-owned defaults and preserves template then snapshot ordering", async () => {

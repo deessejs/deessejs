@@ -185,10 +185,6 @@ export const create = base
   })
   .output(createOutput)
   .handler(async ({ context, input, errors }) => {
-    if (!hasManagingRole(context.organization.role)) {
-      throw errors.ORGANIZATION_ACCESS_DENIED()
-    }
-
     try {
       const result = await createOrganizationTemplate({
         userId: context.user.id,

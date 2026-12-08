@@ -6,6 +6,7 @@ import {
   withOrganizationTemplateMutation,
 } from "@workspace/database/queries/organization-templates"
 import { hasManagingRole } from "@workspace/auth/organization/roles"
+import { findOrganizationForMemberById } from "../organization/membership.js"
 import type { TemplateSourceAdapter } from "@workspace/registry/v1"
 import { acquireTemplateRepository, type TemplateRepositoryProvider } from "./repository-acquisition.js"
 import { InvalidTemplateSourceError } from "./repository-source.js"
@@ -86,6 +87,9 @@ export async function createOrganizationTemplate(input: {
   | { kind: "duplicate" }
   | { kind: "created"; template: { id: string; slug: string; name: string } }
 > {
+  const member = await findOrganizationForMemberById(input.userId, input.organizationId)
+  if (!member || !hasManagingRole(member.role)) return { kind: "forbidden" }
+
   let acquired: Awaited<ReturnType<typeof acquireTemplateRepository>> | null = null
   if (input.template.sourceType === "managed") {
     if (input.repositoryUrl) throw new InvalidTemplateSourceError()

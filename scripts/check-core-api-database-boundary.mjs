@@ -77,6 +77,7 @@ export function inspectSource(sourceText, sourcePath, packageName, options = {})
   const findings = []
   const queryImports = new Set()
   const queryAliases = new Set()
+  const requireAliases = new Set(["require"])
 
   function collectQueryImports(node, kind) {
     if (kind !== "query-entrypoint" || !ts.isImportDeclaration(node) || !node.importClause?.namedBindings || !ts.isNamedImports(node.importClause.namedBindings)) return
@@ -106,13 +107,24 @@ export function inspectSource(sourceText, sourcePath, packageName, options = {})
     ts.forEachChild(node, collectAliases)
   }
 
+  function collectRequireAliases(node) {
+    if (isRequireAliasDeclaration(node)) requireAliases.add(node.name.text)
+    ts.forEachChild(node, collectRequireAliases)
+  }
+
+  function isRequireAliasDeclaration(node) {
+    if (!ts.isVariableDeclaration(node) || !ts.isIdentifier(node.name)) return false
+    if (!node.initializer || !ts.isIdentifier(node.initializer)) return false
+    return requireAliases.has(node.initializer.text)
+  }
+
   function isQueryAlias(declaration) {
     if (!ts.isIdentifier(declaration.name) || !declaration.initializer || !ts.isIdentifier(declaration.initializer)) return false
     return queryImports.has(declaration.initializer.text) || queryAliases.has(declaration.initializer.text)
   }
 
   function inspectDynamicCall(node) {
-    const dynamicLoad = node.expression.kind === ts.SyntaxKind.ImportKeyword || (ts.isIdentifier(node.expression) && node.expression.text === "require")
+    const dynamicLoad = node.expression.kind === ts.SyntaxKind.ImportKeyword || (ts.isIdentifier(node.expression) && requireAliases.has(node.expression.text))
     if (!dynamicLoad || node.arguments.length === 0) return
     const specifier = node.arguments[0]
     if (specifier && ts.isStringLiteralLike(specifier)) return inspect(specifier, specifier.text, node)
@@ -152,6 +164,11 @@ export function inspectSource(sourceText, sourcePath, packageName, options = {})
 
   collectBindings(sourceFile)
   collectAliases(sourceFile)
+  let aliasesBeforeCollection = -1
+  while (aliasesBeforeCollection !== requireAliases.size) {
+    aliasesBeforeCollection = requireAliases.size
+    collectRequireAliases(sourceFile)
+  }
   visit(sourceFile)
   return findings
 }
