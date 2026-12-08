@@ -3,6 +3,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 const mocks = vi.hoisted(() => ({
   createIntent: vi.fn(),
   findProjectAccess: vi.fn(),
+  findResource: vi.fn(),
+  listResources: vi.fn(),
+  latestSummary: vi.fn(),
   findCreate: vi.fn(),
   findLatest: vi.fn(),
   findCredential: vi.fn(),
@@ -20,10 +23,13 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("../src/managed-databases/persistence.js", () => ({
   createManagedDatabaseIntent: mocks.createIntent,
+  findManagedDatabaseResource: mocks.findResource,
   findManagedDatabaseProjectAccess: mocks.findProjectAccess,
   findManagedDatabaseCreateOperation: mocks.findCreate,
   findLatestManagedDatabaseOperation: mocks.findLatest,
   findManagedDatabaseCredential: mocks.findCredential,
+  latestManagedDatabaseOperationSummary: mocks.latestSummary,
+  listManagedDatabaseResources: mocks.listResources,
   recordManagedDatabaseAudit: mocks.recordAudit,
   upsertManagedDatabaseCredential: mocks.upsertCredential,
 }))
@@ -45,6 +51,9 @@ vi.mock("../src/managed-databases/provisioning.js", () => ({
 import {
   authorizeManagedDatabaseProject,
   createManagedDatabase,
+  getManagedDatabaseForCaller,
+  getManagedDatabaseOverviewForCaller,
+  listManagedDatabasesForCaller,
   retryManagedDatabaseProvisioning,
   revealManagedDatabaseConnection,
   inspectManagedDatabaseSchemas,
@@ -98,6 +107,47 @@ describe("managed database Core use cases", () => {
     await expect(authorizeManagedDatabaseProject({
       userId: "user-1", projectId: "project-1",
     })).resolves.toEqual({ kind: "authorized", project: { id: "project-1", role: "member" } })
+  })
+
+  it("authorizes managed database reads before fetching project data", async () => {
+    mocks.findProjectAccess.mockResolvedValue(null)
+    await expect(listManagedDatabasesForCaller({
+      userId: "user-1", projectId: "project-1",
+    })).resolves.toEqual({ kind: "missing" })
+    expect(mocks.listResources).not.toHaveBeenCalled()
+
+    mocks.findProjectAccess.mockResolvedValue({
+      id: "project-1", organizationId: "organization-1", role: "member", name: "Project",
+    })
+    const listed = [{ id: "database-1", name: "app", createdAt: new Date(0) }]
+    mocks.listResources.mockResolvedValue(listed)
+    await expect(listManagedDatabasesForCaller({
+      userId: "user-1", projectId: "project-1",
+    })).resolves.toEqual({ kind: "listed", resources: listed })
+    expect(mocks.listResources).toHaveBeenCalledExactlyOnceWith("project-1")
+  })
+
+  it("keeps project and manager authorization with database resource reads", async () => {
+    mocks.findProjectAccess.mockResolvedValue({
+      id: "project-1", organizationId: "organization-1", role: "member", name: "Project",
+    })
+    await expect(getManagedDatabaseForCaller({
+      userId: "user-1", projectId: "project-1", databaseId: "database-1", requireManager: true,
+    })).resolves.toBeNull()
+    expect(mocks.findResource).not.toHaveBeenCalled()
+
+    mocks.findResource.mockResolvedValue(resource("ready"))
+    mocks.latestSummary.mockResolvedValue({ type: "create", errorCode: null })
+    await expect(getManagedDatabaseOverviewForCaller({
+      userId: "user-1", projectId: "project-1", databaseId: "database-1",
+    })).resolves.toEqual({
+      resource: resource("ready"),
+      latestOperation: { type: "create", errorCode: null },
+    })
+    expect(mocks.findResource).toHaveBeenCalledExactlyOnceWith({
+      databaseId: "database-1", projectId: "project-1",
+    })
+    expect(mocks.latestSummary).toHaveBeenCalledExactlyOnceWith("database-1")
   })
 
   it("turns a unique-name race without an idempotency replay into a conflict", async () => {

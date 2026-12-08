@@ -1,10 +1,13 @@
 import { randomUUID } from "node:crypto"
 import {
   createManagedDatabaseIntent,
+  findManagedDatabaseResource,
   findManagedDatabaseProjectAccess,
   findManagedDatabaseCreateOperation,
   findLatestManagedDatabaseOperation,
   findManagedDatabaseCredential,
+  latestManagedDatabaseOperationSummary,
+  listManagedDatabaseResources,
   recordManagedDatabaseAudit,
   upsertManagedDatabaseCredential,
   type ManagedDatabaseCredential,
@@ -38,6 +41,51 @@ export async function authorizeManagedDatabaseProject(input: {
   if (!project) return { kind: "missing" }
   if (input.requireManager && !hasManagingRole(project.role)) return { kind: "forbidden" }
   return { kind: "authorized", project }
+}
+
+export async function listManagedDatabasesForCaller(input: {
+  userId: string
+  projectId: string
+}): Promise<
+  | { kind: "missing" }
+  | { kind: "forbidden" }
+  | { kind: "listed"; resources: Awaited<ReturnType<typeof listManagedDatabaseResources>> }
+> {
+  const authorization = await authorizeManagedDatabaseProject(input)
+  if (authorization.kind !== "authorized") return authorization
+  const resources = await listManagedDatabaseResources(authorization.project.id)
+  return { kind: "listed", resources }
+}
+
+export async function getManagedDatabaseForCaller(input: {
+  userId: string
+  projectId: string
+  databaseId: string
+  requireManager?: boolean
+}): Promise<ManagedDatabaseResource | null> {
+  const authorization = await authorizeManagedDatabaseProject(input)
+  if (authorization.kind !== "authorized") return null
+  return findManagedDatabaseResource({
+    databaseId: input.databaseId,
+    projectId: authorization.project.id,
+  })
+}
+
+export async function getManagedDatabaseOverviewForCaller(input: {
+  userId: string
+  projectId: string
+  databaseId: string
+}): Promise<
+  | null
+  | {
+      resource: ManagedDatabaseResource
+      latestOperation: Awaited<ReturnType<typeof latestManagedDatabaseOperationSummary>>
+    }
+> {
+  const resource = await getManagedDatabaseForCaller(input)
+  if (!resource) return null
+  const latestOperation = await latestManagedDatabaseOperationSummary(resource.id)
+  return { resource, latestOperation }
 }
 
 function isUniqueViolation(error: unknown): boolean {

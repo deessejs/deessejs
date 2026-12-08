@@ -3,8 +3,9 @@ import { serverEnv } from "@workspace/env/server"
 
 import {
   authorizeManagedDatabaseProject,
-  findManagedDatabaseResource as getManagedDatabaseResource,
-  listManagedDatabaseResources,
+  getManagedDatabaseForCaller,
+  getManagedDatabaseOverviewForCaller,
+  listManagedDatabasesForCaller,
   inspectManagedDatabaseRows,
   inspectManagedDatabaseSchemas,
   inspectManagedDatabaseTables,
@@ -13,7 +14,6 @@ import {
   revealManagedDatabaseConnection,
   deleteManagedDatabase as deleteManagedDatabaseUseCase,
   restoreManagedDatabase as restoreManagedDatabaseUseCase,
-  latestManagedDatabaseOperationSummary,
   type ManagedDatabaseOperation,
   type ManagedDatabaseResource,
 } from "@workspace/core/managed-databases"
@@ -79,9 +79,7 @@ async function authorizeDatabase(
   databaseId: string,
   requireManager = false
 ) {
-  const project = await authorizeProject(userId, projectId, requireManager)
-  if (!project) return null
-  return getManagedDatabaseResource({ databaseId, projectId })
+  return getManagedDatabaseForCaller({ userId, projectId, databaseId, requireManager })
 }
 
 const databaseList = base
@@ -89,11 +87,13 @@ const databaseList = base
   .errors(errors)
   .use(authGuard)
   .handler(async ({ context, input, errors: e }) => {
-    const project = await authorizeProject(context.user.id, input.projectId)
-    if (!project) throw e.PROJECT_NOT_FOUND()
-    const resources = await listManagedDatabaseResources(input.projectId)
+    const result = await listManagedDatabasesForCaller({
+      userId: context.user.id,
+      projectId: input.projectId,
+    })
+    if (result.kind !== "listed") throw e.PROJECT_NOT_FOUND()
     return {
-      databases: resources.map((row) => ({
+      databases: result.resources.map((row) => ({
         ...row,
         createdAt: row.createdAt.toISOString(),
         providerDeletedAt: row.providerDeletedAt?.toISOString() ?? null,
@@ -235,18 +235,17 @@ const getDatabase = base
   .errors(errors)
   .use(authGuard)
   .handler(async ({ context, input, errors: e }) => {
-    const resource = await authorizeDatabase(
-      context.user.id,
-      input.projectId,
-      input.databaseId
-    )
-    if (!resource) throw e.DATABASE_NOT_FOUND()
-    const latestOperation = await latestManagedDatabaseOperationSummary(resource.id)
+    const overview = await getManagedDatabaseOverviewForCaller({
+      userId: context.user.id,
+      projectId: input.projectId,
+      databaseId: input.databaseId,
+    })
+    if (!overview) throw e.DATABASE_NOT_FOUND()
     return {
       database: {
-        ...safeDatabase(resource),
-        latestOperationType: latestOperation?.type ?? null,
-        latestOperationErrorCode: latestOperation?.errorCode ?? null,
+        ...safeDatabase(overview.resource),
+        latestOperationType: overview.latestOperation?.type ?? null,
+        latestOperationErrorCode: overview.latestOperation?.errorCode ?? null,
       },
     }
   })
