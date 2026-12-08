@@ -46,19 +46,26 @@ export function generateStaticParams(): Array<Params> {
   return getAllComponentParams()
 }
 
-export function generateMetadata({
+export async function generateMetadata({
   params,
 }: {
   params: Promise<Params>
 }): Promise<Metadata> {
-  return params.then(({ component }) => {
-    const match = getComponent(component)
-    if (!match) return { title: "Component not found" }
+  const { category, component } = await params
+  const match = getComponent(component)
+  if (match) {
     return {
-      title: `${match.name} — Components`,
+      title: `${match.name} | Components`,
       description: match.description,
     }
-  })
+  }
+  const item = await getPublishedDesignSystemItem("component", component)
+  if (!item || getDesignSystemCategory(item) !== category)
+    return { title: "Component not found" }
+  return {
+    title: `${item.title} | Components`,
+    description: item.description,
+  }
 }
 
 export default async function ComponentRoute({

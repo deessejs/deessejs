@@ -43,19 +43,26 @@ export function generateStaticParams(): Array<Params> {
   return getAllSectionParams()
 }
 
-export function generateMetadata({
+export async function generateMetadata({
   params,
 }: {
   params: Promise<Params>
 }): Promise<Metadata> {
-  return params.then(({ section }) => {
-    const match = getSection(section)
-    if (!match) return { title: "Section not found" }
+  const { category, section } = await params
+  const match = getSection(section)
+  if (match) {
     return {
-      title: `${match.name} — Sections`,
+      title: `${match.name} | Sections`,
       description: match.description,
     }
-  })
+  }
+  const item = await getPublishedDesignSystemItem("section", section)
+  if (!item || getDesignSystemCategory(item) !== category)
+    return { title: "Section not found" }
+  return {
+    title: `${item.title} | Sections`,
+    description: item.description,
+  }
 }
 
 export default async function SectionRoute({
