@@ -17,7 +17,19 @@ export function pathFromBaseURL(baseURL: string): string | undefined {
 }
 
 function validatePath(name: string, path: string): `/${string}` {
-  if (!/^\/[A-Za-z0-9_-]+(?:\/[A-Za-z0-9_-]+)*$/.test(path)) {
+  const segments = typeof path === "string" && path.startsWith("/") && !path.endsWith("/")
+    ? path.slice(1).split("/")
+    : []
+  const valid = segments.length > 0 && segments.every((segment) => {
+    if (segment.length === 0) return false
+    for (let index = 0; index < segment.length; index += 1) {
+      const code = segment.charCodeAt(index)
+      const alphanumeric = (code >= 48 && code <= 57) || (code >= 65 && code <= 90) || (code >= 97 && code <= 122)
+      if (!alphanumeric && code !== 45 && code !== 95) return false
+    }
+    return true
+  })
+  if (!valid) {
     throw new Error(`Invalid Deesse ${name} path: expected an absolute pathname without a trailing slash`)
   }
   return path as `/${string}`

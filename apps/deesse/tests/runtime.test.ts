@@ -413,24 +413,30 @@ describe("Deesse runtime composition", () => {
     await expect(standaloneAuthResponse.json()).resolves.toEqual({ path: "/api/v1/auth/ping" })
 
     const requestedUrls: string[] = []
+    let parityRequest: Request | undefined
     let rpcResponse: Response | undefined
     const client = createORPCClient(new RPCLink({
       url: "http://localhost/api/v1/rpc",
-      fetch: (request, init) => {
-        requestedUrls.push(new URL(request instanceof Request ? request.url : request).pathname)
-        const headers = new Headers(request instanceof Request ? request.headers : init?.headers)
+      fetch: async (request, init): Promise<Response> => {
+        const forwardedRequest = new Request(request, init)
+        requestedUrls.push(new URL(forwardedRequest.url).pathname)
+        const headers = new Headers(forwardedRequest.headers)
         headers.set("x-request-id", "req-fixture-17")
-        return next(new Request(request, { ...init, headers })).then((response) => {
+        const hostRequest = new Request(forwardedRequest, { headers })
+        const requestForParity = hostRequest.clone()
+        const response = await next(hostRequest)
+        if (!parityRequest) {
+          parityRequest = requestForParity
           rpcResponse = response.clone()
-          return response
-        })
+        }
+        return response
       },
     })) as RouterClient<{ inspect: typeof requestInfo; hostRequestId: typeof hostRequestId }>
     await expect(client.inspect()).resolves.toEqual({ path: "/api/v1/rpc/inspect" })
     await expect(client.hostRequestId()).resolves.toBe("req-fixture-17")
     expect(requestedUrls).toEqual(["/api/v1/rpc/inspect", "/api/v1/rpc/hostRequestId"])
-    const standaloneRpcResponse = await runtime.handler(new Request("http://localhost/api/v1/rpc/inspect"))
-    if (!rpcResponse) throw new Error("The host RPC request did not produce a response")
+    if (!parityRequest || !rpcResponse) throw new Error("The host RPC request did not produce a response")
+    const standaloneRpcResponse = await runtime.handler(parityRequest.clone())
     expect(rpcResponse.status).toBe(standaloneRpcResponse.status)
     expect(rpcResponse.headers.get("content-type")).toBe(standaloneRpcResponse.headers.get("content-type"))
     await expect(rpcResponse.text()).resolves.toBe(await standaloneRpcResponse.text())
