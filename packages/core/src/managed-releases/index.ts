@@ -8,6 +8,10 @@ export {
   type ManagedTemplateReleaseSummary,
 } from "./template-previews.js"
 export {
+  finalizeManagedReleaseUploadFromStaging,
+  ManagedReleaseArchiveValidationError,
+} from "./finalize-upload.js"
+export {
   cleanupExpiredManagedReleaseUploads as cleanupExpiredManagedReleaseUploadsWithStorage,
   getManagedTemplateReleaseSummaries as getManagedTemplateReleaseSummariesWithStorage,
 } from "./providers.js"

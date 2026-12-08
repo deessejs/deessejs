@@ -1,8 +1,7 @@
 import {
-  createPlatformTemplateRow,
   findPlatformTemplateBySlug,
   listAdminPlatformTemplateRows,
-  updatePlatformTemplateRow,
+  withPlatformTemplateMutation,
 } from "@workspace/database/queries/template-admin"
 
 export interface AdminPlatformTemplateRow {
@@ -62,7 +61,12 @@ export async function createAdminPlatformTemplate(input: {
     fetchedAt: Date
   } | null
 }) {
-  return createPlatformTemplateRow(input)
+  return withPlatformTemplateMutation(async (transaction) => {
+    const role = await transaction.findUserRole(input.userId)
+    if (role !== "admin") return { kind: "forbidden" as const }
+    const sortOrder = await transaction.nextSortOrder()
+    return transaction.create({ ...input, sortOrder })
+  })
 }
 
 export async function updateAdminPlatformTemplate(input: {
@@ -76,5 +80,9 @@ export async function updateAdminPlatformTemplate(input: {
   access: "free" | "paid"
   imageName: string | null
 }) {
-  return updatePlatformTemplateRow(input)
+  return withPlatformTemplateMutation(async (transaction) => {
+    const role = await transaction.findUserRole(input.userId)
+    if (role !== "admin") return { kind: "forbidden" as const }
+    return transaction.update(input)
+  })
 }

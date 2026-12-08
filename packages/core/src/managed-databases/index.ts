@@ -13,6 +13,9 @@ export {
 } from "./neon.js"
 export type { ExistingNeonDatabase, ProvisionedNeonDatabase } from "./neon.js"
 export { decryptDatabaseUri, encryptDatabaseUri } from "./secrets.js"
+export { provisionManagedDatabase, type ManagedDatabaseProvisioningInput } from "./provisioning.js"
+export { deleteManagedDatabase, type ManagedDatabaseDeletionResult } from "./deletion.js"
+export { restoreManagedDatabase, type ManagedDatabaseRestoreResult } from "./restoration.js"
 export {
   abandonManagedDatabaseRestore,
   claimManagedDatabaseRestore,

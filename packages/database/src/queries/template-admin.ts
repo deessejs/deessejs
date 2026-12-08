@@ -42,8 +42,7 @@ export async function findPlatformTemplateBySlug(slug: string) {
   return row ?? null
 }
 
-export async function createPlatformTemplateRow(input: {
-  userId: string
+export type PlatformTemplateCreateInput = {
   slug: string
   name: string
   descriptionOverride: string | null
@@ -67,31 +66,48 @@ export async function createPlatformTemplateRow(input: {
     stars: number
     fetchedAt: Date
   } | null
-}): Promise<
-  | { kind: "forbidden" }
-  | { kind: "conflict" }
-  | { kind: "created"; row: { id: string; slug: string; name: string } }
-> {
-  return db.transaction(async (tx) => {
-    const [actor] = await tx
-      .select({ role: user.role })
-      .from(user)
-      .where(and(eq(user.id, input.userId), eq(user.role, "admin")))
-      .limit(1)
-    if (!actor) return { kind: "forbidden" }
-    const [duplicate] = await tx
-      .select({ id: templates.id })
-      .from(templates)
-      .where(and(eq(templates.slug, input.slug), eq(templates.ownerType, "platform")))
-      .limit(1)
-    if (duplicate) return { kind: "conflict" }
-    const [order] = await tx
-      .select({ maximum: max(templates.sortOrder) })
-      .from(templates)
-      .where(eq(templates.ownerType, "platform"))
-    const [template] = await tx
-      .insert(templates)
-      .values({
+}
+
+export type PlatformTemplateUpdateInput = {
+  id: string
+  name: string
+  descriptionOverride: string | null
+  category: string
+  labels: string[]
+  licenseFallback: string | null
+  access: "free" | "paid"
+  imageName: string | null
+}
+
+export interface PlatformTemplateMutationTransaction {
+  findUserRole(userId: string): Promise<string | null>
+  nextSortOrder(): Promise<number>
+  create(input: PlatformTemplateCreateInput & { sortOrder: number }): Promise<
+    | { kind: "conflict" }
+    | { kind: "created"; row: { id: string; slug: string; name: string } }
+  >
+  update(input: PlatformTemplateUpdateInput): Promise<
+    | { kind: "not-found" }
+    | { kind: "updated"; row: { id: string; slug: string; name: string } }
+  >
+}
+
+export async function withPlatformTemplateMutation<T>(
+  work: (transaction: PlatformTemplateMutationTransaction) => Promise<T> | T
+): Promise<T> {
+  return db.transaction(async (tx) => work({
+    async findUserRole(userId) {
+      const [actor] = await tx.select({ role: user.role }).from(user).where(eq(user.id, userId)).limit(1)
+      return actor?.role ?? null
+    },
+    async nextSortOrder() {
+      const [order] = await tx.select({ maximum: max(templates.sortOrder) }).from(templates).where(eq(templates.ownerType, "platform"))
+      return (order?.maximum ?? -1) + 1
+    },
+    async create(input) {
+      const [duplicate] = await tx.select({ id: templates.id }).from(templates).where(and(eq(templates.slug, input.slug), eq(templates.ownerType, "platform"))).limit(1)
+      if (duplicate) return { kind: "conflict" }
+      const [template] = await tx.insert(templates).values({
         slug: input.slug,
         ownerType: "platform",
         name: input.name,
@@ -104,46 +120,14 @@ export async function createPlatformTemplateRow(input: {
         licenseFallback: input.licenseFallback,
         access: input.access,
         imageName: input.imageName,
-        sortOrder: (order?.maximum ?? -1) + 1,
-      })
-      .returning({ id: templates.id, slug: templates.slug, name: templates.name })
-    if (!template) throw new Error("Template insert returned no row.")
-    if (input.snapshot) {
-      await tx.insert(templateRepositorySnapshots).values({
-        templateId: template.id,
-        ...input.snapshot,
-        previewImageObjectId: input.previewImageObjectId,
-      })
-    }
-    return { kind: "created", row: template }
-  })
-}
-
-export async function updatePlatformTemplateRow(input: {
-  userId: string
-  id: string
-  name: string
-  descriptionOverride: string | null
-  category: string
-  labels: string[]
-  licenseFallback: string | null
-  access: "free" | "paid"
-  imageName: string | null
-}): Promise<
-  | { kind: "forbidden" }
-  | { kind: "not-found" }
-  | { kind: "updated"; row: { id: string; slug: string; name: string } }
-> {
-  return db.transaction(async (tx) => {
-    const [actor] = await tx
-      .select({ id: user.id })
-      .from(user)
-      .where(and(eq(user.id, input.userId), eq(user.role, "admin")))
-      .limit(1)
-    if (!actor) return { kind: "forbidden" }
-    const [template] = await tx
-      .update(templates)
-      .set({
+        sortOrder: input.sortOrder,
+      }).returning({ id: templates.id, slug: templates.slug, name: templates.name })
+      if (!template) throw new Error("Template insert returned no row.")
+      if (input.snapshot) await tx.insert(templateRepositorySnapshots).values({ templateId: template.id, ...input.snapshot, previewImageObjectId: input.previewImageObjectId })
+      return { kind: "created", row: template }
+    },
+    async update(input) {
+      const [template] = await tx.update(templates).set({
         name: input.name,
         descriptionOverride: input.descriptionOverride,
         category: input.category,
@@ -151,9 +135,8 @@ export async function updatePlatformTemplateRow(input: {
         licenseFallback: input.licenseFallback,
         access: input.access,
         imageName: input.imageName,
-      })
-      .where(and(eq(templates.id, input.id), eq(templates.ownerType, "platform")))
-      .returning({ id: templates.id, slug: templates.slug, name: templates.name })
-    return template ? { kind: "updated", row: template } : { kind: "not-found" }
-  })
+      }).where(and(eq(templates.id, input.id), eq(templates.ownerType, "platform"))).returning({ id: templates.id, slug: templates.slug, name: templates.name })
+      return template ? { kind: "updated", row: template } : { kind: "not-found" }
+    },
+  }))
 }

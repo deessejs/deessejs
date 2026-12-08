@@ -13,10 +13,11 @@ import {
   listExpiredAvatarUploads as listExpiredAvatarUploadsRows,
   markAvatarObjectForCleanupNow,
   markAvatarUploadForCleanup,
-  promoteAvatarUpload as promoteAvatarUploadRow,
+  withAvatarPromotionTransaction,
   removeOrganizationAvatarReference,
   removeUserAvatarReference,
 } from "@workspace/database/queries/avatars"
+import { hasManagingRole } from "@workspace/auth/organization/roles"
 
 export interface AvatarUpload {
   id: string
@@ -37,7 +38,24 @@ export async function getAvatarStorageObject(objectId: string): Promise<{ id: st
 export async function deleteAvatarObject(objectId: string): Promise<void> { return deleteAvatarObjectRow(objectId) }
 export async function getAvatarUpload(input: { uploadId: string; userId: string; organizationId: string | null; pendingOnly: boolean }): Promise<AvatarUpload | null> { return findAvatarUploadRow(input) }
 export async function getAvatarObjectKey(objectId: string): Promise<{ objectKey: string } | null> { return findAvatarObjectKey(objectId) }
-export async function promoteAvatarUpload(input: { target: { kind: "user"; userId: string } | { kind: "organization"; organizationId: string; userId: string }; uploadId: string; objectId: string; byteSize: number; verifiedAt: Date; isManagingRole(role: string): boolean }): Promise<void> { return promoteAvatarUploadRow(input) }
+export async function promoteAvatarUpload(input: { target: { kind: "user"; userId: string } | { kind: "organization"; organizationId: string; userId: string }; uploadId: string; objectId: string; byteSize: number; verifiedAt: Date }): Promise<void> {
+  return withAvatarPromotionTransaction(async (transaction) => {
+    if (!(await transaction.lockPendingUpload(input.uploadId))) throw new Error("AVATAR_UPLOAD_NOT_FOUND")
+    if (input.target.kind === "organization") {
+      const role = await transaction.lockOrganizationRole(input.target.userId, input.target.organizationId)
+      if (!role || !hasManagingRole(role)) throw new Error("AVATAR_ACCESS_DENIED")
+    }
+    await transaction.promote({
+      target: input.target.kind === "user"
+        ? { kind: "user", userId: input.target.userId }
+        : { kind: "organization", organizationId: input.target.organizationId },
+      uploadId: input.uploadId,
+      objectId: input.objectId,
+      byteSize: input.byteSize,
+      verifiedAt: input.verifiedAt,
+    })
+  })
+}
 export async function getUserAvatarReference(userId: string): Promise<{ objectId: string } | null> { return findUserAvatarRow(userId) }
 export async function getOrganizationAvatarReference(organizationId: string): Promise<{ objectId: string } | null> { return findOrganizationAvatarRow(organizationId) }
 export async function removeUserAvatarReferenceFromDatabase(userId: string): Promise<void> { return removeUserAvatarReference(userId) }

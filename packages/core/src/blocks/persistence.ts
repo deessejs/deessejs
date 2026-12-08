@@ -1,14 +1,14 @@
 import {
-  approveBlockPublicationRow,
   findOrganizationBlockPublicationRow,
   findPublishedBlockRow,
-  insertOfficialBlockPublicationRow,
+  withOfficialBlockPublicationTransaction,
   listOfficialBlockPublicationRows,
   listOrganizationBlockPublicationRows,
   listPendingBlockPublicationRows,
   listPublishedBlockRows,
   rejectBlockPublicationRow,
   withOrganizationBlockDraftTransaction,
+  withBlockPublicationApprovalTransaction,
 } from "@workspace/database/queries/blocks"
 import { hasManagingRole } from "@workspace/auth/organization/roles"
 
@@ -97,6 +97,7 @@ export async function createOrganizationBlockDraft(input: {
       sourceCommit: input.sourceCommit,
       descriptor: input.descriptor,
       reviewStatus: "draft",
+      publicationState: "private",
     })
     return { kind: "created", row }
   })
@@ -132,6 +133,7 @@ export async function submitOrganizationBlockRevision(input: {
       sourceCommit: input.sourceCommit,
       descriptor: input.descriptor,
       reviewStatus: "pending",
+      publicationState: "private",
     })
     return { kind: "submitted", row }
   })
@@ -140,7 +142,10 @@ export async function submitOrganizationBlockRevision(input: {
 export async function listPublishedBlocks(
   hasPro: boolean
 ): Promise<PublicBlockRecord[]> {
-  return listPublishedBlockRows(hasPro)
+  return listPublishedBlockRows({
+    platformAccess: hasPro ? "all" : "free",
+    organizationAccess: "all",
+  })
 }
 
 export async function resolvePublishedBlock(input: {
@@ -148,7 +153,12 @@ export async function resolvePublishedBlock(input: {
   slug: string
   hasPro: boolean
 }): Promise<PublicBlockRecord | null> {
-  return findPublishedBlockRow(input)
+  return findPublishedBlockRow({
+    organizationSlug: input.organizationSlug,
+    slug: input.slug,
+    access:
+      input.organizationSlug === "official" && !input.hasPro ? "free" : "all",
+  })
 }
 
 export async function listPendingBlockPublications(): Promise<
@@ -163,7 +173,18 @@ export async function approveBlockPublication(input: {
   reviewedAt: Date
   reviewReason: string | null
 }) {
-  return approveBlockPublicationRow(input)
+  return withBlockPublicationApprovalTransaction(async (transaction) => {
+    const pending = await transaction.lockPending(input.publicationId)
+    if (!pending) return { kind: "not-pending" as const }
+    if (pending.ownerType !== "organization" || !pending.organizationSlug) return { kind: "invalid-owner" as const }
+    await transaction.supersedeCurrent(pending.organizationSlug, pending.slug, "superseded")
+    const row = await transaction.approve({
+      ...input,
+      reviewStatus: "approved",
+      publicationState: "current",
+    })
+    return { kind: "approved" as const, row }
+  })
 }
 
 export async function rejectBlockPublication(input: {
@@ -172,7 +193,7 @@ export async function rejectBlockPublication(input: {
   reviewedAt: Date
   reviewReason: string
 }) {
-  return rejectBlockPublicationRow(input)
+  return rejectBlockPublicationRow({ ...input, reviewStatus: "rejected" })
 }
 
 export async function listOfficialBlockPublications(): Promise<
@@ -194,5 +215,15 @@ export async function createOfficialBlockPublication(input: {
   descriptor: string
   reviewedAt: Date
 }) {
-  return insertOfficialBlockPublicationRow(input)
+  return withOfficialBlockPublicationTransaction(async (transaction) => {
+    if ((await transaction.findUserRole(input.userId)) !== "admin") return { kind: "forbidden" as const }
+    return transaction.create({
+      ...input,
+      submittedBy: input.userId,
+      reviewedBy: input.userId,
+      reviewReason: null,
+      reviewStatus: "approved",
+      publicationState: "current",
+    })
+  })
 }

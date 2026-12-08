@@ -1,5 +1,4 @@
 import { randomUUID } from "node:crypto"
-import { hasManagingRole } from "@workspace/auth/organization/roles"
 import {
   createAvatarObject,
   createAvatarUploadRow,
@@ -204,7 +203,6 @@ export async function completeAvatarUpload(
       objectId: upload.objectId,
       byteSize: normalized.byteLength,
       verifiedAt: new Date(),
-      isManagingRole: hasManagingRole,
     })
 
     return { objectId: upload.objectId }

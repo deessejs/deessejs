@@ -189,9 +189,9 @@ export async function setManagedDatabaseOperationStatus(input: {
   }).where(eq(managedDatabaseOperation.id, input.operationId))
 }
 
-export async function setManagedDatabaseProvisioningNeedsReconciliation(input: { databaseId: string; operationId: string; updatedAt: Date }) {
+export async function setManagedDatabaseProvisioningNeedsReconciliation(input: { databaseId: string; operationId: string; errorCode: string; safeErrorSummary: string; updatedAt: Date }) {
   await db.update(managedDatabaseResource).set({ status: "needs_reconciliation", updatedAt: input.updatedAt }).where(eq(managedDatabaseResource.id, input.databaseId))
-  await db.update(managedDatabaseOperation).set({ status: "needs_reconciliation", errorCode: "provisioning_uncertain", safeErrorSummary: "Retry Create to resume this Neon project.", updatedAt: input.updatedAt }).where(eq(managedDatabaseOperation.id, input.operationId))
+  await db.update(managedDatabaseOperation).set({ status: "needs_reconciliation", errorCode: input.errorCode, safeErrorSummary: input.safeErrorSummary, updatedAt: input.updatedAt }).where(eq(managedDatabaseOperation.id, input.operationId))
 }
 
 export async function findManagedDatabaseResourceAndOperation(input: { databaseId: string; operationId: string }) {
@@ -225,6 +225,8 @@ export async function expireManagedDatabaseRestore(input: {
   userId: string
   expiredAt: Date
   auditId: string
+  errorCode: string
+  safeErrorSummary: string
 }): Promise<"changed" | "stale"> {
   return db.transaction(async (tx) => {
     const expiry = input.recoveryExpiresAt === null
@@ -236,7 +238,7 @@ export async function expireManagedDatabaseRestore(input: {
     if (!resource) return "stale"
     if (input.operation) {
       const [operation] = await tx.update(managedDatabaseOperation).set({
-        status: "failed", errorCode: "recovery_expired", safeErrorSummary: "The Neon project recovery window has expired.", updatedAt: input.expiredAt,
+        status: "failed", errorCode: input.errorCode, safeErrorSummary: input.safeErrorSummary, updatedAt: input.expiredAt,
       }).where(and(
         eq(managedDatabaseOperation.id, input.operation.id),
         eq(managedDatabaseOperation.status, input.operation.status),
@@ -247,7 +249,7 @@ export async function expireManagedDatabaseRestore(input: {
       await tx.insert(managedDatabaseOperation).values({
         id: input.operationId, databaseId: input.databaseId, type: "restore", status: "failed",
         idempotencyKey: input.idempotencyKey, requestedBy: input.userId,
-        errorCode: "recovery_expired", safeErrorSummary: "The Neon project recovery window has expired.",
+        errorCode: input.errorCode, safeErrorSummary: input.safeErrorSummary,
         createdAt: input.expiredAt, updatedAt: input.expiredAt,
       })
       await tx.insert(managedDatabaseAudit).values({ id: input.auditId, databaseId: input.databaseId, actorId: input.userId, action: "restore" })
@@ -261,15 +263,14 @@ export async function abandonManagedDatabaseRestore(input: {
   operationId: string
   staleBefore: Date
   updatedAt: Date
-  wasSubmitted: boolean
+  errorCode: string
+  safeErrorSummary: string
 }): Promise<boolean> {
   return db.transaction(async (tx) => {
     const [operation] = await tx.update(managedDatabaseOperation).set({
       status: "needs_reconciliation",
-      errorCode: input.wasSubmitted ? "restore_post_uncertain" : "restore_claimed",
-      safeErrorSummary: input.wasSubmitted
-        ? "The restore request may have been submitted. DS will check the existing Neon project without repeating the request."
-        : "The restore claim expired before submission. DS will recheck the existing Neon project before continuing.",
+      errorCode: input.errorCode,
+      safeErrorSummary: input.safeErrorSummary,
       updatedAt: input.updatedAt,
     }).where(and(
       eq(managedDatabaseOperation.id, input.operationId),
@@ -294,6 +295,8 @@ export async function claimManagedDatabaseRestore(input: {
   userId: string
   claimedAt: Date
   auditId: string
+  claimErrorCode: string
+  auditAction: string
 }): Promise<boolean> {
   return db.transaction(async (tx) => {
     const [resource] = await tx.update(managedDatabaseResource).set({ status: "provisioning", updatedAt: input.claimedAt }).where(and(
@@ -303,10 +306,10 @@ export async function claimManagedDatabaseRestore(input: {
     if (!input.operation) {
       await tx.insert(managedDatabaseOperation).values({
         id: input.operationId, databaseId: input.databaseId, type: "restore", status: "running",
-        idempotencyKey: input.idempotencyKey, requestedBy: input.userId, errorCode: "restore_claimed",
+        idempotencyKey: input.idempotencyKey, requestedBy: input.userId, errorCode: input.claimErrorCode,
         createdAt: input.claimedAt, updatedAt: input.claimedAt,
       })
-      await tx.insert(managedDatabaseAudit).values({ id: input.auditId, databaseId: input.databaseId, actorId: input.userId, action: "restore" })
+      await tx.insert(managedDatabaseAudit).values({ id: input.auditId, databaseId: input.databaseId, actorId: input.userId, action: input.auditAction })
     } else {
       await tx.update(managedDatabaseOperation).set({ status: "running", safeErrorSummary: null, updatedAt: input.claimedAt }).where(eq(managedDatabaseOperation.id, input.operationId))
     }

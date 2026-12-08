@@ -37,9 +37,9 @@ export async function findManagedReleaseTarget(input: {
   return row?.id ?? null
 }
 
-export async function findPlatformAdminUser(userId: string): Promise<boolean> {
-  const [row] = await db.select({ id: user.id }).from(user).where(and(eq(user.id, userId), eq(user.role, "admin"))).limit(1)
-  return row !== undefined
+export async function findPlatformUserRole(userId: string): Promise<string | null> {
+  const [row] = await db.select({ role: user.role }).from(user).where(eq(user.id, userId)).limit(1)
+  return row?.role ?? null
 }
 
 export async function findOrganizationMemberRole(input: {

@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto"
 import { ORPCError } from "@orpc/server"
 import {
   ProjectInquiryAcceptedV1,
@@ -11,11 +10,10 @@ import { base } from "../base.js"
 import { checkProjectInquirySubmissionLimit } from "../middleware/rate-limit.js"
 import {
   findProjectInquiryRecord,
-  findProjectInquirySubmission,
   listProjectInquiryRecords,
-  persistProjectInquirySubmission,
+  normalizeProjectInquirySubmission,
   PROJECT_INQUIRY_STATUSES,
-  sendProjectInquiryEmails,
+  submitProjectInquiry,
   updateProjectInquiryRecordStatus,
 } from "@workspace/core/project-inquiries"
 import { logger } from "../../constants/logger.js"
@@ -43,9 +41,6 @@ const adminInquiryList = z.object({
   nextOffset: z.number().int().nullable(),
 })
 
-const fingerprint = (value: unknown) =>
-  createHash("sha256").update(JSON.stringify(value)).digest("hex")
-
 const serializeInquiry = <
   T extends { statusUpdatedAt: Date; createdAt: Date; updatedAt: Date },
 >(
@@ -67,22 +62,10 @@ export const submit = base
     },
   })
   .handler(async ({ input, context }) => {
-    const projectTypes = [...input.projectTypes].sort(
-      (left, right) =>
-        PROJECT_INQUIRY_PROJECT_TYPES.indexOf(left) -
-        PROJECT_INQUIRY_PROJECT_TYPES.indexOf(right)
-    )
-    const normalized = {
-      ...input,
-      workEmail: input.workEmail.trim().toLowerCase(),
-      projectTypes,
-      companyName: input.companyName ?? null,
-      companySize: input.companySize ?? null,
-      companyWebsite: input.companyWebsite ?? null,
-    }
+    const submission = normalizeProjectInquirySubmission(input)
 
     const limit = await checkProjectInquirySubmissionLimit(
-      normalized.workEmail,
+      submission.workEmail,
       context.headers,
     )
     if (!limit.allowed) {
@@ -92,37 +75,21 @@ export const submit = base
       })
     }
 
-    const requestFingerprint = fingerprint(normalized)
-    const values = { ...normalized, requestFingerprint }
-
-    const created = await persistProjectInquirySubmission(values)
-    if (created) {
-      await sendProjectInquiryEmails(
-        {
-          fullName: normalized.fullName,
-          workEmail: normalized.workEmail,
-          projectTypes: normalized.projectTypes,
-          message: normalized.message,
-          companyName: normalized.companyName,
-          companySize: normalized.companySize,
-          companyWebsite: normalized.companyWebsite,
-        },
-        created.id,
-        context.requestId,
-        (error, fields) =>
-          logger.error("project_inquiry_email_delivery_failed", error, fields),
-      )
-      return { accepted: true, inquiryId: created.id }
+    const result = await submitProjectInquiry({
+      submission,
+      requestId: context.requestId,
+      onEmailFailure: (error, fields) =>
+        logger.error("project_inquiry_email_delivery_failed", error, fields),
+    })
+    if (result.kind === "conflict" && result.reason === "missing-record") {
+      throw new ORPCError("CONFLICT")
     }
-
-    const existing = await findProjectInquirySubmission(input.idempotencyKey)
-    if (!existing) throw new ORPCError("CONFLICT")
-    if (existing.requestFingerprint !== requestFingerprint) {
+    if (result.kind === "conflict") {
       throw new ORPCError("CONFLICT", {
         message: "IDEMPOTENCY_KEY_REUSED",
       })
     }
-    return { accepted: true, inquiryId: existing.id }
+    return { accepted: true, inquiryId: result.inquiryId }
   })
 
 const list = adminProcedure

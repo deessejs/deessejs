@@ -7,7 +7,7 @@ import {
   findManagedReleaseTargetAccess,
   findOrganizationMemberRole,
   findOrganizationReleaseDestination,
-  findPlatformAdminUser,
+  findPlatformUserRole,
   findReleaseOrganizationForMember,
   findReleaseTargetByVersion,
   findReleaseUploadById,
@@ -103,7 +103,7 @@ export async function findManagedReleaseTargetId(input: {
 }
 
 export async function isCurrentManagedReleaseAdmin(userId: string): Promise<boolean> {
-  return findPlatformAdminUser(userId)
+  return (await findPlatformUserRole(userId)) === "admin"
 }
 
 export async function getManagedReleaseMemberRole(input: {

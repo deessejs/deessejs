@@ -1,11 +1,10 @@
 import { createHash, randomUUID } from "node:crypto"
-import { Readable } from "node:stream"
 import { ORPCError } from "@orpc/server"
 import { z } from "zod"
 import { hasManagingRole } from "@workspace/auth/organization/roles"
 import { hasOrganizationProEntitlement } from "@workspace/auth/organization/entitlement"
 import { callerHasActiveOrganizationPro } from "../../organization-entitlement.js"
-import { inspectManagedReleaseArchive, MAX_MANAGED_ARCHIVE_BYTES } from "@workspace/registry/v1"
+import { MAX_MANAGED_ARCHIVE_BYTES } from "@workspace/registry/v1"
 import { authGuard } from "../../auth-middleware.js"
 import { adminProcedure } from "../../admin-middleware.js"
 import { base } from "../../base.js"
@@ -16,7 +15,8 @@ import { getManagedReleaseStorage } from "@workspace/core/managed-releases/stora
 import {
   createManagedReleaseUpload,
   failManagedReleaseUpload,
-  finalizeManagedReleaseUpload,
+  finalizeManagedReleaseUploadFromStaging,
+  ManagedReleaseArchiveValidationError,
   findManagedBlockReleaseRequirement,
   findManagedBlockTarget,
   getManagedReleaseById,
@@ -53,18 +53,6 @@ function compareVersion(left: string, right: string): number {
   return 0
 }
 function sha(bytes: Uint8Array): string { return createHash("sha256").update(bytes).digest("hex") }
-async function readBody(body: Readable | undefined, maximum: number): Promise<Uint8Array> {
-  if (!body) throw new Error("The uploaded archive is missing.")
-  const chunks: Buffer[] = []
-  let size = 0
-  for await (const chunk of body) {
-    const bytes = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk as Uint8Array)
-    size += bytes.byteLength
-    if (size > maximum) throw new Error("The uploaded archive exceeds the limit.")
-    chunks.push(bytes)
-  }
-  return new Uint8Array(Buffer.concat(chunks))
-}
 
 type Target = { kind: "template" | "block"; targetId: string; destination: string }
 async function findTarget(kind: "template" | "block", slug: string, destination: string) {
@@ -214,46 +202,21 @@ const finalize = base.input(z.object({ uploadId: z.string().uuid() })).use(authG
   if (!targetId) throw new ORPCError("NOT_FOUND")
   await authorizeTarget(context.user.id, { kind: attempt.kind, targetId, destination: attempt.organizationId ?? "deessejs" })
   const { staging, sealed } = getManagedReleaseStorage()
-  const staged = await staging.getObject(attempt.stagedKey)
-  const bytes = await readBody(staged.body, MAX_MANAGED_ARCHIVE_BYTES)
-  if (bytes.byteLength !== attempt.archiveSize || sha(bytes) !== attempt.digest) throw new ORPCError("BAD_REQUEST", { message: "Uploaded archive size or digest does not match the publish request." })
-  const inspected = await inspectManagedReleaseArchive({ archive: bytes, kind: attempt.kind, version: attempt.version })
-  if (inspected.descriptorDigest !== attempt.descriptorDigest) throw new ORPCError("BAD_REQUEST", { message: "Embedded descriptor digest does not match the publish request." })
-
-  const sealedKeys: string[] = []
   try {
-    const result = await finalizeManagedReleaseUpload({
+    return await finalizeManagedReleaseUploadFromStaging({
       upload: attempt,
       targetId,
       publishedBy: context.user.id,
-      descriptorDigest: inspected.descriptorDigest,
-      archiveSize: bytes.byteLength,
-      hasPreview: Boolean(inspected.preview),
-      sealArtifacts: async ({ archiveKey, previewKey }) => {
-        await sealed.putObject({
-          key: archiveKey,
-          body: bytes,
-          contentLength: bytes.byteLength,
-          contentType: "application/gzip",
-          ifNoneMatch: "*",
-        })
-        sealedKeys.push(archiveKey)
-        if (inspected.preview && previewKey) {
-          await sealed.putObject({
-            key: previewKey,
-            body: inspected.preview.bytes,
-            contentLength: inspected.preview.bytes.byteLength,
-            contentType: inspected.preview.contentType,
-            ifNoneMatch: "*",
-          })
-          sealedKeys.push(previewKey)
-        }
-      },
+      staging,
+      sealed,
     })
-    await staging.deleteObject(attempt.stagedKey)
-    return result
   } catch (error) {
-    await Promise.all(sealedKeys.map((key) => sealed.deleteObject(key).catch(() => undefined)))
+    if (error instanceof ManagedReleaseArchiveValidationError && error.reason === "digest") {
+      throw new ORPCError("BAD_REQUEST", { message: "Uploaded archive size or digest does not match the publish request." })
+    }
+    if (error instanceof ManagedReleaseArchiveValidationError) {
+      throw new ORPCError("BAD_REQUEST", { message: "Embedded descriptor digest does not match the publish request." })
+    }
     if (error instanceof ManagedReleaseUploadExpiredError) {
       throw new ORPCError("CONFLICT", { message: "UPLOAD_ATTEMPT_EXPIRED" })
     }

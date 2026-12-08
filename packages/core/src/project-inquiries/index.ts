@@ -15,3 +15,8 @@ export {
   type ProjectInquiryRecord,
   type ProjectInquiryStatus,
 } from "./persistence.js"
+export {
+  normalizeProjectInquirySubmission,
+  submitProjectInquiry,
+  type PreparedProjectInquirySubmission,
+} from "./submission.js"

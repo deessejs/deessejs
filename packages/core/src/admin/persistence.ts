@@ -1,10 +1,11 @@
 import type { User } from "@workspace/auth"
-import { findCurrentAdminUser } from "@workspace/database/queries/admin"
+import { findUserById } from "@workspace/database/queries/admin"
 
 export async function getCurrentAdminActor(userId: string): Promise<User | null> {
-  return findCurrentAdminUser(userId)
+  const actor = await findUserById(userId)
+  return actor?.role === "admin" ? actor : null
 }
 
 export async function isCurrentGlobalAdmin(userId: string): Promise<boolean> {
-  return (await findCurrentAdminUser(userId)) !== null
+  return (await getCurrentAdminActor(userId)) !== null
 }

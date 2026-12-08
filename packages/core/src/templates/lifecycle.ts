@@ -39,8 +39,7 @@ export async function deletePlatformTemplateDraft(input: {
   templateId: string
 }) {
   return withTemplateDeletionTransaction(async (transaction) => {
-    if (!(await transaction.isPlatformAdmin(input.userId)))
-      return { kind: "forbidden" as const }
+    if ((await transaction.findPlatformRole(input.userId)) !== "admin") return { kind: "forbidden" as const }
     return deleteDraftInTransaction(transaction, {
       templateId: input.templateId,
       ownerType: "platform",

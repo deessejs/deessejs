@@ -1,8 +1,8 @@
 import {
   findOfficialTemplateImage,
   findOrganizationTemplateImage,
-  findPendingTemplateImageForAdmin,
-  findPendingTemplatePreviewForAdmin,
+  findPendingTemplateImage,
+  findPendingTemplatePreview,
   findPublishedTemplateImage,
   findPublishedTemplatePreviewImage,
   findRepositoryPreviewImage,
@@ -27,15 +27,15 @@ export async function resolveTemplateImageAccess(
   if (published) return { objectKey: published.objectKey, isPublic: true }
   if (!viewerId) return null
 
-  const previewReview = await findPendingTemplatePreviewForAdmin({
+  const previewReview = await findPendingTemplatePreview({
     objectId,
     viewerId,
   })
-  if (previewReview)
+  if (previewReview?.viewerRole === "admin")
     return { objectKey: previewReview.objectKey, isPublic: false }
 
-  const review = await findPendingTemplateImageForAdmin({ objectId, viewerId })
-  if (review) return { objectKey: review.objectKey, isPublic: false }
+  const review = await findPendingTemplateImage({ objectId, viewerId })
+  if (review?.viewerRole === "admin") return { objectKey: review.objectKey, isPublic: false }
 
   const working = await findOrganizationTemplateImage({ objectId, viewerId })
   return working ? { objectKey: working.objectKey, isPublic: false } : null

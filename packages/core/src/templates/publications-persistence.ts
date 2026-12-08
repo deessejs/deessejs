@@ -1,7 +1,6 @@
 import {
-  approveTemplatePublicationRow,
   listPendingTemplatePublicationRows,
-  rejectTemplatePublicationRow,
+  withTemplatePublicationReview,
 } from "@workspace/database/queries/template-publications"
 
 export interface PendingTemplatePublicationRow {
@@ -38,7 +37,15 @@ export async function approveTemplatePublication(input: {
   reviewedAt: Date
   reviewReason: string | null
 }) {
-  return approveTemplatePublicationRow(input)
+  return withTemplatePublicationReview(async (transaction) => {
+    if ((await transaction.findUserRole(input.adminUserId)) !== "admin") return { kind: "forbidden" as const }
+    return transaction.approve({
+      ...input,
+      supersededState: "superseded",
+      reviewStatus: "approved",
+      publicationState: "current",
+    })
+  })
 }
 
 export async function rejectTemplatePublication(input: {
@@ -47,5 +54,8 @@ export async function rejectTemplatePublication(input: {
   reviewedAt: Date
   reviewReason: string
 }) {
-  return rejectTemplatePublicationRow(input)
+  return withTemplatePublicationReview(async (transaction) => {
+    if ((await transaction.findUserRole(input.adminUserId)) !== "admin") return { kind: "forbidden" as const }
+    return transaction.reject({ ...input, reviewStatus: "rejected", imageObjectId: null })
+  })
 }

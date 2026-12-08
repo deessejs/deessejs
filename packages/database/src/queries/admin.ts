@@ -1,12 +1,12 @@
-import { and, eq } from "drizzle-orm"
+import { eq } from "drizzle-orm"
 import { db } from "../client.js"
 import { user } from "../schema/index.js"
 
-export async function findCurrentAdminUser(userId: string) {
+export async function findUserById(userId: string) {
   const [actor] = await db
     .select()
     .from(user)
-    .where(and(eq(user.id, userId), eq(user.role, "admin")))
+    .where(eq(user.id, userId))
     .limit(1)
   return actor ?? null
 }

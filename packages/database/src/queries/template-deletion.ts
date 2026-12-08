@@ -21,7 +21,7 @@ export type TemplateDeletionScope =
     }
 
 export interface TemplateDeletionTransaction {
-  isPlatformAdmin(userId: string): Promise<boolean>
+  findPlatformRole(userId: string): Promise<string | null>
   findOrganizationRole(userId: string, organizationId: string): Promise<string | null>
   inspectDraft(scope: TemplateDeletionScope): Promise<{
     sourceType: "github" | "managed"
@@ -81,14 +81,14 @@ export async function withTemplateDeletionTransaction<T>(
 ): Promise<T> {
   return db.transaction(async (tx) => {
     const transaction: TemplateDeletionTransaction = {
-      async isPlatformAdmin(userId) {
+      async findPlatformRole(userId) {
         const [actor] = await tx
-          .select({ id: user.id })
+          .select({ role: user.role })
           .from(user)
-          .where(and(eq(user.id, userId), eq(user.role, "admin")))
+          .where(eq(user.id, userId))
           .limit(1)
           .for("share")
-        return actor !== undefined
+        return actor?.role ?? null
       },
       async findOrganizationRole(userId, organizationId) {
         const [actor] = await tx

@@ -72,22 +72,27 @@ export async function findOrganizationTemplateForSubmission(input: { templateId:
   return row ?? null
 }
 
-export async function createOrganizationTemplate(input: {
-  userId: string
-  organizationId: string
-  isManagingRole(role: string): boolean
-  template: {
-    slug: string
-    name: string
-    descriptionOverride: string | null
-    owner: string | null
-    repo: string | null
-    sourceType: "github" | "managed"
-    category: string
-    labels: string[]
-    licenseFallback: string | null
-  }
-  snapshot?: {
+export interface OrganizationTemplateMutationTransaction {
+  findManagingMemberRole(userId: string, organizationId: string): Promise<string | null>
+  findDuplicateTemplate(organizationId: string, slug: string): Promise<boolean>
+  insertTemplate(input: {
+    organizationId: string
+    template: {
+      slug: string
+      name: string
+      descriptionOverride: string | null
+      owner: string | null
+      repo: string | null
+      sourceType: "github" | "managed"
+      category: string
+      labels: string[]
+      licenseFallback: string | null
+      access: "free"
+      imageName: null
+      sortOrder: 0
+    }
+  }): Promise<{ id: string; slug: string; name: string } | undefined>
+  insertSnapshot(templateId: string, snapshot: {
     repositoryName: string
     repositoryDescription: string | null
     canonicalUrl: string
@@ -98,156 +103,136 @@ export async function createOrganizationTemplate(input: {
     stars: number
     fetchedAt: Date
     previewImageObjectId: string | null
-  }
-}): Promise<{ kind: "forbidden" } | { kind: "duplicate" } | { kind: "created"; template: { id: string; slug: string; name: string } }> {
-  return db.transaction(async (tx) => {
-    const [actor] = await tx.select({ role: member.role }).from(member).innerJoin(organization, eq(member.organizationId, organization.id)).where(and(
-      eq(member.userId, input.userId),
-      eq(organization.id, input.organizationId)
-    )).limit(1)
-    if (!actor || !input.isManagingRole(actor.role)) return { kind: "forbidden" }
-    const [duplicate] = await tx.select({ id: templates.id }).from(templates).where(and(
-      eq(templates.ownerType, "organization"),
-      eq(templates.organizationId, input.organizationId),
-      eq(templates.slug, input.template.slug)
-    )).limit(1)
-    if (duplicate) return { kind: "duplicate" }
-    const [template] = await tx.insert(templates).values({
-      ownerType: "organization",
-      organizationId: input.organizationId,
-      ...input.template,
-      access: "free",
-      imageName: null,
-      sortOrder: 0,
-    }).returning({ id: templates.id, slug: templates.slug, name: templates.name })
-    if (!template) throw new Error("Template insert returned no row.")
-    if (input.snapshot) await tx.insert(templateRepositorySnapshots).values({
-      templateId: template.id,
-      ...input.snapshot,
-    })
-    return { kind: "created", template }
-  })
-}
-
-export async function submitOrganizationTemplatePublication(input: {
-  userId: string
-  organizationId: string
-  organizationSlug: string
-  organizationName: string
-  templateId: string
-  sourceCommit: string
-  previewImageObjectId: string | null
-  submittedBy: string
-  distributionRightsConfirmed: boolean
-  isManagingRole(role: string): boolean
-  publication: {
-    slug: string
-    name: string
-    description: string
-    owner: string
-    repo: string
-    category: string
-    labels: string[]
-    imageName: string | null
-    license: string
-    repositoryName: string
-    canonicalUrl: string
-    repositoryDescription: string | null
-    readme: string | null
-    stars: number
-    repositoryUpdatedAt: Date | null
-  }
-}): Promise<{ kind: "forbidden" | "not-found" | "pending" } | { kind: "created"; publication: { id: string; sourceCommit: string } }> {
-  return db.transaction(async (tx) => {
-    const [actor] = await tx.select({ role: member.role }).from(member).innerJoin(organization, eq(member.organizationId, organization.id)).where(and(
-      eq(member.userId, input.userId), eq(organization.id, input.organizationId)
-    )).limit(1)
-    if (!actor || !input.isManagingRole(actor.role)) return { kind: "forbidden" }
-    const [lockedTemplate] = await tx.select({ imageObjectId: templates.imageObjectId }).from(templates).where(and(
-      eq(templates.id, input.templateId), eq(templates.ownerType, "organization"), eq(templates.organizationId, input.organizationId)
-    )).for("update").limit(1)
-    if (!lockedTemplate) return { kind: "not-found" }
-    const [pending] = await tx.select({ id: templatePublications.id }).from(templatePublications).where(and(
-      eq(templatePublications.templateId, input.templateId), eq(templatePublications.reviewStatus, "pending")
-    )).limit(1)
-    if (pending) return { kind: "pending" }
-    const [publication] = await tx.insert(templatePublications).values({
-      templateId: input.templateId,
-      organizationId: input.organizationId,
-      organizationSlug: input.organizationSlug,
-      organizationName: input.organizationName,
-      submittedBy: input.submittedBy,
-      sourceCommit: input.sourceCommit,
-      previewImageObjectId: input.previewImageObjectId,
-      ...input.publication,
-      imageObjectId: lockedTemplate.imageObjectId,
-      distributionRightsConfirmed: input.distributionRightsConfirmed,
-    }).returning({ id: templatePublications.id, sourceCommit: templatePublications.sourceCommit })
-    if (!publication) throw new Error("Template publication insert returned no row.")
-    return { kind: "created", publication }
-  })
-}
-
-export async function withdrawOrganizationTemplatePublication(input: {
-  userId: string
-  organizationId: string
-  templateId: string
-  isManagingRole(role: string): boolean
-}): Promise<{ kind: "forbidden" | "not-pending" } | { kind: "withdrawn"; id: string }> {
-  return db.transaction(async (tx) => {
-    const [actor] = await tx.select({ role: member.role }).from(member).innerJoin(organization, eq(member.organizationId, organization.id)).where(and(
-      eq(member.userId, input.userId), eq(organization.id, input.organizationId)
-    )).limit(1)
-    if (!actor || !input.isManagingRole(actor.role)) return { kind: "forbidden" }
-    const [pending] = await tx.select({ id: templatePublications.id }).from(templatePublications).where(and(
-      eq(templatePublications.templateId, input.templateId), eq(templatePublications.organizationId, input.organizationId), eq(templatePublications.reviewStatus, "pending")
-    )).limit(1)
-    if (!pending) return { kind: "not-pending" }
-    const [target] = await tx.select({ templateId: templatePublications.templateId }).from(templatePublications).where(eq(templatePublications.id, pending.id)).limit(1)
-    if (!target) return { kind: "not-pending" }
-    await tx.select({ id: templates.id }).from(templates).where(eq(templates.id, target.templateId)).for("update").limit(1)
-    const [existing] = await tx.select({ id: templatePublications.id, imageObjectId: templatePublications.imageObjectId }).from(templatePublications).where(and(
-      eq(templatePublications.id, pending.id), eq(templatePublications.reviewStatus, "pending")
-    )).for("update").limit(1)
-    if (!existing) return { kind: "not-pending" }
-    await tx.update(templatePublications).set({ reviewStatus: "withdrawn", imageObjectId: null }).where(eq(templatePublications.id, pending.id))
-    if (existing.imageObjectId) {
-      const [working] = await tx.select({ id: templates.id }).from(templates).where(eq(templates.imageObjectId, existing.imageObjectId)).limit(1)
-      const references = await tx.select({ publicationState: templatePublications.publicationState, reviewStatus: templatePublications.reviewStatus }).from(templatePublications).where(eq(templatePublications.imageObjectId, existing.imageObjectId))
-      const hasActiveReference = Boolean(working) || references.some((item) => item.publicationState === "current" || item.reviewStatus === "pending")
-      if (!hasActiveReference) await tx.update(storageObjects).set({ state: "delete_pending", cleanupAfter: new Date() }).where(eq(storageObjects.id, existing.imageObjectId))
+  }): Promise<void>
+  lockTemplateForSubmission(templateId: string, organizationId: string): Promise<{ imageObjectId: string | null } | null>
+  hasPendingPublication(templateId: string): Promise<boolean>
+  insertPublication(input: {
+    templateId: string
+    organizationId: string
+    organizationSlug: string
+    organizationName: string
+    submittedBy: string
+    sourceCommit: string
+    previewImageObjectId: string | null
+    publication: {
+      slug: string
+      name: string
+      description: string
+      owner: string
+      repo: string
+      category: string
+      labels: string[]
+      imageName: string | null
+      license: string
+      repositoryName: string
+      canonicalUrl: string
+      repositoryDescription: string | null
+      readme: string | null
+      stars: number
+      repositoryUpdatedAt: Date | null
     }
-    return { kind: "withdrawn", id: existing.id }
-  })
+    imageObjectId: string | null
+    distributionRightsConfirmed: boolean
+    reviewStatus: "pending"
+    publicationState: "unpublished"
+  }): Promise<{ id: string; sourceCommit: string } | undefined>
+  findPendingPublication(templateId: string, organizationId: string): Promise<{ id: string } | null>
+  findPublicationTemplateId(publicationId: string): Promise<string | null>
+  lockTemplateById(templateId: string): Promise<void>
+  lockPendingPublication(publicationId: string): Promise<{ id: string; imageObjectId: string | null } | null>
+  withdrawPublication(input: { publicationId: string; reviewStatus: "withdrawn"; imageObjectId: null }): Promise<void>
+  hasActiveImageReference(imageObjectId: string): Promise<boolean>
+  markImageForCleanup(imageObjectId: string, cleanupAfter: Date): Promise<void>
+  lockOrganizationTemplate(templateId: string, organizationId: string): Promise<boolean>
+  lockPublication(input: { publicationId: string; templateId: string; organizationId: string }): Promise<{
+    id: string
+    reviewStatus: "pending" | "approved" | "rejected" | "withdrawn"
+    publicationState: "current" | "superseded" | "unpublished" | "removed"
+  } | null>
+  removePublication(input: { publicationId: string; userId: string; removedAt: Date; removalReason: string; publicationState: "removed" }): Promise<{ id: string } | null>
 }
 
-export async function unpublishOrganizationTemplatePublication(input: {
-  userId: string
-  organizationId: string
-  templateId: string
-  publicationId: string
-  removedAt: Date
-  isManagingRole(role: string): boolean
-}): Promise<{ kind: "forbidden" | "not-found" | "not-current" } | { kind: "removed"; id: string }> {
-  return db.transaction(async (tx) => {
-    const [actor] = await tx.select({ role: member.role }).from(member).innerJoin(organization, eq(member.organizationId, organization.id)).where(and(
-      eq(member.userId, input.userId), eq(organization.id, input.organizationId)
-    )).limit(1)
-    if (!actor || !input.isManagingRole(actor.role)) return { kind: "forbidden" }
-    const [template] = await tx.select({ id: templates.id }).from(templates).where(and(
-      eq(templates.id, input.templateId), eq(templates.ownerType, "organization"), eq(templates.organizationId, input.organizationId)
-    )).for("update").limit(1)
-    if (!template) return { kind: "not-found" }
-    const [publication] = await tx.select({ id: templatePublications.id, reviewStatus: templatePublications.reviewStatus, publicationState: templatePublications.publicationState }).from(templatePublications).where(and(
-      eq(templatePublications.id, input.publicationId), eq(templatePublications.templateId, template.id), eq(templatePublications.organizationId, input.organizationId)
-    )).for("update").limit(1)
-    if (publication?.reviewStatus === "approved" && publication.publicationState === "removed") return { kind: "removed", id: publication.id }
-    if (!publication || publication.reviewStatus !== "approved" || publication.publicationState !== "current") return { kind: "not-current" }
-    const [removed] = await tx.update(templatePublications).set({
-      publicationState: "removed", removedBy: input.userId, removedAt: input.removedAt, removalReason: "Unpublished by an organization manager."
-    }).where(and(
-      eq(templatePublications.id, publication.id), eq(templatePublications.reviewStatus, "approved"), eq(templatePublications.publicationState, "current")
-    )).returning({ id: templatePublications.id })
-    return removed ? { kind: "removed", id: removed.id } : { kind: "not-current" }
-  })
+export async function withOrganizationTemplateMutation<T>(
+  work: (transaction: OrganizationTemplateMutationTransaction) => Promise<T>
+): Promise<T> {
+  return db.transaction(async (tx) => work({
+    async findManagingMemberRole(userId, organizationId) {
+      const [actor] = await tx.select({ role: member.role }).from(member).innerJoin(organization, eq(member.organizationId, organization.id)).where(and(eq(member.userId, userId), eq(organization.id, organizationId))).limit(1)
+      return actor?.role ?? null
+    },
+    async findDuplicateTemplate(organizationId, slug) {
+      const [duplicate] = await tx.select({ id: templates.id }).from(templates).where(and(eq(templates.ownerType, "organization"), eq(templates.organizationId, organizationId), eq(templates.slug, slug))).limit(1)
+      return duplicate !== undefined
+    },
+    async insertTemplate(input) {
+      const [template] = await tx.insert(templates).values({ ownerType: "organization", organizationId: input.organizationId, ...input.template }).returning({ id: templates.id, slug: templates.slug, name: templates.name })
+      return template
+    },
+    async insertSnapshot(templateId, snapshot) {
+      await tx.insert(templateRepositorySnapshots).values({ templateId, ...snapshot })
+    },
+    async lockTemplateForSubmission(templateId, organizationId) {
+      const [template] = await tx.select({ imageObjectId: templates.imageObjectId }).from(templates).where(and(eq(templates.id, templateId), eq(templates.ownerType, "organization"), eq(templates.organizationId, organizationId))).for("update").limit(1)
+      return template ?? null
+    },
+    async hasPendingPublication(templateId) {
+      const [pending] = await tx.select({ id: templatePublications.id }).from(templatePublications).where(and(eq(templatePublications.templateId, templateId), eq(templatePublications.reviewStatus, "pending"))).limit(1)
+      return pending !== undefined
+    },
+    async insertPublication(input) {
+      const [publication] = await tx.insert(templatePublications).values({
+        templateId: input.templateId,
+        organizationId: input.organizationId,
+        organizationSlug: input.organizationSlug,
+        organizationName: input.organizationName,
+        submittedBy: input.submittedBy,
+        sourceCommit: input.sourceCommit,
+        previewImageObjectId: input.previewImageObjectId,
+        ...input.publication,
+        imageObjectId: input.imageObjectId,
+        distributionRightsConfirmed: input.distributionRightsConfirmed,
+        reviewStatus: input.reviewStatus,
+        publicationState: input.publicationState,
+      }).returning({ id: templatePublications.id, sourceCommit: templatePublications.sourceCommit })
+      return publication
+    },
+    async findPendingPublication(templateId, organizationId) {
+      const [pending] = await tx.select({ id: templatePublications.id }).from(templatePublications).where(and(eq(templatePublications.templateId, templateId), eq(templatePublications.organizationId, organizationId), eq(templatePublications.reviewStatus, "pending"))).limit(1)
+      return pending ?? null
+    },
+    async findPublicationTemplateId(publicationId) {
+      const [target] = await tx.select({ templateId: templatePublications.templateId }).from(templatePublications).where(eq(templatePublications.id, publicationId)).limit(1)
+      return target?.templateId ?? null
+    },
+    async lockTemplateById(templateId) {
+      await tx.select({ id: templates.id }).from(templates).where(eq(templates.id, templateId)).for("update").limit(1)
+    },
+    async lockPendingPublication(publicationId) {
+      const [publication] = await tx.select({ id: templatePublications.id, imageObjectId: templatePublications.imageObjectId }).from(templatePublications).where(and(eq(templatePublications.id, publicationId), eq(templatePublications.reviewStatus, "pending"))).for("update").limit(1)
+      return publication ?? null
+    },
+    async withdrawPublication(input) {
+      await tx.update(templatePublications).set({ reviewStatus: input.reviewStatus, imageObjectId: input.imageObjectId }).where(eq(templatePublications.id, input.publicationId))
+    },
+    async hasActiveImageReference(imageObjectId) {
+      const [working] = await tx.select({ id: templates.id }).from(templates).where(eq(templates.imageObjectId, imageObjectId)).limit(1)
+      const references = await tx.select({ publicationState: templatePublications.publicationState, reviewStatus: templatePublications.reviewStatus }).from(templatePublications).where(eq(templatePublications.imageObjectId, imageObjectId))
+      return Boolean(working) || references.some((item) => item.publicationState === "current" || item.reviewStatus === "pending")
+    },
+    async markImageForCleanup(imageObjectId, cleanupAfter) {
+      await tx.update(storageObjects).set({ state: "delete_pending", cleanupAfter }).where(eq(storageObjects.id, imageObjectId))
+    },
+    async lockOrganizationTemplate(templateId, organizationId) {
+      const [template] = await tx.select({ id: templates.id }).from(templates).where(and(eq(templates.id, templateId), eq(templates.ownerType, "organization"), eq(templates.organizationId, organizationId))).for("update").limit(1)
+      return template !== undefined
+    },
+    async lockPublication(input) {
+      const [publication] = await tx.select({ id: templatePublications.id, reviewStatus: templatePublications.reviewStatus, publicationState: templatePublications.publicationState }).from(templatePublications).where(and(eq(templatePublications.id, input.publicationId), eq(templatePublications.templateId, input.templateId), eq(templatePublications.organizationId, input.organizationId))).for("update").limit(1)
+      return publication ?? null
+    },
+    async removePublication(input) {
+      const [removed] = await tx.update(templatePublications).set({ publicationState: input.publicationState, removedBy: input.userId, removedAt: input.removedAt, removalReason: input.removalReason }).where(and(eq(templatePublications.id, input.publicationId), eq(templatePublications.reviewStatus, "approved"), eq(templatePublications.publicationState, "current"))).returning({ id: templatePublications.id })
+      return removed ?? null
+    },
+  }))
 }

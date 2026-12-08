@@ -1,13 +1,16 @@
 import {
-  createOrganizationTemplate as createOrganizationTemplateRow,
   findOrganizationTemplateForSubmission,
   listCurrentOrganizationTemplatePublicationRows,
   listOrganizationTemplatePublicationRows,
   listOrganizationTemplateRows,
-  submitOrganizationTemplatePublication,
-  unpublishOrganizationTemplatePublication,
-  withdrawOrganizationTemplatePublication,
+  withOrganizationTemplateMutation,
 } from "@workspace/database/queries/organization-templates"
+import { hasManagingRole } from "@workspace/auth/organization/roles"
+import type { TemplateSourceAdapter } from "@workspace/registry/v1"
+import { acquireTemplateRepository, type TemplateRepositoryProvider } from "./repository-acquisition.js"
+import { InvalidTemplateSourceError } from "./repository-source.js"
+import { storeTemplateRepositoryPreview } from "./repository-preview.js"
+import type { TemplateImageStorageProvider } from "./storage-port.js"
 
 export async function listOrganizationTemplates(organizationId: string): Promise<Array<{
   id: string
@@ -65,36 +68,65 @@ export async function getOrganizationTemplateForSubmission(input: { templateId: 
 export async function createOrganizationTemplate(input: {
   userId: string
   organizationId: string
-  isManagingRole(role: string): boolean
+  repositoryUrl?: string
+  repositoryProvider?: TemplateRepositoryProvider
+  previewSource?: TemplateSourceAdapter
+  previewStorage?: TemplateImageStorageProvider
   template: {
     slug: string
     name: string
     descriptionOverride: string | null
-    owner: string | null
-    repo: string | null
     sourceType: "github" | "managed"
     category: string
     labels: string[]
     licenseFallback: string | null
-  }
-  snapshot?: {
-    repositoryName: string
-    repositoryDescription: string | null
-    canonicalUrl: string
-    license: string | null
-    topics: string[]
-    readme: string | null
-    repositoryUpdatedAt: Date | null
-    stars: number
-    fetchedAt: Date
-    previewImageObjectId: string | null
   }
 }): Promise<
   | { kind: "forbidden" }
   | { kind: "duplicate" }
   | { kind: "created"; template: { id: string; slug: string; name: string } }
 > {
-  return createOrganizationTemplateRow(input)
+  let acquired: Awaited<ReturnType<typeof acquireTemplateRepository>> | null = null
+  if (input.template.sourceType === "managed") {
+    if (input.repositoryUrl) throw new InvalidTemplateSourceError()
+  } else {
+    if (!input.repositoryUrl) throw new InvalidTemplateSourceError()
+    if (!input.repositoryProvider) throw new Error("Template repository provider is unavailable.")
+    acquired = await acquireTemplateRepository(input.repositoryUrl, input.repositoryProvider)
+  }
+  let repositoryPreview: string | null = null
+  if (acquired) {
+    if (!input.previewSource || !input.previewStorage) throw new Error("Template preview storage is unavailable.")
+    repositoryPreview = await storeTemplateRepositoryPreview(
+      { owner: acquired.owner, repo: acquired.repo },
+      { source: input.previewSource, storage: input.previewStorage }
+    )
+  }
+
+  return withOrganizationTemplateMutation(async (transaction) => {
+    const role = await transaction.findManagingMemberRole(input.userId, input.organizationId)
+    if (!role || !hasManagingRole(role)) return { kind: "forbidden" }
+    if (await transaction.findDuplicateTemplate(input.organizationId, input.template.slug)) return { kind: "duplicate" }
+    const template = await transaction.insertTemplate({
+      organizationId: input.organizationId,
+      template: {
+        ...input.template,
+        owner: acquired?.owner ?? null,
+        repo: acquired?.repo ?? null,
+        access: "free",
+        imageName: null,
+        sortOrder: 0,
+      },
+    })
+    if (!template) throw new Error("Template insert returned no row.")
+    if (acquired) {
+      await transaction.insertSnapshot(template.id, {
+        ...acquired.snapshot,
+        previewImageObjectId: repositoryPreview,
+      })
+    }
+    return { kind: "created", template }
+  })
 }
 
 export interface SubmitOrganizationTemplateInput {
@@ -107,7 +139,6 @@ export interface SubmitOrganizationTemplateInput {
   previewImageObjectId: string | null
   submittedBy: string
   distributionRightsConfirmed: boolean
-  isManagingRole(role: string): boolean
   publication: {
     slug: string
     name: string
@@ -133,16 +164,52 @@ export async function submitOrganizationTemplate(input: SubmitOrganizationTempla
   | { kind: "pending" }
   | { kind: "created"; publication: { id: string; sourceCommit: string } }
 > {
-  return submitOrganizationTemplatePublication(input)
+  return withOrganizationTemplateMutation(async (transaction) => {
+    const role = await transaction.findManagingMemberRole(input.userId, input.organizationId)
+    if (!role || !hasManagingRole(role)) return { kind: "forbidden" }
+    const template = await transaction.lockTemplateForSubmission(input.templateId, input.organizationId)
+    if (!template) return { kind: "not-found" }
+    if (await transaction.hasPendingPublication(input.templateId)) return { kind: "pending" }
+    const publication = await transaction.insertPublication({
+      templateId: input.templateId,
+      organizationId: input.organizationId,
+      organizationSlug: input.organizationSlug,
+      organizationName: input.organizationName,
+      submittedBy: input.submittedBy,
+      sourceCommit: input.sourceCommit,
+      previewImageObjectId: input.previewImageObjectId,
+      publication: input.publication,
+      imageObjectId: template.imageObjectId,
+      distributionRightsConfirmed: input.distributionRightsConfirmed,
+      reviewStatus: "pending",
+      publicationState: "unpublished",
+    })
+    if (!publication) throw new Error("Template publication insert returned no row.")
+    return { kind: "created", publication }
+  })
 }
 
 export async function withdrawOrganizationTemplateSubmission(input: {
   userId: string
   organizationId: string
   templateId: string
-  isManagingRole(role: string): boolean
 }): Promise<{ kind: "forbidden" } | { kind: "not-pending" } | { kind: "withdrawn"; id: string }> {
-  return withdrawOrganizationTemplatePublication(input)
+  return withOrganizationTemplateMutation(async (transaction) => {
+    const role = await transaction.findManagingMemberRole(input.userId, input.organizationId)
+    if (!role || !hasManagingRole(role)) return { kind: "forbidden" }
+    const pending = await transaction.findPendingPublication(input.templateId, input.organizationId)
+    if (!pending) return { kind: "not-pending" }
+    const targetTemplateId = await transaction.findPublicationTemplateId(pending.id)
+    if (!targetTemplateId) return { kind: "not-pending" }
+    await transaction.lockTemplateById(targetTemplateId)
+    const publication = await transaction.lockPendingPublication(pending.id)
+    if (!publication) return { kind: "not-pending" }
+    await transaction.withdrawPublication({ publicationId: pending.id, reviewStatus: "withdrawn", imageObjectId: null })
+    if (publication.imageObjectId && !(await transaction.hasActiveImageReference(publication.imageObjectId))) {
+      await transaction.markImageForCleanup(publication.imageObjectId, new Date())
+    }
+    return { kind: "withdrawn", id: publication.id }
+  })
 }
 
 export async function unpublishOrganizationTemplate(input: {
@@ -151,7 +218,25 @@ export async function unpublishOrganizationTemplate(input: {
   templateId: string
   publicationId: string
   removedAt: Date
-  isManagingRole(role: string): boolean
 }): Promise<{ kind: "forbidden" } | { kind: "not-found" } | { kind: "not-current" } | { kind: "removed"; id: string }> {
-  return unpublishOrganizationTemplatePublication(input)
+  return withOrganizationTemplateMutation(async (transaction) => {
+    const role = await transaction.findManagingMemberRole(input.userId, input.organizationId)
+    if (!role || !hasManagingRole(role)) return { kind: "forbidden" }
+    if (!(await transaction.lockOrganizationTemplate(input.templateId, input.organizationId))) return { kind: "not-found" }
+    const publication = await transaction.lockPublication({ publicationId: input.publicationId, templateId: input.templateId, organizationId: input.organizationId })
+    if (publication?.reviewStatus === "approved" && publication.publicationState === "removed") {
+      return { kind: "removed", id: publication.id }
+    }
+    if (!publication || publication.reviewStatus !== "approved" || publication.publicationState !== "current") {
+      return { kind: "not-current" }
+    }
+    const removed = await transaction.removePublication({
+      publicationId: publication.id,
+      userId: input.userId,
+      removedAt: input.removedAt,
+      removalReason: "Unpublished by an organization manager.",
+      publicationState: "removed",
+    })
+    return removed ? { kind: "removed", id: removed.id } : { kind: "not-current" }
+  })
 }

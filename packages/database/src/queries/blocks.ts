@@ -18,7 +18,10 @@ const publicBlockProjection = {
   descriptor: blockPublications.descriptor,
 }
 
-export async function listPublishedBlockRows(hasPro: boolean) {
+export async function listPublishedBlockRows(input: {
+  platformAccess: "all" | "free"
+  organizationAccess: "all" | "free"
+}) {
   return db
     .select(publicBlockProjection)
     .from(blockPublications)
@@ -26,14 +29,16 @@ export async function listPublishedBlockRows(hasPro: boolean) {
       and(
         eq(blockPublications.reviewStatus, "approved"),
         eq(blockPublications.publicationState, "current"),
-        ...(hasPro
-          ? []
-          : [
-              or(
-                eq(blockPublications.ownerType, "organization"),
-                eq(blockPublications.access, "free")
-              ),
-            ])
+        or(
+          and(
+            eq(blockPublications.ownerType, "platform"),
+            ...(input.platformAccess === "free" ? [eq(blockPublications.access, "free")] : [])
+          ),
+          and(
+            eq(blockPublications.ownerType, "organization"),
+            ...(input.organizationAccess === "free" ? [eq(blockPublications.access, "free")] : [])
+          )
+        )
       )
     )
     .orderBy(asc(blockPublications.category), asc(blockPublications.name))
@@ -42,7 +47,7 @@ export async function listPublishedBlockRows(hasPro: boolean) {
 export async function findPublishedBlockRow(input: {
   organizationSlug: string
   slug: string
-  hasPro: boolean
+  access: "all" | "free"
 }) {
   const ownerFilter =
     input.organizationSlug === "official"
@@ -60,9 +65,7 @@ export async function findPublishedBlockRow(input: {
         eq(blockPublications.slug, input.slug),
         eq(blockPublications.reviewStatus, "approved"),
         eq(blockPublications.publicationState, "current"),
-        ...(input.hasPro || input.organizationSlug !== "official"
-          ? []
-          : [eq(blockPublications.access, "free")])
+        ...(input.access === "free" ? [eq(blockPublications.access, "free")] : [])
       )
     )
     .limit(1)
@@ -79,54 +82,32 @@ export async function listPendingBlockPublicationRows(): Promise<
     .orderBy(asc(blockPublications.submittedAt))
 }
 
-export async function approveBlockPublicationRow(input: {
-  publicationId: string
-  reviewedBy: string
-  reviewedAt: Date
-  reviewReason: string | null
-}): Promise<
-  | { kind: "not-pending" }
-  | { kind: "invalid-owner" }
-  | { kind: "approved"; row: { id: string } | undefined }
-> {
-  return db.transaction(async (tx) => {
-    const [pending] = await tx
-      .select()
-      .from(blockPublications)
-      .where(
-        and(
-          eq(blockPublications.id, input.publicationId),
-          eq(blockPublications.reviewStatus, "pending")
-        )
-      )
-      .for("update")
-    if (!pending) return { kind: "not-pending" }
-    if (pending.ownerType !== "organization" || !pending.organizationSlug) {
-      return { kind: "invalid-owner" }
-    }
-    await tx
-      .update(blockPublications)
-      .set({ publicationState: "superseded" })
-      .where(
-        and(
-          eq(blockPublications.organizationSlug, pending.organizationSlug),
-          eq(blockPublications.slug, pending.slug),
-          eq(blockPublications.publicationState, "current")
-        )
-      )
-    const [row] = await tx
-      .update(blockPublications)
-      .set({
-        reviewStatus: "approved",
-        publicationState: "current",
+export interface BlockPublicationApprovalTransaction {
+  lockPending(publicationId: string): Promise<{ id: string; ownerType: string; organizationSlug: string | null; slug: string } | null>
+  supersedeCurrent(organizationSlug: string, slug: string, publicationState: "superseded"): Promise<void>
+  approve(input: { publicationId: string; reviewedBy: string; reviewedAt: Date; reviewReason: string | null; reviewStatus: "approved"; publicationState: "current" }): Promise<{ id: string } | undefined>
+}
+
+export async function withBlockPublicationApprovalTransaction<T>(work: (transaction: BlockPublicationApprovalTransaction) => Promise<T>): Promise<T> {
+  return db.transaction(async (tx) => work({
+    async lockPending(publicationId) {
+      const [row] = await tx.select({ id: blockPublications.id, ownerType: blockPublications.ownerType, organizationSlug: blockPublications.organizationSlug, slug: blockPublications.slug }).from(blockPublications).where(and(eq(blockPublications.id, publicationId), eq(blockPublications.reviewStatus, "pending"))).for("update")
+      return row ?? null
+    },
+    async supersedeCurrent(organizationSlug, slug, publicationState) {
+      await tx.update(blockPublications).set({ publicationState }).where(and(eq(blockPublications.organizationSlug, organizationSlug), eq(blockPublications.slug, slug), eq(blockPublications.publicationState, "current")))
+    },
+    async approve(input) {
+      const [row] = await tx.update(blockPublications).set({
+        reviewStatus: input.reviewStatus,
+        publicationState: input.publicationState,
         reviewedBy: input.reviewedBy,
         reviewedAt: input.reviewedAt,
         reviewReason: input.reviewReason,
-      })
-      .where(eq(blockPublications.id, pending.id))
-      .returning({ id: blockPublications.id })
-    return { kind: "approved", row }
-  })
+      }).where(eq(blockPublications.id, input.publicationId)).returning({ id: blockPublications.id })
+      return row
+    },
+  }))
 }
 
 export async function rejectBlockPublicationRow(input: {
@@ -134,11 +115,12 @@ export async function rejectBlockPublicationRow(input: {
   reviewedBy: string
   reviewedAt: Date
   reviewReason: string
+  reviewStatus: "rejected"
 }): Promise<{ id: string } | undefined> {
   const [row] = await db
     .update(blockPublications)
     .set({
-      reviewStatus: "rejected",
+      reviewStatus: input.reviewStatus,
       reviewedBy: input.reviewedBy,
       reviewedAt: input.reviewedAt,
       reviewReason: input.reviewReason,
@@ -210,6 +192,7 @@ export interface OrganizationBlockDraftTransaction {
     sourceCommit: string
     descriptor: string
     reviewStatus: "draft" | "pending"
+    publicationState: "private"
   }): Promise<{ id: string; sourceCommit: string } | undefined>
 }
 
@@ -248,7 +231,7 @@ export async function withOrganizationBlockDraftTransaction<T>(
             sourceCommit: input.sourceCommit,
             descriptor: input.descriptor,
             reviewStatus: input.reviewStatus,
-            publicationState: "private",
+            publicationState: input.publicationState,
           })
           .returning({
             id: blockPublications.id,
@@ -261,56 +244,48 @@ export async function withOrganizationBlockDraftTransaction<T>(
   })
 }
 
-export async function insertOfficialBlockPublicationRow(input: {
-  userId: string
-  slug: string
-  name: string
-  description: string
-  category: string
-  access: "free" | "paid"
-  repositoryUrl: string
-  subdirectory: string
-  sourceCommit: string
-  descriptor: string
-  reviewedAt: Date
-}): Promise<
-  | { kind: "forbidden" }
-  | { kind: "conflict" }
-  | {
-      kind: "created"
-      row:
-        | { id: string; slug: string; name: string; sourceCommit: string }
-        | undefined
-    }
-> {
-  return db.transaction(async (tx) => {
-    const [actor] = await tx
-      .select({ id: user.id })
-      .from(user)
-      .where(and(eq(user.id, input.userId), eq(user.role, "admin")))
-      .limit(1)
-    if (!actor) return { kind: "forbidden" }
-    const [existing] = await tx
-      .select({ id: blockPublications.id })
-      .from(blockPublications)
-      .where(
-        and(
-          eq(blockPublications.ownerType, "platform"),
-          eq(blockPublications.slug, input.slug)
-        )
-      )
-      .limit(1)
-    if (existing) return { kind: "conflict" }
-    const [row] = await tx
-      .insert(blockPublications)
-      .values({
+export interface OfficialBlockPublicationTransaction {
+  findUserRole(userId: string): Promise<string | null>
+  create(input: {
+    userId: string
+    slug: string
+    name: string
+    description: string
+    category: string
+    access: "free" | "paid"
+    repositoryUrl: string
+    subdirectory: string
+    sourceCommit: string
+    descriptor: string
+    reviewedAt: Date
+    submittedBy: string
+    reviewedBy: string
+    reviewReason: string | null
+    reviewStatus: "approved"
+    publicationState: "current"
+  }): Promise<
+    | { kind: "conflict" }
+    | { kind: "created"; row: { id: string; slug: string; name: string; sourceCommit: string } | undefined }
+  >
+}
+
+export async function withOfficialBlockPublicationTransaction<T>(work: (transaction: OfficialBlockPublicationTransaction) => Promise<T>): Promise<T> {
+  return db.transaction(async (tx) => work({
+    async findUserRole(userId) {
+      const [actor] = await tx.select({ role: user.role }).from(user).where(eq(user.id, userId)).limit(1)
+      return actor?.role ?? null
+    },
+    async create(input) {
+      const [existing] = await tx.select({ id: blockPublications.id }).from(blockPublications).where(and(eq(blockPublications.ownerType, "platform"), eq(blockPublications.slug, input.slug))).limit(1)
+      if (existing) return { kind: "conflict" }
+      const [row] = await tx.insert(blockPublications).values({
         ownerType: "platform",
         organizationId: null,
         organizationSlug: null,
-        submittedBy: actor.id,
-        reviewedBy: actor.id,
+        submittedBy: input.submittedBy,
+        reviewedBy: input.reviewedBy,
         reviewedAt: input.reviewedAt,
-        reviewReason: null,
+        reviewReason: input.reviewReason,
         slug: input.slug,
         name: input.name,
         description: input.description,
@@ -320,15 +295,10 @@ export async function insertOfficialBlockPublicationRow(input: {
         subdirectory: input.subdirectory,
         sourceCommit: input.sourceCommit,
         descriptor: input.descriptor,
-        reviewStatus: "approved",
-        publicationState: "current",
-      })
-      .returning({
-        id: blockPublications.id,
-        slug: blockPublications.slug,
-        name: blockPublications.name,
-        sourceCommit: blockPublications.sourceCommit,
-      })
-    return { kind: "created", row }
-  })
+        reviewStatus: input.reviewStatus,
+        publicationState: input.publicationState,
+      }).returning({ id: blockPublications.id, slug: blockPublications.slug, name: blockPublications.name, sourceCommit: blockPublications.sourceCommit })
+      return { kind: "created", row }
+    },
+  }))
 }

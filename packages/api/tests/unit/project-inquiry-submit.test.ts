@@ -1,20 +1,10 @@
-import { createHash } from "node:crypto"
 import { call } from "@orpc/server"
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import {
-  ProjectInquirySubmissionV1,
-  PROJECT_INQUIRY_PROJECT_TYPES,
-} from "@workspace/contracts/v1"
+import { ProjectInquirySubmissionV1 } from "@workspace/contracts/v1"
 
-const { state, persistSubmission, findSubmission, sendEmails, checkLimit, projectInquiryStatuses } = vi.hoisted(() => ({
-  state: {
-    committed: false,
-    inserted: undefined as { id: string } | undefined,
-    existing: undefined as { id: string; requestFingerprint: string } | undefined,
-  },
-  persistSubmission: vi.fn(),
-  findSubmission: vi.fn(),
-  sendEmails: vi.fn(),
+const { prepareSubmission, submitUseCase, checkLimit, projectInquiryStatuses } = vi.hoisted(() => ({
+  prepareSubmission: vi.fn(),
+  submitUseCase: vi.fn(),
   checkLimit: vi.fn(),
   projectInquiryStatuses: ["new", "in_review", "qualified", "closed", "spam"] as const,
 }))
@@ -24,9 +14,8 @@ vi.mock("@workspace/core/project-inquiries", () => ({
   listProjectInquiryRecords: vi.fn(),
   findProjectInquiryRecord: vi.fn(),
   updateProjectInquiryRecordStatus: vi.fn(),
-  persistProjectInquirySubmission: persistSubmission,
-  findProjectInquirySubmission: findSubmission,
-  sendProjectInquiryEmails: sendEmails,
+  prepareProjectInquirySubmission: prepareSubmission,
+  submitProjectInquiry: submitUseCase,
 }))
 
 vi.mock("../../src/orpc/middleware/rate-limit.js", () => ({
@@ -51,59 +40,39 @@ const context = {
   requestId: "request-1",
 }
 
-const parsedRequest = ProjectInquirySubmissionV1.parse(request)
-const normalizedRequest = {
-  ...parsedRequest,
-  workEmail: parsedRequest.workEmail.trim().toLowerCase(),
-  projectTypes: [...parsedRequest.projectTypes].sort(
-    (left, right) =>
-      PROJECT_INQUIRY_PROJECT_TYPES.indexOf(left) -
-      PROJECT_INQUIRY_PROJECT_TYPES.indexOf(right),
-  ),
-  companyName: parsedRequest.companyName ?? null,
-  companySize: parsedRequest.companySize ?? null,
-  companyWebsite: parsedRequest.companyWebsite ?? null,
+const preparedSubmission = {
+  ...ProjectInquirySubmissionV1.parse(request),
+  workEmail: "ada@example.com",
+  companyName: null,
+  companySize: null,
+  companyWebsite: null,
 }
-const expectedFingerprint = createHash("sha256")
-  .update(JSON.stringify(normalizedRequest))
-  .digest("hex")
 
 describe("project inquiry submission email behavior", () => {
   beforeEach(() => {
-    state.committed = false
-    state.inserted = { id: inquiryId }
-    state.existing = undefined
-    sendEmails.mockReset().mockImplementation(async () => {
-      if (!state.committed) throw new Error("Inquiry transaction has not committed")
-    })
+    prepareSubmission.mockReset().mockReturnValue(preparedSubmission)
+    submitUseCase.mockReset().mockResolvedValue({ kind: "accepted", inquiryId })
     checkLimit.mockReset().mockResolvedValue({ allowed: true, resetSeconds: 0 })
-    persistSubmission.mockReset().mockImplementation(async () => {
-      state.committed = true
-      return state.inserted
+  })
+
+  it("checks the normalized email before calling the Core submission operation", async () => {
+    const result = await call(submit, request, { context })
+
+    expect(result).toEqual({ accepted: true, inquiryId })
+    expect(checkLimit).toHaveBeenCalledWith("ada@example.com", context.headers)
+    expect(submitUseCase).toHaveBeenCalledWith({
+      submission: preparedSubmission,
+      requestId: "request-1",
+      onEmailFailure: expect.any(Function),
     })
-    findSubmission.mockReset().mockImplementation(async () => state.existing)
   })
 
-  it("sends notifications only after the new inquiry transaction commits", async () => {
-    const result = await call(submit, request, { context })
+  it("maps idempotency conflicts to the existing RPC error", async () => {
+    submitUseCase.mockResolvedValue({ kind: "conflict", reason: "key-reused" })
 
-    expect(result).toEqual({ accepted: true, inquiryId })
-    expect(sendEmails).toHaveBeenCalledOnce()
-    expect(sendEmails).toHaveBeenCalledWith(
-      expect.objectContaining({ workEmail: "ada@example.com" }),
-      inquiryId,
-      "request-1",
-      expect.any(Function),
-    )
-  })
-
-  it("does not send notifications again when the idempotency key replays", async () => {
-    state.inserted = undefined
-    state.existing = { id: inquiryId, requestFingerprint: expectedFingerprint }
-
-    const result = await call(submit, request, { context })
-
-    expect(result).toEqual({ accepted: true, inquiryId })
-    expect(sendEmails).not.toHaveBeenCalled()
+    await expect(call(submit, request, { context })).rejects.toMatchObject({
+      code: "CONFLICT",
+      message: "IDEMPOTENCY_KEY_REUSED",
+    })
   })
 })

@@ -116,39 +116,37 @@ export async function findPublishedTemplateImage(objectId: string) {
   return row ?? null
 }
 
-export async function findPendingTemplatePreviewForAdmin(input: {
+export async function findPendingTemplatePreview(input: {
   objectId: string
   viewerId: string
 }) {
   const [row] = await db
-    .select({ objectKey: storageObjects.objectKey })
+    .select({ objectKey: storageObjects.objectKey, viewerRole: user.role })
     .from(templatePublications)
     .innerJoin(storageObjects, eq(storageObjects.id, templatePublications.previewImageObjectId))
     .innerJoin(user, eq(user.id, input.viewerId))
     .where(and(
       eq(templatePublications.previewImageObjectId, input.objectId),
       eq(templatePublications.reviewStatus, "pending"),
-      eq(storageObjects.state, "ready"),
-      eq(user.role, "admin")
+      eq(storageObjects.state, "ready")
     ))
     .limit(1)
   return row ?? null
 }
 
-export async function findPendingTemplateImageForAdmin(input: {
+export async function findPendingTemplateImage(input: {
   objectId: string
   viewerId: string
 }) {
   const [row] = await db
-    .select({ objectKey: storageObjects.objectKey })
+    .select({ objectKey: storageObjects.objectKey, viewerRole: user.role })
     .from(templatePublications)
     .innerJoin(storageObjects, eq(storageObjects.id, templatePublications.imageObjectId))
     .innerJoin(user, eq(user.id, input.viewerId))
     .where(and(
       eq(templatePublications.imageObjectId, input.objectId),
       eq(templatePublications.reviewStatus, "pending"),
-      eq(storageObjects.state, "ready"),
-      eq(user.role, "admin")
+      eq(storageObjects.state, "ready")
     ))
     .limit(1)
   return row ?? null

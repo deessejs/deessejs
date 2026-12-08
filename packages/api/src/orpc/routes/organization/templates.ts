@@ -7,7 +7,6 @@ import {
 import { hasManagingRole } from "@workspace/auth/organization/roles"
 import { hasOrganizationProEntitlement } from "@workspace/auth/organization/entitlement"
 import {
-  acquireTemplateRepository,
   acquireTemplateRepositoryRevision,
   InvalidTemplateSourceError,
   InvalidTemplatePublicationSourceError,
@@ -47,18 +46,6 @@ const resolveOrganizationForInput = async (
   userId: string,
   organizationSlug: string
 ) => findOrganizationForMember(userId, organizationSlug)
-
-async function acquireOrganizationTemplateSource(
-  sourceType: "github" | "managed",
-  repositoryUrl: string | undefined
-) {
-  if (sourceType === "managed") {
-    if (repositoryUrl) throw new InvalidTemplateSourceError()
-    return null
-  }
-  if (!repositoryUrl) throw new InvalidTemplateSourceError()
-  return acquireTemplateRepository(repositoryUrl, githubTemplateRepositoryProvider)
-}
 
 export const list = base
   .input(listInput)
@@ -202,13 +189,27 @@ export const create = base
       throw errors.ORGANIZATION_ACCESS_DENIED()
     }
 
-    let acquired: Awaited<ReturnType<typeof acquireTemplateRepository>> | null =
-      null
     try {
-      acquired = await acquireOrganizationTemplateSource(
-        input.sourceType,
-        input.repositoryUrl
-      )
+      const result = await createOrganizationTemplate({
+        userId: context.user.id,
+        organizationId: context.organization.id,
+        ...(input.repositoryUrl ? { repositoryUrl: input.repositoryUrl } : {}),
+        repositoryProvider: githubTemplateRepositoryProvider,
+        previewSource: createGitHubTemplateSourceAdapter(),
+        previewStorage: () => getAvatarStorage(),
+        template: {
+          slug: input.slug,
+          name: input.name,
+          descriptionOverride: input.descriptionOverride || null,
+          sourceType: input.sourceType,
+          category: input.category,
+          labels: input.labels,
+          licenseFallback: input.licenseFallback || null,
+        },
+      })
+      if (result.kind === "forbidden") throw errors.ORGANIZATION_ACCESS_DENIED()
+      if (result.kind === "duplicate") throw errors.TEMPLATE_SLUG_CONFLICT()
+      return result.template
     } catch (error) {
       if (error instanceof InvalidTemplateSourceError) {
         throw errors.TEMPLATE_GITHUB_SOURCE_INVALID()
@@ -216,48 +217,6 @@ export const create = base
       if (error instanceof TemplateSourceFetchError) {
         throw errors.TEMPLATE_GITHUB_FETCH_FAILED()
       }
-      throw error
-    }
-
-    const repositoryPreview = acquired
-      ? await storeTemplateRepositoryPreview(
-          { owner: acquired.owner, repo: acquired.repo },
-          {
-            source: createGitHubTemplateSourceAdapter(),
-            storage: () => getAvatarStorage(),
-          }
-        )
-      : null
-
-    try {
-      const result = await createOrganizationTemplate({
-        userId: context.user.id,
-        organizationId: context.organization.id,
-        isManagingRole: hasManagingRole,
-        template: {
-          slug: input.slug,
-          name: input.name,
-          descriptionOverride: input.descriptionOverride || null,
-          owner: acquired?.owner ?? null,
-          repo: acquired?.repo ?? null,
-          sourceType: input.sourceType,
-          category: input.category,
-          labels: input.labels,
-          licenseFallback: input.licenseFallback || null,
-        },
-        ...(acquired
-          ? {
-              snapshot: {
-                ...acquired.snapshot,
-                previewImageObjectId: repositoryPreview,
-              },
-            }
-          : {}),
-      })
-      if (result.kind === "forbidden") throw errors.ORGANIZATION_ACCESS_DENIED()
-      if (result.kind === "duplicate") throw errors.TEMPLATE_SLUG_CONFLICT()
-      return result.template
-    } catch (error) {
       if (hasPostgresCode(error, "23505")) {
         throw errors.TEMPLATE_SLUG_CONFLICT()
       }
@@ -414,7 +373,6 @@ export const submit = base
         previewImageObjectId: repositoryPreview,
         submittedBy: context.user.id,
         distributionRightsConfirmed: input.distributionRightsConfirmed,
-        isManagingRole: hasManagingRole,
         publication: {
           slug: template.slug,
           name: template.name,
@@ -479,7 +437,6 @@ export const withdraw = base
       userId: context.user.id,
       organizationId: context.organization.id,
       templateId: input.templateId,
-      isManagingRole: hasManagingRole,
     })
     if (result.kind === "forbidden") throw errors.ORGANIZATION_ACCESS_DENIED()
     if (result.kind === "not-pending") throw errors.TEMPLATE_SUBMISSION_NOT_PENDING()
@@ -571,7 +528,6 @@ export const unpublish = base
       templateId: input.templateId,
       publicationId: input.publicationId,
       removedAt: new Date(),
-      isManagingRole: hasManagingRole,
     })
     if (result.kind === "forbidden" || result.kind === "not-found") throw errors.ORGANIZATION_ACCESS_DENIED()
     if (result.kind === "not-current") throw errors.TEMPLATE_PUBLICATION_NOT_CURRENT()
