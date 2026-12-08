@@ -8,6 +8,13 @@ import { ComponentCardPreview } from "@/components/catalog/components/card-previ
 import { getComponentIcon } from "@/components/catalog/components/icons"
 import { CATALOGUE_COMPONENTS } from "@/components/catalog/components/catalogue"
 import { COMPONENT_CATEGORIES } from "@/components/catalog/components/categories"
+import {
+  getPublishedDesignSystemItems,
+  getDesignSystemCategory,
+  registryItemUrl,
+} from "@/lib/published-design-system"
+
+export const dynamic = "force-dynamic"
 
 export const metadata: Metadata = {
   title: "Components",
@@ -26,7 +33,12 @@ export const metadata: Metadata = {
  * Inlined from the previously-separate `ComponentBrowser` and
  * `ComponentGrid` orchestrators. UI is identical.
  */
-export default function ComponentsPage() {
+export default async function ComponentsPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+  const query = (await searchParams).q?.trim().toLowerCase() ?? ""
+  const publishedItems = (await getPublishedDesignSystemItems()).filter((item) => item.type === "registry:ui")
+  const dynamicItems = publishedItems.filter(
+    (item) => item.type === "registry:ui" && `${item.title} ${item.description} ${item.name} ${item.categories.join(" ")}`.toLowerCase().includes(query)
+  )
   // First component of each category drives the index card preview.
   const componentByCategory = new Map(
     COMPONENT_CATEGORIES.map(
@@ -104,6 +116,39 @@ export default function ComponentsPage() {
           })}
         />
       </CatalogBrowserShell>
+      {publishedItems.length > 0 && (
+        <section className="mx-auto w-full max-w-7xl px-6 py-12 lg:px-10">
+          <h2 className="mb-5 text-heading-32 font-medium">
+            Published registry components
+          </h2>
+          <form action="/components" className="mb-5 flex gap-2">
+            <label className="sr-only" htmlFor="component-search">Search published components</label>
+            <input id="component-search" name="q" defaultValue={query} className="h-10 min-w-0 flex-1 rounded-md border bg-background px-3 text-sm" placeholder="Search published components" />
+            <button className="rounded-md border px-4 text-sm" type="submit">Search</button>
+          </form>
+          {dynamicItems.length === 0 ? <p className="text-sm text-muted-foreground">No published components match this search.</p> : <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {dynamicItems.map((item) => (
+              <li className="rounded-lg border p-5" key={item.name}>
+                <a
+                  className="font-medium underline-offset-4 hover:underline"
+                  href={`/components/${getDesignSystemCategory(item)}/${item.name}`}
+                >
+                  {item.title}
+                </a>
+                <p className="mt-2 text-sm text-muted-foreground">
+                  {item.description}
+                </p>
+                <a
+                  className="mt-4 inline-block text-sm underline"
+                  href={registryItemUrl(item)}
+                >
+                  View install payload
+                </a>
+              </li>
+            ))}
+          </ul>}
+        </section>
+      )}
     </>
   )
 }

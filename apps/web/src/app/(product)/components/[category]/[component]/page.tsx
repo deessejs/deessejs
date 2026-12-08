@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
+import Image from "next/image"
 
 import { CatalogPreviewTabs } from "@/components/catalog/catalog-preview-tabs"
 import { ComponentPreview } from "@/components/catalog/components/preview"
@@ -9,6 +10,13 @@ import {
 } from "@/components/catalog/components/catalogue"
 import { getCategory } from "@/components/catalog/components/categories"
 import { getComponentSnippet } from "@/components/catalog/components/snippets"
+import {
+  getPublishedDesignSystemItem,
+  getDesignSystemCategory,
+  registryItemUrl,
+} from "@/lib/published-design-system"
+
+export const dynamic = "force-dynamic"
 
 const COMPONENTS_REPO_URL =
   "https://github.com/deessejs/deessejs/tree/main/packages/ui/src/components"
@@ -58,6 +66,43 @@ export default async function ComponentRoute({
 }) {
   const { category, component } = await params
   const match = getComponent(component)
+  if (!match) {
+    const item = await getPublishedDesignSystemItem("component", component)
+    if (!item || getDesignSystemCategory(item) !== category) notFound()
+    const installUrl = registryItemUrl(item)
+    return (
+      <>
+        <header className="border-b border-border px-6 py-16 lg:px-10">
+          <p className="text-label-13 text-muted-foreground uppercase">
+            {category}
+          </p>
+          <h1 className="mt-3 text-heading-40 font-medium">{item.title}</h1>
+          <p className="mt-3 max-w-2xl text-muted-foreground">
+            {item.description}
+          </p>
+        </header>
+        <section className="mx-auto max-w-7xl px-6 py-10">
+          {item.previewImageUrl && <Image src={item.previewImageUrl} alt={`Static preview of ${item.title}`} width={1200} height={675} unoptimized className="mb-8 h-auto w-full rounded-lg border" />}
+          <p className="mb-3 text-sm">
+            Install this published registry item in a shadcn project:
+          </p>
+          <pre className="overflow-x-auto rounded-lg border bg-muted p-4 text-sm">
+            <code>{`pnpm dlx shadcn@latest add ${installUrl}`}</code>
+          </pre>
+          <a className="mt-3 inline-block text-sm underline" href={installUrl}>
+            Open registry JSON payload
+          </a>
+          <pre className="mt-6 overflow-x-auto rounded-lg border bg-muted p-5 text-sm">
+            <code>
+              {item.files
+                .map((file) => `// ${file.path}\n${file.content}`)
+                .join("\n")}
+            </code>
+          </pre>
+        </section>
+      </>
+    )
+  }
   // Either the slug is unknown, or the (category, component) pair
   // does not match the catalogue. Both → 404.
   if (!match || match.category !== category) notFound()

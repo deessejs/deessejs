@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm"
 import {
   check,
+  bigserial,
   foreignKey,
   index,
   integer,
@@ -13,9 +14,11 @@ import {
   uuid,
 } from "drizzle-orm/pg-core"
 import { user } from "./auth.js"
+import { storageObjects } from "./avatars.js"
 
 export const designSystemKind = pgEnum("design_system_kind", ["component", "section"])
 export const designSystemEventType = pgEnum("design_system_event_type", ["publish", "rollback", "unpublish"])
+export const designSystemReviewDecision = pgEnum("design_system_review_decision", ["approved", "rejected"])
 
 /** Global-only identity and active immutable version pointer. */
 export const designSystemItems = pgTable("design_system_items", {
@@ -39,6 +42,7 @@ export const designSystemDrafts = pgTable("design_system_drafts", {
   metadata: text("metadata").notNull(),
   registryItem: text("registry_item").notNull(),
   contentDigest: text("content_digest").notNull(),
+  previewImageObjectId: uuid("preview_image_object_id").references(() => storageObjects.id, { onDelete: "restrict" }),
   updatedBy: text("updated_by").notNull().references(() => user.id, { onDelete: "restrict" }),
   updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
 }, (table) => [
@@ -53,6 +57,7 @@ export const designSystemVersions = pgTable("design_system_versions", {
   metadata: text("metadata").notNull(),
   registryItem: text("registry_item").notNull(),
   contentDigest: text("content_digest").notNull(),
+  previewImageObjectId: uuid("preview_image_object_id").references(() => storageObjects.id, { onDelete: "restrict" }),
   publishedBy: text("published_by").notNull().references(() => user.id, { onDelete: "restrict" }),
   publishedAt: timestamp("published_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
 }, (table) => [
@@ -61,6 +66,36 @@ export const designSystemVersions = pgTable("design_system_versions", {
   check("design_system_versions_digest_check", sql`${table.contentDigest} ~ '^[a-f0-9]{64}$'`),
   index("design_system_versions_published_idx").on(table.itemId, table.publishedAt.desc()),
 ])
+
+/** Review decisions bind approval to one saved source and preview digest. */
+export const designSystemReviews = pgTable("design_system_reviews", {
+  id: bigserial("id", { mode: "number" }).primaryKey(),
+  itemId: uuid("item_id").notNull().references(() => designSystemItems.id, { onDelete: "cascade" }),
+  revision: integer("revision").notNull(),
+  contentDigest: text("content_digest").notNull(),
+  decision: designSystemReviewDecision("decision").notNull(),
+  comment: text("comment"),
+  reviewerId: text("reviewer_id").notNull().references(() => user.id, { onDelete: "restrict" }),
+  reviewedAt: timestamp("reviewed_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+}, (table) => [
+  index("design_system_reviews_item_idx").on(table.itemId, table.reviewedAt.desc()),
+  check("design_system_reviews_revision_check", sql`${table.revision} > 0`),
+  check("design_system_reviews_digest_check", sql`${table.contentDigest} ~ '^[a-f0-9]{64}$'`),
+])
+
+/** Short-lived private uploads, promoted to storage_objects only after inspection. */
+export const designSystemImageUploads = pgTable("design_system_image_uploads", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  itemId: uuid("item_id").notNull().references(() => designSystemItems.id, { onDelete: "cascade" }),
+  objectId: uuid("object_id").notNull().unique().references(() => storageObjects.id, { onDelete: "cascade" }),
+  stagedKey: text("staged_key").notNull().unique(),
+  createdBy: text("created_by").notNull().references(() => user.id, { onDelete: "cascade" }),
+  expectedContentType: text("expected_content_type").notNull(),
+  expectedByteSize: integer("expected_byte_size").notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true, mode: "date" }).notNull(),
+  completedAt: timestamp("completed_at", { withTimezone: true, mode: "date" }),
+  createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+})
 
 /** Append-only publication history. */
 export const designSystemPublicationEvents = pgTable("design_system_publication_events", {

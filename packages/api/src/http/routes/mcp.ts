@@ -25,6 +25,18 @@ import {
   rejectTemplatePublicationInput,
 } from "../../orpc/routes/admin/template-publications.js"
 import type { ApiEnv } from "../env.js"
+import {
+  DesignSystemDraftInputV1,
+  DesignSystemPublishInputV1,
+  DesignSystemRollbackInputV1,
+  DesignSystemValidateInputV1,
+  DesignSystemReviewInputV1,
+  DesignSystemImageUploadInputV1,
+  DesignSystemImageCompleteInputV1,
+  DesignSystemPreviewLinkInputV1,
+  DesignSystemVersionActionInputV1,
+} from "@workspace/contracts/v1"
+import { z } from "zod"
 
 interface VerifiedMcpClaims {
   sub?: unknown
@@ -149,6 +161,88 @@ const createHandler = (
           context: createMcpContext(identity),
         }),
       admin: {
+        designSystem: {
+          getInputSchema: z.object({ itemId: z.string().uuid() }),
+          createInputSchema: DesignSystemDraftInputV1,
+          saveInputSchema: z.object({
+            itemId: z.string().uuid(),
+            expectedRevision: z.number().int().positive(),
+            metadata: DesignSystemDraftInputV1.shape.metadata,
+            registryItem: DesignSystemDraftInputV1.shape.registryItem,
+            previewImageObjectId: DesignSystemDraftInputV1.shape.previewImageObjectId,
+          }),
+          validateInputSchema: DesignSystemValidateInputV1,
+          reviewInputSchema: DesignSystemReviewInputV1,
+          imageUploadInputSchema: DesignSystemImageUploadInputV1,
+          imageCompleteInputSchema: DesignSystemImageCompleteInputV1,
+          previewLinkInputSchema: DesignSystemPreviewLinkInputV1,
+          publishInputSchema: DesignSystemPublishInputV1,
+          rollbackInputSchema: DesignSystemRollbackInputV1,
+          unpublishInputSchema: DesignSystemVersionActionInputV1,
+          list: () =>
+            call(appRouter.admin.designSystem.list, undefined, {
+              context: createMcpContext(identity),
+            }),
+          get: (input) =>
+            call(
+              appRouter.admin.designSystem.get,
+              z.object({ itemId: z.string().uuid() }).parse(input),
+              { context: createMcpContext(identity) }
+            ),
+          create: (input) =>
+            call(
+              appRouter.admin.designSystem.create,
+              DesignSystemDraftInputV1.parse(input),
+              { context: createMcpContext(identity) }
+            ),
+          save: (input) =>
+            call(
+              appRouter.admin.designSystem.save,
+              z
+                .object({
+                  itemId: z.string().uuid(),
+                  expectedRevision: z.number().int().positive(),
+                  metadata: DesignSystemDraftInputV1.shape.metadata,
+                  registryItem: DesignSystemDraftInputV1.shape.registryItem,
+                  previewImageObjectId: DesignSystemDraftInputV1.shape.previewImageObjectId,
+                })
+                .parse(input),
+              { context: createMcpContext(identity) }
+            ),
+          validate: (input) =>
+            call(
+              appRouter.admin.designSystem.validate,
+              DesignSystemValidateInputV1.parse(input),
+              { context: createMcpContext(identity) }
+            ),
+          review: (input) =>
+            call(
+              appRouter.admin.designSystem.review,
+              DesignSystemReviewInputV1.parse(input),
+              { context: createMcpContext(identity) }
+            ),
+          createImageUpload: (input) => call(appRouter.admin.designSystem.createImageUpload, DesignSystemImageUploadInputV1.parse(input), { context: createMcpContext(identity) }),
+          completeImageUpload: (input) => call(appRouter.admin.designSystem.completeImageUpload, DesignSystemImageCompleteInputV1.parse(input), { context: createMcpContext(identity) }),
+          previewLink: (input) => call(appRouter.admin.designSystem.previewLink, DesignSystemPreviewLinkInputV1.parse(input), { context: createMcpContext(identity) }),
+          publish: (input) =>
+            call(
+              appRouter.admin.designSystem.publish,
+              DesignSystemPublishInputV1.parse(input),
+              { context: createMcpContext(identity) }
+            ),
+          rollback: (input) =>
+            call(
+              appRouter.admin.designSystem.rollback,
+              DesignSystemRollbackInputV1.parse(input),
+              { context: createMcpContext(identity) }
+            ),
+          unpublish: (input) =>
+            call(
+              appRouter.admin.designSystem.unpublish,
+              DesignSystemVersionActionInputV1.parse(input),
+              { context: createMcpContext(identity) }
+            ),
+        },
         createTemplateInputSchema: createTemplateInput,
         updateTemplateInputSchema: updateTemplateInput,
         approvePublicationInputSchema: approveTemplatePublicationInput,

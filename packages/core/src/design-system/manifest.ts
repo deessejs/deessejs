@@ -77,6 +77,7 @@ export function designSystemContentDigest(input: DraftInput): string {
     slug: input.slug,
     metadata: input.metadata,
     registryItem: input.registryItem,
+    previewImageObjectId: input.previewImageObjectId,
   })
   return createHash("sha256").update(canonical).digest("hex")
 }

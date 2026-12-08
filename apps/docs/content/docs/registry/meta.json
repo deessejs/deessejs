@@ -6,6 +6,7 @@
   "pagesIndex": "index",
   "pages": [
     "index",
+    "components",
     "---Templates---",
     "...templates",
     "---Blocks---",
