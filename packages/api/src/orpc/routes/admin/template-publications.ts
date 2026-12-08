@@ -1,13 +1,12 @@
 import { ORPCError } from "@orpc/server"
-import { and, asc, eq } from "drizzle-orm"
 import { z } from "zod"
-import { db, templatePublications, templates, user } from "@workspace/database"
 import { adminProcedure } from "../../admin-middleware.js"
 import { API_BASE_PATH } from "../../../constants/base-path.js"
 import { serverEnv } from "@workspace/env/server"
 import {
-  detachSupersededPublicationImageReferences,
-  transitionPendingPublicationImageReference,
+  approveTemplatePublication,
+  listPendingTemplatePublications,
+  rejectTemplatePublication,
 } from "@workspace/core/templates"
 
 const publicationSummary = z.object({
@@ -57,32 +56,7 @@ export const rejectTemplatePublicationInput = z.object({
 })
 
 export const list = adminProcedure.output(listOutput).handler(async () => {
-  const rows = await db
-    .select({
-      id: templatePublications.id,
-      templateId: templatePublications.templateId,
-      organizationName: templatePublications.organizationName,
-      organizationSlug: templatePublications.organizationSlug,
-      slug: templatePublications.slug,
-      name: templatePublications.name,
-      description: templatePublications.description,
-      owner: templatePublications.owner,
-      repo: templatePublications.repo,
-      category: templatePublications.category,
-      labels: templatePublications.labels,
-      license: templatePublications.license,
-      canonicalUrl: templatePublications.canonicalUrl,
-      sourceCommit: templatePublications.sourceCommit,
-      submittedAt: templatePublications.submittedAt,
-      distributionRightsConfirmed:
-        templatePublications.distributionRightsConfirmed,
-      stars: templatePublications.stars,
-      repositoryName: templatePublications.repositoryName,
-      imageObjectId: templatePublications.imageObjectId,
-    })
-    .from(templatePublications)
-    .where(eq(templatePublications.reviewStatus, "pending"))
-    .orderBy(asc(templatePublications.submittedAt))
+  const rows = await listPendingTemplatePublications()
 
   return {
     submissions: rows.map((row) => ({
@@ -106,58 +80,15 @@ export const approve = adminProcedure
   )
   .handler(async ({ context, input, errors }) => {
     try {
-      const approved = await db.transaction(async (tx) => {
-        const [actor] = await tx
-          .select({ id: user.id })
-          .from(user)
-          .where(and(eq(user.id, context.user.id), eq(user.role, "admin")))
-          .limit(1)
-        if (!actor) throw new ORPCError("FORBIDDEN")
-
-        const [pending] = await tx
-          .select({ templateId: templatePublications.templateId })
-          .from(templatePublications)
-          .where(
-            and(
-              eq(templatePublications.id, input.publicationId),
-              eq(templatePublications.reviewStatus, "pending")
-            )
-          )
-          .limit(1)
-        if (!pending) throw errors.TEMPLATE_SUBMISSION_NOT_PENDING()
-
-        await tx
-          .select({ id: templates.id })
-          .from(templates)
-          .where(eq(templates.id, pending.templateId))
-          .for("update")
-          .limit(1)
-
-        await detachSupersededPublicationImageReferences(tx, pending.templateId)
-
-        const [approved] = await tx
-          .update(templatePublications)
-          .set({
-            reviewStatus: "approved",
-            publicationState: "current",
-            reviewedBy: context.user.id,
-            reviewedAt: new Date(),
-            reviewReason: input.note?.trim() || null,
-          })
-          .where(
-            and(
-              eq(templatePublications.id, input.publicationId),
-              eq(templatePublications.reviewStatus, "pending")
-            )
-          )
-          .returning({
-            id: templatePublications.id,
-            publicationState: templatePublications.publicationState,
-          })
-
-        if (!approved) throw errors.TEMPLATE_SUBMISSION_NOT_PENDING()
-        return approved
+      const approved = await approveTemplatePublication({
+        publicationId: input.publicationId,
+        adminUserId: context.user.id,
+        reviewedAt: new Date(),
+        reviewReason: input.note?.trim() || null,
       })
+      if (approved.kind === "forbidden") throw new ORPCError("FORBIDDEN")
+      if (approved.kind === "not-pending")
+        throw errors.TEMPLATE_SUBMISSION_NOT_PENDING()
       return { id: approved.id, publicationState: "current" as const }
     } catch (error) {
       if (isPostgresUniqueViolation(error)) {
@@ -172,28 +103,16 @@ export const reject = adminProcedure
   .errors(decisionErrors)
   .output(z.object({ id: z.string().uuid() }))
   .handler(async ({ context, input, errors }) => {
-    return db.transaction(async (tx) => {
-      const [actor] = await tx
-        .select({ id: user.id })
-        .from(user)
-        .where(and(eq(user.id, context.user.id), eq(user.role, "admin")))
-        .limit(1)
-      if (!actor) throw new ORPCError("FORBIDDEN")
-
-      const rejected = await transitionPendingPublicationImageReference(
-        tx,
-        input.publicationId,
-        "rejected",
-        {
-          reviewedBy: context.user.id,
-          reviewedAt: new Date(),
-          reviewReason: input.reason,
-        }
-      )
-
-      if (!rejected) throw errors.TEMPLATE_SUBMISSION_NOT_PENDING()
-      return rejected
+    const rejected = await rejectTemplatePublication({
+      publicationId: input.publicationId,
+      adminUserId: context.user.id,
+      reviewedAt: new Date(),
+      reviewReason: input.reason,
     })
+    if (rejected.kind === "forbidden") throw new ORPCError("FORBIDDEN")
+    if (rejected.kind === "not-pending")
+      throw errors.TEMPLATE_SUBMISSION_NOT_PENDING()
+    return { id: rejected.id }
   })
 
 function isPostgresUniqueViolation(error: unknown): boolean {

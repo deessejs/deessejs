@@ -45,13 +45,11 @@
     "@workspace/contracts": "workspace:*",
     "@workspace/content": "workspace:*",
     "@workspace/core": "workspace:*",
-    "@workspace/database": "workspace:*",
     "@workspace/email": "workspace:*",
     "@workspace/mcp": "workspace:*",
     "@workspace/env": "workspace:*",
     "@workspace/registry": "workspace:*",
     "better-auth": "catalog:",
-    "drizzle-orm": "catalog:",
     "hono": "catalog:",
     "zod": "catalog:"
   },

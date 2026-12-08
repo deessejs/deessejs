@@ -114,13 +114,7 @@ describe("terminal template publication image references", () => {
       async (status) => {
         const value = await fixture()
         try {
-          await db.transaction((tx) =>
-            transitionPendingPublicationImageReference(
-              tx,
-              value.publicationId,
-              status
-            )
-          )
+          await transitionPendingPublicationImageReference(value.publicationId, status)
           const [publication] = await db
             .select({ imageObjectId: templatePublications.imageObjectId })
             .from(templatePublications)
@@ -144,13 +138,7 @@ describe("terminal template publication image references", () => {
           .update(templates)
           .set({ imageObjectId: value.objectId })
           .where(eq(templates.id, value.templateId))
-        await db.transaction((tx) =>
-          transitionPendingPublicationImageReference(
-            tx,
-            value.publicationId,
-            "rejected"
-          )
-        )
+        await transitionPendingPublicationImageReference(value.publicationId, "rejected")
         const [publication] = await db
           .select({ imageObjectId: templatePublications.imageObjectId })
           .from(templatePublications)
@@ -192,13 +180,7 @@ describe("terminal template publication image references", () => {
           publicationState: "current",
           imageObjectId: value.objectId,
         })
-        await db.transaction((tx) =>
-          transitionPendingPublicationImageReference(
-            tx,
-            value.publicationId,
-            "withdrawn"
-          )
-        )
+        await transitionPendingPublicationImageReference(value.publicationId, "withdrawn")
         const [terminal] = await db
           .select({ imageObjectId: templatePublications.imageObjectId })
           .from(templatePublications)

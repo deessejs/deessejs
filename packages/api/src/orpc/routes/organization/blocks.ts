@@ -1,18 +1,13 @@
-import { and, desc, eq } from "drizzle-orm"
 import { ORPCError } from "@orpc/server"
 import { z } from "zod"
 import {
-  parseBlockDescriptor,
   createGitHubTemplateSourceAdapter,
 } from "@workspace/registry"
 import {
-  db,
-  blockPublications,
-  member,
-  organization,
-} from "@workspace/database"
-import { hasManagingRole } from "@workspace/auth/organization/roles"
-import { parseGitHubRepositoryUrl } from "@workspace/core/templates"
+  createOrganizationBlock,
+  listOrganizationBlockPublications,
+  submitOrganizationBlockRevisionFromSource,
+} from "@workspace/core/blocks"
 import { findOrganizationForMember } from "@workspace/core/organization"
 import { authGuard } from "../../auth-middleware.js"
 import { base } from "../../base.js"
@@ -23,26 +18,12 @@ const resolve = async (userId: string, slug: string) => {
   if (!org) throw new ORPCError("FORBIDDEN")
   return org
 }
-const cleanDirectory = (value: string) =>
-  value.split("/").filter(Boolean).join("/")
-const descriptorPath = (value: string) =>
-  [cleanDirectory(value), "deesse-block.json"].filter(Boolean).join("/")
-const manageableOrg = async (userId: string, slug: string) => {
-  const org = await resolve(userId, slug)
-  if (!hasManagingRole(org.role)) throw new ORPCError("FORBIDDEN")
-  return org
-}
-
 export const list = base
   .input(orgInput)
   .use(authGuard)
   .handler(async ({ input, context }) => {
     const org = await resolve(context.user.id, input.organizationSlug)
-    const rows = await db
-      .select()
-      .from(blockPublications)
-      .where(eq(blockPublications.organizationId, org.id))
-      .orderBy(desc(blockPublications.submittedAt))
+    const rows = await listOrganizationBlockPublications(org.id)
     return {
       blocks: rows.map((row) => ({
         ...row,
@@ -67,70 +48,32 @@ export const create = base
   )
   .use(authGuard)
   .handler(async ({ input, context }) => {
-    const org = await resolve(context.user.id, input.organizationSlug)
-    if (!hasManagingRole(org.role)) throw new ORPCError("FORBIDDEN")
-    const repository = parseGitHubRepositoryUrl(input.repositoryUrl)
-    if (!repository)
+    const result = await createOrganizationBlock({
+      userId: context.user.id,
+      organizationSlug: input.organizationSlug,
+      slug: input.slug,
+      name: input.name,
+      description: input.description,
+      category: input.category,
+      repositoryUrl: input.repositoryUrl,
+      subdirectory: input.subdirectory,
+      source: createGitHubTemplateSourceAdapter(),
+    })
+    if (result.kind === "forbidden") throw new ORPCError("FORBIDDEN")
+    if (result.kind === "invalid-repository") {
       throw new ORPCError("BAD_REQUEST", {
         message: "Use a GitHub repository URL.",
       })
-    const repositoryUrl = `${repository.owner}/${repository.repo}`
-    const source = createGitHubTemplateSourceAdapter()
-    const revision = await source.resolveRevision(repositoryUrl, "HEAD")
-    const snapshot = await source.resolve({
-      repository: repositoryUrl,
-      ref: revision,
-    })
-    const path = descriptorPath(input.subdirectory)
-    const bytes = await snapshot.readFile(path)
-    let raw: unknown
-    try {
-      raw = JSON.parse(new TextDecoder().decode(bytes))
-    } catch {
+    }
+    if (result.kind === "invalid-json") {
       throw new ORPCError("BAD_REQUEST", {
         message: "deesse-block.json must contain valid JSON.",
       })
     }
-    const result = parseBlockDescriptor(raw)
-    if (!result.success)
-      throw new ORPCError("BAD_REQUEST", {
-        message: result.diagnostics.map((d) => d.message).join(" "),
-      })
-    return db.transaction(async (tx) => {
-      const [actor] = await tx
-        .select({ role: member.role })
-        .from(member)
-        .innerJoin(organization, eq(member.organizationId, organization.id))
-        .where(
-          and(eq(member.userId, context.user.id), eq(organization.id, org.id))
-        )
-        .limit(1)
-      if (!actor || !hasManagingRole(actor.role))
-        throw new ORPCError("FORBIDDEN")
-
-      const [row] = await tx
-        .insert(blockPublications)
-        .values({
-          organizationId: org.id,
-          organizationSlug: org.slug,
-          submittedBy: context.user.id,
-          slug: input.slug,
-          name: input.name,
-          description: input.description,
-          category: input.category,
-          repositoryUrl,
-          subdirectory: input.subdirectory,
-          sourceCommit: snapshot.revision,
-          descriptor: JSON.stringify(result.data),
-          reviewStatus: "draft",
-          publicationState: "private",
-        })
-        .returning({
-          id: blockPublications.id,
-          sourceCommit: blockPublications.sourceCommit,
-        })
-      return row
-    })
+    if (result.kind === "invalid-descriptor") {
+      throw new ORPCError("BAD_REQUEST", { message: result.message })
+    }
+    return result.row
   })
 
 export const submit = base
@@ -143,69 +86,17 @@ export const submit = base
   )
   .use(authGuard)
   .handler(async ({ input, context }) => {
-    const org = await manageableOrg(context.user.id, input.organizationSlug)
-    const [previous] = await db
-      .select()
-      .from(blockPublications)
-      .where(
-        and(
-          eq(blockPublications.id, input.blockId),
-          eq(blockPublications.organizationId, org.id)
-        )
-      )
-    if (!previous) throw new ORPCError("NOT_FOUND")
-    const source = createGitHubTemplateSourceAdapter()
-    const revision = await source.resolveRevision(
-      previous.repositoryUrl,
-      input.ref
-    )
-    const snapshot = await source.resolve({
-      repository: previous.repositoryUrl,
-      ref: revision,
+    const result = await submitOrganizationBlockRevisionFromSource({
+      userId: context.user.id,
+      organizationSlug: input.organizationSlug,
+      blockId: input.blockId,
+      ref: input.ref,
+      source: createGitHubTemplateSourceAdapter(),
     })
-    const path = descriptorPath(previous.subdirectory)
-    const result = parseBlockDescriptor(
-      JSON.parse(new TextDecoder().decode(await snapshot.readFile(path)))
-    )
-    if (!result.success)
-      throw new ORPCError("BAD_REQUEST", {
-        message: result.diagnostics.map((d) => d.message).join(" "),
-      })
-    return db.transaction(async (tx) => {
-      const [actor] = await tx
-        .select({ role: member.role })
-        .from(member)
-        .innerJoin(organization, eq(member.organizationId, organization.id))
-        .where(
-          and(eq(member.userId, context.user.id), eq(organization.id, org.id))
-        )
-        .limit(1)
-      if (!actor || !hasManagingRole(actor.role))
-        throw new ORPCError("FORBIDDEN")
-
-      const [row] = await tx
-        .insert(blockPublications)
-        .values({
-          organizationId: org.id,
-          organizationSlug: org.slug,
-          submittedBy: context.user.id,
-          slug: previous.slug,
-          name: previous.name,
-          description: previous.description,
-          category: previous.category,
-          repositoryUrl: previous.repositoryUrl,
-          subdirectory: previous.subdirectory,
-          sourceCommit: snapshot.revision,
-          descriptor: JSON.stringify(result.data),
-          reviewStatus: "pending",
-          publicationState: "private",
-        })
-        .returning({
-          id: blockPublications.id,
-          sourceCommit: blockPublications.sourceCommit,
-        })
-      return row
-    })
+    if (result.kind === "forbidden") throw new ORPCError("FORBIDDEN")
+    if (result.kind === "not-found") throw new ORPCError("NOT_FOUND")
+    if (result.kind === "invalid-descriptor") throw new ORPCError("BAD_REQUEST", { message: result.message })
+    return result.row
   })
 
 export const organizationBlocksRouter = { list, create, submit }

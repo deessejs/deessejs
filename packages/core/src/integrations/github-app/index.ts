@@ -25,3 +25,20 @@ export {
   getGitHubUserAccessToken,
   saveGitHubUserConnection,
 } from "./user-connection.js"
+export {
+  findGitHubAppWorkspaceByOrganizationId,
+  findGitHubAppWorkspaceForMember,
+  hasGitHubAccountConnection,
+  linkGitHubAppInstallation,
+  getGitHubAppInstallation,
+  getGitHubAccountTokenExpiry,
+  getGitHubInstallationId,
+  getGitHubProjects,
+  getGitHubProjectChecks,
+  getGitHubProject,
+  getLatestGitHubProjectCheck,
+  updateGitHubProjectDisplayName,
+  createGitHubProject,
+  disconnectGitHubAppInstallation,
+  type GitHubAppWorkspace,
+} from "./workspaces.js"

@@ -5,9 +5,8 @@ import {
   createInsufficientScopeError,
 } from "better-auth/oauth2"
 import { HTTPException } from "hono/http-exception"
-import { and, eq } from "drizzle-orm"
 import { AUTH_ISSUER, auth } from "@workspace/auth"
-import { db, user } from "@workspace/database"
+import { isCurrentGlobalAdmin as isCurrentGlobalAdminUser } from "@workspace/core/admin"
 import {
   createProductMcpHandler,
   PRODUCT_MCP_ADMIN_TOOL_POLICIES,
@@ -192,13 +191,7 @@ const createHandler = (
   )
 
 async function isCurrentGlobalAdmin(userId: string | null): Promise<boolean> {
-  if (!userId) return false
-  const [actor] = await db
-    .select({ id: user.id })
-    .from(user)
-    .where(and(eq(user.id, userId), eq(user.role, "admin")))
-    .limit(1)
-  return actor !== undefined
+  return userId ? isCurrentGlobalAdminUser(userId) : false
 }
 
 const protectedHandler = auth.$context.then((authContext) =>

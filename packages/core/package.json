@@ -39,6 +39,21 @@
       "import": "./dist/project-inquiries/index.js",
       "default": "./dist/project-inquiries/index.js"
     },
+    "./playbook": {
+      "types": "./dist/playbook/index.d.ts",
+      "import": "./dist/playbook/index.js",
+      "default": "./dist/playbook/index.js"
+    },
+    "./admin": {
+      "types": "./dist/admin/index.d.ts",
+      "import": "./dist/admin/index.js",
+      "default": "./dist/admin/index.js"
+    },
+    "./blocks": {
+      "types": "./dist/blocks/index.d.ts",
+      "import": "./dist/blocks/index.js",
+      "default": "./dist/blocks/index.js"
+    },
     "./design-system": {
       "types": "./dist/design-system/index.d.ts",
       "import": "./dist/design-system/index.js",

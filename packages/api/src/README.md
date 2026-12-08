@@ -18,7 +18,7 @@ This directory implements the DeesseJS HTTP API and its typed procedures. For pa
 | `orpc/routes/managed/` | Managed database and release procedures. |
 | `http/routes/blog.ts` | Direct Hono blog endpoint, outside the oRPC router. |
 
-Domain operations and provider implementations live in their owning workspaces, including `@workspace/core`, `@workspace/auth`, `@workspace/cache`, `@workspace/storage`, and `@workspace/database`. The API wires those capabilities into request handlers while keeping session checks, permissions, wire error mapping, and HTTP behavior here.
+Domain operations and provider implementations live in their owning workspaces, including `@workspace/core`, `@workspace/auth`, `@workspace/cache`, and `@workspace/storage`. The API calls Core operations for persisted product data and does not import `@workspace/database`. Session checks, permissions, wire error mapping, and HTTP behavior stay here.
 
 ## Request and procedure path
 

@@ -16,7 +16,7 @@ import {
   rollbackDesignSystemPublication,
   saveDesignSystemDraft,
   unpublishDesignSystemItem,
-} from "@workspace/database/queries"
+} from "@workspace/database/queries/design-system"
 import { CATALOGUE } from "@workspace/content/registry"
 import { designSystemContentDigest, parseDesignSystemDraft } from "./manifest.js"
 
