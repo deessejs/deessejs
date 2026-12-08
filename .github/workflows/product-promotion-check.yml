@@ -1,0 +1,60 @@
+name: Product promotion intent
+
+on:
+  pull_request:
+    branches: [staging]
+    types: [opened, synchronize, reopened, edited]
+  pull_request_target:
+    branches: [main]
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+
+jobs:
+  staging-fixtures:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Validate promotion fixtures
+        run: node --test scripts/validate-product-promotion.test.mjs
+
+  main-promotion:
+    if: github.event_name == 'pull_request_target'
+    runs-on: ubuntu-latest
+    steps:
+      # Use trusted code from the base branch. The pull request checkout below
+      # is read only data and its workflow or scripts are never executed here.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: pr-head
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Validate promotion fixtures
+        run: node --test scripts/validate-product-promotion.test.mjs
+
+      - name: Validate main promotion intent
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          PR_BODY: ${{ github.event.pull_request.body || '' }}
+          PR_HEAD_DIR: pr-head
+        run: node scripts/validate-product-promotion.mjs
