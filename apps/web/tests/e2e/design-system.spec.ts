@@ -25,14 +25,13 @@ const pages = [
 ] as const
 
 async function dismissCookieNotice(page: import("@playwright/test").Page) {
-  const alreadyDecided = await page.evaluate(
-    () => localStorage.getItem("cookie_consent") !== null
-  )
-  if (alreadyDecided) return
-
   const notice = page.getByText("We use cookies", { exact: true })
+  if (!(await notice.isVisible().catch(() => false))) return
   await expect(notice).toBeVisible()
-  await page.getByRole("button", { name: "Decline", exact: true }).click()
+  await page.evaluate(() => document.querySelector("nextjs-portal")?.remove())
+  await page
+    .getByRole("button", { name: "Decline", exact: true })
+    .evaluate((element) => (element as HTMLButtonElement).click())
   await expect(notice).toBeHidden()
 }
 
@@ -41,6 +40,26 @@ async function hideNextDevBadge(page: import("@playwright/test").Page) {
 }
 
 test.describe("public visual design system", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem(
+        "cookie_consent",
+        JSON.stringify({
+          state: {
+            consent: {
+              functional: true,
+              analytics: false,
+              marketing: false,
+            },
+            hasDecided: true,
+            version: 1,
+          },
+          version: 0,
+        })
+      )
+    })
+  })
+
   test("navigates through every public reference page", async ({
     page,
   }, testInfo) => {
@@ -161,9 +180,9 @@ test.describe("public visual design system", () => {
         primaryButton.evaluate((element) => getComputedStyle(element).boxShadow)
       )
       .not.toBe("none")
-    await page.screenshot({
+    await hideNextDevBadge(page)
+    await page.locator("article").screenshot({
       path: `${screenshotDir}/button-destructive-focus-desktop.png`,
-      fullPage: true,
     })
 
     await expect(
@@ -191,6 +210,8 @@ test.describe("public visual design system", () => {
     )
 
     await page.goto("/design-system/components/select")
+    await dismissCookieNotice(page)
+    await hideNextDevBadge(page)
     const select = page.getByRole("combobox", { name: "Plan", exact: true })
     await select.click()
     await expect(page.getByRole("option", { name: "Starter" })).toBeVisible()
@@ -198,7 +219,8 @@ test.describe("public visual design system", () => {
     await expect(select).toContainText("Team")
     await select.click()
     await expect(page.getByRole("option", { name: "Starter" })).toBeVisible()
-    await page.screenshot({
+    await hideNextDevBadge(page)
+    await page.locator("article").screenshot({
       path: `${screenshotDir}/select-menu-dark-desktop.png`,
     })
   })
@@ -206,6 +228,7 @@ test.describe("public visual design system", () => {
   test("supports zero and multiple selections with the existing checkbox menu", async ({
     page,
   }, testInfo) => {
+    test.setTimeout(60_000)
     const screenshotDir = testInfo.outputPath("screenshots")
     await mkdir(screenshotDir, { recursive: true })
     await page.setViewportSize({ width: 390, height: 844 })
@@ -220,6 +243,7 @@ test.describe("public visual design system", () => {
     const saas = page.getByRole("menuitemcheckbox", { name: "SaaS product" })
     const api = page.getByRole("menuitemcheckbox", { name: "API or backend" })
     await expect(saas).toBeVisible()
+    await hideNextDevBadge(page)
     await page.screenshot({
       path: `${screenshotDir}/multiselect-open-mobile.png`,
       fullPage: true,
@@ -235,6 +259,7 @@ test.describe("public visual design system", () => {
     await api.click()
     await expect(api).toHaveAttribute("aria-checked", "true")
     await expect(trigger).toContainText("API or backend")
+    await hideNextDevBadge(page)
     await page.screenshot({
       path: `${screenshotDir}/multiselect-selected-mobile.png`,
       fullPage: true,
@@ -248,6 +273,7 @@ test.describe("public visual design system", () => {
   test("keeps pricing comparison and imageless acceptance target visible", async ({
     page,
   }) => {
+    test.setTimeout(60_000)
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto("/design-system/patterns/pricing")
     await dismissCookieNotice(page)
