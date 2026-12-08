@@ -113,7 +113,12 @@ export async function saveAdminDesignSystemDraft(actorId: string, input: {
   await requireGlobalAdmin(actorId)
   const identity = await getDesignSystemItemIdentity(input.itemId)
   if (!identity) throw new DesignSystemUseCaseError("not-found")
-  const draft = parseDraft({ ...identity, metadata: input.metadata, registryItem: input.registryItem })
+  const draft = parseDraft({
+    kind: identity.kind,
+    slug: identity.slug,
+    metadata: input.metadata,
+    registryItem: input.registryItem,
+  })
   const contentDigest = designSystemContentDigest(draft)
   const result = await saveDesignSystemDraft({
     actorId,
