@@ -66,7 +66,7 @@ describe("project inquiry submission email behavior", () => {
 
     expect(result).toEqual({ accepted: true, inquiryId })
     expect(submitUseCase).toHaveBeenCalledWith({
-      submission: request,
+      submission: { ...request, workEmail: "ADA@example.com" },
       requestId: "request-1",
       checkRateLimit: expect.any(Function),
       onEmailFailure: expect.any(Function),
