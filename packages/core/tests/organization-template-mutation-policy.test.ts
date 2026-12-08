@@ -6,6 +6,13 @@ const { transaction, withTransaction, acquireRepository, storePreview } = vi.hoi
     findDuplicateTemplate: vi.fn(),
     insertTemplate: vi.fn(),
     insertSnapshot: vi.fn(),
+    findPendingPublication: vi.fn(),
+    findPublicationTemplateId: vi.fn(),
+    lockTemplateById: vi.fn(),
+    lockPendingPublication: vi.fn(),
+    withdrawPublication: vi.fn(),
+    getImageReferenceState: vi.fn(),
+    markImageForCleanup: vi.fn(),
   },
   withTransaction: vi.fn(),
   acquireRepository: vi.fn(),
@@ -29,7 +36,10 @@ vi.mock("../src/templates/repository-preview.js", () => ({
   storeTemplateRepositoryPreview: storePreview,
 }))
 
-import { createOrganizationTemplate } from "../src/templates/organization-persistence.js"
+import {
+  createOrganizationTemplate,
+  withdrawOrganizationTemplateSubmission,
+} from "../src/templates/organization-persistence.js"
 
 const input = {
   userId: "user-1",
@@ -67,6 +77,17 @@ describe("organization template mutation policy", () => {
     transaction.findDuplicateTemplate.mockReset().mockResolvedValue(false)
     transaction.insertTemplate.mockReset().mockResolvedValue({ id: "template-1", slug: "example", name: "Example" })
     transaction.insertSnapshot.mockReset().mockResolvedValue(undefined)
+    transaction.findPendingPublication.mockReset().mockResolvedValue({ id: "publication-1" })
+    transaction.findPublicationTemplateId.mockReset().mockResolvedValue("template-1")
+    transaction.lockTemplateById.mockReset().mockResolvedValue(undefined)
+    transaction.lockPendingPublication.mockReset().mockResolvedValue({ id: "publication-1", imageObjectId: "image-1" })
+    transaction.withdrawPublication.mockReset().mockResolvedValue(undefined)
+    transaction.getImageReferenceState.mockReset().mockResolvedValue({
+      hasWorkingReference: false,
+      hasCurrentPublication: false,
+      hasPendingPublication: false,
+    })
+    transaction.markImageForCleanup.mockReset().mockResolvedValue(undefined)
     withTransaction.mockReset().mockImplementation((work) => work(transaction))
     acquireRepository.mockReset().mockResolvedValue({
       owner: "acme",
@@ -117,5 +138,23 @@ describe("organization template mutation policy", () => {
     await expect(createOrganizationTemplate(input)).rejects.toThrow("snapshot failed")
     expect(transaction.insertTemplate).toHaveBeenCalledOnce()
     expect(transaction.insertSnapshot).toHaveBeenCalledOnce()
+  })
+
+  it("lets Core decide image cleanup from the separate reference facts", async () => {
+    await expect(withdrawOrganizationTemplateSubmission({
+      userId: "user-1", organizationId: "org-1", templateId: "template-1",
+    })).resolves.toEqual({ kind: "withdrawn", id: "publication-1" })
+    expect(transaction.getImageReferenceState).toHaveBeenCalledWith("image-1")
+    expect(transaction.markImageForCleanup).toHaveBeenCalledWith("image-1", expect.any(Date))
+
+    transaction.getImageReferenceState.mockResolvedValue({
+      hasWorkingReference: false,
+      hasCurrentPublication: true,
+      hasPendingPublication: false,
+    })
+    await withdrawOrganizationTemplateSubmission({
+      userId: "user-1", organizationId: "org-1", templateId: "template-1",
+    })
+    expect(transaction.markImageForCleanup).toHaveBeenCalledOnce()
   })
 })

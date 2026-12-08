@@ -99,7 +99,9 @@ export async function findManagedReleaseTargetId(input: {
   slug: string
   destination: string
 }): Promise<string | null> {
-  return findManagedReleaseTarget(input)
+  return findManagedReleaseTarget(input.destination === "deessejs"
+    ? { kind: input.kind, slug: input.slug, ownerType: "platform" }
+    : { kind: input.kind, slug: input.slug, ownerType: "organization", organizationSlug: input.destination })
 }
 
 export async function isCurrentManagedReleaseAdmin(userId: string): Promise<boolean> {

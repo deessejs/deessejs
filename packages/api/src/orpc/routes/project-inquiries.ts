@@ -11,7 +11,6 @@ import { checkProjectInquirySubmissionLimit } from "../middleware/rate-limit.js"
 import {
   findProjectInquiryRecord,
   listProjectInquiryRecords,
-  normalizeProjectInquirySubmission,
   PROJECT_INQUIRY_STATUSES,
   submitProjectInquiry,
   updateProjectInquiryRecordStatus,
@@ -62,25 +61,19 @@ export const submit = base
     },
   })
   .handler(async ({ input, context }) => {
-    const submission = normalizeProjectInquirySubmission(input)
-
-    const limit = await checkProjectInquirySubmissionLimit(
-      submission.workEmail,
-      context.headers,
-    )
-    if (!limit.allowed) {
-      throw new ORPCError("RATE_LIMITED", {
-        status: 429,
-        data: { retryAfterSeconds: limit.resetSeconds },
-      })
-    }
-
     const result = await submitProjectInquiry({
-      submission,
+      submission: input,
       requestId: context.requestId,
+      checkRateLimit: (email) => checkProjectInquirySubmissionLimit(email, context.headers),
       onEmailFailure: (error, fields) =>
         logger.error("project_inquiry_email_delivery_failed", error, fields),
     })
+    if (result.kind === "rate-limited") {
+      throw new ORPCError("RATE_LIMITED", {
+        status: 429,
+        data: { retryAfterSeconds: result.resetSeconds },
+      })
+    }
     if (result.kind === "conflict" && result.reason === "missing-record") {
       throw new ORPCError("CONFLICT")
     }

@@ -205,8 +205,11 @@ export async function withdrawOrganizationTemplateSubmission(input: {
     const publication = await transaction.lockPendingPublication(pending.id)
     if (!publication) return { kind: "not-pending" }
     await transaction.withdrawPublication({ publicationId: pending.id, reviewStatus: "withdrawn", imageObjectId: null })
-    if (publication.imageObjectId && !(await transaction.hasActiveImageReference(publication.imageObjectId))) {
-      await transaction.markImageForCleanup(publication.imageObjectId, new Date())
+    if (publication.imageObjectId) {
+      const references = await transaction.getImageReferenceState(publication.imageObjectId)
+      if (!references.hasWorkingReference && !references.hasCurrentPublication && !references.hasPendingPublication) {
+        await transaction.markImageForCleanup(publication.imageObjectId, new Date())
+      }
     }
     return { kind: "withdrawn", id: publication.id }
   })

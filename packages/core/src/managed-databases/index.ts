@@ -17,6 +17,16 @@ export { provisionManagedDatabase, type ManagedDatabaseProvisioningInput } from 
 export { deleteManagedDatabase, type ManagedDatabaseDeletionResult } from "./deletion.js"
 export { restoreManagedDatabase, type ManagedDatabaseRestoreResult } from "./restoration.js"
 export {
+  authorizeManagedDatabaseProject,
+  createManagedDatabase,
+  getManagedDatabaseViewerUri,
+  inspectManagedDatabaseRows,
+  inspectManagedDatabaseSchemas,
+  inspectManagedDatabaseTables,
+  retryManagedDatabaseProvisioning,
+  revealManagedDatabaseConnection,
+} from "./use-cases.js"
+export {
   abandonManagedDatabaseRestore,
   claimManagedDatabaseRestore,
   completeManagedDatabaseRestore,

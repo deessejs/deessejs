@@ -247,6 +247,7 @@ jobs:
       # injected via ${{ secrets.* }} in deploy workflows.
       BETTER_AUTH_SECRET: ci-test-secret-which-is-long-enough-to-pass-the-32-char-validation
       DATABASE_URL: postgresql://test:test@localhost:5432/test
+      TEST_DATABASE_URL: postgresql://test:test@localhost:5432/test
       R2_ACCOUNT_ID: minio
       R2_ACCESS_KEY_ID: minio-test
       R2_SECRET_ACCESS_KEY: minio-test-password

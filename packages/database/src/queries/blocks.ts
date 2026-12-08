@@ -45,17 +45,17 @@ export async function listPublishedBlockRows(input: {
 }
 
 export async function findPublishedBlockRow(input: {
-  organizationSlug: string
+  ownerType: "platform" | "organization"
+  organizationSlug?: string
   slug: string
   access: "all" | "free"
 }) {
-  const ownerFilter =
-    input.organizationSlug === "official"
-      ? eq(blockPublications.ownerType, "platform")
-      : and(
-          eq(blockPublications.ownerType, "organization"),
-          eq(blockPublications.organizationSlug, input.organizationSlug)
-        )
+  const ownerFilter = input.ownerType === "platform"
+    ? eq(blockPublications.ownerType, "platform")
+    : and(
+        eq(blockPublications.ownerType, "organization"),
+        eq(blockPublications.organizationSlug, input.organizationSlug ?? "")
+      )
   const [row] = await db
     .select(publicBlockProjection)
     .from(blockPublications)

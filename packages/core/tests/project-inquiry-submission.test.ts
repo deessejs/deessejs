@@ -26,7 +26,7 @@ const request = {
   fullName: "Ada Lovelace",
   workEmail: " ADA@example.com ",
   projectTypes: ["saas", "mobile_app"],
-  message: "A project inquiry",
+  message: "We need help building a new product.",
   idempotencyKey: "00000000-0000-4000-8000-000000000001",
 }
 const inquiryId = "00000000-0000-4000-8000-000000000002"
@@ -54,8 +54,12 @@ describe("project inquiry submission use case", () => {
     })
 
     const result = await submitProjectInquiry({
-      submission,
+      submission: parsedRequest,
       requestId: "request-1",
+      checkRateLimit: async (email) => {
+        expect(email).toBe("ada@example.com")
+        return { allowed: true, resetSeconds: 0 }
+      },
       onEmailFailure: vi.fn(),
     })
 
@@ -74,8 +78,9 @@ describe("project inquiry submission use case", () => {
 
     await expect(
       submitProjectInquiry({
-        submission,
+        submission: parsedRequest,
         requestId: "request-2",
+        checkRateLimit: async () => ({ allowed: true, resetSeconds: 0 }),
         onEmailFailure: vi.fn(),
       })
     ).resolves.toEqual({ kind: "accepted", inquiryId })
@@ -88,8 +93,9 @@ describe("project inquiry submission use case", () => {
 
     await expect(
       submitProjectInquiry({
-        submission: normalizeProjectInquirySubmission(parsedRequest),
+        submission: parsedRequest,
         requestId: "request-3",
+        checkRateLimit: async () => ({ allowed: true, resetSeconds: 0 }),
         onEmailFailure: vi.fn(),
       })
     ).resolves.toEqual({ kind: "conflict", reason: "key-reused" })

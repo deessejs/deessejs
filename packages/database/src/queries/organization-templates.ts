@@ -141,7 +141,11 @@ export interface OrganizationTemplateMutationTransaction {
   lockTemplateById(templateId: string): Promise<void>
   lockPendingPublication(publicationId: string): Promise<{ id: string; imageObjectId: string | null } | null>
   withdrawPublication(input: { publicationId: string; reviewStatus: "withdrawn"; imageObjectId: null }): Promise<void>
-  hasActiveImageReference(imageObjectId: string): Promise<boolean>
+  getImageReferenceState(imageObjectId: string): Promise<{
+    hasWorkingReference: boolean
+    hasCurrentPublication: boolean
+    hasPendingPublication: boolean
+  }>
   markImageForCleanup(imageObjectId: string, cleanupAfter: Date): Promise<void>
   lockOrganizationTemplate(templateId: string, organizationId: string): Promise<boolean>
   lockPublication(input: { publicationId: string; templateId: string; organizationId: string }): Promise<{
@@ -214,10 +218,15 @@ export async function withOrganizationTemplateMutation<T>(
     async withdrawPublication(input) {
       await tx.update(templatePublications).set({ reviewStatus: input.reviewStatus, imageObjectId: input.imageObjectId }).where(eq(templatePublications.id, input.publicationId))
     },
-    async hasActiveImageReference(imageObjectId) {
+    async getImageReferenceState(imageObjectId) {
       const [working] = await tx.select({ id: templates.id }).from(templates).where(eq(templates.imageObjectId, imageObjectId)).limit(1)
-      const references = await tx.select({ publicationState: templatePublications.publicationState, reviewStatus: templatePublications.reviewStatus }).from(templatePublications).where(eq(templatePublications.imageObjectId, imageObjectId))
-      return Boolean(working) || references.some((item) => item.publicationState === "current" || item.reviewStatus === "pending")
+      const [current] = await tx.select({ id: templatePublications.id }).from(templatePublications).where(and(eq(templatePublications.imageObjectId, imageObjectId), eq(templatePublications.publicationState, "current"))).limit(1)
+      const [pending] = await tx.select({ id: templatePublications.id }).from(templatePublications).where(and(eq(templatePublications.imageObjectId, imageObjectId), eq(templatePublications.reviewStatus, "pending"))).limit(1)
+      return {
+        hasWorkingReference: Boolean(working),
+        hasCurrentPublication: Boolean(current),
+        hasPendingPublication: Boolean(pending),
+      }
     },
     async markImageForCleanup(imageObjectId, cleanupAfter) {
       await tx.update(storageObjects).set({ state: "delete_pending", cleanupAfter }).where(eq(storageObjects.id, imageObjectId))

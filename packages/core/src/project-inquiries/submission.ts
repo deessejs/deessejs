@@ -37,17 +37,22 @@ export function normalizeProjectInquirySubmission(
 }
 
 export async function submitProjectInquiry(input: {
-  submission: PreparedProjectInquirySubmission
+  submission: ProjectInquirySubmissionV1
   requestId: string
   onEmailFailure: (error: unknown, context: ProjectInquiryEmailFailure) => void
+  checkRateLimit: (normalizedEmail: string) => Promise<{ allowed: boolean; resetSeconds: number }>
 }): Promise<
   | { kind: "accepted"; inquiryId: string }
   | { kind: "conflict"; reason: "missing-record" | "key-reused" }
+  | { kind: "rate-limited"; resetSeconds: number }
 > {
+  const submission = normalizeProjectInquirySubmission(input.submission)
+  const limit = await input.checkRateLimit(submission.workEmail)
+  if (!limit.allowed) return { kind: "rate-limited", resetSeconds: limit.resetSeconds }
   const requestFingerprint = createHash("sha256")
-    .update(JSON.stringify(input.submission))
+    .update(JSON.stringify(submission))
     .digest("hex")
-  const values = { ...input.submission, requestFingerprint }
+  const values = { ...submission, requestFingerprint }
   const created = await persistProjectInquirySubmission(values)
   if (created) {
     await sendProjectInquiryEmails(

@@ -14,6 +14,7 @@ vi.mock("@workspace/core/project-inquiries", () => ({
   listProjectInquiryRecords: vi.fn(),
   findProjectInquiryRecord: vi.fn(),
   updateProjectInquiryRecordStatus: vi.fn(),
+  normalizeProjectInquirySubmission: prepareSubmission,
   prepareProjectInquirySubmission: prepareSubmission,
   submitProjectInquiry: submitUseCase,
 }))
@@ -51,20 +52,26 @@ const preparedSubmission = {
 describe("project inquiry submission email behavior", () => {
   beforeEach(() => {
     prepareSubmission.mockReset().mockReturnValue(preparedSubmission)
-    submitUseCase.mockReset().mockResolvedValue({ kind: "accepted", inquiryId })
+    submitUseCase.mockReset().mockImplementation(async ({ checkRateLimit }) => {
+      const limit = await checkRateLimit("ada@example.com")
+      return limit.allowed
+        ? { kind: "accepted", inquiryId }
+        : { kind: "rate-limited", resetSeconds: limit.resetSeconds }
+    })
     checkLimit.mockReset().mockResolvedValue({ allowed: true, resetSeconds: 0 })
   })
 
-  it("checks the normalized email before calling the Core submission operation", async () => {
+  it("delegates normalized-email rate limiting to the Core submission operation", async () => {
     const result = await call(submit, request, { context })
 
     expect(result).toEqual({ accepted: true, inquiryId })
-    expect(checkLimit).toHaveBeenCalledWith("ada@example.com", context.headers)
     expect(submitUseCase).toHaveBeenCalledWith({
-      submission: preparedSubmission,
+      submission: request,
       requestId: "request-1",
+      checkRateLimit: expect.any(Function),
       onEmailFailure: expect.any(Function),
     })
+    expect(checkLimit).toHaveBeenCalledWith("ada@example.com", context.headers)
   })
 
   it("maps idempotency conflicts to the existing RPC error", async () => {

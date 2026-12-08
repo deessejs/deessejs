@@ -21,19 +21,20 @@ const targetIdCondition = (kind: "template" | "block", targetId: string) =>
 export async function findManagedReleaseTarget(input: {
   kind: "template" | "block"
   slug: string
-  destination: string
+  ownerType: "platform" | "organization"
+  organizationSlug?: string
 }) {
   if (input.kind === "template") {
-    const [row] = input.destination === "deessejs"
+    const [row] = input.ownerType === "platform"
       ? await db.select({ id: templates.id, organizationId: templates.organizationId }).from(templates).where(and(eq(templates.slug, input.slug), eq(templates.ownerType, "platform"))).limit(1)
-      : await db.select({ id: templates.id, organizationId: templates.organizationId }).from(templates).innerJoin(organization, eq(organization.id, templates.organizationId)).where(and(eq(templates.slug, input.slug), eq(templates.ownerType, "organization"), eq(organization.slug, input.destination))).limit(1)
+      : await db.select({ id: templates.id, organizationId: templates.organizationId }).from(templates).innerJoin(organization, eq(organization.id, templates.organizationId)).where(and(eq(templates.slug, input.slug), eq(templates.ownerType, "organization"), eq(organization.slug, input.organizationSlug ?? ""))).limit(1)
     return row?.id ?? null
   }
-  if (input.destination === "deessejs") {
+  if (input.ownerType === "platform") {
     const [row] = await db.select({ id: blockPublications.id }).from(blockPublications).where(and(eq(blockPublications.slug, input.slug), eq(blockPublications.ownerType, "platform"), eq(blockPublications.publicationState, "current"), eq(blockPublications.reviewStatus, "approved"))).limit(1)
     return row?.id ?? null
   }
-  const [row] = await db.select({ id: blockPublications.id }).from(blockPublications).innerJoin(organization, eq(organization.id, blockPublications.organizationId)).where(and(eq(blockPublications.slug, input.slug), eq(blockPublications.ownerType, "organization"), eq(organization.slug, input.destination), or(eq(blockPublications.publicationState, "private"), and(eq(blockPublications.publicationState, "current"), eq(blockPublications.reviewStatus, "approved"))))).orderBy(desc(blockPublications.submittedAt)).limit(1)
+  const [row] = await db.select({ id: blockPublications.id }).from(blockPublications).innerJoin(organization, eq(organization.id, blockPublications.organizationId)).where(and(eq(blockPublications.slug, input.slug), eq(blockPublications.ownerType, "organization"), eq(organization.slug, input.organizationSlug ?? ""), or(eq(blockPublications.publicationState, "private"), and(eq(blockPublications.publicationState, "current"), eq(blockPublications.reviewStatus, "approved"))))).orderBy(desc(blockPublications.submittedAt)).limit(1)
   return row?.id ?? null
 }
 

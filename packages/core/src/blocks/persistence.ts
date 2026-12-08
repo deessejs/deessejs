@@ -154,7 +154,8 @@ export async function resolvePublishedBlock(input: {
   hasPro: boolean
 }): Promise<PublicBlockRecord | null> {
   return findPublishedBlockRow({
-    organizationSlug: input.organizationSlug,
+    ownerType: input.organizationSlug === "official" ? "platform" : "organization",
+    ...(input.organizationSlug === "official" ? {} : { organizationSlug: input.organizationSlug }),
     slug: input.slug,
     access:
       input.organizationSlug === "official" && !input.hasPro ? "free" : "all",

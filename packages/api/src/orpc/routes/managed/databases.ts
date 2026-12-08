@@ -1,33 +1,21 @@
-import { randomUUID } from "node:crypto"
 import { z } from "zod"
-import { hasManagingRole } from "@workspace/auth/organization/roles"
 import { serverEnv } from "@workspace/env/server"
 
 import {
-  grantMigrationPrivileges,
-  retrieveDirectNeonUri,
-  listDatabaseSchemas,
-  listDatabaseTables,
-  selectDatabaseRows,
-  findManagedDatabaseProjectAccess,
+  authorizeManagedDatabaseProject,
   findManagedDatabaseResource as getManagedDatabaseResource,
   listManagedDatabaseResources,
-  findManagedDatabaseCreateOperation,
-  findLatestManagedDatabaseOperation,
-  createManagedDatabaseIntent,
-  findManagedDatabaseCredential,
-  upsertManagedDatabaseCredential,
-  recordManagedDatabaseAudit,
-  provisionManagedDatabase as provisionManagedDatabaseUseCase,
+  inspectManagedDatabaseRows,
+  inspectManagedDatabaseSchemas,
+  inspectManagedDatabaseTables,
+  createManagedDatabase as createManagedDatabaseUseCase,
+  retryManagedDatabaseProvisioning,
+  revealManagedDatabaseConnection,
   deleteManagedDatabase as deleteManagedDatabaseUseCase,
   restoreManagedDatabase as restoreManagedDatabaseUseCase,
   latestManagedDatabaseOperationSummary,
   type ManagedDatabaseOperation,
   type ManagedDatabaseResource,
-} from "@workspace/core/managed-databases"
-import {
-  decryptDatabaseUri,
-  encryptDatabaseUri,
 } from "@workspace/core/managed-databases"
 import { base } from "../../base.js"
 import { authGuard } from "../../auth-middleware.js"
@@ -76,28 +64,13 @@ const errors = {
   },
 }
 
-async function projectAccess(userId: string, projectId: string) {
-  return findManagedDatabaseProjectAccess({ userId, projectId })
-}
-
-function hasPostgresCode(error: unknown, code: string): boolean {
-  return (
-    typeof error === "object" &&
-    error !== null &&
-    "code" in error &&
-    error.code === code
-  )
-}
-
 async function authorizeProject(
   userId: string,
   projectId: string,
   requireManager = false
 ) {
-  const project = await projectAccess(userId, projectId)
-  if (!project) return null
-  if (requireManager && !hasManagingRole(project.role)) return null
-  return project
+  const result = await authorizeManagedDatabaseProject({ userId, projectId, requireManager })
+  return result.kind === "authorized" ? result.project : null
 }
 
 async function authorizeDatabase(
@@ -109,79 +82,6 @@ async function authorizeDatabase(
   const project = await authorizeProject(userId, projectId, requireManager)
   if (!project) return null
   return getManagedDatabaseResource({ databaseId, projectId })
-}
-
-type ProvisioningInput = {
-  id: string
-  operationId: string
-  projectId: string
-  name: string
-  regionId: string
-  providerProjectId: string | null
-  providerBranchId: string | null
-  providerDatabaseName: string | null
-  allowProviderCreate: boolean
-}
-
-async function provisionManagedDatabase(
-  input: ProvisioningInput,
-  fail: () => never
-) {
-  const result = await provisionManagedDatabaseUseCase(input)
-  if (result.kind !== "ready") fail()
-  return {
-    database: safeDatabase(result.resource),
-    operation: safeOperation(result.operation),
-  }
-}
-
-async function findCreateOperation(idempotencyKey: string) {
-  return findManagedDatabaseCreateOperation(idempotencyKey)
-}
-
-async function resumeCreateOperation(
-  existing: NonNullable<Awaited<ReturnType<typeof findCreateOperation>>>,
-  projectId: string,
-  userId: string,
-  failAccess: () => never,
-  failProvisioning: () => never
-) {
-  if (
-    existing.operation.type !== "create" ||
-    existing.resource.projectId !== projectId ||
-    existing.operation.requestedBy !== userId
-  ) {
-    failAccess()
-  }
-  if (existing.resource.status === "ready") {
-    return {
-      database: safeDatabase(existing.resource),
-      operation: safeOperation(existing.operation),
-    }
-  }
-  if (
-    existing.resource.status !== "provisioning" &&
-    existing.resource.status !== "needs_reconciliation"
-  ) {
-    return {
-      database: safeDatabase(existing.resource),
-      operation: safeOperation(existing.operation),
-    }
-  }
-  return provisionManagedDatabase(
-    {
-      id: existing.resource.id,
-      operationId: existing.operation.id,
-      projectId: existing.resource.projectId,
-      name: existing.resource.name,
-      regionId: existing.resource.regionId,
-      providerProjectId: existing.resource.providerProjectId,
-      providerBranchId: existing.resource.providerBranchId,
-      providerDatabaseName: existing.resource.providerDatabaseName,
-      allowProviderCreate: false,
-    },
-    failProvisioning
-  )
 }
 
 const databaseList = base
@@ -228,87 +128,18 @@ const createDatabase = base
     )
     if (!project) throw e.MANAGEMENT_REQUIRED()
 
-    const existing = await findCreateOperation(input.idempotencyKey)
-    if (existing) {
-      return resumeCreateOperation(
-        existing,
-        input.projectId,
-        context.user.id,
-        () => {
-          throw e.ACCESS_DENIED()
-        },
-        () => {
-          throw e.DATABASE_PROVISIONING_FAILED()
-        }
-      )
-    }
-
-    const id = randomUUID()
-    const operationId = randomUUID()
-    const now = new Date()
-    try {
-      await createManagedDatabaseIntent({
-        resource: {
-          id,
-          projectId: input.projectId,
-          environment: input.environment,
-          name: input.name,
-          regionId: serverEnv.NEON_DEFAULT_REGION,
-          status: "provisioning",
-          createdBy: context.user.id,
-        },
-        operation: {
-          id: operationId,
-          databaseId: id,
-          type: "create",
-          status: "running",
-          idempotencyKey: input.idempotencyKey,
-          requestedBy: context.user.id,
-          createdAt: now,
-          updatedAt: now,
-        },
-        audit: {
-          id: randomUUID(),
-          databaseId: id,
-          actorId: context.user.id,
-          action: "create",
-        },
-      })
-    } catch (error) {
-      if (!hasPostgresCode(error, "23505")) throw error
-      const repeated = await findCreateOperation(input.idempotencyKey)
-      if (repeated) {
-        return resumeCreateOperation(
-          repeated,
-          input.projectId,
-          context.user.id,
-          () => {
-            throw e.ACCESS_DENIED()
-          },
-          () => {
-            throw e.DATABASE_PROVISIONING_FAILED()
-          }
-        )
-      }
-      throw e.DATABASE_NAME_CONFLICT()
-    }
-
-    return provisionManagedDatabase(
-      {
-        id,
-        operationId,
-        projectId: input.projectId,
-        name: input.name,
-        regionId: serverEnv.NEON_DEFAULT_REGION,
-        providerProjectId: null,
-        providerBranchId: null,
-        providerDatabaseName: null,
-        allowProviderCreate: true,
-      },
-      () => {
-        throw e.DATABASE_PROVISIONING_FAILED()
-      }
-    )
+    const creation = await createManagedDatabaseUseCase({
+      projectId: input.projectId,
+      environment: input.environment,
+      name: input.name,
+      regionId: serverEnv.NEON_DEFAULT_REGION,
+      userId: context.user.id,
+      idempotencyKey: input.idempotencyKey,
+    })
+    if (creation.kind === "forbidden") throw e.ACCESS_DENIED()
+    if (creation.kind === "name-conflict") throw e.DATABASE_NAME_CONFLICT()
+    if (creation.kind === "provisioning-failed") throw e.DATABASE_PROVISIONING_FAILED()
+    return { database: safeDatabase(creation.resource), operation: safeOperation(creation.operation) }
   })
 
 const deleteDatabase = base
@@ -360,38 +191,10 @@ const retryProvisioning = base
       true
     )
     if (!resource) throw e.MANAGEMENT_REQUIRED()
-    if (resource.status === "ready") {
-      const operation = await findLatestManagedDatabaseOperation({ databaseId: resource.id, type: "create" })
-      if (!operation) throw e.DATABASE_NOT_FOUND()
-      return {
-        database: safeDatabase(resource),
-        operation: safeOperation(operation),
-      }
-    }
-    if (
-      resource.status !== "needs_reconciliation" &&
-      resource.status !== "provisioning"
-    ) {
-      throw e.DATABASE_NOT_FOUND()
-    }
-    const operation = await findLatestManagedDatabaseOperation({ databaseId: resource.id, type: "create" })
-    if (!operation) throw e.DATABASE_NOT_FOUND()
-    return provisionManagedDatabase(
-      {
-        id: resource.id,
-        operationId: operation.id,
-        projectId: resource.projectId,
-        name: resource.name,
-        regionId: resource.regionId,
-        providerProjectId: resource.providerProjectId,
-        providerBranchId: resource.providerBranchId,
-        providerDatabaseName: resource.providerDatabaseName,
-        allowProviderCreate: false,
-      },
-      () => {
-        throw e.DATABASE_PROVISIONING_FAILED()
-      }
-    )
+    const result = await retryManagedDatabaseProvisioning({ resource })
+    if (result.kind === "not-retryable" || result.kind === "missing-operation" || result.kind === "missing-resource") throw e.DATABASE_NOT_FOUND()
+    if (result.kind === "failed") throw e.DATABASE_PROVISIONING_FAILED()
+    return { database: safeDatabase(result.resource), operation: safeOperation(result.operation) }
   })
 
 const restoreDatabase = base
@@ -407,7 +210,6 @@ const restoreDatabase = base
       throw e.DATABASES_NOT_CONFIGURED()
     const resource = await authorizeDatabase(context.user.id, input.projectId, input.databaseId, true)
     if (!resource) throw e.MANAGEMENT_REQUIRED()
-    if (!resource.providerProjectId || !resource.providerBranchId) throw e.DATABASE_RESTORE_FAILED()
     const result = await restoreManagedDatabaseUseCase({
       resource,
       userId: context.user.id,
@@ -463,41 +265,12 @@ const revealConnection = base
       true
     )
     if (!resource) throw e.MANAGEMENT_REQUIRED()
-    if (resource.status !== "ready") throw e.DATABASE_NOT_FOUND()
-    const credential = await findManagedDatabaseCredential({ databaseId: input.databaseId, purpose: "application" })
-    if (!credential) throw e.DATABASE_NOT_FOUND()
-    const ownerCredential = await findManagedDatabaseCredential({ databaseId: input.databaseId, purpose: "owner" })
-    if (!ownerCredential) throw e.DATABASE_NOT_FOUND()
-    await grantMigrationPrivileges(
-      decryptDatabaseUri(ownerCredential.encryptedUri),
-      resource.providerDatabaseName ?? "neondb",
-      credential.roleName
-    )
-    let directCredential = await findManagedDatabaseCredential({ databaseId: input.databaseId, purpose: "application_unpooled" })
-    if (!directCredential && resource.providerProjectId && resource.providerBranchId && resource.providerDatabaseName) {
-      const uri = await retrieveDirectNeonUri({
-        projectId: resource.providerProjectId,
-        branchId: resource.providerBranchId,
-        databaseName: resource.providerDatabaseName,
-        roleName: credential.roleName,
-        pooledUri: decryptDatabaseUri(credential.encryptedUri),
-      })
-      const stored = await upsertManagedDatabaseCredential({
-        id: randomUUID(), databaseId: input.databaseId, purpose: "application_unpooled",
-        roleName: credential.roleName, encryptedUri: encryptDatabaseUri(uri),
-      })
-      directCredential = stored
-    }
-    await recordManagedDatabaseAudit({
-      id: randomUUID(),
-      databaseId: input.databaseId,
-      actorId: context.user.id,
-      action: "connection.reveal",
-    })
+    const result = await revealManagedDatabaseConnection({ resource, userId: context.user.id })
+    if (result.kind === "not-ready" || result.kind === "missing-credential") throw e.DATABASE_NOT_FOUND()
     return {
-      runtime: { variableName: "DATABASE_URL", uri: decryptDatabaseUri(credential.encryptedUri) },
-      migration: directCredential
-        ? { variableName: "DATABASE_URL_UNPOOLED", uri: decryptDatabaseUri(directCredential.encryptedUri) }
+      runtime: { variableName: "DATABASE_URL", uri: result.runtimeUri },
+      migration: result.migrationUri
+        ? { variableName: "DATABASE_URL_UNPOOLED", uri: result.migrationUri }
         : null,
     }
   })
@@ -515,9 +288,9 @@ const listSchemas = base
       input.databaseId
     )
     if (!resource) throw e.DATABASE_NOT_FOUND()
-    if (resource.status !== "ready") throw e.DATABASE_NOT_FOUND()
-    const uri = await viewerUri(input.databaseId)
-    return { schemas: await listDatabaseSchemas(uri) }
+    const result = await inspectManagedDatabaseSchemas({ resource })
+    if (result.kind === "not-ready") throw e.DATABASE_NOT_FOUND()
+    return { schemas: result.schemas }
   })
 
 const listTables = base
@@ -537,13 +310,9 @@ const listTables = base
       input.databaseId
     )
     if (!resource) throw e.DATABASE_NOT_FOUND()
-    if (resource.status !== "ready") throw e.DATABASE_NOT_FOUND()
-    return {
-      tables: await listDatabaseTables(
-        await viewerUri(input.databaseId),
-        input.schema
-      ),
-    }
+    const result = await inspectManagedDatabaseTables({ resource, schema: input.schema })
+    if (result.kind === "not-ready") throw e.DATABASE_NOT_FOUND()
+    return { tables: result.tables }
   })
 
 const selectRows = base
@@ -566,21 +335,16 @@ const selectRows = base
       input.databaseId
     )
     if (!resource) throw e.DATABASE_NOT_FOUND()
-    if (resource.status !== "ready") throw e.DATABASE_NOT_FOUND()
-    return await selectDatabaseRows(
-      await viewerUri(input.databaseId),
-      input.schema,
-      input.table,
-      input.page,
-      input.pageSize
-    )
+    const result = await inspectManagedDatabaseRows({
+      resource,
+      schema: input.schema,
+      table: input.table,
+      page: input.page,
+      pageSize: input.pageSize,
+    })
+    if (result.kind === "not-ready") throw e.DATABASE_NOT_FOUND()
+    return result.result
   })
-
-async function viewerUri(databaseId: string) {
-  const credential = await findManagedDatabaseCredential({ databaseId, purpose: "viewer" })
-  if (!credential) throw new Error("Viewer connection unavailable")
-  return decryptDatabaseUri(credential.encryptedUri)
-}
 
 function safeDatabase(resource: ManagedDatabaseResource) {
   return {
