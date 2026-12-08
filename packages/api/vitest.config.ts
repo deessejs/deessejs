@@ -28,15 +28,27 @@ const config: UserConfig = {
     alias: [
       {
         find: /^@workspace\/database\/schema$/,
-        replacement: fileURLToPath(new URL("../database/src/schema/index.ts", import.meta.url)),
+        replacement: fileURLToPath(
+          new URL("../database/src/schema/index.ts", import.meta.url)
+        ),
+      },
+      {
+        find: /^@workspace\/database\/queries\/design-system$/,
+        replacement: fileURLToPath(
+          new URL("../database/src/queries/design-system.ts", import.meta.url)
+        ),
       },
       {
         find: /^@workspace\/database$/,
-        replacement: fileURLToPath(new URL("../database/src/index.ts", import.meta.url)),
+        replacement: fileURLToPath(
+          new URL("../database/src/index.ts", import.meta.url)
+        ),
       },
       {
         find: /^drizzle-orm$/,
-        replacement: fileURLToPath(new URL("../database/node_modules/drizzle-orm", import.meta.url)),
+        replacement: fileURLToPath(
+          new URL("../database/node_modules/drizzle-orm", import.meta.url)
+        ),
       },
     ],
   },

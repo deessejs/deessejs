@@ -21,7 +21,9 @@ async function servePublishedDesignSystem(c: Context<ApiEnv>) {
   const entries = await listPublishedDesignSystemEntries()
   const items = entries.map((entry) => ({
     ...entry,
-    previewPath: entry.previewPath ? `${API_BASE_PATH}${entry.previewPath}` : null,
+    previewPath: entry.previewPath
+      ? `${API_BASE_PATH}${entry.previewPath}`
+      : null,
   }))
   c.header("Cache-Control", "no-store")
   return c.json({ items })
@@ -40,7 +42,8 @@ async function serveRegistryIndex(c: Context<ApiEnv>) {
 
 async function serveRegistryItem(c: Context<ApiEnv>) {
   const path = c.req.path.slice(`${API_BASE_PATH}/r/`.length)
-  if (path.endsWith("/preview.webp")) return serveVersionedRegistryPreview(c, path.split("/"))
+  if (path.endsWith("/preview.webp"))
+    return serveVersionedRegistryPreview(c, path.split("/"))
   if (!path.endsWith(".json")) return c.text("Not found", 404)
   const segments = path.slice(0, -5).split("/")
   if (isVersionedRegistryPath(segments))
@@ -48,12 +51,18 @@ async function serveRegistryItem(c: Context<ApiEnv>) {
   return serveNamedRegistryItem(c, segments)
 }
 
-async function serveVersionedRegistryPreview(c: Context<ApiEnv>, segments: string[]) {
-  if (segments.length !== 5 || segments[0] !== "versions" || (segments[1] !== "components" && segments[1] !== "sections") || segments[4] !== "preview.webp") return c.notFound()
+async function serveVersionedRegistryPreview(
+  c: Context<ApiEnv>,
+  segments: string[]
+) {
+  if (segments.length !== 5) return c.notFound()
+  if (segments[0] !== "versions") return c.notFound()
+  const kind = getDesignSystemRegistryKind(segments[1])
+  if (!kind || segments[4] !== "preview.webp") return c.notFound()
   const versionText = segments[3]
   if (!versionText || !/^[1-9][0-9]*$/.test(versionText)) return c.notFound()
   const image = await getPublishedRegistryImage({
-    kind: segments[1] === "components" ? "component" : "section",
+    kind,
     slug: segments[2] ?? "",
     version: Number(versionText),
   })
@@ -63,8 +72,17 @@ async function serveVersionedRegistryPreview(c: Context<ApiEnv>, segments: strin
   c.header("Cache-Control", "public, max-age=31536000, immutable")
   c.header("Content-Type", "image/webp")
   c.header("X-Content-Type-Options", "nosniff")
-  if (result.contentLength !== undefined) c.header("Content-Length", String(result.contentLength))
+  if (result.contentLength !== undefined)
+    c.header("Content-Length", String(result.contentLength))
   return c.body(Readable.toWeb(result.body))
+}
+
+function getDesignSystemRegistryKind(
+  segment: string | undefined
+): "component" | "section" | null {
+  if (segment === "components") return "component"
+  if (segment === "sections") return "section"
+  return null
 }
 
 function isVersionedRegistryPath(segments: string[]): boolean {
