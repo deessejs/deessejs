@@ -1,18 +1,4 @@
-import {
-  completeTemplateImageUpload as completeTemplateImageUploadRow,
-  createTemplateImageObject,
-  createTemplateImageUpload as createTemplateImageUploadRow,
-  deleteTemplateImageStorageObject,
-  deleteTemplateImageUpload,
-  detachSupersededTemplatePublicationImages,
-  findTemplateImageMemberRole,
-  findTemplateImageObjectKey,
-  findTemplateImagePlatformRole,
-  findTemplateImageTarget,
-  findTemplateImageUpload,
-  listExpiredTemplateImageUploads,
-  transitionPendingTemplatePublicationImage,
-} from "@workspace/database/queries/template-images"
+import { completeTemplateImageUpload as completeTemplateImageUploadRow, createTemplateImageObject, createTemplateImageUpload as createTemplateImageUploadRow, deleteTemplateImageStorageObject, deleteTemplateImageUpload, detachSupersededTemplatePublicationImages, findTemplateImageMemberRole, findTemplateImageObjectKey, findTemplateImagePlatformRole, findTemplateImageTarget, findTemplateImageUpload, listExpiredTemplateImageUploads, transitionPendingTemplatePublicationImage } from "@workspace/database/queries/template/images"
 import { hasManagingRole } from "@workspace/auth/organization/roles"
 
 export interface TemplateImageUpload {

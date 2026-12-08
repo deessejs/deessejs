@@ -1,11 +1,4 @@
-import {
-  getCommunityTemplateCatalogRow,
-  getPlatformTemplateCatalogRow,
-  listCommunityTemplateCatalogRows,
-  listPlatformTemplateCatalogRows,
-  resolveCommunityTemplateCatalogRow,
-  resolvePlatformTemplateCatalogRow,
-} from "@workspace/database/queries/template-catalog"
+import { getCommunityTemplateCatalogRow, getPlatformTemplateCatalogRow, listCommunityTemplateCatalogRows, listPlatformTemplateCatalogRows, resolveCommunityTemplateCatalogRow, resolvePlatformTemplateCatalogRow } from "@workspace/database/queries/template/catalog"
 
 export interface PlatformTemplateCatalogRow {
   id: string

@@ -13,7 +13,7 @@ test("Core accepts named query entrypoints and their types", () => {
     inspect(
       "core",
       "packages/core/src/templates/catalog.ts",
-      'import { listTemplates } from "@workspace/database/queries/template";\nimport type { TemplateRow } from "@workspace/database/queries/template";'
+      'import { listTemplates } from "@workspace/database/queries/template/catalog";\nimport type { TemplateRow } from "@workspace/database/queries/template/catalog";'
     ),
     []
   )
@@ -26,9 +26,11 @@ test("Core rejects raw clients, schema, internal paths, and query namespaces", (
     'import { user } from "@workspace/database/schema"',
     'import { db } from "@workspace/database/src/client.js"',
     'import { db } from "packages/database/src/index.js"',
-    'import * as templateQueries from "@workspace/database/queries/template"',
-    'import { listTemplates as query } from "@workspace/database/queries/template"; export { query as listPublicTemplates }',
-    'import { listTemplates as query } from "@workspace/database/queries/template"; const localAlias = query; export { localAlias }',
+    'import * as templateQueries from "@workspace/database/queries/template/catalog"',
+    'import { listTemplates } from "@workspace/database/queries/template/../catalog"',
+    'import { listTemplates } from "@workspace/database/queries/template//catalog"',
+    'import { listTemplates as query } from "@workspace/database/queries/template/catalog"; export { query as listPublicTemplates }',
+    'import { listTemplates as query } from "@workspace/database/queries/template/catalog"; const localAlias = query; export { localAlias }',
     'export { db } from "@workspace/database"',
     'export * from "../../database/src/index.js"',
     'const database = await import("@workspace/database")',
@@ -48,12 +50,13 @@ test("Core rejects raw clients, schema, internal paths, and query namespaces", (
 
 test("API rejects all database workspace imports including named query and type imports", () => {
   const fixtures = [
-    'import { listTemplates } from "@workspace/database/queries/template"',
-    'import type { TemplateRow } from "@workspace/database/queries/template"',
+    'import { listTemplates } from "@workspace/database/queries/template/catalog"',
+    'import type { TemplateRow } from "@workspace/database/queries/template/catalog"',
+    'import * as queries from "@workspace/database/queries/template/catalog"',
     'import { db } from "@workspace/database"',
     'import { schema } from "@workspace/database/schema"',
     'export * from "../../database/src/index.js"',
-    'const database = await import("@workspace/database/queries/template")',
+    'const database = await import("@workspace/database/queries/template/catalog")',
     'const suffix = "database"; const database = await import("@workspace/" + suffix)',
     'const database = require("packages/database/src/index.js")',
     'const load = require; load("@workspace/database")',

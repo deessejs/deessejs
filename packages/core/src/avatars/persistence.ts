@@ -1,22 +1,6 @@
-import {
-  deleteAvatarObjectRow,
-  deleteAvatarStorageObject as deleteAvatarStorageObjectRow,
-  deleteAvatarUploadRow,
-  findAvatarObjectKey,
-  findAvatarStorageObject,
-  findAvatarUpload as findAvatarUploadRow,
-  findOrganizationAvatar as findOrganizationAvatarRow,
-  findUserAvatar as findUserAvatarRow,
-  insertAvatarObject,
-  insertAvatarUpload,
-  listExpiredAvatarObjects as listExpiredAvatarObjectsRows,
-  listExpiredAvatarUploads as listExpiredAvatarUploadsRows,
-  markAvatarObjectForCleanupNow,
-  markAvatarUploadForCleanup,
-  withAvatarPromotionTransaction,
-  removeOrganizationAvatarReference,
-  removeUserAvatarReference,
-} from "@workspace/database/queries/avatars"
+import { deleteAvatarObjectRow, deleteAvatarStorageObject as deleteAvatarStorageObjectRow, findAvatarObjectKey, findAvatarStorageObject, findAvatarUpload as findAvatarUploadRow, insertAvatarObject, insertAvatarUpload } from "@workspace/database/queries/avatars/uploads"
+import { deleteAvatarUploadRow, listExpiredAvatarObjects as listExpiredAvatarObjectsRows, listExpiredAvatarUploads as listExpiredAvatarUploadsRows, markAvatarObjectForCleanupNow, markAvatarUploadForCleanup } from "@workspace/database/queries/avatars/cleanup"
+import { findOrganizationAvatar as findOrganizationAvatarRow, findUserAvatar as findUserAvatarRow, withAvatarPromotionTransaction, removeOrganizationAvatarReference, removeUserAvatarReference } from "@workspace/database/queries/avatars/references"
 import { hasManagingRole } from "@workspace/auth/organization/roles"
 
 export interface AvatarUpload {

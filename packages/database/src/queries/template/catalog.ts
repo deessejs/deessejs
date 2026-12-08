@@ -1,10 +1,8 @@
 import { and, asc, eq } from "drizzle-orm"
-import { db } from "../client.js"
-import {
-  templatePublications,
-  templateRepositorySnapshots,
-  templates,
-} from "../schema/index.js"
+
+import { db } from "../../client.js"
+
+import { templatePublications, templateRepositorySnapshots, templates } from "../../schema/index.js"
 
 export async function listPlatformTemplateCatalogRows() {
   return db

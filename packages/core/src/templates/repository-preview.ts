@@ -4,7 +4,7 @@ import {
   parseTemplateDescriptor,
   type TemplateSourceAdapter,
 } from "@workspace/registry/v1"
-import { insertReadyTemplatePreview } from "@workspace/database/queries/template-assets"
+import { insertReadyTemplatePreview } from "@workspace/database/queries/template/assets"
 import {
   resolveTemplateImageStorage,
   type TemplateImageStorageProvider,

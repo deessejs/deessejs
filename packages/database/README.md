@@ -35,6 +35,9 @@ A table that is not exported from the schema barrel does not exist for the adapt
 |---|---|---|
 | `.` | `@workspace/database` | The `db` client and the schema barrel |
 | `./schema` | `@workspace/database/schema` | The tables, on their own |
+| `./queries/<domain>/<query>` | `@workspace/database/queries/<domain>/<query>` | An explicit, named persistence operation entrypoint |
+
+Query entrypoints are grouped by domain, for example `@workspace/database/queries/organization/membership` and `@workspace/database/queries/template/catalog`. Core imports named query operations from these entrypoints. API must call Core and must not import Database. There is no query barrel or legacy flat query subpath; all in-repository consumers move with the exports.
 
 ## Commands
 

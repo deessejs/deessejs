@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it } from "vitest"
 import { serverEnv } from "@workspace/env/server"
 import { db } from "../src/client.js"
 import { templateRepositorySnapshots, templates } from "../src/schema/index.js"
-import { withOrganizationTemplateMutation } from "../src/queries/organization-templates.js"
+import { withOrganizationTemplateMutation } from "../src/queries/organization/templates.js"
 import { organization } from "../src/schema/auth.js"
 
 describe.skipIf(!serverEnv.TEST_DATABASE_URL)("organization template transaction rollback", () => {

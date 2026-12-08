@@ -1,7 +1,4 @@
-import {
-  withTemplatePublicationReview,
-  type TemplatePublicationReviewTransaction,
-} from "@workspace/database/queries/template-publications"
+import { withTemplatePublicationReview, type TemplatePublicationReviewTransaction } from "@workspace/database/queries/template/publications"
 
 function hasActiveImageReference(state: Awaited<ReturnType<TemplatePublicationReviewTransaction["getImageReferenceState"]>>) {
   return state.hasWorkingReference || state.hasCurrentPublication || state.hasPendingPublication

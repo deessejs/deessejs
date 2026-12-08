@@ -20,7 +20,7 @@ const { transaction, withTransaction, acquireRepository, storePreview, memberFor
   memberForUser: vi.fn(),
 }))
 
-vi.mock("@workspace/database/queries/organization-templates", () => ({
+vi.mock("@workspace/database/queries/organization/templates", () => ({
   findOrganizationTemplateForSubmission: vi.fn(),
   listCurrentOrganizationTemplatePublicationRows: vi.fn(),
   listOrganizationTemplatePublicationRows: vi.fn(),
@@ -28,7 +28,7 @@ vi.mock("@workspace/database/queries/organization-templates", () => ({
   withOrganizationTemplateMutation: withTransaction,
 }))
 
-vi.mock("@workspace/database/queries/organization", () => ({
+vi.mock("@workspace/database/queries/organization/membership", () => ({
   findOrganizationForMember: vi.fn(),
   findOrganizationForMemberById: memberForUser,
   findOrganizationsForMember: vi.fn(),

@@ -1,12 +1,10 @@
 import { and, asc, desc, eq, isNotNull, max, sql } from "drizzle-orm"
-import { db } from "../client.js"
-import {
-  designSystemDrafts,
-  designSystemItems,
-  designSystemPublicationEvents,
-  designSystemVersions,
-} from "../schema/design-system.js"
-import { user } from "../schema/auth.js"
+
+import { db } from "../../client.js"
+
+import { designSystemDrafts, designSystemItems, designSystemPublicationEvents, designSystemVersions } from "../../schema/design-system.js"
+
+import { user } from "../../schema/auth.js"
 
 export type GlobalAdminPredicate = { actorId: string; requiredRole: "admin" }
 

@@ -1,19 +1,6 @@
-import {
-  findGitHubAppWorkspaceById,
-  findGitHubAppWorkspaceBySlug,
-  findGitHubAppInstallation,
-  findGitHubAccountTokenExpiry,
-  findGitHubInstallationId,
-  findGitHubProject,
-  findLatestGitHubProjectCheck,
-  importGitHubProject,
-  listGitHubProjectChecks,
-  listGitHubProjects,
-  renameGitHubProject,
-  deleteGitHubAppInstallation,
-  hasGitHubUserConnection,
-  upsertGitHubAppInstallation,
-} from "@workspace/database/queries/github-app"
+import { findGitHubAppWorkspaceById, findGitHubAppWorkspaceBySlug, findGitHubProject, findLatestGitHubProjectCheck, importGitHubProject, listGitHubProjectChecks, listGitHubProjects, renameGitHubProject } from "@workspace/database/queries/github-app/projects"
+import { findGitHubAppInstallation, findGitHubInstallationId, deleteGitHubAppInstallation, upsertGitHubAppInstallation } from "@workspace/database/queries/github-app/installations"
+import { findGitHubAccountTokenExpiry, hasGitHubUserConnection } from "@workspace/database/queries/github-app/connections"
 
 export interface GitHubAppWorkspace {
   id: string

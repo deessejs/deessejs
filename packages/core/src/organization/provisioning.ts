@@ -1,9 +1,5 @@
 import { randomUUID } from "node:crypto"
-import {
-  deleteOrganizationById,
-  deleteOrganizationIfProvisioningPending,
-  findOrganizationBySlug as findOrganizationBySlugQuery,
-} from "@workspace/database/queries/organization"
+import { deleteOrganizationById, deleteOrganizationIfProvisioningPending, findOrganizationBySlug as findOrganizationBySlugQuery } from "@workspace/database/queries/organization/provisioning"
 import { createOrganization as createOrganizationWithPlugin } from "@workspace/auth/organization/create"
 import type { CreatedOrganization } from "@workspace/auth/organization/create"
 import {

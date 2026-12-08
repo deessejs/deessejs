@@ -8,7 +8,7 @@ const PACKAGES = ["core", "api"]
 const SOURCE_EXTENSIONS = new Set([".cjs", ".cts", ".js", ".jsx", ".mjs", ".mts", ".ts", ".tsx"])
 const IGNORED_DIRECTORIES = new Set([".next", ".turbo", "coverage", "dist", "node_modules"])
 const DATABASE_PACKAGE = "@workspace/database"
-const QUERY_ENTRYPOINT = /^@workspace\/database\/queries\/[a-z][a-z0-9-]*$/
+const QUERY_ENTRYPOINT = /^@workspace\/database\/queries\/[a-z][a-z0-9-]*(?:\/[a-z][a-z0-9-]*)*$/
 
 function normalized(value) {
   return value.split(sep).join("/")

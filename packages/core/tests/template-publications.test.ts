@@ -17,7 +17,7 @@ const { transaction, withReview } = vi.hoisted(() => ({
   withReview: vi.fn(),
 }))
 
-vi.mock("@workspace/database/queries/template-publications", () => ({
+vi.mock("@workspace/database/queries/template/publications", () => ({
   withTemplatePublicationReview: withReview,
 }))
 

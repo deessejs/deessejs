@@ -1,11 +1,5 @@
 import type { ProjectInquirySubmissionV1 } from "@workspace/contracts/v1"
-import {
-  findProjectInquiryById,
-  findProjectInquiryByIdempotencyKey,
-  insertProjectInquiry,
-  listProjectInquiries,
-  updateProjectInquiryStatus,
-} from "@workspace/database/queries/project-inquiries"
+import { findProjectInquiryById, findProjectInquiryByIdempotencyKey, insertProjectInquiry, listProjectInquiries, updateProjectInquiryStatus } from "@workspace/database/queries/project-inquiries/records"
 
 export const PROJECT_INQUIRY_STATUSES = [
   "new",

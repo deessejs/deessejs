@@ -1,9 +1,4 @@
-import {
-  deleteManagedReleaseUploads,
-  listExpiredManagedReleaseUploads,
-  listManagedReleaseUploadCleanupCandidates,
-  markExpiredManagedReleaseUploads,
-} from "@workspace/database/queries/managed-releases"
+import { deleteManagedReleaseUploads, listExpiredManagedReleaseUploads, listManagedReleaseUploadCleanupCandidates, markExpiredManagedReleaseUploads } from "@workspace/database/queries/managed-releases/uploads"
 
 export type ManagedReleaseStagingStore = {
   deleteObject(key: string): Promise<unknown>

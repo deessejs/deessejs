@@ -1,8 +1,4 @@
-import {
-  findOrganizationAvatarImage,
-  findPersonalAvatarImage,
-  isSharedAvatarImage,
-} from "@workspace/database/queries/image-access"
+import { findOrganizationAvatarImage, findPersonalAvatarImage, isSharedAvatarImage } from "@workspace/database/queries/images"
 
 export async function resolveAvatarImageAccess(
   objectId: string,

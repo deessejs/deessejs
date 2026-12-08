@@ -9,7 +9,7 @@ const { transaction, withTransaction } = vi.hoisted(() => ({
   withTransaction: vi.fn(),
 }))
 
-vi.mock("@workspace/database/queries/avatars", () => ({
+vi.mock("@workspace/database/queries/avatars/references", () => ({
   withAvatarPromotionTransaction: withTransaction,
 }))
 
