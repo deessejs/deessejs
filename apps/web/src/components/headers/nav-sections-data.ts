@@ -167,6 +167,11 @@ export const NAV_SECTIONS: ReadonlyArray<NavSection> = [
             description: "The apps, SDKs, and contracts that ship together",
           },
           {
+            label: "Design system",
+            href: "/design-system",
+            description: "Visual rules and examples for DeesseJS web pages",
+          },
+          {
             label: "Stack",
             href: "/stack",
             description:
@@ -185,7 +190,6 @@ export const NAV_SECTIONS: ReadonlyArray<NavSection> = [
     href: "/pricing",
   },
 ]
-
 
 export const isNavActive = (pathname: string, href: string): boolean => {
   if (href === "/") return pathname === "/"
