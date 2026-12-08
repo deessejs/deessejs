@@ -11,7 +11,7 @@ Create an item with a stable lowercase slug, metadata, registry source files, an
 
 Save creates a new draft revision. Validate checks the saved source and preview and returns their SHA-256 content digest. An administrator records a separate approve or reject decision against that exact revision and digest. Publish requires a matching approval. Saving any change requires validation and review again. Publication creates an immutable version. Rollback moves the current public pointer to an existing version; unpublish removes the current public pointer while retaining version history.
 
-TSX source is stored and served as text for shadcn installation. Preview images are normalized to WebP. Draft source and images stay private; only published immutable versions and their version-scoped previews are public. The DeesseJS website, dashboard, and server do not compile, evaluate, import, or execute registry TSX. The initial dependency profile rejects package and registry dependencies.
+TSX source is stored and served as text for shadcn installation. Preview images are normalized to WebP. Draft source and images stay private; only published immutable versions and their version-scoped previews are public. The DeesseJS website, dashboard, and server don’t compile, evaluate, import, or execute registry TSX. The initial dependency profile rejects package and registry dependencies.
 
 ## Public registry paths
 
@@ -31,7 +31,7 @@ Immutable versions use:
 /api/v1/r/versions/sections/{slug}/{version}/preview.webp
 ```
 
-The merged registry index is `/api/v1/r/registry.json`. Drafts are excluded. The Components and Sections pages read published catalogue metadata on each request so publication, rollback, and unpublish are reflected without rebuilding the web app. Registry reads must succeed; the page does not substitute an empty catalogue when the API fails.
+The merged registry index is `/api/v1/r/registry.json`. Drafts are excluded. The Components and Sections pages read published catalogue metadata on each request so publication, rollback, and unpublish appear without rebuilding the web app. Registry reads must succeed; the page doesn’t substitute an empty catalogue when the API fails.
 
 From a project configured for shadcn, install an item using its live registry URL:
 
