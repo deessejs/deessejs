@@ -13,15 +13,15 @@ import {
 import { member, organization } from "@workspace/database/schema"
 import { serverEnv } from "@workspace/env/server"
 
-import { getGitHubUserAccessToken } from "../../core/github-app/user-connection.js"
+import { getGitHubUserAccessToken } from "@workspace/core/integrations/github-app"
 import {
   GitHubRepositoryRequestError,
   listGitHubInstallationRepositories,
-} from "../../core/github-app/repositories.js"
+} from "@workspace/core/integrations/github-app"
 import {
   GitHubProjectConfigRequestError,
   inspectGitHubProjectConfig,
-} from "../../core/github-app/project-config.js"
+} from "@workspace/core/integrations/github-app"
 import { base } from "../base.js"
 import { authGuard } from "../auth-middleware.js"
 

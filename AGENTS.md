@@ -59,6 +59,7 @@ Every workspace has its own guide, linked in the tables below. Read the one that
 | `packages/auth`              | [AGENTS.md](packages/auth/AGENTS.md)                                                    | The Better Auth configuration and every plugin. Source of truth for authentication. |
 | `packages/database`          | [AGENTS.md](packages/database/AGENTS.md)                                                | Drizzle ORM, the Postgres schema, migrations, and the pg-mem test harness.          |
 | `packages/api`               | [AGENTS.md](packages/api/AGENTS.md)                                                     | The Hono server and the oRPC router.                                                |
+| `packages/core`              | [AGENTS.md](packages/core/AGENTS.md)                                                    | Product-domain services and orchestration separated from API transport.             |
 | `packages/cache`             | [AGENTS.md](packages/cache/AGENTS.md)                                                   | Private Upstash cache operations and reusable rate-limit helpers.                   |
 | `packages/contracts`         | [AGENTS.md](packages/contracts/AGENTS.md)                                               | Versioned Zod wire contracts shared by the API, the CLI and the web app.            |
 | `packages/registry`          | [AGENTS.md](packages/registry/AGENTS.md)                                                | Template descriptor contracts and shared registry interpretation.                   |
@@ -89,7 +90,7 @@ Each of these has already cost a production bug. Breaking one is not a style que
 
 5. **Organization slugs have a reserved set.** `packages/auth/src/organization/policy.ts` rejects slugs that would shadow a top-level route (`account`, `admin`, `api`, `login`, and so on) plus a few product namespaces. Extend that list there, never in a route handler.
 
-6. **Every registry entry needs a live public GitHub repository.** `packages/api/src/templates.ts` holds the registry rows, and the live fields (license, stars, README, last push) are fetched from GitHub at request time. An entry without a matching repository makes the endpoint fail loudly with a 503.
+6. **The runtime template catalog is persisted.** API template procedures read rows and repository snapshots from `packages/database`; they do not fetch GitHub metadata while serving the catalog. `@workspace/core/templates` owns source URL validation and repository snapshot acquisition, while the API GitHub adapter supplies credentialed REST calls. Invalid sources and provider failures keep their existing API error mapping.
 
 7. **The host allowlist is shared, not duplicated.** `packages/auth/src/host-allowlist.ts` exports `isHostAllowed()`, consumed both by the Better Auth `allowedHosts` and by the CORS middleware in `packages/api/src/index.ts`. Vercel preview access is restricted to the app, web, docs and agent projects in the `aliiibenns-projects` team.
 

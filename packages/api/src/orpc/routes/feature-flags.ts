@@ -13,12 +13,12 @@ import {
 } from "../admin-middleware.js"
 import { authGuard } from "../auth-middleware.js"
 import { base } from "../base.js"
-import { currentFeatureFlagEnvironment } from "../../core/feature-flags/environment.js"
 import {
+  currentFeatureFlagEnvironment,
   FEATURE_FLAGS,
   isFeatureAvailableToUser,
   type FeatureFlagEnvironment,
-} from "../../core/feature-flags/catalog.js"
+} from "@workspace/core/feature-flags"
 
 const environmentUnavailable = () =>
   new ORPCError("SERVICE_UNAVAILABLE", {

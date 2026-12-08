@@ -7,7 +7,7 @@ The DeesseJS server: a Hono application that serves the template registry, the t
 - **`api`**: the Hono app, mounted in the applications at `/api/v1`
 - **`appRouter`**: the oRPC router, served at `/api/v1/rpc`
 - **The Better Auth handler**: mounted at `/api/v1/auth`
-- **The registry**: the curated template rows, enriched at request time with the live GitHub data
+- **The template catalog**: persisted template rows and repository snapshots, projected through stable API contracts
 - **The middleware chain**: request id, secure headers, CORS, logging, session, rate limit, ETag, error handler
 
 ## The paths
@@ -51,7 +51,6 @@ const { templates } = await orpc.templates.list()
 | `.` | `@workspace/api` | The `api` app, the `appRouter`, the path constants |
 | `./router` | `@workspace/api/router` | The oRPC router, used to build a typed client |
 | `./base-path` | `@workspace/api/base-path` | The path constants |
-| `./templates-labels` | `@workspace/api/templates-labels` | The human labels of the registry axes |
 
 ## Commands
 
@@ -67,7 +66,7 @@ pnpm lint
 ## Notes
 
 - This is the server-side composition boundary for applications. App code calls its typed procedures through clients; it does not import runtime authentication or database implementations directly. The API mounts auth endpoints and coordinates database-backed operations.
-- The registry rows are static, the registry data is live: the license, the stars, the README and the last push come from GitHub at request time. A row without a matching public repository makes the endpoint fail loudly with a 503.
+- The catalog reads persisted template rows and repository snapshots. Template source policy and provider operations live in `@workspace/core`; the API retains request checks, role enforcement and wire error mapping.
 - The Better Auth mount has to stay aligned with `AUTH_BASE_PATH` in `@workspace/auth`. A mismatch makes every auth URL return 404 in production.
 - If an API feature needs to send email, delegate delivery and templates to [`@workspace/email`](../email/README.md). Do not add a provider client or template to the API; the API guide describes the ownership boundary.
 

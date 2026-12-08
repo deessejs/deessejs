@@ -19,18 +19,18 @@ import {
   createGitHubPkceChallenge,
   readGitHubOAuthState,
   signGitHubOAuthState,
-} from "../../core/github-app/oauth-state.js"
+} from "@workspace/core/integrations/github-app"
 import {
   createGitHubInstallState,
   readGitHubInstallState,
   signGitHubInstallState,
-} from "../../core/github-app/install-state.js"
+} from "@workspace/core/integrations/github-app"
 import {
   exchangeGitHubAuthorizationCode,
   fetchGitHubUser,
   getGitHubUserAccessToken,
   saveGitHubUserConnection,
-} from "../../core/github-app/user-connection.js"
+} from "@workspace/core/integrations/github-app"
 import type { ApiEnv } from "../env.js"
 
 const GITHUB_API_VERSION = "2022-11-28"

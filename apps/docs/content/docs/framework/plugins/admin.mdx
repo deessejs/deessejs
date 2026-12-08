@@ -1,0 +1,98 @@
+---
+title: Add an Admin page
+description: Register a custom page in the built-in Admin navigation and check access on the server.
+---
+
+The optional `deesse/plugins/admin` plugin adds an Overview page and the Better Auth Admin server plugin. It doesn't discover pages from feature plugins. Import page definitions explicitly and pass them through `admin({ pages })` when building the runtime.
+
+## Register the built-in Admin plugin
+
+The shipped Blog plugin exports a practical page definition at `deesse/plugins/blog/admin`. The first-party example registers both plugins in `apps/web/plugins.ts`:
+
+```ts
+import { admin } from "deesse/plugins/admin"
+import { blogPlugin } from "deesse/plugins/blog"
+import { blogAdminPages } from "deesse/plugins/blog/admin"
+
+export const plugins = [blogPlugin(), admin({ pages: [...blogAdminPages] })] as const
+```
+
+`admin({ pages })` adds the Overview and configured pages. It validates page paths and rejects duplicates. Each page's `path` sets its Admin navigation URL under `/admin`. The navigation displays its `title`.
+
+## Add a page and server-side authorization
+
+Create a server-renderable React component and a page definition. The `authorize` callback receives the authenticated user's ID and email, session, request, and route parameters. Return `allow`, `unauthenticated`, or `forbidden`:
+
+```tsx
+import { adminPage } from "deesse/plugins/admin"
+
+function ReportsPage() {
+  return <section><h2>Reports</h2><p>Monthly usage summary</p></section>
+}
+
+export const reportsAdminPage = adminPage({
+  path: "reports",
+  title: "Reports",
+  component: ReportsPage,
+  group: "Operations",
+  order: 20,
+  authorize: async ({ user }) => user.email.endsWith("@example.com") ? "allow" : "forbidden",
+})
+```
+
+Add `reportsAdminPage` to the page list in `admin({ pages: [...] })`. The `group` and `order` fields store page metadata. The built-in sidebar sorts pages by `order` and displays each title. It doesn't render group headings.
+
+For example, place the definition in `apps/web/plugins/reports-admin-page.tsx` and add it alongside the other registrations:
+
+```ts
+import { admin } from "deesse/plugins/admin"
+import { reportsAdminPage } from "./plugins/reports-admin-page.js"
+
+export const plugins = [admin({ pages: [reportsAdminPage] })] as const
+```
+
+The built-in renderer resolves the session first. It redirects anonymous users to `signInPath`. It displays an access-denied page when a signed-in user lacks the `admin` role. After checking that role, it invokes the page's optional `authorize` callback. Use this callback for an extra server-side rule. Keep the global Admin role check in place. Add separate authorization to every API procedure that the page calls.
+
+## Mount a route
+
+Install the optional peers when using the React Admin interface:
+
+```sh
+pnpm add react react-dom next @deessejs/ui
+```
+
+Create `src/app/admin/[[...slug]]/page.tsx` in a Next.js App Router application:
+
+```tsx
+import { AdminPage } from "deesse/plugins/admin/next"
+import { deesse } from "@/lib/deesse"
+
+export default async function AdminRoute({
+  params,
+}: {
+  params: Promise<{ slug?: string[] }>
+}) {
+  const { slug } = await params
+  return <AdminPage runtime={deesse} path={slug?.join("/") ?? "/"} signInPath="/login" />
+}
+```
+
+`AdminPage` renders the configured component, returns not-found for an unregistered path, redirects anonymous users, and denies users who fail the role or page checks. Next.js runs this async Server Component on the server.
+
+## Load the component styles
+
+In the app's global CSS, register Tailwind and the two component sources:
+
+```css
+@import "tailwindcss";
+@import "@deessejs/ui/tailwind.css";
+@import "deesse/plugins/admin/styles.css";
+```
+
+The Admin styles entry registers the component source with Tailwind CSS v4. It doesn't replace the app's theme or global styles. Plugins that expose an API or have no UI need no component imports.
+
+## Related source
+
+- [Admin plugin exports](https://github.com/deessejs/deessejs/blob/b7f0c34093071b88442feabf1a0ab92f08e18604/apps/deesse/src/plugins/admin/index.ts)
+- [Next.js Admin renderer](https://github.com/deessejs/deessejs/blob/b7f0c34093071b88442feabf1a0ab92f08e18604/apps/deesse/src/plugins/admin/next.tsx)
+- [First-party Blog page registration](https://github.com/deessejs/deessejs/blob/b7f0c34093071b88442feabf1a0ab92f08e18604/examples/next-shadcn-admin/apps/web/plugins.ts)

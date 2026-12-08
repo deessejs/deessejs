@@ -73,7 +73,7 @@ export const columns = column.columns([
     enableSorting: false,
     cell: ({ getValue }) => (
       <span className="text-muted-foreground">
-        {getValue().length ? getValue().join(", ") : "—"}
+        {getValue().length ? getValue().join(", ") : "-"}
       </span>
     ),
   }),
@@ -89,7 +89,7 @@ export const columns = column.columns([
     sortUndefined: "last",
     cell: ({ getValue }) => (
       <span className="block text-right tabular-nums">
-        {getValue()?.toLocaleString("en-US") ?? "—"}
+        {getValue()?.toLocaleString("en-US") ?? "-"}
       </span>
     ),
   }),
