@@ -3,20 +3,14 @@ import { z } from "zod"
 import { TEMPLATE_IMAGE_FILENAMES } from "@workspace/core/templates/image-names"
 import { CATEGORY_SLUGS } from "@workspace/core/templates/labels"
 import {
-  acquireTemplateRepository,
-  InvalidTemplateSourceError,
-  TemplateSourceFetchError,
-  storeTemplateRepositoryPreview,
   createAdminPlatformTemplate,
-  listAdminPlatformTemplates,
-  platformTemplateSlugExists,
+  listAdminPlatformTemplatesForCaller,
   updateAdminPlatformTemplate,
   deletePlatformTemplateDraft,
 } from "@workspace/core/templates"
 import { adminProcedure } from "../../admin-middleware.js"
 import { API_BASE_PATH } from "../../../constants/base-path.js"
 import { serverEnv } from "@workspace/env/server"
-import { getManagedTemplateReleaseSummaries } from "@workspace/core/managed-releases/providers"
 import { getAvatarStorage } from "@workspace/core/avatars/storage"
 import { githubTemplateRepositoryProvider } from "@workspace/core/integrations/github"
 import { createGitHubTemplateSourceAdapter } from "@workspace/registry/v1"
@@ -101,39 +95,19 @@ function hasPostgresCode(error: unknown, code: string): boolean {
   return false
 }
 
-async function acquirePlatformTemplateSource(
-  sourceType: "github" | "managed",
-  repositoryUrl: string | undefined
-) {
-  if (sourceType === "managed") {
-    if (repositoryUrl) throw new InvalidTemplateSourceError()
-    return null
-  }
-  if (!repositoryUrl) throw new InvalidTemplateSourceError()
-  return acquireTemplateRepository(repositoryUrl, githubTemplateRepositoryProvider)
-}
-
 export const list = adminProcedure
   .output(adminTemplatesList)
-  .handler(async () => {
-    const { rows, publicationIds } = await listAdminPlatformTemplates()
-
-    const managedIds = rows
-      .filter((row) => row.sourceType === "managed")
-      .map((row) => row.id)
-    const releaseSummaries =
-      await getManagedTemplateReleaseSummaries(managedIds)
-    const templatesWithPublicationHistory = new Set(publicationIds)
+  .handler(async ({ context }) => {
+    const listed = await listAdminPlatformTemplatesForCaller({ userId: context.user.id })
+    if (listed.kind === "forbidden") throw new ORPCError("FORBIDDEN")
+    const templatesWithPublicationHistory = new Set(listed.publicationIds)
     return {
-      templates: rows.map((row) => ({
+      templates: listed.rows.map((row) => ({
         ...row,
-        installable:
-          row.sourceType === "github" || releaseSummaries.has(row.id),
         fetchedAt: row.fetchedAt?.toISOString() ?? null,
         imageUrl: row.imageObjectId
           ? `${serverEnv.API_BASE_URL}${API_BASE_PATH}/images/${row.imageObjectId}`
           : null,
-        previewImageUrl: releaseSummaries.get(row.id)?.previewImageUrl ?? null,
         hasPublicationHistory: templatesWithPublicationHistory.has(row.id),
       })),
     }
@@ -144,55 +118,28 @@ export const create = adminProcedure
   .input(createTemplateInput)
   .output(createTemplateOutput)
   .handler(async ({ context, input, errors }) => {
-    if (await platformTemplateSlugExists(input.slug))
-      throw errors.TEMPLATE_SLUG_CONFLICT()
-
-    let acquired: Awaited<ReturnType<typeof acquireTemplateRepository>> | null =
-      null
-    try {
-      acquired = await acquirePlatformTemplateSource(
-        input.sourceType,
-        input.repositoryUrl
-      )
-    } catch (error) {
-      if (error instanceof InvalidTemplateSourceError) {
-        throw errors.TEMPLATE_GITHUB_SOURCE_INVALID()
-      }
-      if (error instanceof TemplateSourceFetchError) {
-        throw errors.TEMPLATE_GITHUB_FETCH_FAILED()
-      }
-      throw error
-    }
-
-    const repositoryPreview = acquired
-      ? await storeTemplateRepositoryPreview(
-          { owner: acquired.owner, repo: acquired.repo },
-          {
-            source: createGitHubTemplateSourceAdapter(),
-            storage: () => getAvatarStorage(),
-          }
-        )
-      : null
-
     try {
       const created = await createAdminPlatformTemplate({
         userId: context.user.id,
         slug: input.slug,
         name: input.name,
-        descriptionOverride: input.descriptionOverride || null,
-        owner: acquired?.owner ?? null,
-        repo: acquired?.repo ?? null,
+        descriptionOverride: input.descriptionOverride,
+        repositoryUrl: input.repositoryUrl,
         sourceType: input.sourceType,
         category: input.category,
         labels: input.labels,
-        licenseFallback: input.licenseFallback || null,
+        licenseFallback: input.licenseFallback,
         access: input.access,
-        imageName: input.imageName ?? null,
-        previewImageObjectId: repositoryPreview,
-        snapshot: acquired?.snapshot ?? null,
+        imageName: input.imageName,
+      }, {
+        repositoryProvider: githubTemplateRepositoryProvider,
+        previewSource: createGitHubTemplateSourceAdapter(),
+        previewStorage: () => getAvatarStorage(),
       })
       if (created.kind === "forbidden") throw new ORPCError("FORBIDDEN")
       if (created.kind === "conflict") throw errors.TEMPLATE_SLUG_CONFLICT()
+      if (created.kind === "invalid-source") throw errors.TEMPLATE_GITHUB_SOURCE_INVALID()
+      if (created.kind === "fetch-failed") throw errors.TEMPLATE_GITHUB_FETCH_FAILED()
       return created.row
     } catch (error) {
       if (hasPostgresCode(error, "23505")) {

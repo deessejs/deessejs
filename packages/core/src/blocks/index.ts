@@ -1,10 +1,10 @@
 export {
+  createOfficialBlock,
   createOrganizationBlock,
   submitOrganizationBlockRevisionFromSource,
 } from "./use-cases.js"
 export {
   approveBlockPublication,
-  createOfficialBlockPublication,
   createOrganizationBlockDraft,
   findOrganizationBlockPublication,
   listOfficialBlockPublications,

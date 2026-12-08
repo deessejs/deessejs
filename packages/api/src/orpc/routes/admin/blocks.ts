@@ -1,20 +1,11 @@
 import { ORPCError } from "@orpc/server"
 import { z } from "zod"
 import {
-  createOfficialBlockPublication,
+  createOfficialBlock,
   listOfficialBlockPublications,
 } from "@workspace/core/blocks"
-import {
-  createGitHubTemplateSourceAdapter,
-  parseBlockDescriptor,
-} from "@workspace/registry"
-import { parseGitHubRepositoryUrl } from "@workspace/core/templates"
+import { createGitHubTemplateSourceAdapter } from "@workspace/registry"
 import { adminProcedure } from "../../admin-middleware.js"
-
-const cleanDirectory = (value: string) =>
-  value.split("/").filter(Boolean).join("/")
-const descriptorPath = (value: string) =>
-  [cleanDirectory(value), "deesse-block.json"].filter(Boolean).join("/")
 
 export const listOfficial = adminProcedure.handler(async () => {
   const rows = await listOfficialBlockPublications()
@@ -41,51 +32,32 @@ export const createOfficial = adminProcedure
     })
   )
   .handler(async ({ input, context }) => {
-    const repository = parseGitHubRepositoryUrl(input.repositoryUrl)
-    if (!repository) {
-      throw new ORPCError("BAD_REQUEST", {
-        message: "Use a URL for a public GitHub repository.",
-      })
-    }
-    const repositoryUrl = `${repository.owner}/${repository.repo}`
-    const source = createGitHubTemplateSourceAdapter()
-    const revision = await source.resolveRevision(repositoryUrl, "HEAD")
-    const snapshot = await source.resolve({
-      repository: repositoryUrl,
-      ref: revision,
-    })
-    let descriptorValue: unknown
-    try {
-      descriptorValue = JSON.parse(
-        new TextDecoder().decode(
-          await snapshot.readFile(descriptorPath(input.subdirectory))
-        )
-      )
-    } catch {
-      throw new ORPCError("BAD_REQUEST", {
-        message: "The repository must contain a valid deesse-block.json.",
-      })
-    }
-    const parsed = parseBlockDescriptor(descriptorValue)
-    if (!parsed.success) {
-      throw new ORPCError("BAD_REQUEST", {
-        message: parsed.diagnostics.map((item) => item.message).join(" "),
-      })
-    }
-
-    const result = await createOfficialBlockPublication({
+    const result = await createOfficialBlock({
       userId: context.user.id,
       slug: input.slug,
       name: input.name,
       description: input.description,
       category: input.category,
       access: input.access,
-      repositoryUrl,
-      subdirectory: cleanDirectory(input.subdirectory),
-      sourceCommit: snapshot.revision,
-      descriptor: JSON.stringify(parsed.data),
-      reviewedAt: new Date(),
+      repositoryUrl: input.repositoryUrl,
+      subdirectory: input.subdirectory,
+      source: createGitHubTemplateSourceAdapter(),
     })
+    if (result.kind === "invalid-repository") {
+      throw new ORPCError("BAD_REQUEST", {
+        message: "Use a URL for a public GitHub repository.",
+      })
+    }
+    if (result.kind === "invalid-json") {
+      throw new ORPCError("BAD_REQUEST", {
+        message: "The repository must contain a valid deesse-block.json.",
+      })
+    }
+    if (result.kind === "invalid-descriptor") {
+      throw new ORPCError("BAD_REQUEST", {
+        message: result.message,
+      })
+    }
     if (result.kind === "forbidden") throw new ORPCError("FORBIDDEN")
     if (result.kind === "conflict") {
       throw new ORPCError("CONFLICT", {

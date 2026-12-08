@@ -1,9 +1,11 @@
 import { parseBlockDescriptor } from "@workspace/registry/v1"
 import type { TemplateSourceAdapter } from "@workspace/registry/v1"
 import { hasManagingRole } from "@workspace/auth/organization/roles"
+import { getCurrentAdminActor } from "../admin/persistence.js"
 import { findOrganizationForMember } from "../organization/membership.js"
 import {
   createOrganizationBlockDraft,
+  persistOfficialBlockPublication,
   findOrganizationBlockPublication,
   submitOrganizationBlockRevision,
 } from "./persistence.js"
@@ -17,6 +19,53 @@ function parseDescriptor(raw: unknown) {
   return parsed.success
     ? { kind: "valid" as const, descriptor: JSON.stringify(parsed.data) }
     : { kind: "invalid" as const, message: parsed.diagnostics.map((item) => item.message).join(" ") }
+}
+
+export async function createOfficialBlock(input: {
+  userId: string
+  slug: string
+  name: string
+  description: string
+  category: string
+  access: "free" | "paid"
+  repositoryUrl: string
+  subdirectory: string
+  source: TemplateSourceAdapter
+}): Promise<
+  | { kind: "forbidden" }
+  | { kind: "invalid-repository" }
+  | { kind: "invalid-json" }
+  | { kind: "invalid-descriptor"; message: string }
+  | { kind: "conflict" }
+  | { kind: "created"; row: { id: string; slug: string; name: string; sourceCommit: string } | undefined }
+> {
+  if (!(await getCurrentAdminActor(input.userId))) return { kind: "forbidden" }
+  const repository = parseGitHubRepositoryUrl(input.repositoryUrl)
+  if (!repository) return { kind: "invalid-repository" }
+  const repositoryUrl = `${repository.owner}/${repository.repo}`
+  const revision = await input.source.resolveRevision(repositoryUrl, "HEAD")
+  const snapshot = await input.source.resolve({ repository: repositoryUrl, ref: revision })
+  let raw: unknown
+  try {
+    raw = JSON.parse(new TextDecoder().decode(await snapshot.readFile(descriptorPath(input.subdirectory))) )
+  } catch {
+    return { kind: "invalid-json" }
+  }
+  const descriptor = parseDescriptor(raw)
+  if (descriptor.kind === "invalid") return { kind: "invalid-descriptor", message: descriptor.message }
+  return persistOfficialBlockPublication({
+    userId: input.userId,
+    slug: input.slug,
+    name: input.name,
+    description: input.description,
+    category: input.category,
+    access: input.access,
+    repositoryUrl,
+    subdirectory: cleanDirectory(input.subdirectory),
+    sourceCommit: snapshot.revision,
+    descriptor: descriptor.descriptor,
+    reviewedAt: new Date(),
+  })
 }
 
 export async function createOrganizationBlock(input: {

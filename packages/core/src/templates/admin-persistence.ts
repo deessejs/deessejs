@@ -35,7 +35,7 @@ export async function platformTemplateSlugExists(slug: string): Promise<boolean>
   return (await findPlatformTemplateBySlug(slug)) !== null
 }
 
-export async function createAdminPlatformTemplate(input: {
+export async function persistAdminPlatformTemplate(input: {
   userId: string
   slug: string
   name: string
@@ -69,7 +69,7 @@ export async function createAdminPlatformTemplate(input: {
   })
 }
 
-export async function updateAdminPlatformTemplate(input: {
+export async function persistAdminPlatformTemplateUpdate(input: {
   userId: string
   id: string
   name: string

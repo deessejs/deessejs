@@ -9,8 +9,8 @@ export {
 } from "./catalog.js"
 export { currentFeatureFlagEnvironment } from "./environment.js"
 export {
-  findGitHubProjectForMember,
-  getManagedDatabasesFeatureFlagState,
-  setManagedDatabasesFeatureFlagState,
-  type ManagedDatabasesFeatureFlagState,
-} from "./persistence.js"
+  getManagedDatabasesFeatureFlagForCurrentEnvironment,
+  previewManagedDatabasesForCaller,
+  updateManagedDatabasesFeatureFlag,
+} from "./use-cases.js"
+export type { ManagedDatabasesFeatureFlagView } from "./use-cases.js"

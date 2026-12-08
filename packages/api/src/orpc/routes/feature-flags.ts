@@ -5,17 +5,13 @@ import {
   FeatureFlagUpdateV1,
   ManagedDatabasesPilotPreviewV1,
 } from "@workspace/contracts/v1"
-import { getCurrentAdminActor } from "@workspace/core/admin"
 import { adminProcedure } from "../admin-middleware.js"
 import { authGuard } from "../auth-middleware.js"
 import { base } from "../base.js"
 import {
-  currentFeatureFlagEnvironment,
-  FEATURE_FLAGS,
-  isFeatureAvailableToUser,
-  findGitHubProjectForMember,
-  getManagedDatabasesFeatureFlagState,
-  setManagedDatabasesFeatureFlagState,
+  getManagedDatabasesFeatureFlagForCurrentEnvironment,
+  previewManagedDatabasesForCaller,
+  updateManagedDatabasesFeatureFlag,
 } from "@workspace/core/feature-flags"
 
 const environmentUnavailable = () =>
@@ -26,14 +22,11 @@ const environmentUnavailable = () =>
 const state = adminProcedure
   .output(FeatureFlagStateV1)
   .handler(async () => {
-    const resolved = currentFeatureFlagEnvironment()
-    if (resolved.status !== "available") throw environmentUnavailable()
-    const current = await getManagedDatabasesFeatureFlagState(resolved.environment)
+    const result = await getManagedDatabasesFeatureFlagForCurrentEnvironment()
+    if (result.kind === "unavailable") throw environmentUnavailable()
     return {
-      key: "managed-databases" as const,
-      environment: resolved.environment,
-      enabled: current?.enabled ?? FEATURE_FLAGS["managed-databases"].defaultEnabled,
-      updatedAt: current?.updatedAt.toISOString() ?? null,
+      ...result.state,
+      updatedAt: result.state.updatedAt?.toISOString() ?? null,
     }
   })
 
@@ -41,18 +34,14 @@ const update = adminProcedure
   .input(FeatureFlagUpdateV1)
   .output(FeatureFlagStateV1)
   .handler(async ({ input }) => {
-    const resolved = currentFeatureFlagEnvironment()
-    if (resolved.status !== "available") throw environmentUnavailable()
-    const current = await setManagedDatabasesFeatureFlagState({
-      environment: resolved.environment,
+    const result = await updateManagedDatabasesFeatureFlag({
       enabled: input.enabled,
     })
-    if (!current) throw new ORPCError("INTERNAL_SERVER_ERROR")
+    if (result.kind === "unavailable") throw environmentUnavailable()
+    if (result.kind === "failed") throw new ORPCError("INTERNAL_SERVER_ERROR")
     return {
-      key: current.key,
-      environment: resolved.environment,
-      enabled: current.enabled,
-      updatedAt: current.updatedAt.toISOString(),
+      ...result.state,
+      updatedAt: result.state.updatedAt?.toISOString() ?? null,
     }
   })
 
@@ -61,29 +50,17 @@ const pilotPreview = base
   .output(ManagedDatabasesPilotPreviewV1)
   .use(authGuard)
   .handler(async ({ context, input }) => {
-    const project = await findGitHubProjectForMember({
+    const result = await previewManagedDatabasesForCaller({
       projectId: input.projectId,
       userId: context.user.id,
     })
-    if (!project) throw new ORPCError("NOT_FOUND")
-
-    const resolved = currentFeatureFlagEnvironment()
-    if (resolved.status !== "available") throw environmentUnavailable()
-    const current = await getManagedDatabasesFeatureFlagState(resolved.environment)
-    const globallyEnabled =
-      current?.enabled ?? FEATURE_FLAGS["managed-databases"].defaultEnabled
-    if (
-      !isFeatureAvailableToUser({
-        isAdmin: Boolean(await getCurrentAdminActor(context.user.id)),
-        globallyEnabled,
-      })
-    ) {
-      throw new ORPCError("FORBIDDEN")
-    }
+    if (result.kind === "not-found") throw new ORPCError("NOT_FOUND")
+    if (result.kind === "unavailable") throw environmentUnavailable()
+    if (result.kind === "forbidden") throw new ORPCError("FORBIDDEN")
 
     return {
       eligible: true,
-      projectName: project.name,
+      projectName: result.projectName,
       demonstration:
         "This protected preview uses local demonstration data. Neon gating is not live.",
     }

@@ -4,21 +4,12 @@ import {
   OrganizationTemplateCreateInputV1,
   OrganizationTemplatesListResponseV1,
 } from "@workspace/contracts/v1"
-import { hasManagingRole } from "@workspace/auth/organization/roles"
-import { hasOrganizationProEntitlement } from "@workspace/auth/organization/entitlement"
 import {
-  acquireTemplateRepositoryRevision,
+  listOrganizationTemplatesForMember,
   InvalidTemplateSourceError,
-  InvalidTemplatePublicationSourceError,
   TemplateSourceFetchError,
-  validateTemplatePublicationSource,
   deleteOrganizationTemplateDraft,
-  storeTemplateRepositoryPreview,
   createOrganizationTemplate,
-  getOrganizationTemplateForSubmission,
-  listCurrentOrganizationTemplatePublications,
-  listOrganizationTemplatePublications,
-  listOrganizationTemplates,
   submitOrganizationTemplate,
   unpublishOrganizationTemplate,
   withdrawOrganizationTemplateSubmission,
@@ -28,7 +19,6 @@ import { authGuard } from "../../auth-middleware.js"
 import { base } from "../../base.js"
 import { API_BASE_PATH } from "../../../constants/base-path.js"
 import { serverEnv } from "@workspace/env/server"
-import { getManagedTemplateReleaseSummaries } from "@workspace/core/managed-releases/providers"
 import { getAvatarStorage } from "@workspace/core/avatars/storage"
 import { githubTemplateRepositoryProvider } from "@workspace/core/integrations/github"
 import { createGitHubTemplateSourceAdapter } from "@workspace/registry/v1"
@@ -64,38 +54,13 @@ export const list = base
 
   .output(OrganizationTemplatesListResponseV1)
   .handler(async ({ context }) => {
-    const rows = await listOrganizationTemplates(context.organization.id)
-    const currentPublications = await listCurrentOrganizationTemplatePublications(rows.map((row) => row.id))
-    const managedIds = rows
-      .filter((row) => row.sourceType === "managed")
-      .map((row) => row.id)
-    const releaseSummaries = await getManagedTemplateReleaseSummaries(
-      managedIds,
-      {
-        includePreviews: await hasOrganizationProEntitlement(
-          context.user.id,
-          context.organization.id
-        ),
-      }
-    )
-    const currentPublicationByTemplate = new Map(
-      currentPublications.map((publication) => [
-        publication.templateId,
-        publication.id,
-      ])
-    )
-
-    const publications = await listOrganizationTemplatePublications(rows.map((row) => row.id))
-    const latestByTemplate = new Map<string, (typeof publications)[number]>()
-    for (const publication of publications) {
-      if (!latestByTemplate.has(publication.templateId)) {
-        latestByTemplate.set(publication.templateId, publication)
-      }
-    }
+    const catalog = await listOrganizationTemplatesForMember({
+      userId: context.user.id,
+      organizationId: context.organization.id,
+    })
 
     return {
-      templates: rows.map((row) => {
-        const publication = latestByTemplate.get(row.id)
+      templates: catalog.templates.map(({ row, installable, previewImageUrl, currentPublicationId, publication }) => {
         return {
           id: row.id,
           slug: row.slug,
@@ -105,8 +70,7 @@ export const list = base
           owner: row.owner,
           repo: row.repo,
           sourceType: row.sourceType,
-          installable:
-            row.sourceType === "github" || releaseSummaries.has(row.id),
+          installable,
           category: row.category,
           labels: row.labels,
           license: row.licenseFallback ?? row.snapshotLicense ?? "",
@@ -119,11 +83,9 @@ export const list = base
                 imageUrl: `${serverEnv.API_BASE_URL}${API_BASE_PATH}/images/${row.imageObjectId}`,
               }
             : {}),
-          previewImageUrl:
-            releaseSummaries.get(row.id)?.previewImageUrl ?? null,
-          currentlyPublished: currentPublicationByTemplate.has(row.id),
-          currentPublicationId:
-            currentPublicationByTemplate.get(row.id) ?? null,
+          previewImageUrl,
+          currentlyPublished: currentPublicationId !== null,
+          currentPublicationId,
           publication: publication
             ? {
                 reviewStatus: publication.reviewStatus,
@@ -261,38 +223,6 @@ const submissionErrors = {
   },
 }
 
-function hasPublicGithubSource(template: {
-  sourceType: "github" | "managed"
-  owner: string | null
-  repo: string | null
-}): boolean {
-  return (
-    template.sourceType === "github" &&
-    Boolean(template.owner) &&
-    Boolean(template.repo)
-  )
-}
-
-async function acquirePublicTemplateSource(
-  repositoryUrl: string,
-  errors: { invalidSource: () => Error; fetchFailed: () => Error }
-) {
-  try {
-    return await acquireTemplateRepositoryRevision(
-      repositoryUrl,
-      githubTemplateRepositoryProvider
-    )
-  } catch (error) {
-    if (error instanceof InvalidTemplateSourceError) {
-      throw errors.invalidSource()
-    }
-    if (error instanceof TemplateSourceFetchError) {
-      throw errors.fetchFailed()
-    }
-    throw error
-  }
-}
-
 export const submit = base
   .input(submitInput)
   .errors(submissionErrors)
@@ -309,86 +239,26 @@ export const submit = base
   })
   .output(submissionOutput)
   .handler(async ({ context, input, errors }) => {
-    if (!hasManagingRole(context.organization.role)) {
-      throw errors.ORGANIZATION_ACCESS_DENIED()
-    }
-
-    const template = await getOrganizationTemplateForSubmission({
-      templateId: input.templateId,
-      organizationId: context.organization.id,
-    })
-
-    if (!template) throw errors.ORGANIZATION_ACCESS_DENIED()
-    if (!hasPublicGithubSource(template)) {
-      throw errors.TEMPLATE_GITHUB_SOURCE_INVALID()
-    }
-    if (!/^[a-z0-9](?:[a-z0-9-]{0,98}[a-z0-9])?$/.test(template.slug)) {
-      throw errors.TEMPLATE_SLUG_INVALID()
-    }
-
-    const acquired = await acquirePublicTemplateSource(
-      `https://github.com/${template.owner}/${template.repo}`,
-      {
-        invalidSource: () => errors.TEMPLATE_GITHUB_SOURCE_INVALID(),
-        fetchFailed: () => errors.TEMPLATE_GITHUB_FETCH_FAILED(),
-      }
-    )
-
-    const license = template.licenseFallback ?? acquired.snapshot.license
-    if (!license?.trim()) throw errors.TEMPLATE_LICENSE_REQUIRED()
-
-    try {
-      await validateTemplatePublicationSource(
-        acquired.owner,
-        acquired.repo,
-        acquired.sourceCommit
-      )
-    } catch (error) {
-      if (error instanceof InvalidTemplatePublicationSourceError) {
-        throw errors.TEMPLATE_DESCRIPTOR_INVALID()
-      }
-      throw errors.TEMPLATE_GITHUB_FETCH_FAILED()
-    }
-
-    const repositoryPreview = await storeTemplateRepositoryPreview(
-      { owner: acquired.owner, repo: acquired.repo },
-      {
-        source: createGitHubTemplateSourceAdapter(),
-        storage: () => getAvatarStorage(),
-      }
-    )
-
     try {
       const result = await submitOrganizationTemplate({
         userId: context.user.id,
         organizationId: context.organization.id,
         organizationSlug: context.organization.slug,
         organizationName: context.organization.name,
-        templateId: template.id,
-        sourceCommit: acquired.sourceCommit,
-        previewImageObjectId: repositoryPreview,
-        submittedBy: context.user.id,
+        templateId: input.templateId,
         distributionRightsConfirmed: input.distributionRightsConfirmed,
-        publication: {
-          slug: template.slug,
-          name: template.name,
-          description: template.descriptionOverride ?? acquired.snapshot.repositoryDescription ?? "",
-          owner: acquired.owner,
-          repo: acquired.repo,
-          category: template.category,
-          labels: template.labels,
-          imageName: template.imageName,
-          license,
-          repositoryName: acquired.snapshot.repositoryName,
-          canonicalUrl: acquired.snapshot.canonicalUrl,
-          repositoryDescription: acquired.snapshot.repositoryDescription,
-          readme: acquired.snapshot.readme,
-          stars: acquired.snapshot.stars,
-          repositoryUpdatedAt: acquired.snapshot.repositoryUpdatedAt,
-        },
+      }, {
+        repositoryProvider: githubTemplateRepositoryProvider,
+        previewSource: createGitHubTemplateSourceAdapter(),
+        previewStorage: () => getAvatarStorage(),
       })
       if (result.kind === "forbidden" || result.kind === "not-found") throw errors.ORGANIZATION_ACCESS_DENIED()
       if (result.kind === "pending") throw errors.TEMPLATE_SUBMISSION_CONFLICT()
+      if (result.kind === "invalid-source") throw errors.TEMPLATE_GITHUB_SOURCE_INVALID()
+      if (result.kind === "invalid-slug") throw errors.TEMPLATE_SLUG_INVALID()
+      if (result.kind === "license-required") throw errors.TEMPLATE_LICENSE_REQUIRED()
+      if (result.kind === "invalid-descriptor") throw errors.TEMPLATE_DESCRIPTOR_INVALID()
+      if (result.kind === "fetch-failed") throw errors.TEMPLATE_GITHUB_FETCH_FAILED()
       return result.publication
     } catch (error) {
       if (hasPostgresCode(error, "23505")) {
@@ -425,10 +295,6 @@ export const withdraw = base
   })
   .output(z.object({ id: z.string().uuid() }))
   .handler(async ({ context, input, errors }) => {
-    if (!hasManagingRole(context.organization.role)) {
-      throw errors.ORGANIZATION_ACCESS_DENIED()
-    }
-
     const result = await withdrawOrganizationTemplateSubmission({
       userId: context.user.id,
       organizationId: context.organization.id,
@@ -467,10 +333,6 @@ export const permanentlyDeleteDraft = base
   })
   .output(z.object({ id: z.string().uuid() }))
   .handler(async ({ context, input, errors }) => {
-    if (!hasManagingRole(context.organization.role)) {
-      throw errors.ORGANIZATION_ACCESS_DENIED()
-    }
-
     const result = await deleteOrganizationTemplateDraft({
       userId: context.user.id,
       organizationId: context.organization.id,
@@ -514,10 +376,6 @@ export const unpublish = base
     z.object({ id: z.string().uuid(), publicationState: z.literal("removed") })
   )
   .handler(async ({ context, input, errors }) => {
-    if (!hasManagingRole(context.organization.role)) {
-      throw errors.ORGANIZATION_ACCESS_DENIED()
-    }
-
     const result = await unpublishOrganizationTemplate({
       userId: context.user.id,
       organizationId: context.organization.id,

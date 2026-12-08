@@ -162,7 +162,7 @@ export interface SubmitOrganizationTemplateInput {
   }
 }
 
-export async function submitOrganizationTemplate(input: SubmitOrganizationTemplateInput): Promise<
+export async function persistOrganizationTemplateSubmission(input: SubmitOrganizationTemplateInput): Promise<
   | { kind: "forbidden" }
   | { kind: "not-found" }
   | { kind: "pending" }

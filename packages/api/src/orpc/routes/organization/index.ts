@@ -3,8 +3,18 @@ import { z } from "zod"
 import { MyOrganizationsListResponseV1 } from "@workspace/contracts/v1"
 import {
   hasOrganizationProEntitlement,
-  subscriptionGrantsPro,
-} from "@workspace/auth/organization/entitlement"
+  listOrganizationsWithPlansForMember,
+  findOrganizationForMember,
+  findOrganizationForMemberById,
+  findOrganizationsForMember,
+  listOrganizationProSeatMemberIds,
+  listPendingInvitationsForEmail,
+  listPendingOrganizationInvitations,
+  OrganizationProvisioningError,
+  OrganizationProSeatAssignmentError,
+  provisionOrganization,
+  setOrganizationProSeatAssignment,
+} from "@workspace/core/organization"
 import { hasManagingRole } from "@workspace/auth/organization/roles"
 import {
   assertOrganizationName,
@@ -13,20 +23,6 @@ import {
 
 import { base } from "../../base.js"
 import { authGuard } from "../../auth-middleware.js"
-import {
-  findOrganizationForMember,
-  findOrganizationForMemberById,
-  findOrganizationsForMember,
-  listOrganizationProSeatMemberIds,
-  listOrganizationSubscriptions,
-  listPendingInvitationsForEmail,
-  listPendingOrganizationInvitations,
-  OrganizationProvisioningError,
-  OrganizationProSeatAssignmentError,
-  provisionOrganization,
-  setOrganizationProSeatAssignment,
-} from "@workspace/core/organization"
-
 const organizationSummary = z.object({
   id: z.string(),
   slug: z.string(),
@@ -97,26 +93,8 @@ const listMineWithPlans = base
   .use(authGuard)
   .output(z.object({ organizations: z.array(organizationPlanSummary) }))
   .handler(async ({ context }) => {
-    const organizations = await findOrganizationsForMember(context.user.id)
-    if (organizations.length === 0) return { organizations: [] }
-
-    const subscriptions = await listOrganizationSubscriptions(
-      organizations.map((item) => item.id)
-    )
-
-    const proOrganizationIds = new Set(
-      subscriptions
-        .filter((item) => subscriptionGrantsPro(item))
-        .map((item) => item.referenceId)
-    )
-
     return {
-      organizations: organizations.map((item) => ({
-        id: item.id,
-        slug: item.slug,
-        name: item.name,
-        plan: proOrganizationIds.has(item.id) ? "pro" : "free",
-      })),
+      organizations: await listOrganizationsWithPlansForMember(context.user.id),
     }
   })
 

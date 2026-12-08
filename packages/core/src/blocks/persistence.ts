@@ -216,7 +216,7 @@ export async function listOfficialBlockPublications(): Promise<
   return listOfficialBlockPublicationRows()
 }
 
-export async function createOfficialBlockPublication(input: {
+export async function persistOfficialBlockPublication(input: {
   userId: string
   slug: string
   name: string

@@ -18,10 +18,9 @@ export {
 } from "./publications-persistence.js"
 export {
   createAdminPlatformTemplate,
-  listAdminPlatformTemplates,
-  platformTemplateSlugExists,
+  listAdminPlatformTemplatesForCaller,
   updateAdminPlatformTemplate,
-} from "./admin-persistence.js"
+} from "./admin-use-cases.js"
 export { resolveTemplateImageAccess } from "./image-access.js"
 export {
   InvalidTemplatePublicationSourceError,
@@ -55,11 +54,10 @@ export {
 } from "./storage-port.js"
 export {
   createOrganizationTemplate,
-  getOrganizationTemplateForSubmission,
-  listCurrentOrganizationTemplatePublications,
-  listOrganizationTemplatePublications,
-  listOrganizationTemplates,
-  submitOrganizationTemplate,
   unpublishOrganizationTemplate,
   withdrawOrganizationTemplateSubmission,
 } from "./organization-persistence.js"
+export {
+  listOrganizationTemplatesForMember,
+  submitOrganizationTemplate,
+} from "./organization-use-cases.js"
