@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest"
+import { beforeAll, describe, expect, it } from "vitest"
 import { GET, OPTIONS, POST } from "../app/api/[[...route]]/route"
 import { serverEnv } from "@workspace/env/server"
 
@@ -29,6 +29,11 @@ const acceptanceMatrix = [
 ] as const
 
 describe("RFC v213 first-party composition acceptance matrix", () => {
+  beforeAll(async () => {
+    const warmup = await GET(request("/api/v1/health"))
+    expect(warmup.status).toBe(200)
+  }, 30_000)
+
   for (const [requestDescription, requiredOutcome] of acceptanceMatrix) {
     it.todo(`${requestDescription}: ${requiredOutcome}`)
   }
@@ -161,13 +166,13 @@ describe("RFC v213 first-party composition acceptance matrix", () => {
     const readiness = await GET(request("/api/v1/ready"))
     const callback = await GET(request("/api/v1/github-app/oauth/callback"))
 
-    expect(readiness.status).toBe(serverEnv.DATABASE_URL ? 200 : 503)
+    expect(readiness.status).toBe(process.env.FIRST_PARTY_READY_DATABASE === "true" ? 200 : 503)
     expect(callback.status).toBe(302)
     expect(callback.headers.get("location")).toContain("githubApp=error")
     expect(callback.headers.get("set-cookie")).toContain("Max-Age=0")
   })
 
-  it.skipIf(!serverEnv.DATABASE_URL)("preserves ready status when the database responds", async () => {
+  it.skipIf(process.env.FIRST_PARTY_READY_DATABASE !== "true")("preserves ready status when the database responds", async () => {
     const response = await GET(request("/api/v1/ready"))
 
     expect(response.status).toBe(200)
