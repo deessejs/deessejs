@@ -1,9 +1,38 @@
+import { createHmac } from "node:crypto"
+import { readFileSync } from "node:fs"
 import { beforeAll, describe, expect, it } from "vitest"
 import { GET, OPTIONS, POST } from "../app/api/[[...route]]/route"
 import { serverEnv } from "@workspace/env/server"
 
 const request = (path: string, method = "GET", init: RequestInit = {}) =>
   new Request(`https://app.deessejs.com${path}`, { method, ...init })
+
+type SessionFixture = {
+  userId: string
+  email: string
+  sessionId: string
+  token: string
+}
+
+const sessionFixturePath = process.env.FIRST_PARTY_PARITY_FIXTURE_FILE
+const hasSessionFixture = Boolean(
+  process.env.FIRST_PARTY_READY_DATABASE === "true" && sessionFixturePath,
+)
+
+const readSessionFixture = (): SessionFixture => {
+  if (!sessionFixturePath) throw new Error("First-party session fixture is missing")
+  return JSON.parse(readFileSync(sessionFixturePath, "utf8")) as SessionFixture
+}
+
+const sessionCookie = (token: string): string => {
+  const signature = createHmac(
+    "sha256",
+    serverEnv.BETTER_AUTH_SECRET ?? "unit-test-secret-which-is-long-enough",
+  )
+    .update(token)
+    .digest("base64")
+  return `better-auth.session_token=${encodeURIComponent(`${token}.${signature}`)}`
+}
 
 const acceptanceMatrix = [
   ["`GET /api/v1/auth/get-session` with a valid existing cookie", "200 and same user/session shape and cookie semantics as baseline; exactly one Better Auth instance serves it."],
@@ -45,6 +74,69 @@ describe("RFC v213 first-party composition acceptance matrix", () => {
     await expect(response.json()).resolves.toBeNull()
     expect(response.headers.get("set-cookie")).toBeNull()
   })
+
+  it.skipIf(!hasSessionFixture)(
+    "returns the same Better Auth session identity for a valid cookie across reads",
+    async () => {
+      const fixture = readSessionFixture()
+      const cookie = sessionCookie(fixture.token)
+      const first = await GET(
+        request("/api/v1/auth/get-session", "GET", {
+          headers: { cookie },
+        }),
+      )
+      const second = await GET(
+        request("/api/v1/auth/get-session", "GET", {
+          headers: { cookie },
+        }),
+      )
+
+      expect(first.status).toBe(200)
+      expect(second.status).toBe(200)
+      const firstSession = await first.json()
+      const secondSession = await second.json()
+      expect(firstSession).toMatchObject({
+        session: { id: fixture.sessionId },
+        user: { id: fixture.userId, email: fixture.email },
+      })
+      expect(secondSession).toMatchObject({
+        session: { id: fixture.sessionId },
+        user: { id: fixture.userId, email: fixture.email },
+      })
+    },
+  )
+
+  it.skipIf(!hasSessionFixture)(
+    "allows a read-only protected RPC for the valid session and denies it without a cookie",
+    async () => {
+      const fixture = readSessionFixture()
+      const body = JSON.stringify({ json: null })
+      const allowed = await POST(
+        request("/api/v1/rpc/organization/listMineWithPlans", "POST", {
+          headers: {
+            "content-type": "application/json",
+            cookie: sessionCookie(fixture.token),
+          },
+          body,
+        }),
+      )
+      const denied = await POST(
+        request("/api/v1/rpc/organization/listMineWithPlans", "POST", {
+          headers: { "content-type": "application/json" },
+          body,
+        }),
+      )
+
+      expect(allowed.status).toBe(200)
+      await expect(allowed.json()).resolves.toMatchObject({
+        json: { organizations: [] },
+      })
+      expect(denied.status).toBe(401)
+      await expect(denied.json()).resolves.toMatchObject({
+        json: { code: "UNAUTHORIZED", status: 401 },
+      })
+    },
+  )
 
   it("runs health and unknown routes through one outer request ID and security middleware", async () => {
     const health = await GET(request("/api/v1/health", "GET", {

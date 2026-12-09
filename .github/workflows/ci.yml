@@ -248,6 +248,8 @@ jobs:
       BETTER_AUTH_SECRET: ci-test-secret-which-is-long-enough-to-pass-the-32-char-validation
       DATABASE_URL: postgresql://test:test@localhost:5432/test
       TEST_DATABASE_URL: postgresql://test:test@localhost:5432/test
+      API_TEST_DATABASE_URL: postgresql://test:test@localhost:5432/test
+      API_TEST_DATABASE_DISPOSABLE: "true"
       R2_ACCOUNT_ID: minio
       R2_ACCESS_KEY_ID: minio-test
       R2_SECRET_ACCESS_KEY: minio-test-password
@@ -336,6 +338,7 @@ jobs:
           pnpm turbo build
           --filter=@workspace/auth
           --filter=@workspace/api
+          --filter=@workspace/api-host
           --filter=@workspace/database
           --filter=@deessejs/cli
 
@@ -344,6 +347,24 @@ jobs:
 
       - name: Apply migrations
         run: pnpm db:migrate
+
+      - name: Seed the catch-all session parity fixture
+        run: node packages/api/tests/fixtures/first-party-session.mjs seed "$RUNNER_TEMP/pr724-session.json"
+
+      - name: Verify the Next catch-all with a valid Better Auth session
+        run: pnpm --filter app exec vitest run tests/cors-preflight.test.ts tests/first-party-composition.test.ts --maxWorkers=1
+        env:
+          FIRST_PARTY_PARITY_DATABASE_URL: ${{ env.API_TEST_DATABASE_URL }}
+          FIRST_PARTY_PARITY_FIXTURE_FILE: ${{ runner.temp }}/pr724-session.json
+
+      - name: Remove the catch-all session parity fixture
+        if: always()
+        continue-on-error: true
+        run: |
+          if [ -f "$RUNNER_TEMP/pr724-session.json" ]; then
+            node packages/api/tests/fixtures/first-party-session.mjs cleanup "$RUNNER_TEMP/pr724-session.json"
+            rm -f "$RUNNER_TEMP/pr724-session.json"
+          fi
 
       - name: Run CLI end-to-end tests
         run: pnpm --filter @deessejs/cli test:e2e:organization

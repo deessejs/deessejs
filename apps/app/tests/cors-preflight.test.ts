@@ -29,9 +29,10 @@ describe("CORS preflight on the API catch-all", () => {
     expect(response.status).toBe(200)
   }, 30_000)
 
-  it("uses the isolated unreachable database URL for route host composition", () => {
+  it("uses only the explicitly disposable parity URL or the unreachable unit URL", () => {
     expect(process.env.DATABASE_URL).toBe(
-      "postgresql://test:test@127.0.0.1:1/deesse_app_unit_test",
+      process.env.FIRST_PARTY_PARITY_DATABASE_URL ??
+        "postgresql://test:test@127.0.0.1:1/deesse_app_unit_test",
     )
   })
 

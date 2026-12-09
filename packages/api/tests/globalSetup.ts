@@ -32,20 +32,30 @@
  * Postgres-gated tests skip loudly when the database check fails.
  * GitHub probe status is diagnostic only and does not skip tests.
  *
- * The setup is registered in `packages/api/vitest.config.ts`
- * via `vitestConfig({ globalSetup: "./tests/globalSetup.ts" })`.
+ * The setup is registered only for the integration project in
+ * `packages/api/vitest.config.ts`.
  */
 import postgres from "postgres"
 
 const DEFAULT_TIMEOUT_MS = 5_000
 const GITHUB_PROBE_TIMEOUT_MS = 3_000
 const GITHUB_RATE_LIMIT_THRESHOLD = 20
-const BASELINE_DATABASE_URL =
-  "postgresql://test:test@127.0.0.1:1/deesse_api_unit_test"
 const GITHUB_API = "https://api.github.com"
 
-const resolveDatabaseUrl = (): string => {
-  return process.env.DATABASE_URL ?? BASELINE_DATABASE_URL
+export const resolveDisposableDatabaseUrl = (): string | undefined => {
+  if (process.env.API_TEST_DATABASE_DISPOSABLE !== "true") return undefined
+  const url = process.env.API_TEST_DATABASE_URL
+  if (!url) return undefined
+  try {
+    const parsedUrl = new URL(url)
+    const isLoopback =
+      parsedUrl.hostname === "localhost" || parsedUrl.hostname === "127.0.0.1"
+    const isCiService = process.env.CI === "true"
+    const isNamedLocalFixture = parsedUrl.pathname.startsWith("/deesse_pr724_")
+    return isLoopback && (isCiService || isNamedLocalFixture) ? url : undefined
+  } catch {
+    return undefined
+  }
 }
 
 const checkPostgres = async (url: string): Promise<boolean> => {
@@ -114,10 +124,11 @@ const checkGithub = async (token: string | undefined): Promise<GithubCheck> => {
 export const setup = async (project: {
   provide: (key: string, value: unknown) => void
 }): Promise<void> => {
-  const databaseUrl = resolveDatabaseUrl()
-  const postgresReady = await checkPostgres(databaseUrl)
-  console.warn(
-    `[api-tests] postgres:ready=${postgresReady} (url=${redact(databaseUrl)})`,
+  const databaseUrl = resolveDisposableDatabaseUrl()
+  const postgresReady = databaseUrl ? await checkPostgres(databaseUrl) : false
+  console.warn(databaseUrl
+    ? `[api-tests] postgres:ready=${postgresReady} (url=${redact(databaseUrl)})`
+    : "[api-tests] postgres:ready=false (probe disabled: explicit disposable loopback URL required)",
   )
   project.provide("postgres:ready", postgresReady)
 

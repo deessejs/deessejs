@@ -5,10 +5,8 @@ import { fileURLToPath } from "node:url"
 import type { UserConfig } from "vitest/config"
 
 const shared = vitestConfig({
-  setupFiles: [
-    fileURLToPath(new URL("./tests/unit-env.ts", import.meta.url)),
-    "@workspace/env/server",
-  ],
+  include: [],
+  setupFiles: [],
   coverage: {
     include: ["src/**/*.ts"],
     exclude: [
@@ -58,7 +56,31 @@ const config: UserConfig = {
   },
   test: {
     ...(shared.test ?? {}),
-    globalSetup: "./tests/globalSetup.ts",
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: "unit",
+          include: ["tests/unit/**/*.test.ts", "tests/contract/**/*.test.ts"],
+          setupFiles: [
+            fileURLToPath(new URL("./tests/unit-env.ts", import.meta.url)),
+            "@workspace/env/server",
+          ],
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: "integration",
+          include: ["tests/integration/**/*.test.ts"],
+          setupFiles: [
+            fileURLToPath(new URL("./tests/integration-env.ts", import.meta.url)),
+            "@workspace/env/server",
+          ],
+          globalSetup: "./tests/globalSetup.ts",
+        },
+      },
+    ],
   },
 }
 
