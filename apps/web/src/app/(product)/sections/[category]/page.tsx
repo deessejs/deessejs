@@ -2,12 +2,9 @@ import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 
 import {
-  SECTION_CATEGORIES,
   SECTION_CATEGORY_ORDER,
   getSectionCategory,
 } from "@/components/catalog/sections/categories"
-import { SECTION_CATALOGUE } from "@/components/catalog/sections/catalogue"
-import { SectionsCategoryBrowserClient } from "@/components/catalog/sections/category-browser"
 import { PublishedDesignSystemCards } from "@/components/catalog/published-design-system"
 import {
   getPublishedDesignSystemItems,
@@ -40,17 +37,9 @@ export function generateMetadata({
 }
 
 /**
- * /sections/[category]
- *
- * Dynamic route — single file catches every category slug. Static
- * params are pre-rendered at build time from `SECTION_CATEGORY_ORDER`.
- *
- * Unknown slugs hit `notFound()` so a typo'd URL returns 404
- * instead of a placeholder page.
- *
- * Pre-refactor: the body was split across `SectionsCategoryPage`
- * and `SectionsCategoryBrowser`. Both have been folded into
- * `<SectionsCategoryBrowserClient>`.
+ * Known legacy category URLs remain routable. Published registry entries are
+ * the only items shown in category lists; old item detail URLs are handled by
+ * the sibling detail route's compatibility branch.
  */
 export default async function SectionsCategoryRoute({
   params,
@@ -89,19 +78,19 @@ export default async function SectionsCategoryRoute({
 
   return (
     <>
-      <SectionsCategoryBrowserClient
-        sections={SECTION_CATALOGUE}
-        categories={SECTION_CATEGORIES}
-        pinnedCategory={match.id}
-      />
-      {publishedItems.length > 0 && (
-        <section className="mx-auto w-full max-w-7xl px-6 py-10 lg:px-10">
-          <h2 className="mb-4 text-heading-32 font-medium">
-            Published registry Sections
-          </h2>
+      <section
+        className="mx-auto w-full max-w-7xl px-6 py-10 lg:px-10"
+        aria-label={`Published Sections in ${match.name}`}
+      >
+        {publishedItems.length > 0 ? (
           <PublishedDesignSystemCards items={publishedItems} />
-        </section>
-      )}
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            No Sections are currently published in this category. Existing
+            Section detail URLs remain available.
+          </p>
+        )}
+      </section>
     </>
   )
 }
