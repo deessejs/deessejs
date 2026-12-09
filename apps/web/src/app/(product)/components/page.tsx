@@ -89,7 +89,26 @@ export default async function ComponentsPage({
         </div>
       </header>
 
+      <section className="mx-auto w-full max-w-7xl px-6 py-10 lg:px-10" aria-label="Published registry components">
+        <h2 className="mb-5 text-heading-32 font-medium">Published Components registry</h2>
+        <form action="/components" className="mb-5 flex gap-2">
+          <label className="sr-only" htmlFor="component-search">Search published components</label>
+          <Input id="component-search" name="q" defaultValue={query} className="min-w-0 flex-1" placeholder="Search published components" />
+          <Button type="submit" variant="outline">Search</Button>
+        </form>
+        {dynamicItems.length ? (
+          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {dynamicItems.map((item) => <li className="rounded-lg border p-5" key={item.name}>
+              <Link className="font-medium underline-offset-4 hover:underline" href={`/components/${getDesignSystemCategory(item)}/${item.name}`}>{item.title}</Link>
+              <p className="mt-2 text-sm text-muted-foreground">{item.description}</p>
+              <Link className="mt-4 inline-block text-sm underline" href={registryItemUrl(item)}>View install payload</Link>
+            </li>)}
+          </ul>
+        ) : <p className="text-sm text-muted-foreground">No published Components match this search. Drafts remain private.</p>}
+      </section>
+
       {/* Two-column browser: sidebar + category grid. */}
+      <h2 className="mx-auto w-full max-w-7xl px-6 pt-10 text-heading-24 font-medium lg:px-10">Built-in examples, preserved for existing URLs</h2>
       <CatalogBrowserShell
         ariaLabel="Components catalogue"
         withBottomBorder
@@ -129,55 +148,6 @@ export default async function ComponentsPage({
           })}
         />
       </CatalogBrowserShell>
-      {publishedItems.length > 0 && (
-        <section className="mx-auto w-full max-w-7xl px-6 py-12 lg:px-10">
-          <h2 className="mb-5 text-heading-32 font-medium">
-            Published registry components
-          </h2>
-          <form action="/components" className="mb-5 flex gap-2">
-            <label className="sr-only" htmlFor="component-search">
-              Search published components
-            </label>
-            <Input
-              id="component-search"
-              name="q"
-              defaultValue={query}
-              className="min-w-0 flex-1"
-              placeholder="Search published components"
-            />
-            <Button type="submit" variant="outline">
-              Search
-            </Button>
-          </form>
-          {dynamicItems.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              No published components match this search.
-            </p>
-          ) : (
-            <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {dynamicItems.map((item) => (
-                <li className="rounded-lg border p-5" key={item.name}>
-                  <Link
-                    className="font-medium underline-offset-4 hover:underline"
-                    href={`/components/${getDesignSystemCategory(item)}/${item.name}`}
-                  >
-                    {item.title}
-                  </Link>
-                  <p className="mt-2 text-sm text-muted-foreground">
-                    {item.description}
-                  </p>
-                  <Link
-                    className="mt-4 inline-block text-sm underline"
-                    href={registryItemUrl(item)}
-                  >
-                    View install payload
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      )}
     </>
   )
 }

@@ -1,8 +1,6 @@
 "use client"
 
-import Image from "next/image"
 import { Button } from "@workspace/ui/components/button"
-import { Input } from "@workspace/ui/components/input"
 import type { DesignSystemEditorData } from "@/hooks/design-system/use-design-system-editor"
 
 type Review = {
@@ -16,6 +14,7 @@ export function LifecycleActions({
   dirty,
   review,
   canUnpublish,
+  isNew,
   onSave,
   onValidate,
   onReview,
@@ -26,6 +25,7 @@ export function LifecycleActions({
   dirty: boolean
   review: Review
   canUnpublish: boolean
+  isNew: boolean
   onSave: () => void
   onValidate: () => void
   onReview: (decision: "approved" | "rejected") => void
@@ -37,25 +37,25 @@ export function LifecycleActions({
       <Button variant="outline" disabled={busy} onClick={onSave}>
         Save draft
       </Button>
-      <Button variant="outline" disabled={busy || dirty} onClick={onValidate}>
+      <Button variant="outline" disabled={busy || dirty || isNew} onClick={onValidate}>
         Validate revision
       </Button>
       <Button
         variant="outline"
-        disabled={busy || dirty || !review || review.decision === "approved"}
+        disabled={busy || dirty || isNew || !review || review.decision === "approved"}
         onClick={() => onReview("approved")}
       >
         Approve revision
       </Button>
       <Button
         variant="outline"
-        disabled={busy || dirty || !review}
+        disabled={busy || dirty || isNew || !review}
         onClick={() => onReview("rejected")}
       >
         Reject revision
       </Button>
       <Button
-        disabled={busy || dirty || review?.decision !== "approved"}
+        disabled={busy || dirty || isNew || review?.decision !== "approved"}
         onClick={onPublish}
       >
         Publish
@@ -66,71 +66,6 @@ export function LifecycleActions({
         </Button>
       )}
     </div>
-  )
-}
-
-export function PreviewPanel({
-  slug,
-  previewImageObjectId,
-  previewUrl,
-  busy,
-  onUpload,
-  onLoad,
-}: {
-  slug: string
-  previewImageObjectId: string | null
-  previewUrl: string | null
-  busy: boolean
-  onUpload: (file: File) => Promise<void>
-  onLoad: () => void
-}) {
-  return (
-    <section className="rounded-lg border p-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="font-semibold">Static preview image</h2>
-          <p className="text-sm text-muted-foreground">
-            JPEG, PNG, or WebP. The image is normalized to WebP and remains
-            private until publication.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <label className="flex flex-col gap-1 text-sm">
-            Upload image
-            <Input
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              aria-label="Upload static preview image"
-              disabled={busy}
-              onChange={(event) => {
-                const file = event.target.files?.[0]
-                if (file) onUpload(file).catch(() => undefined)
-                event.currentTarget.value = ""
-              }}
-            />
-          </label>
-          {previewImageObjectId && !previewUrl && (
-            <Button variant="outline" disabled={busy} onClick={onLoad}>
-              Load saved preview
-            </Button>
-          )}
-        </div>
-      </div>
-      {previewUrl ? (
-        <Image
-          src={previewUrl}
-          alt={`Static preview for ${slug}`}
-          width={1200}
-          height={675}
-          unoptimized
-          className="mt-4 max-h-[28rem] w-full rounded-md border object-contain"
-        />
-      ) : (
-        <p className="mt-4 text-sm text-muted-foreground">
-          No preview loaded. Validation requires a saved image.
-        </p>
-      )}
-    </section>
   )
 }
 

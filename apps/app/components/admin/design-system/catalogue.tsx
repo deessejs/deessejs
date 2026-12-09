@@ -3,6 +3,8 @@
 import Link from "next/link"
 import { useState } from "react"
 import { Input } from "@workspace/ui/components/input"
+import { DesignSystemStaticPreview } from "@/components/admin/design-system/static-preview"
+import type { DesignSystemDraftInputV1 } from "@workspace/contracts/v1"
 import {
   Select,
   SelectContent,
@@ -20,12 +22,17 @@ type Item = {
   contentDigest: string | null
   metadata: { title: string; description: string } | null
   category: string | null
+  registryItem: DesignSystemDraftInputV1["registryItem"] | null
+  previewRevision: number | null
+  reviewDecision?: "approved" | "rejected" | null
 }
 
 function matchesStatus(item: Item, status: string) {
   if (status === "all") return true
   if (status === "published") return item.currentVersion !== null
   if (status === "draft") return item.draftRevision !== null
+  if (status === "approved") return item.reviewDecision === "approved"
+  if (status === "rejected") return item.reviewDecision === "rejected"
   return item.currentVersion === null
 }
 
@@ -51,10 +58,9 @@ function matchesItem(
   )
 }
 
-export function DesignSystemCatalogue({ items }: { items: Item[] }) {
+export function DesignSystemCatalogue({ items, kind }: { items: Item[]; kind: "component" | "section" }) {
   const [query, setQuery] = useState("")
   const [status, setStatus] = useState("all")
-  const [kind, setKind] = useState("all")
   const [category, setCategory] = useState("all")
   const categories = [
     ...new Set(
@@ -76,20 +82,6 @@ export function DesignSystemCatalogue({ items }: { items: Item[] }) {
           onChange={(event) => setQuery(event.target.value)}
           placeholder="Search by title or slug"
         />
-        <Select
-          aria-label="Filter by kind"
-          value={kind}
-          onValueChange={setKind}
-        >
-          <SelectTrigger className="w-44">
-            <SelectValue placeholder="All kinds" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All kinds</SelectItem>
-            <SelectItem value="component">Components</SelectItem>
-            <SelectItem value="section">Sections</SelectItem>
-          </SelectContent>
-        </Select>
         <Select
           aria-label="Filter by category"
           value={category}
@@ -119,40 +111,32 @@ export function DesignSystemCatalogue({ items }: { items: Item[] }) {
             <SelectItem value="all">All statuses</SelectItem>
             <SelectItem value="published">Published</SelectItem>
             <SelectItem value="draft">Draft</SelectItem>
+            <SelectItem value="approved">Approved</SelectItem>
+            <SelectItem value="rejected">Rejected</SelectItem>
             <SelectItem value="unpublished">Unpublished</SelectItem>
           </SelectContent>
         </Select>
       </div>
       {filtered.length ? (
-        <div className="overflow-hidden rounded-lg border">
-          <ul className="divide-y">
+        <ul className="grid gap-4 md:grid-cols-2">
             {filtered.map((item) => (
-              <li key={item.id}>
-                <Link
-                  className="flex flex-wrap items-center justify-between gap-3 p-4 hover:bg-muted/50"
-                  href={`/admin/design-system/${item.id}`}
-                >
-                  <span>
-                    <span className="font-medium">
-                      {item.metadata?.title ?? item.slug}
-                    </span>
-                    <span className="ml-2 text-xs text-muted-foreground">
-                      {item.kind} · {item.slug}
-                    </span>
-                  </span>
-                  <span className="text-sm text-muted-foreground">
-                    {item.currentVersion
-                      ? `Published v${item.currentVersion}`
-                      : "Unpublished"}
-                    {item.draftRevision
-                      ? ` · Draft r${item.draftRevision}`
-                      : ""}
-                  </span>
+              <li className="min-w-0 overflow-hidden rounded-lg border" key={item.id}>
+                <Link className="block p-4 hover:bg-muted/50" href={`/admin/design-system/${kind === "component" ? "components" : "sections"}/${item.id}`}>
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <span className="font-medium">{item.metadata?.title ?? item.slug}</span>
+                    <span className="rounded-full border px-2 py-0.5 text-xs">{item.kind === "component" ? "registry:ui" : "registry:block"}</span>
+                  </div>
+                  <p className="mt-1 text-xs text-muted-foreground">{item.slug} · {item.category ?? "Uncategorized"}</p>
+                  <p className="mt-2 text-sm text-muted-foreground">
+                    {item.reviewDecision ? `${item.reviewDecision === "approved" ? "Approved" : "Rejected"} · ` : ""}
+                    {item.currentVersion ? `Published v${item.currentVersion}` : "Unpublished"}
+                    {item.draftRevision ? ` · Draft r${item.draftRevision}` : ""}
+                  </p>
                 </Link>
+                {item.registryItem?.files[0] && <DesignSystemStaticPreview compact label="Current visual" revisionLabel={item.previewRevision ? `Revision ${item.previewRevision}` : "Current version"} source={item.registryItem.files.find((file) => file.path.endsWith(".tsx"))?.content ?? item.registryItem.files[0].content} />}
               </li>
             ))}
-          </ul>
-        </div>
+        </ul>
       ) : (
         <div className="rounded-lg border border-dashed p-10 text-center text-sm text-muted-foreground">
           No design system items match these filters.
