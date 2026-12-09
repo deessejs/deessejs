@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo } from "react"
+import { useMemo, useSyncExternalStore } from "react"
 import * as ts from "typescript"
 
 const ALLOWED_TAGS = new Set([
@@ -9,6 +9,9 @@ const ALLOWED_TAGS = new Set([
   "strong", "ul",
 ])
 const ALLOWED_ATTRIBUTES = new Set(["className", "title", "type", "disabled", "aria-label"])
+const subscribeToMount = () => () => {}
+const getClientMount = () => true
+const getServerMount = () => false
 
 function escapeText(value: string) {
   return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")
@@ -116,7 +119,9 @@ export function DesignSystemStaticPreview({
   revisionLabel?: string
   compact?: boolean
 }) {
+  const mounted = useSyncExternalStore(subscribeToMount, getClientMount, getServerMount)
   const result = useMemo(() => {
+    if (!mounted) return { markup: null, error: null }
     try {
       const markup = staticMarkup(source)
       const css = trustedStylesheet()
@@ -125,7 +130,7 @@ export function DesignSystemStaticPreview({
     } catch (error) {
       return { markup: null, error: error instanceof Error ? error.message : "The visual preview is unavailable." }
     }
-  }, [source, compact])
+  }, [source, compact, mounted])
 
   return (
     <section className="min-w-0 overflow-hidden rounded-lg border bg-background" aria-label={label}>
@@ -133,7 +138,9 @@ export function DesignSystemStaticPreview({
         <span>{label}</span>
         {revisionLabel && <span>{revisionLabel}</span>}
       </header>
-      {result.markup ? (
+      {!mounted ? (
+        <p role="status" className="p-4 text-sm text-muted-foreground">Preparing visual preview…</p>
+      ) : result.markup ? (
         <iframe
           key={`${source}:${revisionLabel ?? "unsaved"}`}
           title={label}
