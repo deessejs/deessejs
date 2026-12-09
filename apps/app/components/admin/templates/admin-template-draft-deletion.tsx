@@ -3,6 +3,7 @@
 import { Button } from "@workspace/ui/components/button"
 import { Trash2Icon } from "lucide-react"
 import type { AdminTemplate } from "./admin-template-types"
+import { isManagedDraftDeletionCandidate } from "@/components/templates/template-deletion-policy"
 
 export function AdminTemplateDeleteDraftButton({
   template,
@@ -11,17 +12,7 @@ export function AdminTemplateDeleteDraftButton({
   template: AdminTemplate
   onDelete: (template: AdminTemplate) => void
 }) {
-  const canDelete = [
-    template.sourceType === "managed",
-    template.access === "free",
-    !template.installable,
-    !template.imageUrl,
-    !template.previewImageUrl,
-    !template.canonicalUrl,
-    !template.hasPublicationHistory,
-  ].every(Boolean)
-
-  if (!canDelete) return null
+  const canDelete = isManagedDraftDeletionCandidate(template)
 
   return (
     <Button
@@ -31,7 +22,7 @@ export function AdminTemplateDeleteDraftButton({
       onClick={() => onDelete(template)}
     >
       <Trash2Icon aria-hidden />
-      Delete draft
+      {canDelete ? "Delete draft" : "Delete template"}
     </Button>
   )
 }

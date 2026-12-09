@@ -85,19 +85,34 @@ function mapWriteStatus(
 export async function listAdminDesignSystemItems(actorId: string) {
   await requireGlobalAdmin(actorId)
   const rows = await listDesignSystemItems()
-  return rows.map(({ item, draft }) => ({
+  return Promise.all(rows.map(async ({ item, draft, current }) => {
+    const sourceMetadata = draft?.metadata ?? current?.metadata ?? null
+    const sourceRegistryItem = draft?.registryItem ?? current?.registryItem ?? null
+    const metadata = sourceMetadata
+      ? DesignSystemMetadataV1.parse(JSON.parse(sourceMetadata))
+      : null
+    const history = draft ? await getDesignSystemItem(item.id) : null
+    const reviewDecision = draft
+      ? history?.reviews.find((review) =>
+          review.revision === draft.revision && review.contentDigest === draft.contentDigest
+        )?.decision ?? null
+      : null
+    return {
     id: item.id,
     kind: item.kind,
     slug: item.slug,
     currentVersion: item.currentVersion,
     draftRevision: draft?.revision ?? null,
     contentDigest: draft?.contentDigest ?? null,
-    metadata: draft
-      ? DesignSystemMetadataV1.parse(JSON.parse(draft.metadata))
+    metadata,
+    registryItem: sourceRegistryItem
+      ? DesignSystemRegistryItemV1.parse(JSON.parse(sourceRegistryItem))
       : null,
-    category: draft
-      ? DesignSystemMetadataV1.parse(JSON.parse(draft.metadata)).category
-      : null,
+    category: metadata?.category ?? null,
+    previewRevision: draft?.revision ?? item.currentVersion,
+    previewDigest: draft?.contentDigest ?? current?.contentDigest ?? null,
+    reviewDecision,
+  }
   }))
 }
 
@@ -130,6 +145,13 @@ export async function getAdminDesignSystemItem(
       ),
     })),
     events: row.events,
+    reviews: row.reviews.map((review) => ({
+      revision: review.revision,
+      contentDigest: review.contentDigest,
+      decision: review.decision,
+      comment: review.comment,
+      reviewedAt: review.reviewedAt,
+    })),
   }
 }
 
@@ -243,9 +265,10 @@ export async function validateAdminDesignSystemDraft(
     registryItem: JSON.parse(row.draft.registryItem),
     previewImageObjectId: row.draft.previewImageObjectId,
   })
-  if (!draft.previewImageObjectId) throw new DesignSystemUseCaseError("bad-request", "Upload a static preview image before validation.")
-  const image = await getDesignSystemImageObject({ itemId: input.itemId, objectId: draft.previewImageObjectId })
-  if (!image) throw new DesignSystemUseCaseError("bad-request", "The preview image is not a completed upload owned by this item.")
+  if (draft.previewImageObjectId) {
+    const image = await getDesignSystemImageObject({ itemId: input.itemId, objectId: draft.previewImageObjectId })
+    if (!image) throw new DesignSystemUseCaseError("bad-request", "The preview image is not a completed upload owned by this item.")
+  }
   const contentDigest = designSystemContentDigest(draft)
   if (contentDigest !== row.draft.contentDigest) {
     throw new DesignSystemUseCaseError(

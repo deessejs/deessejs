@@ -9,7 +9,7 @@ import {
 import { mailer, subscribeToPlaybookUpdates, templates } from "@workspace/email"
 import { base } from "../base.js"
 import { logger } from "../../constants/logger.js"
-import { adminProcedure } from "../admin-middleware.js"
+import { adminProcedure } from "../middleware/admin-middleware.js"
 import {
   checkEmailDedup,
   checkIpLimit,

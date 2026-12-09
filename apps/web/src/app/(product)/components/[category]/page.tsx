@@ -5,8 +5,6 @@ import {
   CATEGORY_ORDER,
   getCategory,
 } from "@/components/catalog/components/categories"
-import { CATALOGUE_COMPONENTS } from "@/components/catalog/components/catalogue"
-import { ComponentCategoryBrowserClient } from "@/components/catalog/components/category-browser"
 import { PublishedDesignSystemCards } from "@/components/catalog/published-design-system"
 import {
   getPublishedDesignSystemItems,
@@ -39,18 +37,9 @@ export function generateMetadata({
 }
 
 /**
- * /components/[category]
- *
- * Dynamic route — single file catches every category slug. Static
- * params are pre-rendered at build time from `CATEGORY_ORDER`.
- *
- * Unknown slugs hit `notFound()` so a typo'd URL returns 404
- * instead of a placeholder page.
- *
- * Pre-refactor: the body was split across `ComponentPage`,
- * `ComponentCategoryBrowser`, and `ComponentListGrid`. The hero
- * is inlined here; the search-bearing browser lives in
- * `<ComponentCategoryBrowserClient>`.
+ * Known legacy category URLs remain routable. Published registry entries are
+ * the only items shown in category lists; old item detail URLs are handled by
+ * the compatibility branch in the sibling detail route.
  */
 export default async function CategoryRoute({
   params,
@@ -81,9 +70,6 @@ export default async function CategoryRoute({
     )
   }
 
-  const components = CATALOGUE_COMPONENTS.filter(
-    (component) => component.category === match.id
-  )
   const publishedItems = (await getPublishedDesignSystemItems()).filter(
     (item) =>
       item.type === "registry:ui" && getDesignSystemCategory(item) === category
@@ -106,18 +92,19 @@ export default async function CategoryRoute({
         </div>
       </header>
 
-      <ComponentCategoryBrowserClient
-        category={match}
-        components={components}
-      />
-      {publishedItems.length > 0 && (
-        <section className="mx-auto w-full max-w-7xl px-6 py-10 lg:px-10">
-          <h2 className="mb-4 text-heading-32 font-medium">
-            Published registry components
-          </h2>
+      <section
+        className="mx-auto w-full max-w-7xl px-6 py-10 lg:px-10"
+        aria-label={`Published Components in ${match.name}`}
+      >
+        {publishedItems.length > 0 ? (
           <PublishedDesignSystemCards items={publishedItems} />
-        </section>
-      )}
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            No Components are currently published in this category. Existing
+            Component detail URLs remain available.
+          </p>
+        )}
+      </section>
     </>
   )
 }

@@ -12,6 +12,7 @@ import {
   organization,
   session,
   templatePublications,
+  managedReleases,
   templates,
   user,
 } from "@workspace/database/schema"
@@ -23,6 +24,7 @@ const createdUsers: string[] = []
 const createdOrganizations: string[] = []
 const createdTemplates: string[] = []
 const createdPublications: string[] = []
+const createdReleases: string[] = []
 
 const authSecret = async () => (await auth.$context).options.secret
 
@@ -101,7 +103,8 @@ async function publicationFixture(input: {
   templateId: string
   organizationId: string
   submittedBy: string
-  publicationState: "current" | "removed"
+  publicationState: "current" | "removed" | "unpublished"
+  reviewStatus?: "approved" | "pending"
 }) {
   const id = randomUUID()
   await db.insert(templatePublications).values({
@@ -111,7 +114,7 @@ async function publicationFixture(input: {
     organizationSlug: "synthetic-org",
     organizationName: "Synthetic organization",
     submittedBy: input.submittedBy,
-    reviewStatus: "approved",
+    reviewStatus: input.reviewStatus ?? "approved",
     publicationState: input.publicationState,
     sourceCommit: "a".repeat(40),
     slug: `template-delete-${randomUUID().slice(0, 8)}`,
@@ -126,6 +129,7 @@ async function publicationFixture(input: {
     distributionRightsConfirmed: true,
   })
   createdPublications.push(id)
+  return id
 }
 
 async function rpc(path: string[], data: unknown, cookie?: string) {
@@ -146,6 +150,12 @@ const errorCode = (body: Record<string, unknown>) =>
   (body.json as { code?: string } | undefined)?.code
 
 afterEach(async () => {
+  const releases = createdReleases.splice(0)
+  if (releases.length > 0) {
+    await db
+      .delete(managedReleases)
+      .where(inArray(managedReleases.id, releases))
+  }
   const publications = createdPublications.splice(0)
   if (publications.length > 0) {
     await db
@@ -265,6 +275,209 @@ describe("permanent template draft deletion", () => {
         expect(stillExists?.id).toBe(templateId)
       }
     )
+
+    it("archives an organization template idempotently and removes every public path", async () => {
+      const owner = await actor()
+      const memberActor = await actor()
+      const org = await orgFixture("Synthetic archive organization")
+      const foreignOrg = await orgFixture("Synthetic foreign archive organization")
+      await addMember(org.id, owner.id, "owner")
+      await addMember(org.id, memberActor.id, "member")
+      const templateId = await managedTemplate({
+        ownerType: "organization",
+        organizationId: org.id,
+      })
+      const foreignTemplateId = await managedTemplate({
+        ownerType: "organization",
+        organizationId: foreignOrg.id,
+      })
+      const currentPublicationId = await publicationFixture({
+        templateId,
+        organizationId: org.id,
+        submittedBy: owner.id,
+        publicationState: "current",
+      })
+      const pendingPublicationId = await publicationFixture({
+        templateId,
+        organizationId: org.id,
+        submittedBy: owner.id,
+        publicationState: "unpublished",
+        reviewStatus: "pending",
+      })
+      const input = { organizationSlug: org.slug, templateId }
+
+      const denied = await rpc(
+        ["organization", "templates", "archive"],
+        input,
+        memberActor.cookie
+      )
+      expect(denied.status).toBe(403)
+      expect(
+        (
+          await rpc(
+            ["organization", "templates", "archive"],
+            { ...input, templateId: foreignTemplateId },
+            owner.cookie
+          )
+        ).status
+      ).toBe(404)
+
+      const [first, retry] = await Promise.all([
+        rpc(["organization", "templates", "archive"], input, owner.cookie),
+        rpc(["organization", "templates", "archive"], input, owner.cookie),
+      ])
+      expect(first.status).toBe(200)
+      expect(retry.status).toBe(200)
+
+      const orgList = await rpc(
+        ["organization", "templates", "list"],
+        { organizationSlug: org.slug },
+        owner.cookie
+      )
+      expect(
+        (orgList.body.json as { templates: Array<{ id: string }> }).templates
+          .some((template) => template.id === templateId)
+      ).toBe(false)
+
+      const communityList = await rpc(
+        ["templates", "community", "list"],
+        null
+      )
+      const publication = await db
+        .select({ slug: templatePublications.slug })
+        .from(templatePublications)
+        .where(eq(templatePublications.id, currentPublicationId))
+      const templateSlug = publication[0]?.slug
+      expect(templateSlug).toBeDefined()
+      expect(
+        (communityList.body.json as { templates: Array<{ slug: string }> })
+          .templates.some(
+            (template) => template.slug === `@${org.slug}/${templateSlug}`
+          )
+      ).toBe(false)
+      expect(
+        (
+          await rpc(["templates", "community", "detail"], {
+            organizationSlug: org.slug,
+            templateSlug,
+          })
+        ).body.json
+      ).toBeNull()
+      expect(
+        (
+          await rpc(["templates", "community", "resolve"], {
+            address: `@${org.slug}/${templateSlug}`,
+          })
+        ).body.json
+      ).toBeNull()
+
+      const [archived] = await db
+        .select({ archivedAt: templates.archivedAt, archivedBy: templates.archivedBy })
+        .from(templates)
+        .where(eq(templates.id, templateId))
+      expect(archived?.archivedAt).toBeInstanceOf(Date)
+      expect(archived?.archivedBy).toBe(owner.id)
+      const savedPublications = await db
+        .select({
+          id: templatePublications.id,
+          reviewStatus: templatePublications.reviewStatus,
+          publicationState: templatePublications.publicationState,
+          removedBy: templatePublications.removedBy,
+          removalReason: templatePublications.removalReason,
+          name: templatePublications.name,
+        })
+        .from(templatePublications)
+        .where(inArray(templatePublications.id, [currentPublicationId, pendingPublicationId]))
+      expect(savedPublications).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            id: currentPublicationId,
+            reviewStatus: "approved",
+            publicationState: "removed",
+            removedBy: owner.id,
+            removalReason: "Template deleted by an organization manager.",
+            name: "Synthetic frozen publication",
+          }),
+          expect.objectContaining({
+            id: pendingPublicationId,
+            reviewStatus: "withdrawn",
+            publicationState: "unpublished",
+            name: "Synthetic frozen publication",
+          }),
+        ])
+      )
+    })
+
+    it("archives platform templates for admins and blocks later catalog and release resolution", async () => {
+      const ordinaryUser = await actor()
+      const admin = await actor("admin")
+      const templateId = await managedTemplate({ ownerType: "platform" })
+      const [row] = await db
+        .select({ slug: templates.slug })
+        .from(templates)
+        .where(eq(templates.id, templateId))
+      const slug = row?.slug
+      if (!slug) throw new Error("Synthetic template was not inserted.")
+      const releaseId = randomUUID()
+      await db.insert(managedReleases).values({
+        id: releaseId,
+        kind: "template",
+        ownerType: "platform",
+        organizationId: null,
+        templateId,
+        blockPublicationId: null,
+        slug,
+        version: "1.0.0",
+        archiveKey: `synthetic/${releaseId}.tar.gz`,
+        digest: "a".repeat(64),
+        descriptorDigest: "b".repeat(64),
+        previewKey: null,
+        archiveSize: 1,
+        publishedBy: admin.id,
+      })
+      createdReleases.push(releaseId)
+
+      const denied = await rpc(
+        ["admin", "templates", "archive"],
+        { id: templateId },
+        ordinaryUser.cookie
+      )
+      expect(denied.status).toBe(403)
+      const [first, retry] = await Promise.all([
+        rpc(["admin", "templates", "archive"], { id: templateId }, admin.cookie),
+        rpc(["admin", "templates", "archive"], { id: templateId }, admin.cookie),
+      ])
+      expect(first.status).toBe(200)
+      expect(retry.status).toBe(200)
+
+      const list = await rpc(["templates", "list"], null)
+      expect(list.status).toBe(200)
+      expect(list.body.json).toEqual(
+        expect.objectContaining({ templates: expect.any(Array) })
+      )
+      expect(
+        (list.body.json as { templates: Array<{ slug: string }> }).templates
+          .some((template) => template.slug === row?.slug)
+      ).toBe(false)
+      expect((await rpc(["templates", "detail"], { slug })).body.json).toBeNull()
+      expect((await rpc(["templates", "resolve"], { slug })).body.json).toBeNull()
+      expect(
+        (await rpc(["managedReleases", "resolve"], {
+          kind: "template",
+          slug,
+        })).body.json
+      ).toMatchObject({ release: null })
+      const [retainedRelease] = await db
+        .select({ id: managedReleases.id, status: managedReleases.status })
+        .from(managedReleases)
+        .where(eq(managedReleases.id, releaseId))
+      expect(retainedRelease).toEqual({ id: releaseId, status: "ready" })
+      const adminList = await rpc(["admin", "templates", "list"], null, admin.cookie)
+      expect(
+        (adminList.body.json as { templates: Array<{ id: string }> }).templates
+          .some((template) => template.id === templateId)
+      ).toBe(false)
+    })
 
     it("allows an administrator to delete only an isolated platform draft", async () => {
       const ordinaryUser = await actor()

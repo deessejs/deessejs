@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, max } from "drizzle-orm"
+import { and, asc, eq, inArray, isNull, max } from "drizzle-orm"
 
 import { db } from "../../client.js"
 
@@ -27,7 +27,7 @@ export async function listAdminPlatformTemplateRows() {
     })
     .from(templates)
     .leftJoin(templateRepositorySnapshots, eq(templates.id, templateRepositorySnapshots.templateId))
-    .where(eq(templates.ownerType, "platform"))
+    .where(and(eq(templates.ownerType, "platform"), isNull(templates.archivedAt)))
     .orderBy(asc(templates.sortOrder), asc(templates.slug))
   const publicationRows = rows.length > 0
     ? await db.select({ templateId: templatePublications.templateId }).from(templatePublications).where(inArray(templatePublications.templateId, rows.map((row) => row.id)))
@@ -137,7 +137,7 @@ export async function withPlatformTemplateMutation<T>(
         licenseFallback: input.licenseFallback,
         access: input.access,
         imageName: input.imageName,
-      }).where(and(eq(templates.id, input.id), eq(templates.ownerType, "platform"))).returning({ id: templates.id, slug: templates.slug, name: templates.name })
+      }).where(and(eq(templates.id, input.id), eq(templates.ownerType, "platform"), isNull(templates.archivedAt))).returning({ id: templates.id, slug: templates.slug, name: templates.name })
       return template ? { kind: "updated", row: template } : { kind: "not-found" }
     },
   }))

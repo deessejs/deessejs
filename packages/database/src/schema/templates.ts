@@ -82,6 +82,10 @@ export const templates = pgTable(
     imageObjectId: uuid("image_object_id").references(() => storageObjects.id, {
       onDelete: "restrict",
     }),
+    archivedAt: timestamp("archived_at", { withTimezone: true, mode: "date" }),
+    archivedBy: text("archived_by").references(() => user.id, {
+      onDelete: "set null",
+    }),
     sortOrder: integer("sort_order").notNull().default(0),
   },
   (table) => [

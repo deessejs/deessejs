@@ -122,6 +122,10 @@ export const get = designSystemActorProcedure
           ...event,
           occurredAt: event.occurredAt.toISOString(),
         })),
+        reviews: result.reviews.map((review) => ({
+          ...review,
+          reviewedAt: review.reviewedAt.toISOString(),
+        })),
       }
     })
   )

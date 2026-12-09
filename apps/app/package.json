@@ -42,6 +42,7 @@
     "react-dom": "catalog:",
     "react-hook-form": "catalog:",
     "sonner": "catalog:",
+    "typescript": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {
@@ -53,7 +54,6 @@
     "@workspace/vitest-config": "workspace:*",
     "oxlint": "catalog:",
     "tailwindcss": "^4",
-    "typescript": "catalog:",
     "vitest": "catalog:"
   }
 }

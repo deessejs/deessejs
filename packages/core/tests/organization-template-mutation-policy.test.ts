@@ -87,7 +87,7 @@ describe("organization template mutation policy", () => {
     transaction.insertSnapshot.mockReset().mockResolvedValue(undefined)
     transaction.findPendingPublication.mockReset().mockResolvedValue({ id: "publication-1" })
     transaction.findPublicationTemplateId.mockReset().mockResolvedValue("template-1")
-    transaction.lockTemplateById.mockReset().mockResolvedValue(undefined)
+    transaction.lockTemplateById.mockReset().mockResolvedValue(true)
     transaction.lockPendingPublication.mockReset().mockResolvedValue({ id: "publication-1", imageObjectId: "image-1" })
     transaction.withdrawPublication.mockReset().mockResolvedValue(undefined)
     transaction.getImageReferenceState.mockReset().mockResolvedValue({

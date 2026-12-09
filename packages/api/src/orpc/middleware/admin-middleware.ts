@@ -1,6 +1,6 @@
 import { ORPCError } from "@orpc/server"
 import { getCurrentAdminActor } from "@workspace/core/admin"
-import { base } from "./base.js"
+import { base } from "../base.js"
 
 /** Authenticated procedures reserved for global administrators. */
 export const adminProcedure = base.use(async ({ context, next }) => {

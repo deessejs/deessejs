@@ -14,8 +14,8 @@ import {
   ManagedReleaseInsertFailedError,
 } from "@workspace/core/managed-releases"
 import { cleanupExpiredManagedReleaseUploads } from "@workspace/core/managed-releases/providers"
-import { authGuard } from "../../auth-middleware.js"
-import { adminProcedure } from "../../admin-middleware.js"
+import { authGuard } from "../../middleware/auth-middleware.js"
+import { adminProcedure } from "../../middleware/admin-middleware.js"
 import { base } from "../../base.js"
 
 const stableVersion = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/

@@ -2,6 +2,7 @@ import { notFound } from "next/navigation"
 import { requireAdmin } from "@/lib/admin-auth"
 import { orpc } from "@/lib/orpc"
 import { DesignSystemEditor } from "@/components/admin/design-system/editor"
+import { RegistryListPage } from "@/components/admin/design-system/registry-list-page"
 
 async function getDesignSystemItem(itemId: string) {
   try {
@@ -20,6 +21,8 @@ export default async function Page({
 }) {
   await requireAdmin()
   const { itemId } = await params
+  if (itemId === "components") return <RegistryListPage kind="component" />
+  if (itemId === "sections") return <RegistryListPage kind="section" />
   const item = await getDesignSystemItem(itemId)
   if (!item) notFound()
   return (

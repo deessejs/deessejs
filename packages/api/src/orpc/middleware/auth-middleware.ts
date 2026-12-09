@@ -1,5 +1,5 @@
 import { ORPCError } from "@orpc/server"
-import { base } from "./base.js"
+import { base } from "../base.js"
 
 // Auth guard — `user` and `session` are populated by the Hono session
 // middleware (see packages/api/src/http/middleware/session.ts), so we only

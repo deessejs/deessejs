@@ -1,5 +1,44 @@
 import { existsSync, readdirSync } from "node:fs"
-import { dirname, resolve } from "node:path"
+import { basename, dirname, resolve } from "node:path"
+
+const ORPC_SOURCE_MARKER = "/packages/api/src/orpc/"
+const MIDDLEWARE_FILENAME = /(?:^|[-_.])middleware(?:[-_.]|$)/i
+
+function normalizedPath(path) {
+  return path.replaceAll("\\", "/")
+}
+
+function orpcModuleLocation(filename) {
+  const normalizedFilename = normalizedPath(filename)
+  const markerIndex = normalizedFilename.lastIndexOf(ORPC_SOURCE_MARKER)
+  if (markerIndex === -1) return null
+
+  const relativePath = normalizedFilename.slice(
+    markerIndex + ORPC_SOURCE_MARKER.length
+  )
+  return {
+    relativePath,
+    inMiddlewareDirectory:
+      relativePath === "middleware" || relativePath.startsWith("middleware/"),
+    inRoutesDirectory: relativePath.startsWith("routes/"),
+    namedAsMiddleware: MIDDLEWARE_FILENAME.test(basename(relativePath)),
+  }
+}
+
+function isOrpcBaseImport(filename, source) {
+  if (!source.startsWith(".")) return false
+  const importedPath = normalizedPath(
+    resolve(dirname(filename), source).replace(/\.js$/, ".ts")
+  )
+  return importedPath.endsWith(`${ORPC_SOURCE_MARKER}base.ts`)
+}
+
+function isNamespaceBaseMember(receiver, bindings) {
+  if (receiver.type !== "MemberExpression" || receiver.computed) return false
+  if (receiver.object.type !== "Identifier") return false
+  if (receiver.property.type !== "Identifier") return false
+  return receiver.property.name === "base" && bindings.has(receiver.object.name)
+}
 
 function countMembers(node) {
   if (node.type === "TSTypeLiteral") return node.members.length
@@ -413,6 +452,73 @@ const plugin = {
           TSMethodSignature: (node) => checkNamedParameterTypes(context, node),
           TSFunctionType: (node) => checkNamedParameterTypes(context, node),
           TSConstructorType: (node) => checkNamedParameterTypes(context, node),
+        }
+      },
+    },
+    "orpc-middleware-location": {
+      meta: {
+        type: "problem",
+        schema: [],
+        docs: {
+          description:
+            "Keep reusable oRPC middleware modules in packages/api/src/orpc/middleware/.",
+        },
+      },
+      create(context) {
+        const filename = context.filename ?? context.getFilename?.() ?? ""
+        const location = orpcModuleLocation(filename)
+        if (!location || location.inMiddlewareDirectory) return {}
+
+        if (location.namedAsMiddleware) {
+          return {
+            Program(node) {
+              context.report({
+                node,
+                message:
+                  "Reusable oRPC middleware modules must live in packages/api/src/orpc/middleware/.",
+              })
+            },
+          }
+        }
+
+        if (location.inRoutesDirectory) return {}
+
+        const baseBindings = new Set()
+        const baseNamespaceBindings = new Set()
+        return {
+          ImportDeclaration(node) {
+            if (!isOrpcBaseImport(filename, node.source.value)) return
+            for (const specifier of node.specifiers) {
+              if (specifier.type === "ImportNamespaceSpecifier") {
+                baseNamespaceBindings.add(specifier.local.name)
+              } else if (
+                specifier.type === "ImportSpecifier" &&
+                (specifier.imported.name ?? specifier.imported.value) === "base"
+              ) {
+                baseBindings.add(specifier.local.name)
+              }
+            }
+          },
+          CallExpression(node) {
+            const callee = node.callee
+            if (callee.type !== "MemberExpression") return
+            if (callee.computed) return
+            const receiver = callee.object
+            const isImportedBase =
+              receiver.type === "Identifier" && baseBindings.has(receiver.name)
+            const isNamespaceBase = isNamespaceBaseMember(
+              receiver,
+              baseNamespaceBindings
+            )
+            if (!isImportedBase && !isNamespaceBase) return
+            if (!["middleware", "use"].includes(callee.property.name)) return
+
+            context.report({
+              node,
+              message:
+                "Reusable oRPC middleware declarations must live in packages/api/src/orpc/middleware/.",
+            })
+          },
         }
       },
     },

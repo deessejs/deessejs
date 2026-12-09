@@ -1,6 +1,6 @@
 import { targetIdCondition } from "../../internal/managed-releases/target-id-condition.js"
 import type { ManagedReleaseRow } from "./lifecycle.js"
-import { and, desc, eq, inArray, or } from "drizzle-orm"
+import { and, desc, eq, inArray, isNull, or } from "drizzle-orm"
 
 import { db } from "../../client.js"
 
@@ -14,8 +14,8 @@ export async function findManagedReleaseTarget(input: {
 }) {
   if (input.kind === "template") {
     const [row] = input.ownerType === "platform"
-      ? await db.select({ id: templates.id, organizationId: templates.organizationId }).from(templates).where(and(eq(templates.slug, input.slug), eq(templates.ownerType, "platform"))).limit(1)
-      : await db.select({ id: templates.id, organizationId: templates.organizationId }).from(templates).innerJoin(organization, eq(organization.id, templates.organizationId)).where(and(eq(templates.slug, input.slug), eq(templates.ownerType, "organization"), eq(organization.slug, input.organizationSlug ?? ""))).limit(1)
+      ? await db.select({ id: templates.id, organizationId: templates.organizationId }).from(templates).where(and(eq(templates.slug, input.slug), eq(templates.ownerType, "platform"), isNull(templates.archivedAt))).limit(1)
+      : await db.select({ id: templates.id, organizationId: templates.organizationId }).from(templates).innerJoin(organization, eq(organization.id, templates.organizationId)).where(and(eq(templates.slug, input.slug), eq(templates.ownerType, "organization"), eq(organization.slug, input.organizationSlug ?? ""), isNull(templates.archivedAt))).limit(1)
     return row?.id ?? null
   }
   if (input.ownerType === "platform") {
@@ -52,15 +52,15 @@ export async function findTemplateReleaseTarget(input:
   | { targetId?: never; slug: string; ownerType: "platform" | "organization"; organizationId?: string }
 ) {
   if (input.targetId !== undefined) {
-    const [row] = await db.select({ slug: templates.slug, ownerType: templates.ownerType, organizationId: templates.organizationId }).from(templates).where(eq(templates.id, input.targetId)).limit(1)
+    const [row] = await db.select({ slug: templates.slug, ownerType: templates.ownerType, organizationId: templates.organizationId }).from(templates).where(and(eq(templates.id, input.targetId), isNull(templates.archivedAt))).limit(1)
     return row ?? null
   }
-  const [row] = await db.select({ access: templates.access, sourceType: templates.sourceType }).from(templates).where(and(eq(templates.slug, input.slug), eq(templates.ownerType, input.ownerType), input.organizationId ? eq(templates.organizationId, input.organizationId) : undefined)).limit(1)
+  const [row] = await db.select({ access: templates.access, sourceType: templates.sourceType }).from(templates).where(and(eq(templates.slug, input.slug), eq(templates.ownerType, input.ownerType), input.organizationId ? eq(templates.organizationId, input.organizationId) : undefined, isNull(templates.archivedAt))).limit(1)
   return row ?? null
 }
 
 export async function findTemplateReleaseTargetById(targetId: string) {
-  const [row] = await db.select({ slug: templates.slug, ownerType: templates.ownerType, organizationId: templates.organizationId }).from(templates).where(eq(templates.id, targetId)).limit(1)
+  const [row] = await db.select({ slug: templates.slug, ownerType: templates.ownerType, organizationId: templates.organizationId }).from(templates).where(and(eq(templates.id, targetId), isNull(templates.archivedAt))).limit(1)
   return row ?? null
 }
 
@@ -69,7 +69,7 @@ export async function findTemplateReleaseRequirement(input: {
   ownerType: "platform" | "organization"
   organizationId?: string
 }) {
-  const [row] = await db.select({ access: templates.access, sourceType: templates.sourceType }).from(templates).where(and(eq(templates.slug, input.slug), eq(templates.ownerType, input.ownerType), input.organizationId ? eq(templates.organizationId, input.organizationId) : undefined)).limit(1)
+  const [row] = await db.select({ access: templates.access, sourceType: templates.sourceType }).from(templates).where(and(eq(templates.slug, input.slug), eq(templates.ownerType, input.ownerType), input.organizationId ? eq(templates.organizationId, input.organizationId) : undefined, isNull(templates.archivedAt))).limit(1)
   return row ?? null
 }
 
@@ -139,7 +139,7 @@ export async function findManagedResolutionTarget(input: {
   organizationId?: string
 }) {
   if (input.kind === "template") {
-    const [target] = await db.select({ access: templates.access, sourceType: templates.sourceType }).from(templates).where(and(eq(templates.slug, input.slug), eq(templates.ownerType, input.ownerType), input.organizationId ? eq(templates.organizationId, input.organizationId) : undefined)).limit(1)
+    const [target] = await db.select({ access: templates.access, sourceType: templates.sourceType }).from(templates).where(and(eq(templates.slug, input.slug), eq(templates.ownerType, input.ownerType), input.organizationId ? eq(templates.organizationId, input.organizationId) : undefined, isNull(templates.archivedAt))).limit(1)
     return target ?? null
   }
   const [target] = await db.select({ access: blockPublications.access }).from(blockPublications).where(and(eq(blockPublications.slug, input.slug), eq(blockPublications.ownerType, input.ownerType), input.organizationId ? eq(blockPublications.organizationId, input.organizationId) : undefined, input.ownerType === "platform" ? eq(blockPublications.publicationState, "current") : undefined)).orderBy(desc(blockPublications.submittedAt)).limit(1)
@@ -169,7 +169,7 @@ export async function findManagedReleaseTargetAccess(input: {
   targetId: string
 }) {
   if (input.kind === "template") {
-    const [target] = await db.select({ access: templates.access }).from(templates).where(eq(templates.id, input.targetId)).limit(1)
+    const [target] = await db.select({ access: templates.access }).from(templates).where(and(eq(templates.id, input.targetId), isNull(templates.archivedAt))).limit(1)
     return target?.access
   }
   const [target] = await db.select({ access: blockPublications.access }).from(blockPublications).where(eq(blockPublications.id, input.targetId)).limit(1)

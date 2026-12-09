@@ -5,20 +5,21 @@ import {
 } from "@workspace/ui/components/dropdown-menu"
 import { ArchiveXIcon, CircleCheckIcon, EllipsisIcon, HistoryIcon, Trash2Icon, Undo2Icon } from "lucide-react"
 import type { OrganizationTemplate } from "./template-table-model"
+import { isManagedDraftDeletionCandidate } from "@/components/templates/template-deletion-policy"
 
 export function TemplateActions({
   template,
   canManage,
   onRequestPublication,
   onWithdrawPublication,
-  onDeleteDraft,
+  onDeleteTemplate,
   onUnpublishPublication,
 }: {
   template: OrganizationTemplate
   canManage: boolean
   onRequestPublication: (template: OrganizationTemplate) => void
   onWithdrawPublication: (templateId: string) => void
-  onDeleteDraft: (template: OrganizationTemplate) => void
+  onDeleteTemplate: (template: OrganizationTemplate) => void
   onUnpublishPublication: (template: OrganizationTemplate) => void
 }) {
   if (!canManage) {
@@ -31,14 +32,7 @@ export function TemplateActions({
     : template.currentlyPublished
       ? "Submit template updates"
       : "Request template publication"
-  const canDeleteDraft = [
-    template.sourceType === "managed",
-    !template.currentlyPublished,
-    template.publication === null,
-    !template.installable,
-    !template.imageUrl,
-    !template.previewImageUrl,
-  ].every(Boolean)
+  const canDeleteDraft = isManagedDraftDeletionCandidate(template)
 
   return (
     <DropdownMenu>
@@ -79,13 +73,21 @@ export function TemplateActions({
         </DropdownMenuItem>
         {canDeleteDraft ? (
           <DropdownMenuItem
-            onSelect={() => onDeleteDraft(template)}
+            onSelect={() => onDeleteTemplate(template)}
             className="whitespace-nowrap text-destructive focus:text-destructive"
           >
             <Trash2Icon aria-hidden />
             Permanently delete draft
           </DropdownMenuItem>
-        ) : null}
+        ) : (
+          <DropdownMenuItem
+            onSelect={() => onDeleteTemplate(template)}
+            className="whitespace-nowrap text-destructive focus:text-destructive"
+          >
+            <Trash2Icon aria-hidden />
+            Delete template
+          </DropdownMenuItem>
+        )}
         {template.currentPublicationId ? (
           <DropdownMenuItem
             onSelect={() => onUnpublishPublication(template)}

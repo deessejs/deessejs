@@ -5,7 +5,7 @@ import {
   listPendingBlockPublications,
   rejectBlockPublication,
 } from "@workspace/core/blocks"
-import { adminProcedure } from "../../admin-middleware.js"
+import { adminProcedure } from "../../middleware/admin-middleware.js"
 
 export const list = adminProcedure.handler(async () => {
   const rows = await listPendingBlockPublications()

@@ -231,16 +231,19 @@ export async function listManagedReleasesForCaller(input: { organizationSlug?: s
 async function managedResolutionRequirement(kind: "template" | "block", slug: string, ownerType: "platform" | "organization", organizationId?: string) {
   if (kind === "template") {
     const target = await findManagedTemplateReleaseRequirement({ slug, ownerType, ...(organizationId ? { organizationId } : {}) })
-    return { required: ownerType === "organization" || target?.access === "paid" || target?.sourceType === "managed", paid: ownerType === "platform" && target?.access === "paid" }
+    return { exists: target !== null, required: ownerType === "organization" || target?.access === "paid" || target?.sourceType === "managed", paid: ownerType === "platform" && target?.access === "paid" }
   }
   const target = await findManagedBlockReleaseRequirement({ slug, ownerType, ...(organizationId ? { organizationId } : {}) })
-  return { required: ownerType === "organization" || target?.access === "paid", paid: ownerType === "platform" && target?.access === "paid" }
+  return { exists: true, required: ownerType === "organization" || target?.access === "paid", paid: ownerType === "platform" && target?.access === "paid" }
 }
 
 export async function resolveManagedRelease(input: { kind: "template" | "block"; slug: string; organizationSlug?: string; version?: string; userId?: string; activeOrganizationId?: string | null }) {
   const ownerType = input.organizationSlug ? "organization" : "platform"
   const organizationId = await organizationScope(input.organizationSlug, input.userId)
   const requirement = await managedResolutionRequirement(input.kind, input.slug, ownerType, organizationId)
+  if (!requirement.exists) {
+    return { release: null, requiresManaged: ownerType === "organization" }
+  }
   const hasPro = await callerHasActivePro(input.userId, input.activeOrganizationId)
   if (!organizationId && requirement.paid && !hasPro) {
     fail({ kind: "forbidden", message: "An active Pro seat is required to access this protected release." })

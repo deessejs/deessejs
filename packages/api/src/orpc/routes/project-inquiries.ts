@@ -5,7 +5,7 @@ import {
   PROJECT_INQUIRY_PROJECT_TYPES,
 } from "@workspace/contracts/v1"
 import { z } from "zod"
-import { adminProcedure } from "../admin-middleware.js"
+import { adminProcedure } from "../middleware/admin-middleware.js"
 import { base } from "../base.js"
 import { checkProjectInquirySubmissionLimit } from "../middleware/rate-limit.js"
 import {

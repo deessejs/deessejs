@@ -1,4 +1,4 @@
-import { and, asc, eq } from "drizzle-orm"
+import { and, asc, eq, isNull } from "drizzle-orm"
 
 import { db } from "../../client.js"
 
@@ -32,7 +32,7 @@ export async function listPlatformTemplateCatalogRows() {
       templateRepositorySnapshots,
       eq(templates.id, templateRepositorySnapshots.templateId)
     )
-    .where(eq(templates.ownerType, "platform"))
+    .where(and(eq(templates.ownerType, "platform"), isNull(templates.archivedAt)))
     .orderBy(asc(templates.sortOrder), asc(templates.slug))
 }
 
@@ -65,7 +65,7 @@ export async function getPlatformTemplateCatalogRow(slug: string) {
       templateRepositorySnapshots,
       eq(templates.id, templateRepositorySnapshots.templateId)
     )
-    .where(and(eq(templates.slug, slug), eq(templates.ownerType, "platform")))
+    .where(and(eq(templates.slug, slug), eq(templates.ownerType, "platform"), isNull(templates.archivedAt)))
     .limit(1)
   return row ?? null
 }
@@ -85,7 +85,7 @@ export async function resolvePlatformTemplateCatalogRow(slug: string) {
       templateRepositorySnapshots,
       eq(templates.id, templateRepositorySnapshots.templateId)
     )
-    .where(and(eq(templates.slug, slug), eq(templates.ownerType, "platform")))
+    .where(and(eq(templates.slug, slug), eq(templates.ownerType, "platform"), isNull(templates.archivedAt)))
     .limit(1)
   return row ?? null
 }
@@ -112,8 +112,10 @@ export async function listCommunityTemplateCatalogRows() {
       sourceCommit: templatePublications.sourceCommit,
     })
     .from(templatePublications)
+    .innerJoin(templates, eq(templatePublications.templateId, templates.id))
     .where(
       and(
+        isNull(templates.archivedAt),
         eq(templatePublications.reviewStatus, "approved"),
         eq(templatePublications.publicationState, "current")
       )
@@ -151,8 +153,10 @@ export async function getCommunityTemplateCatalogRow(input: {
       readme: templatePublications.readme,
     })
     .from(templatePublications)
+    .innerJoin(templates, eq(templatePublications.templateId, templates.id))
     .where(
       and(
+        isNull(templates.archivedAt),
         eq(templatePublications.reviewStatus, "approved"),
         eq(templatePublications.publicationState, "current"),
         eq(templatePublications.organizationSlug, input.organizationSlug),
@@ -174,8 +178,10 @@ export async function resolveCommunityTemplateCatalogRow(input: {
       sourceCommit: templatePublications.sourceCommit,
     })
     .from(templatePublications)
+    .innerJoin(templates, eq(templatePublications.templateId, templates.id))
     .where(
       and(
+        isNull(templates.archivedAt),
         eq(templatePublications.organizationSlug, input.organizationSlug),
         eq(templatePublications.slug, input.templateSlug),
         eq(templatePublications.reviewStatus, "approved"),
