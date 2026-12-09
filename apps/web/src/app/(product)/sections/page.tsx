@@ -1,13 +1,9 @@
 import type { Metadata } from "next"
-import Link from "next/link"
 import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
 
-import {
-  getPublishedDesignSystemItems,
-  getDesignSystemCategory,
-  registryItemUrl,
-} from "@/lib/published-design-system"
+import { PublishedDesignSystemIndexCards } from "@/components/catalog/published-design-system"
+import { getPublishedDesignSystemItems } from "@/lib/published-design-system"
 
 export const dynamic = "force-dynamic"
 
@@ -69,35 +65,7 @@ export default async function SectionsPage({
           </Button>
         </form>
         {dynamicItems.length ? (
-          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {dynamicItems.map((item) => (
-              <li className="rounded-lg border p-5" key={item.name}>
-                <p className="mb-2 text-xs text-muted-foreground">
-                  <Link
-                    href={`/sections/${getDesignSystemCategory(item)}`}
-                    className="underline-offset-4 hover:underline"
-                  >
-                    {getDesignSystemCategory(item)}
-                  </Link>
-                </p>
-                <Link
-                  className="font-medium underline-offset-4 hover:underline"
-                  href={`/sections/${getDesignSystemCategory(item)}/${item.name}`}
-                >
-                  {item.title}
-                </Link>
-                <p className="mt-2 text-sm text-muted-foreground">
-                  {item.description}
-                </p>
-                <Link
-                  className="mt-4 inline-block text-sm underline"
-                  href={registryItemUrl(item)}
-                >
-                  View install payload
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <PublishedDesignSystemIndexCards items={dynamicItems} />
         ) : (
           <p className="text-sm text-muted-foreground">
             No published Sections match this search. Drafts remain private.
