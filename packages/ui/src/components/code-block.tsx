@@ -144,6 +144,11 @@ function CodeBlockContent({
   lineNumbers?: boolean
   startLine?: number
 }) {
+  const numberedLines =
+    lineNumbers && typeof children === "string"
+      ? getNumberedLines(children)
+      : children
+
   return (
     <pre
       data-slot="code-block-content"
@@ -162,17 +167,24 @@ function CodeBlockContent({
         data-slot="code-block-code"
         className="grid min-h-lh min-w-max content-start in-data-numbered:grid-cols-[auto_1fr] in-data-wrap:min-w-0"
       >
-        {lineNumbers && typeof children === "string"
-          ? children
-              .replace(/\n$/, "")
-              .split("\n")
-              .map((line, index) => (
-                <CodeBlockLine key={index}>{line}</CodeBlockLine>
-              ))
-          : children}
+        {numberedLines}
       </code>
     </pre>
   )
+}
+
+function getNumberedLines(children: string) {
+  const occurrences = new Map<string, number>()
+
+  return children
+    .replace(/\n$/, "")
+    .split("\n")
+    .map((line) => {
+      const occurrence = occurrences.get(line) ?? 0
+      occurrences.set(line, occurrence + 1)
+
+      return <CodeBlockLine key={`${line}-${occurrence}`}>{line}</CodeBlockLine>
+    })
 }
 
 const codeBlockLineVariants = cva(
@@ -199,11 +211,10 @@ function CodeBlockLine({
   ...props
 }: React.ComponentProps<"span"> & VariantProps<typeof codeBlockLineVariants>) {
   // An empty line holds a newline so copying a selection keeps blank lines.
-  const empty =
-    children === undefined ||
-    children === null ||
-    children === "" ||
-    (Array.isArray(children) && children.length === 0)
+  const missingChildren = children === undefined || children === null
+  const emptyStringChildren = children === ""
+  const emptyArrayChildren = Array.isArray(children) && children.length === 0
+  const empty = missingChildren || emptyStringChildren || emptyArrayChildren
 
   return (
     <span

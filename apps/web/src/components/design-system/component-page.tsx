@@ -104,7 +104,9 @@ export function ComponentSpecimenPage({ slug }: { slug: ComponentSlug }) {
 
   return (
     <div className="min-w-0 space-y-8">
-      <Specimen />
+      <div className="min-w-0 overflow-x-clip">
+        <Specimen />
+      </div>
       <section
         aria-labelledby="component-usage-heading"
         className="min-w-0 space-y-3"

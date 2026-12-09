@@ -37,6 +37,7 @@ function CodeExample({
   language?: string
 }) {
   const lines = useHighlightedCode(code, language)
+  const sourceLines = code.split("\n")
 
   return (
     <CodeBlock>
@@ -47,8 +48,10 @@ function CodeExample({
         </CodeBlockActions>
       </CodeBlockHeader>
       <CodeBlockContent lineNumbers wrap={wrap}>
-        {lines.map((line, index) => (
-          <CodeBlockLine key={index}>{line}</CodeBlockLine>
+        {sourceLines.map((sourceLine, index) => (
+          <CodeBlockLine key={sourceLine}>
+            {lines[index] ?? sourceLine}
+          </CodeBlockLine>
         ))}
       </CodeBlockContent>
     </CodeBlock>
@@ -57,6 +60,7 @@ function CodeExample({
 
 export function CodeBlockSpecimen() {
   const highlightedLines = useHighlightedCode(componentExample, "tsx")
+  const sourceLines = componentExample.split("\n")
 
   return (
     <div className="min-w-0 space-y-8">
@@ -78,8 +82,10 @@ export function CodeBlockSpecimen() {
             </CodeBlockActions>
           </CodeBlockHeader>
           <CodeBlockContent lineNumbers>
-            {highlightedLines.map((line, index) => (
-              <CodeBlockLine key={index}>{line}</CodeBlockLine>
+            {sourceLines.map((sourceLine, index) => (
+              <CodeBlockLine key={sourceLine}>
+                {highlightedLines[index] ?? sourceLine}
+              </CodeBlockLine>
             ))}
           </CodeBlockContent>
         </CodeBlock>
