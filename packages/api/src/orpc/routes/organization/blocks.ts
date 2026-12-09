@@ -9,7 +9,7 @@ import {
   submitOrganizationBlockRevisionFromSource,
 } from "@workspace/core/blocks"
 import { findOrganizationForMember } from "@workspace/core/organization"
-import { authGuard } from "../../auth-middleware.js"
+import { authGuard } from "../../middleware/auth-middleware.js"
 import { base } from "../../base.js"
 
 const orgInput = z.object({ organizationSlug: z.string().min(1) })

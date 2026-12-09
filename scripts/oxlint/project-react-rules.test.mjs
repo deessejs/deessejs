@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
-import { mkdtemp, rm, writeFile } from "node:fs/promises"
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
-import { basename, join } from "node:path"
+import { basename, dirname, join, relative } from "node:path"
 import { spawnSync } from "node:child_process"
 import { describe, it } from "node:test"
 import plugin from "./project-type-rules.mjs"
@@ -31,6 +31,27 @@ function binding(name, definition) {
 
 function callIdentifier(name) {
   return { type: "CallExpression", callee: { type: "Identifier", name } }
+}
+
+function lintFiles(files) {
+  const oxlint = join(process.cwd(), "node_modules/.bin/oxlint")
+  return spawnSync(
+    oxlint,
+    [
+      "--config",
+      ".oxlintrc.json",
+      "--format",
+      "json",
+      "--threads=1",
+      ...files,
+    ],
+    { cwd: process.cwd(), encoding: "utf8" }
+  )
+}
+
+async function writeLintFixture(file, source) {
+  await mkdir(dirname(file), { recursive: true })
+  await writeFile(file, source)
 }
 
 describe("project React effect rules", () => {
@@ -359,6 +380,112 @@ describe("project React effect rules", () => {
       },
     })
     assert.equal(reports.length, 2)
+  })
+})
+
+describe("oRPC middleware location rule", () => {
+  it("rejects reusable middleware outside its folder and permits route composition", async () => {
+    const orpcRoot = join(process.cwd(), "packages/api/src/orpc")
+    const fixtureId = `${process.pid}-${Date.now()}`
+    const rootMiddleware = join(
+      orpcRoot,
+      `auth-middleware.fixture-${fixtureId}.ts`
+    )
+    const internalDirectory = join(orpcRoot, "internal", `.lint-${fixtureId}`)
+    const routeDirectory = join(orpcRoot, "routes", `.lint-${fixtureId}`)
+    const middlewareDirectory = join(
+      orpcRoot,
+      "middleware",
+      `.lint-${fixtureId}`
+    )
+    const testDirectory = join(
+      process.cwd(),
+      "packages/api/tests",
+      `.lint-${fixtureId}`
+    )
+    const honoDirectory = join(
+      process.cwd(),
+      "packages/api/src/http/middleware",
+      `.lint-${fixtureId}`
+    )
+    const internalModule = join(internalDirectory, "authorization.ts")
+    const namespaceModule = join(internalDirectory, "namespace-authorization.ts")
+    const routeMiddleware = join(routeDirectory, "session-middleware.ts")
+    const routeProcedure = join(routeDirectory, "local-procedure.ts")
+    const canonicalMiddleware = join(middlewareDirectory, "authorization.ts")
+    const typeModule = join(orpcRoot, `context.fixture-${fixtureId}.ts`)
+    const testModule = join(testDirectory, "auth-middleware.test.ts")
+    const honoModule = join(honoDirectory, "session.ts")
+
+    try {
+      await Promise.all([
+        writeLintFixture(rootMiddleware, "export {}\n"),
+        writeLintFixture(
+          internalModule,
+          'import { base as procedureBase } from "../../base.js"; export const guard = procedureBase.use(async ({ next }) => next())\n'
+        ),
+        writeLintFixture(
+          namespaceModule,
+          'import * as procedureBase from "../../base.js"; export const guard = procedureBase.base.middleware(async ({ next }) => next())\n'
+        ),
+        writeLintFixture(routeMiddleware, "export {}\n"),
+        writeLintFixture(
+          routeProcedure,
+          'import { base } from "../../base.js"; export const route = base.middleware(async ({ next }) => next())\n'
+        ),
+        writeLintFixture(
+          canonicalMiddleware,
+          'import { base } from "../../base.js"; export const guard = base.middleware(async ({ next }) => next())\n'
+        ),
+        writeLintFixture(
+          typeModule,
+          "export type Middleware = (context: { user: string }) => void\n"
+        ),
+        writeLintFixture(
+          testModule,
+          'import { describe, expect, it } from "vitest"; import { base } from "../../src/orpc/base.js"; describe("fixture", () => { it("keeps test middleware outside rule scope", () => expect(base.middleware(async ({ next }) => next())).toBeDefined()) })\n'
+        ),
+        writeLintFixture(
+          honoModule,
+          'import type { MiddlewareHandler } from "hono"; export const session: MiddlewareHandler = async (_, next) => next()\n'
+        ),
+      ])
+
+      const result = lintFiles([
+        rootMiddleware,
+        internalModule,
+        namespaceModule,
+        routeMiddleware,
+        routeProcedure,
+        canonicalMiddleware,
+        typeModule,
+        testModule,
+        honoModule,
+      ])
+      assert.equal(result.error, undefined, result.error?.message)
+      assert.notEqual(result.status, 0)
+      const diagnostics = JSON.parse(result.stdout).diagnostics ?? []
+      const violations = diagnostics.filter(
+        (diagnostic) => diagnostic.code === "project(orpc-middleware-location)"
+      )
+      assert.deepEqual(
+        violations.map((diagnostic) => diagnostic.filename).sort(),
+        [rootMiddleware, internalModule, namespaceModule, routeMiddleware]
+          .map((file) => relative(process.cwd(), file).replaceAll("\\", "/"))
+          .sort(),
+        result.stderr || result.stdout
+      )
+    } finally {
+      await Promise.all([
+        rm(rootMiddleware, { force: true }),
+        rm(typeModule, { force: true }),
+        rm(internalDirectory, { recursive: true, force: true }),
+        rm(routeDirectory, { recursive: true, force: true }),
+        rm(middlewareDirectory, { recursive: true, force: true }),
+        rm(testDirectory, { recursive: true, force: true }),
+        rm(honoDirectory, { recursive: true, force: true }),
+      ])
+    }
   })
 })
 

@@ -25,7 +25,7 @@ import {
   disconnectGitHubAppInstallation,
 } from "@workspace/core/integrations/github-app"
 import { base } from "../base.js"
-import { authGuard } from "../auth-middleware.js"
+import { authGuard } from "../middleware/auth-middleware.js"
 
 const deniedErrors = {
   ORGANIZATION_ACCESS_DENIED: {

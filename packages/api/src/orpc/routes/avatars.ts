@@ -10,7 +10,7 @@ import { hasManagingRole } from "@workspace/auth/organization/roles"
 import { getAvatarStorage } from "@workspace/core/avatars/storage"
 import { API_BASE_PATH } from "../../constants/base-path.js"
 import { base } from "../base.js"
-import { authGuard } from "../auth-middleware.js"
+import { authGuard } from "../middleware/auth-middleware.js"
 import { findOrganizationForMember } from "@workspace/core/organization"
 import {
   completeAvatarUpload,

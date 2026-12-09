@@ -5,8 +5,8 @@ import {
   FeatureFlagUpdateV1,
   ManagedDatabasesPilotPreviewV1,
 } from "@workspace/contracts/v1"
-import { adminProcedure } from "../admin-middleware.js"
-import { authGuard } from "../auth-middleware.js"
+import { adminProcedure } from "../middleware/admin-middleware.js"
+import { authGuard } from "../middleware/auth-middleware.js"
 import { base } from "../base.js"
 import {
   getManagedDatabasesFeatureFlagForCurrentEnvironment,

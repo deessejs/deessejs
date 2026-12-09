@@ -5,7 +5,7 @@ import {
   listOfficialBlockPublications,
 } from "@workspace/core/blocks"
 import { createGitHubTemplateSourceAdapter } from "@workspace/registry"
-import { adminProcedure } from "../../admin-middleware.js"
+import { adminProcedure } from "../../middleware/admin-middleware.js"
 
 export const listOfficial = adminProcedure.handler(async () => {
   const rows = await listOfficialBlockPublications()
