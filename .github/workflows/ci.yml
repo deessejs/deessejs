@@ -189,6 +189,32 @@ jobs:
       - name: Test local agent worktree URL selection
         run: pnpm test:dev-agent
 
+  deesse-packed-consumer:
+    name: Deesse packed public consumer
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+      - name: Build Deesse and the Drizzle adapter
+        run: >-
+          pnpm turbo build
+          --filter=deesse
+          --filter=@deessejs/drizzle-adapter
+
+      - name: Pack and verify an isolated public consumer
+        run: node apps/deesse/scripts/packed-consumer-check.mjs
+
   cli-init-e2e:
     name: CLI init consumer E2E
     runs-on: ubuntu-latest
@@ -385,6 +411,8 @@ jobs:
         # The package's own suite is a no-op without a database, so the
         # unit job stays green.
         run: pnpm turbo test --filter=@workspace/core --filter=@workspace/api --filter=@workspace/database
+        env:
+          CRON_SECRET: ci-disposable-cleanup-secret-for-pr724-only
 
       - name: Run avatar HTTP E2E against MinIO
         run: pnpm --filter @workspace/api test:e2e:avatar

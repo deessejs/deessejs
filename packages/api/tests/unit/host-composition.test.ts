@@ -135,6 +135,54 @@ describe("first-party API host composition", () => {
     expect(middlewareCalls.randomUUID).toBe(0)
   })
 
+  it("dispatches auth through Deesse and keeps direct plus unmatched paths on one product fallback", async () => {
+    const authHandler = vi.spyOn(auth, "handler")
+    const productFetch = vi.spyOn(productApi, "fetch")
+
+    const authResponse = await apiHost.request("/api/v1/auth/get-session", {
+      headers: { "x-request-id": "host-auth-123" },
+    })
+    expect(authResponse.status).toBe(200)
+    await expect(authResponse.json()).resolves.toBeNull()
+    expect(authHandler).toHaveBeenCalledTimes(1)
+    expect(productFetch).not.toHaveBeenCalled()
+    expect(authResponse.headers.get("x-request-id")).toBe("host-auth-123")
+    expect(middlewareCalls.requestIdExecution).toBe(1)
+    expect(middlewareCalls.secureHeadersExecution).toBe(1)
+    expect(middlewareCalls.corsExecution).toBe(1)
+
+    authHandler.mockClear()
+    middlewareCalls.requestIdExecution = 0
+    middlewareCalls.secureHeadersExecution = 0
+    middlewareCalls.corsExecution = 0
+
+    const directResponse = await apiHost.request("/api/v1/health", {
+      headers: { "x-request-id": "host-direct-123" },
+    })
+    expect(directResponse.status).toBe(200)
+    expect(directResponse.headers.get("x-request-id")).toBe("host-direct-123")
+    expect(authHandler).not.toHaveBeenCalled()
+    expect(productFetch).toHaveBeenCalledTimes(1)
+    expect(productFetch.mock.calls[0]?.[0].url).toContain("/api/v1/health")
+    expect(middlewareCalls.requestIdExecution).toBe(1)
+    expect(middlewareCalls.secureHeadersExecution).toBe(1)
+    expect(middlewareCalls.corsExecution).toBe(1)
+
+    productFetch.mockClear()
+    middlewareCalls.requestIdExecution = 0
+    middlewareCalls.secureHeadersExecution = 0
+    middlewareCalls.corsExecution = 0
+    const missingResponse = await apiHost.request("/api/v1/unknown-dispatch", {
+      headers: { "x-request-id": "host-unknown-123" },
+    })
+    expect(missingResponse.status).toBe(404)
+    expect(missingResponse.headers.get("x-request-id")).toBe("host-unknown-123")
+    expect(productFetch).toHaveBeenCalledTimes(1)
+    expect(middlewareCalls.requestIdExecution).toBe(1)
+    expect(middlewareCalls.secureHeadersExecution).toBe(1)
+    expect(middlewareCalls.corsExecution).toBe(1)
+  })
+
   it("generates one safe ID for invalid input and forwards it into product fallback context", async () => {
     const productFetch = vi.spyOn(productApi, "fetch")
     const response = await apiHost.request("/api/v1/no-such-route", {

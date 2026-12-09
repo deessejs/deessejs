@@ -4,8 +4,14 @@ import { beforeAll, describe, expect, it } from "vitest"
 import { GET, OPTIONS, POST } from "../app/api/[[...route]]/route"
 import { serverEnv } from "@workspace/env/server"
 import { api as productApi } from "@workspace/api"
-import { API_AUTH_PATH, API_RPC_PATH } from "@workspace/api/base-path"
+import { API_AUTH_PATH, API_BASE_PATH, API_RPC_PATH } from "@workspace/api/base-path"
 import { auth } from "@workspace/core/auth"
+import {
+  createGitHubInstallState,
+  createGitHubOAuthState,
+  signGitHubInstallState,
+  signGitHubOAuthState,
+} from "@workspace/core/integrations/github-app"
 
 const request = (path: string, method = "GET", init: RequestInit = {}) =>
   new Request(`https://app.deessejs.com${path}`, { method, ...init })
@@ -147,6 +153,15 @@ describe("RFC v213 first-party composition acceptance matrix", () => {
     acceptanceMatrix[1][0],
     acceptanceMatrix[4][0],
     acceptanceMatrix[5][0],
+    acceptanceMatrix[6][0],
+    acceptanceMatrix[7][0],
+    acceptanceMatrix[8][0],
+    acceptanceMatrix[9][0],
+    acceptanceMatrix[10][0],
+    acceptanceMatrix[11][0],
+    acceptanceMatrix[12][0],
+    acceptanceMatrix[16][0],
+    acceptanceMatrix[17][0],
   ])
 
   for (const [requestDescription, requiredOutcome] of acceptanceMatrix) {
@@ -349,6 +364,77 @@ describe("RFC v213 first-party composition acceptance matrix", () => {
       const ownerCookie = await signIn(owner)
       const memberCookie = await signIn(member)
       const outsiderCookie = await signIn(outsider)
+      const callbackState = createGitHubOAuthState({
+        organizationId: fixture.organizationId,
+        userId: owner.id,
+      })
+      const start = await GET(
+        request(
+          `${API_BASE_PATH}/github-app/oauth/start?slug=${encodeURIComponent(fixture.organizationSlug)}`,
+          "GET",
+          { headers: { cookie: ownerCookie } },
+        ),
+      )
+      expect(start.status).toBe(302)
+      const startLocation = new URL(start.headers.get("location") ?? "")
+      if (
+        serverEnv.GITHUB_APP_CLIENT_ID &&
+        serverEnv.GITHUB_APP_CLIENT_SECRET &&
+        serverEnv.GITHUB_APP_SLUG &&
+        serverEnv.GITHUB_APP_TOKEN_ENCRYPTION_KEY
+      ) {
+        expect(startLocation.origin).toBe("https://github.com")
+        expect(startLocation.pathname).toBe("/login/oauth/authorize")
+      } else {
+        expect(startLocation.searchParams.get("githubApp")).toBe("notConfigured")
+      }
+
+      const callback = await GET(
+        request(
+          `${API_BASE_PATH}/github-app/oauth/callback?state=${encodeURIComponent(callbackState.state)}&error=access_denied`,
+          "GET",
+          {
+            headers: {
+              cookie: `${ownerCookie}; deesse_github_app_oauth=${encodeURIComponent(signGitHubOAuthState(callbackState))}`,
+            },
+          },
+        ),
+      )
+      expect(callback.status).toBe(302)
+      const callbackLocation = new URL(callback.headers.get("location") ?? "")
+      expect(callbackLocation.pathname).toBe(
+        `/${fixture.organizationSlug}/settings/organization`,
+      )
+      expect(callbackLocation.searchParams.get("githubApp")).toBe("oauthDenied")
+      expect(callback.headers.getSetCookie().join("\n")).toContain(
+        "deesse_github_app_oauth=;",
+      )
+
+      const installState = createGitHubInstallState({
+        organizationId: fixture.organizationId,
+        userId: owner.id,
+      })
+      const installCancelled = await GET(
+        request(
+          `${API_BASE_PATH}/github-app/setup?state=${encodeURIComponent(installState.state)}&setup_action=cancel`,
+          "GET",
+          {
+            headers: {
+              cookie: `${ownerCookie}; deesse_github_app_install=${encodeURIComponent(signGitHubInstallState(installState))}`,
+            },
+          },
+        ),
+      )
+      expect(installCancelled.status).toBe(302)
+      const installLocation = new URL(installCancelled.headers.get("location") ?? "")
+      expect(installLocation.pathname).toBe(
+        `/${fixture.organizationSlug}/settings/organization`,
+      )
+      expect(installLocation.searchParams.get("githubApp")).toBe("cancelled")
+      expect(installCancelled.headers.getSetCookie().join("\n")).toContain(
+        "deesse_github_app_install=;",
+      )
+
       const ownerSessionBefore = await GET(
         request(`${API_AUTH_PATH}/get-session`, "GET", {
           headers: { cookie: ownerCookie },
@@ -509,10 +595,13 @@ describe("RFC v213 first-party composition acceptance matrix", () => {
   })
 
   it("keeps a static registry item and feeds on the product handler", async () => {
+    const registryIndex = await GET(request("/api/v1/r/registry.json"))
     const registry = await GET(request("/api/v1/r/button.json"))
     const blogFeed = await GET(request("/api/v1/blog/feed.xml"))
     const changelogFeed = await GET(request("/api/v1/changelog/feed.xml"))
 
+    expect(registryIndex.status).toBe(200)
+    expect(registryIndex.headers.get("content-type")).toContain("application/json")
     expect(registry.status).toBe(200)
     expect(registry.headers.get("content-type")).toContain("application/json")
     expect((await registry.json()).name).toBe("button")
@@ -536,6 +625,35 @@ describe("RFC v213 first-party composition acceptance matrix", () => {
     })
   })
 
+  it("keeps unknown API paths on the product JSON 404 path with the forwarded request ID", async () => {
+    const response = await GET(request("/api/v1/unknown-first-party-path", "GET", {
+      headers: { "x-request-id": "catchall-unknown-404" },
+    }))
+
+    expect(response.status).toBe(404)
+    expect(response.headers.get("x-request-id")).toBe("catchall-unknown-404")
+    await expect(response.json()).resolves.toMatchObject({
+      defined: false,
+      code: "NOT_FOUND",
+      requestId: "catchall-unknown-404",
+    })
+  })
+
+  it.skipIf(!hasSessionFixture)("matches the public template RPC with the direct product baseline", async () => {
+    const path = `${API_RPC_PATH}/templates/list`
+    const options = { requestId: "catchall-public-template-rpc" }
+    const body = { json: null }
+    const catchAllResponse = await POST(postJsonRequest(path, body, options))
+    const productResponse = await productApi.fetch(postJsonRequest(path, body, options))
+
+    expect(catchAllResponse.status).toBe(200)
+    await assertProductBaselineMatch(
+      catchAllResponse,
+      productResponse,
+      options.requestId,
+    )
+  })
+
   it("keeps protected product procedures denied without a session", async () => {
     const response = await POST(request("/api/v1/rpc/organization/bySlug", "POST", {
       headers: { "content-type": "application/json" },
@@ -551,12 +669,14 @@ describe("RFC v213 first-party composition acceptance matrix", () => {
   it("preserves public MCP metadata and unauthenticated resource denial", async () => {
     const resourcePath = new URL(serverEnv.MCP_RESOURCE_URL).pathname
     const metadata = await GET(request(`/.well-known/oauth-protected-resource${resourcePath}`))
+    const invalidMetadata = await GET(request(`/.well-known/oauth-protected-resource${resourcePath}/extra`))
     const denied = await POST(request(resourcePath, "POST", {
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }),
     }))
 
     expect(metadata.status).toBe(200)
+    expect(invalidMetadata.status).toBe(404)
     await expect(metadata.json()).resolves.toMatchObject({
       resource: serverEnv.MCP_RESOURCE_URL,
       scopes_supported: ["templates:read", "organizations:read"],
@@ -596,9 +716,18 @@ describe("RFC v213 first-party composition acceptance matrix", () => {
 
   it("preserves unavailable readiness and missing GitHub callback behavior", async () => {
     const readiness = await GET(request("/api/v1/ready"))
+    const cleanupWithoutSecret = await GET(request("/api/v1/internal/managed-releases/cleanup"))
+    const version = await GET(request("/api/v1/version"))
     const callback = await GET(request("/api/v1/github-app/oauth/callback"))
 
     expect(readiness.status).toBe(process.env.FIRST_PARTY_READY_DATABASE === "true" ? 200 : 503)
+    expect(cleanupWithoutSecret.status).toBe(503)
+    await expect(cleanupWithoutSecret.json()).resolves.toEqual({
+      error: "Cleanup is not configured.",
+    })
+    expect(version.status).toBe(200)
+    expect(version.headers.get("cache-control")).toContain("max-age=600")
+    expect(version.headers.get("x-request-id")).toBeTruthy()
     expect(callback.status).toBe(302)
     expect(callback.headers.get("location")).toContain("githubApp=error")
     expect(callback.headers.get("set-cookie")).toContain("Max-Age=0")

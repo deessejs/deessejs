@@ -198,6 +198,7 @@ describe("avatar HTTP E2E with PostgreSQL and MinIO", () => {
     })
     expect(firstImage.status).toBe(200)
     expect(firstImage.headers.get("content-type")).toBe("image/webp")
+    expect(firstImage.headers.get("cache-control")).toBe("private, no-store")
     const firstBytes = Buffer.from(await firstImage.arrayBuffer())
     expect(firstBytes.subarray(0, 4).toString()).toBe("RIFF")
 
