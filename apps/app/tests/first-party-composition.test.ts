@@ -595,13 +595,10 @@ describe("RFC v213 first-party composition acceptance matrix", () => {
   })
 
   it("keeps a static registry item and feeds on the product handler", async () => {
-    const registryIndex = await GET(request("/api/v1/r/registry.json"))
     const registry = await GET(request("/api/v1/r/button.json"))
     const blogFeed = await GET(request("/api/v1/blog/feed.xml"))
     const changelogFeed = await GET(request("/api/v1/changelog/feed.xml"))
 
-    expect(registryIndex.status).toBe(200)
-    expect(registryIndex.headers.get("content-type")).toContain("application/json")
     expect(registry.status).toBe(200)
     expect(registry.headers.get("content-type")).toContain("application/json")
     expect((await registry.json()).name).toBe("button")
@@ -610,6 +607,18 @@ describe("RFC v213 first-party composition acceptance matrix", () => {
     expect(changelogFeed.status).toBe(200)
     expect(changelogFeed.headers.get("content-type")).toContain("application/rss+xml")
   })
+
+  it.skipIf(!hasSessionFixture)(
+    "keeps the database-backed registry index on the product handler",
+    async () => {
+      const registryIndex = await GET(request("/api/v1/r/registry.json"))
+
+      expect(registryIndex.status).toBe(200)
+      expect(registryIndex.headers.get("content-type")).toContain(
+        "application/json",
+      )
+    },
+  )
 
   it("keeps unknown RPCs on the product JSON 404 path", async () => {
     const response = await POST(request("/api/v1/rpc/does-not-exist", "POST", {
