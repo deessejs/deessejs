@@ -1,4 +1,4 @@
-import { findOrganizationProEntitlementFacts } from "@workspace/database/queries/organization"
+import { findOrganizationProEntitlementFacts } from "@workspace/database/queries/organization/provisioning"
 
 export type OrganizationSubscriptionState = {
   plan: string

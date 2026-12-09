@@ -1,10 +1,4 @@
-import {
-  findOrganizationTemplateForSubmission,
-  listCurrentOrganizationTemplatePublicationRows,
-  listOrganizationTemplatePublicationRows,
-  listOrganizationTemplateRows,
-  withOrganizationTemplateMutation,
-} from "@workspace/database/queries/organization-templates"
+import { findOrganizationTemplateForSubmission, listCurrentOrganizationTemplatePublicationRows, listOrganizationTemplatePublicationRows, listOrganizationTemplateRows, withOrganizationTemplateMutation } from "@workspace/database/queries/organization/templates"
 import { hasManagingRole } from "@workspace/auth/organization/roles"
 import { findOrganizationForMemberById } from "../organization/membership.js"
 import type { TemplateSourceAdapter } from "@workspace/registry/v1"

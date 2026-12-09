@@ -11,17 +11,21 @@ const mocks = vi.hoisted(() => ({
   parseRepositoryUrl: vi.fn(),
 }))
 
-vi.mock("@workspace/database/queries/blocks", () => ({
+vi.mock("@workspace/database/queries/blocks/catalog", () => ({
   findOrganizationBlockPublicationRow: vi.fn(),
   findPublishedBlockRow: vi.fn(),
-  withOfficialBlockPublicationTransaction: vi.fn(),
   listOfficialBlockPublicationRows: vi.fn(),
   listOrganizationBlockPublicationRows: vi.fn(),
-  listPendingBlockPublicationRows: vi.fn(),
   listPublishedBlockRows: vi.fn(),
+}))
+vi.mock("@workspace/database/queries/blocks/publications", () => ({
+  withOfficialBlockPublicationTransaction: vi.fn(),
+  listPendingBlockPublicationRows: vi.fn(),
   rejectBlockPublicationRow: vi.fn(),
-  withOrganizationBlockDraftTransaction: mocks.withTransaction,
   withBlockPublicationApprovalTransaction: vi.fn(),
+}))
+vi.mock("@workspace/database/queries/blocks/drafts", () => ({
+  withOrganizationBlockDraftTransaction: mocks.withTransaction,
 }))
 vi.mock("../src/organization/membership.js", () => ({ findOrganizationForMember: mocks.member }))
 vi.mock("@workspace/registry/v1", () => ({

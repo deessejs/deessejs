@@ -1,8 +1,4 @@
-import {
-  findPlatformTemplateBySlug,
-  listAdminPlatformTemplateRows,
-  withPlatformTemplateMutation,
-} from "@workspace/database/queries/template-admin"
+import { findPlatformTemplateBySlug, listAdminPlatformTemplateRows, withPlatformTemplateMutation } from "@workspace/database/queries/template/admin"
 
 export interface AdminPlatformTemplateRow {
   id: string

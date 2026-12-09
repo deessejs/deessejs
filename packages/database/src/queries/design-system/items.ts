@@ -10,17 +10,17 @@ import {
   or,
   sql,
 } from "drizzle-orm"
-import { db } from "../client.js"
+import { db } from "../../client.js"
 import {
   designSystemDrafts,
   designSystemItems,
   designSystemPublicationEvents,
   designSystemReviews,
   designSystemVersions,
-} from "../schema/design-system.js"
-import { user } from "../schema/auth.js"
-import { designSystemImageUploads } from "../schema/design-system.js"
-import { storageObjects } from "../schema/avatars.js"
+} from "../../schema/design-system.js"
+import { user } from "../../schema/auth.js"
+import { designSystemImageUploads } from "../../schema/design-system.js"
+import { storageObjects } from "../../schema/avatars.js"
 
 export type GlobalAdminPredicate = { actorId: string; requiredRole: "admin" }
 

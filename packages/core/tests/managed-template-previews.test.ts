@@ -5,7 +5,7 @@ const { listReleases, signPreview } = vi.hoisted(() => ({
   signPreview: vi.fn(),
 }))
 
-vi.mock("@workspace/database/queries/managed-releases", () => ({
+vi.mock("@workspace/database/queries/managed-releases/targets", () => ({
   listReadyManagedTemplateReleases: listReleases,
 }))
 import { getManagedTemplateReleaseSummaries } from "../src/managed-releases/template-previews.js"

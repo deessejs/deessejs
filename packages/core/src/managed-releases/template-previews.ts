@@ -1,4 +1,4 @@
-import { listReadyManagedTemplateReleases } from "@workspace/database/queries/managed-releases"
+import { listReadyManagedTemplateReleases } from "@workspace/database/queries/managed-releases/targets"
 
 export type ManagedReleasePreviewStore = {
   createDownloadUrl(input: {

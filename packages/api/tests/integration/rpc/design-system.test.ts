@@ -28,7 +28,7 @@ import {
   completeDesignSystemImageUpload,
   markDesignSystemImageStageDeletedByCleanup,
   releaseDesignSystemImageUploadCompletion,
-} from "@workspace/database/queries/design-system"
+} from "@workspace/database/queries/design-system/items"
 import { afterEach, describe, expect, inject, it } from "vitest"
 import { API_BASE_PATH } from "../../../src/constants/base-path.js"
 import { api } from "../../../src/index.js"

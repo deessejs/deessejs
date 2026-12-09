@@ -1,8 +1,4 @@
-import {
-  findOrganizationForMember as queryOrganizationForMember,
-  findOrganizationForMemberById as queryOrganizationForMemberById,
-  findOrganizationsForMember as queryOrganizationsForMember,
-} from "@workspace/database/queries/organization"
+import { findOrganizationForMember as queryOrganizationForMember, findOrganizationForMemberById as queryOrganizationForMemberById, findOrganizationsForMember as queryOrganizationsForMember } from "@workspace/database/queries/organization/membership"
 
 /** The organization, as the caller sees it. */
 export type OrganizationForMember = {

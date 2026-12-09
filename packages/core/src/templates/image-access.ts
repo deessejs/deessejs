@@ -1,12 +1,4 @@
-import {
-  findOfficialTemplateImage,
-  findOrganizationTemplateImage,
-  findPendingTemplateImage,
-  findPendingTemplatePreview,
-  findPublishedTemplateImage,
-  findPublishedTemplatePreviewImage,
-  findRepositoryPreviewImage,
-} from "@workspace/database/queries/image-access"
+import { findOfficialTemplateImage, findOrganizationTemplateImage, findPendingTemplateImage, findPendingTemplatePreview, findPublishedTemplateImage, findPublishedTemplatePreviewImage, findRepositoryPreviewImage } from "@workspace/database/queries/images"
 
 export async function resolveTemplateImageAccess(
   objectId: string,

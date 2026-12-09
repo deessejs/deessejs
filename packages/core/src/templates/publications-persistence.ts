@@ -1,4 +1,4 @@
-import { listPendingTemplatePublicationRows } from "@workspace/database/queries/template-publications"
+import { listPendingTemplatePublicationRows } from "@workspace/database/queries/template/publications"
 
 export interface PendingTemplatePublicationRow {
   id: string

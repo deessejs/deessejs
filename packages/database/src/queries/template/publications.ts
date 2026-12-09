@@ -1,7 +1,10 @@
 import { and, asc, eq } from "drizzle-orm"
-import { db } from "../client.js"
-import { templatePublications, templates, user } from "../schema/index.js"
-import { storageObjects } from "../schema/avatars.js"
+
+import { db } from "../../client.js"
+
+import { templatePublications, templates, user } from "../../schema/index.js"
+
+import { storageObjects } from "../../schema/avatars.js"
 
 export async function listPendingTemplatePublicationRows() {
   return db

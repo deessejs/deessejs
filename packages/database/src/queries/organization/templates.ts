@@ -1,6 +1,8 @@
 import { and, asc, desc, eq, inArray } from "drizzle-orm"
-import { db } from "../client.js"
-import { member, organization, storageObjects, templatePublications, templateRepositorySnapshots, templates } from "../schema/index.js"
+
+import { db } from "../../client.js"
+
+import { member, organization, storageObjects, templatePublications, templateRepositorySnapshots, templates } from "../../schema/index.js"
 
 export async function listOrganizationTemplateRows(organizationId: string) {
   return db.select({

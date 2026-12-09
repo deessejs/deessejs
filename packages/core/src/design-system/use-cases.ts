@@ -20,7 +20,7 @@ import {
   rollbackDesignSystemPublication,
   saveDesignSystemDraft,
   unpublishDesignSystemItem,
-} from "@workspace/database/queries/design-system"
+} from "@workspace/database/queries/design-system/items"
 import { CATALOGUE, ITEMS } from "@workspace/content/registry"
 import { RESERVED_DESIGN_SYSTEM_SLUGS } from "@workspace/content/registry/reserved-design-system-slugs"
 import {

@@ -4,11 +4,7 @@ import {
   randomBytes,
   randomUUID,
 } from "node:crypto"
-import {
-  findGitHubUserConnection,
-  updateGitHubUserConnectionTokens,
-  upsertGitHubUserConnection,
-} from "@workspace/database/queries/github-app"
+import { findGitHubUserConnection, updateGitHubUserConnectionTokens, upsertGitHubUserConnection } from "@workspace/database/queries/github-app/connections"
 import { serverEnv } from "@workspace/env/server"
 import { z } from "zod"
 

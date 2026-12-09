@@ -1,8 +1,4 @@
-import {
-  insertPlaybookSignup,
-  listPlaybookSignupRows,
-  updatePlaybookSignupOutcome,
-} from "@workspace/database/queries/playbook"
+import { insertPlaybookSignup, listPlaybookSignupRows, updatePlaybookSignupOutcome } from "@workspace/database/queries/playbook/signups"
 
 export async function recordPlaybookSignup(input: {
   email: string

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 const findFacts = vi.hoisted(() => vi.fn())
-vi.mock("@workspace/database/queries/organization", () => ({
+vi.mock("@workspace/database/queries/organization/provisioning", () => ({
   findOrganizationProEntitlementFacts: findFacts,
 }))
 

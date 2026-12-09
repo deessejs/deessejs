@@ -1,8 +1,5 @@
 import { hasManagingRole } from "@workspace/auth/organization/roles"
-import {
-  withTemplateDeletionTransaction,
-  type TemplateDeletionTransaction,
-} from "@workspace/database/queries/template-deletion"
+import { withTemplateDeletionTransaction, type TemplateDeletionTransaction } from "@workspace/database/queries/template/deletion"
 
 export type TemplateDeleteScope =
   | { templateId: string; ownerType: "platform" }

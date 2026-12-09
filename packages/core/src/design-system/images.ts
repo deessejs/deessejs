@@ -12,7 +12,7 @@ import {
   markCompletedDesignSystemImageStageDeleted,
   markDesignSystemImageStageDeletedByCleanup,
   releaseDesignSystemImageUploadCompletion,
-} from "@workspace/database/queries/design-system"
+} from "@workspace/database/queries/design-system/items"
 import type { ObjectStorage } from "@workspace/storage"
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024
