@@ -40,68 +40,124 @@ export async function AdminPage({
   signInPath = "/",
   forbidden = "page",
 }: AdminPageProps): Promise<ReactNode> {
+  const pages = getRegisteredPages(suppliedPages, runtime)
+  const requestHeaders = await headers()
+  const session = await resolveSession(runtime, getSession, requestHeaders)
+  return renderAdminPage({
+    pages,
+    session,
+    isAdmin,
+    renderLayout,
+    requestHeaders,
+    path,
+    signInPath,
+    forbidden,
+  })
+}
+
+function getRegisteredPages(
+  suppliedPages: readonly AdminPageDefinition[] | undefined,
+  runtime: AdminRuntime | undefined,
+): readonly AdminPageDefinition[] {
   const runtimeOutput = runtime?.plugins.get(admin.definition.id) as AdminPluginOutput | undefined
   const pages = suppliedPages ?? runtimeOutput?.pages
   if (!Array.isArray(pages)) {
     throw new Error(`AdminPage requires registered ${admin.definition.id} pages.`)
   }
+  return pages
+}
 
-  const requestHeaders = await headers()
-  const session = getSession
-    ? await getSession(requestHeaders)
-    : runtime
-      ? await runtime.auth.api.getSession({ headers: requestHeaders })
-      : null
-  const access = resolvePageAccess(session, isAdmin)
+async function resolveSession(
+  runtime: AdminRuntime | undefined,
+  getSession: AdminPageProps["getSession"],
+  requestHeaders: Headers,
+): Promise<AdminSession | null> {
+  if (getSession) return getSession(requestHeaders)
+  if (runtime) return runtime.auth.api.getSession({ headers: requestHeaders })
+  return null
+}
 
-  if (access === "unauthenticated") redirect(signInPath)
-  if (access === "forbidden" || !session) {
-    if (forbidden === "not-found") notFound()
-    return <AccessDenied />
-  }
+async function renderAdminPage(input: {
+  pages: readonly AdminPageDefinition[]
+  session: AdminSession | null
+  isAdmin: AdminPageProps["isAdmin"]
+  renderLayout: AdminPageProps["renderLayout"]
+  requestHeaders: Headers
+  path: string
+  signInPath: string
+  forbidden: "page" | "not-found"
+}): Promise<ReactNode> {
+  const access = resolvePageAccess(input.session, input.isAdmin)
+  if (access === "unauthenticated") redirect(input.signInPath)
+  if (access !== "allowed" || !input.session) return renderDenied(input.forbidden)
 
-  const currentPath = normalizeAdminPath(path)
-  const match = matchAdminPage(pages, currentPath)
+  const currentPath = normalizeAdminPath(input.path)
+  const match = matchAdminPage(input.pages, currentPath)
   if (!match) notFound()
-  const { page, params } = match
 
-  if (page.authorize) {
-    const host = requestHeaders.get("x-forwarded-host") ?? requestHeaders.get("host") ?? "localhost"
-    const protocol = requestHeaders.get("x-forwarded-proto") ?? "http"
-    const context: AdminPageContext = {
-      user: session.user,
-      session: session.session,
-      request: new Request(`${protocol}://${host}/admin/${currentPath}`, { headers: requestHeaders }),
-      params,
-    }
-    const pageAccess = await page.authorize(context)
-    if (pageAccess === "unauthenticated") redirect(signInPath)
-    if (pageAccess === "forbidden") return <AccessDenied />
+  return renderMatchedPage({ ...input, currentPath, match, session: input.session })
+}
+
+async function renderMatchedPage(input: {
+  pages: readonly AdminPageDefinition[]
+  session: AdminSession
+  renderLayout: AdminPageProps["renderLayout"]
+  requestHeaders: Headers
+  currentPath: string
+  signInPath: string
+  match: NonNullable<ReturnType<typeof matchAdminPage>>
+}): Promise<ReactNode> {
+  const { page, params } = input.match
+  const pageRequest = createPageRequest(input.requestHeaders, input.currentPath)
+  const context: AdminPageContext = {
+    user: input.session.user,
+    session: input.session.session,
+    request: pageRequest,
+    params,
   }
+  const access = await resolveRegisteredPageAccess(page, context)
+  if (access === "unauthenticated") redirect(input.signInPath)
+  if (access === "forbidden") return <AccessDenied />
 
   const PageComponent = page.component as AdminPageComponent
+  const content = <PageComponent {...context} />
+  if (input.renderLayout) {
+    return input.renderLayout({
+      children: content,
+      path: input.currentPath,
+      title: page.title,
+      pages: input.pages,
+      user: input.session.user,
+      session: input.session.session,
+    })
+  }
+  return <AdminDashboard
+    name={input.session.user.name ?? "Administrator"}
+    path={input.currentPath}
+    pages={input.pages}
+    title={page.title}
+    content={content}
+  />
+}
+
+async function resolveRegisteredPageAccess(
+  page: AdminPageDefinition,
+  context: AdminPageContext,
+): Promise<"allowed" | "unauthenticated" | "forbidden"> {
+  if (!page.authorize) return "allowed"
+  const access = await page.authorize(context)
+  return access === "allow" ? "allowed" : access
+}
+
+function createPageRequest(requestHeaders: Headers, currentPath: string): Request {
   const host = requestHeaders.get("x-forwarded-host") ?? requestHeaders.get("host") ?? "localhost"
   const protocol = requestHeaders.get("x-forwarded-proto") ?? "http"
-  const pageRequest = new Request(`${protocol}://${host}/admin/${currentPath}`, { headers: requestHeaders })
-  const content = <PageComponent
-    user={session.user}
-    session={session.session}
-    request={pageRequest}
-    params={params}
-  />
-  if (renderLayout) {
-    return renderLayout({ children: content, path: currentPath, title: page.title, pages, user: session.user, session: session.session })
-  }
+  return new Request(`${protocol}://${host}/admin/${currentPath}`, { headers: requestHeaders })
+}
 
-  return (
-    <AdminDashboard
-      name={session.user.name ?? "Administrator"}
-      path={currentPath}
-      pages={pages}
-      title={page.title}
-      content={content}
-    />
-  )
+function renderDenied(forbidden: AdminPageProps["forbidden"]): ReactNode {
+  if (forbidden === "not-found") notFound()
+  return <AccessDenied />
 }
 
 function resolvePageAccess(
