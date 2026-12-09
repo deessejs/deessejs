@@ -2,6 +2,13 @@
 
 import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@workspace/ui/components/select"
 import { Textarea } from "@workspace/ui/components/textarea"
 import type { DesignSystemDraftInputV1 } from "@workspace/contracts/v1"
 import { SourceCodeEditor } from "@/components/admin/design-system/source-code-editor"
@@ -127,11 +134,11 @@ export function SourceField({
         <Button type="button" variant="outline" disabled={locked} onClick={onAddFile}>Add file</Button>
       </div>
       <div className="flex flex-wrap gap-2" role="tablist" aria-label="Registry source files">
-        {files.map((entry, index) => <button key={entry.path} type="button" role="tab" aria-selected={activeFile === index} className="rounded-md border px-3 py-1.5 text-xs" onClick={() => onSelectFile(index)}>{entry.path}</button>)}
+        {files.map((entry, index) => <Button key={entry.path} type="button" role="tab" aria-selected={activeFile === index} variant={activeFile === index ? "secondary" : "outline"} size="sm" onClick={() => onSelectFile(index)}>{entry.path}</Button>)}
       </div>
       {file && <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_12rem_auto]">
         <label className="flex flex-col gap-1 text-sm">Path<Input value={file.path} readOnly={locked} onChange={(event) => onUpdatePath(event.target.value)} /></label>
-        <label className="flex flex-col gap-1 text-sm">File type<select aria-label="Source file type" className="h-10 rounded-md border bg-background px-3 text-sm" value={file.type} onChange={(event) => onUpdateType(event.target.value as DesignSystemDraftInputV1["registryItem"]["files"][number]["type"])}><option value="registry:ui">registry:ui</option><option value="registry:component">registry:component</option><option value="registry:lib">registry:lib</option><option value="registry:hook">registry:hook</option><option value="registry:file">registry:file</option></select></label>
+        <label className="flex flex-col gap-1 text-sm">File type<Select value={file.type} onValueChange={(type) => onUpdateType(type as DesignSystemDraftInputV1["registryItem"]["files"][number]["type"])}><SelectTrigger aria-label="Source file type"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="registry:ui">registry:ui</SelectItem><SelectItem value="registry:component">registry:component</SelectItem><SelectItem value="registry:lib">registry:lib</SelectItem><SelectItem value="registry:hook">registry:hook</SelectItem><SelectItem value="registry:file">registry:file</SelectItem></SelectContent></Select></label>
         <Button type="button" variant="outline" disabled={locked || files.length <= 1} onClick={onRemoveFile}>Remove file</Button>
       </div>}
       {file && <SourceCodeEditor source={file.content} onChange={onSourceChange} />}

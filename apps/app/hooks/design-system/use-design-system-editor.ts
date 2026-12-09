@@ -9,6 +9,10 @@ import {
 import { client } from "@/lib/client"
 
 type DraftValue = DesignSystemDraftInputV1
+function suggestedSourcePath(path: string, slug: string) {
+  return `${path.slice(0, path.lastIndexOf("/") + 1)}${slug}.tsx`
+}
+
 export type DesignSystemEditorData = {
   item: {
     id: string
@@ -152,7 +156,7 @@ export function useDesignSystemEditor(
         files: !itemId && value.registryItem.files.length === 1
           ? value.registryItem.files.map((file) => ({
               ...file,
-              path: file.path.replace(/[^/]+$/, `${slug}.tsx`),
+              path: suggestedSourcePath(file.path, slug),
             }))
           : value.registryItem.files,
         title: value.metadata.title,
@@ -265,7 +269,7 @@ export function useDesignSystemEditor(
             ...old.registryItem,
             name: nextSlug,
             files: !itemId && old.registryItem.files.length === 1
-              ? old.registryItem.files.map((file) => ({ ...file, path: file.path.replace(/[^/]+$/, `${nextSlug}.tsx`) }))
+              ? old.registryItem.files.map((file) => ({ ...file, path: suggestedSourcePath(file.path, nextSlug) }))
               : old.registryItem.files,
           },
         }
@@ -327,7 +331,7 @@ export function useDesignSystemEditor(
         description: metadata.description,
         categories: [metadata.category, ...metadata.tags],
         files: titleSuggestsSlug && value.registryItem.files.length === 1
-          ? value.registryItem.files.map((file) => ({ ...file, path: file.path.replace(/[^/]+$/, `${nextSlug}.tsx`) }))
+          ? value.registryItem.files.map((file) => ({ ...file, path: suggestedSourcePath(file.path, nextSlug) }))
           : value.registryItem.files,
       },
     })

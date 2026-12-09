@@ -32,6 +32,8 @@ export function LifecycleActions({
   onPublish: () => void
   onUnpublish: () => void
 }) {
+  const approvalDisabledBase = busy || dirty || isNew
+  const approvalDisabled = approvalDisabledBase || !review || review.decision === "approved"
   return (
     <div className="flex flex-wrap gap-2">
       <Button variant="outline" disabled={busy} onClick={onSave}>
@@ -42,7 +44,7 @@ export function LifecycleActions({
       </Button>
       <Button
         variant="outline"
-        disabled={busy || dirty || isNew || !review || review.decision === "approved"}
+        disabled={approvalDisabled}
         onClick={() => onReview("approved")}
       >
         Approve revision
