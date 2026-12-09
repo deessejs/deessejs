@@ -15,7 +15,7 @@ import { blockPublications, db, managedReleases, member, organization, organizat
 import type { ObjectStorage } from "@workspace/storage"
 import { setManagedReleaseStorageForTests } from "@workspace/core/managed-releases/storage"
 import { appRouter } from "../../../src/orpc/index.js"
-import { api } from "../../../src/index.js"
+import { api } from "../../../../api-host/src/index.ts"
 
 const POSTGRES_READY = inject("postgres:ready") === true
 const fakeStore: ObjectStorage = {

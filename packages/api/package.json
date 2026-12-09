@@ -23,6 +23,11 @@
       "types": "./dist/constants/base-path.d.ts",
       "import": "./dist/constants/base-path.js",
       "default": "./dist/constants/base-path.js"
+    },
+    "./http": {
+      "types": "./dist/http/index.d.ts",
+      "import": "./dist/http/index.js",
+      "default": "./dist/http/index.js"
     }
   },
   "types": "./dist/index.d.ts",
@@ -43,15 +48,12 @@
     "@workspace/auth": "workspace:*",
     "@workspace/cache": "workspace:*",
     "@workspace/contracts": "workspace:*",
-    "@workspace/database": "workspace:*",
     "@workspace/content": "workspace:*",
     "@workspace/core": "workspace:*",
     "@workspace/email": "workspace:*",
     "@workspace/mcp": "workspace:*",
     "@workspace/env": "workspace:*",
     "@workspace/registry": "workspace:*",
-    "@deessejs/drizzle-adapter": "workspace:*",
-    "deesse": "workspace:*",
     "better-auth": "catalog:",
     "hono": "catalog:",
     "zod": "catalog:"

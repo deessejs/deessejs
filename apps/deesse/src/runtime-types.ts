@@ -1,6 +1,6 @@
 import type { BetterAuthOptions, BetterAuthServerInstance, DatabaseAdapter, DeesseApiOptions, PluginOutput, ZodType } from "./types.js"
 import type { DeessePaths } from "./paths.js"
-import type { Context, Env } from "hono"
+import type { Context, Env, Handler } from "hono"
 
 export type RuntimePlugin = {
   id: string
@@ -26,4 +26,5 @@ export type DeesseHost = { readonly handler: (request: Request) => Promise<Respo
 export type DeesseMountOptions<TEnv extends Env = Env> = {
   readonly context?: (context: Context<TEnv>) => Readonly<Record<string, unknown>>
   readonly rpc?: boolean
+  readonly rpcHandler?: Handler<TEnv>
 }

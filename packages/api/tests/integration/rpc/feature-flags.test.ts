@@ -12,7 +12,7 @@ import {
   session,
   user,
 } from "@workspace/database/schema"
-import { api } from "../../../src/index.js"
+import { api } from "../../../../api-host/src/index.ts"
 import { appRouter } from "../../../src/orpc/index.js"
 
 const POSTGRES_READY = inject("postgres:ready") === true

@@ -1,12 +1,11 @@
 # `@workspace/api`
 
-The DeesseJS server: a Hono application that serves the template registry, the typed oRPC procedures and the Better Auth handler.
+The product API: a Hono application that owns the template registry, typed oRPC procedures and product HTTP routes. The separate `@workspace/api-host` package composes it with the outer middleware and the existing Better Auth instance.
 
 ## What's included
 
-- **`api`**: the Hono app, mounted in the applications at `/api/v1`
+- **`api`**: the Hono product app, based at `/api/v1`
 - **`appRouter`**: the oRPC router, served at `/api/v1/rpc`
-- **The Better Auth handler**: mounted at `/api/v1/auth`
 - **The template catalog**: persisted template rows and repository snapshots, projected through stable API contracts
 - **The middleware chain**: request id, secure headers, CORS, logging, session, rate limit, ETag, error handler
 
@@ -24,16 +23,19 @@ All of them live in `src/constants/base-path.ts`, which is the single source of 
 
 ## Usage
 
-Mount the app in a Next.js catch-all route:
+The application host is composed in `@workspace/api-host`. The Next.js catch-all uses its Hono app:
 
 ```ts
-import { handle } from "hono/vercel"
-import { api } from "@workspace/api"
+import { toNextJsHandler } from "deesse/next"
+import { api } from "@workspace/api-host"
 
 export const dynamic = "force-dynamic"
 
-export const GET = handle(api)
-export const POST = handle(api)
+const handler = toNextJsHandler({ handler: async (request) => api.fetch(request) })
+
+export const GET = handler.GET
+export const POST = handler.POST
+export const OPTIONS = handler.OPTIONS
 ```
 
 Call a procedure with the typed client:
@@ -65,14 +67,14 @@ pnpm lint
 
 ## Notes
 
-- This is the server-side composition boundary for applications. App code calls its typed procedures through clients; it does not import runtime authentication or database implementations directly. The API mounts auth endpoints and coordinates database-backed operations.
+- The API owns all product routes and its based oRPC router. The host package owns outer middleware, the Deesse auth mount and a single RPC-path adapter into this API app.
 - The catalog reads persisted template rows and repository snapshots. Template source policy and provider operations live in `@workspace/core`; the API retains request checks, role enforcement and wire error mapping.
 - The Better Auth mount has to stay aligned with `AUTH_BASE_PATH` in `@workspace/auth`. A mismatch makes every auth URL return 404 in production.
 - If an API feature needs to send email, delegate delivery and templates to [`@workspace/email`](../email/README.md). Do not add a provider client or template to the API; the API guide describes the ownership boundary.
 
 ## Related
 
-- **Uses**: [`@workspace/auth`](../auth/README.md), [`@workspace/contracts`](../contracts/README.md), [`@workspace/database`](../database/README.md), [`@workspace/env`](../env/README.md)
+- **Uses**: [`@workspace/auth`](../auth/README.md), [`@workspace/contracts`](../contracts/README.md), [`@workspace/core`](../core/README.md), [`@workspace/env`](../env/README.md)
 - **Used by**: [`apps/app`](../../apps/app/README.md), [`apps/cli`](../../apps/cli/README.md), [`apps/web`](../../apps/web/README.md)
 
 The conventions of this package are in [AGENTS.md](AGENTS.md).

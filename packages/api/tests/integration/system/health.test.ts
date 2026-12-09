@@ -18,7 +18,7 @@
 import { describe, expect, it } from "vitest"
 import { inject } from "vitest"
 
-import { api } from "../../../src/index.js"
+import { api } from "../../../../api-host/src/index.ts"
 
 const POSTGRES_READY = inject("postgres:ready") === true
 

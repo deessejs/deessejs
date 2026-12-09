@@ -6,7 +6,7 @@ import { auth } from "@workspace/auth"
 import { db, githubProject } from "@workspace/database"
 import { member, organization, session, user } from "@workspace/database/schema"
 
-import { api } from "../../../src/index.js"
+import { api } from "../../../../api-host/src/index.ts"
 
 const POSTGRES_READY = inject("postgres:ready") === true
 const SESSION_COOKIE_NAME = "better-auth.session_token"

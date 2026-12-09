@@ -71,14 +71,14 @@ describe("RFC v213 first-party composition acceptance matrix", () => {
     await expect(alias.json()).resolves.toEqual(await apiPath.json())
   })
 
-  it("keeps registry and feed routes on the product handler", async () => {
-    const registry = await GET(request("/api/v1/r/registry.json"))
+  it("keeps a static registry item and feeds on the product handler", async () => {
+    const registry = await GET(request("/api/v1/r/button.json"))
     const blogFeed = await GET(request("/api/v1/blog/feed.xml"))
     const changelogFeed = await GET(request("/api/v1/changelog/feed.xml"))
 
     expect(registry.status).toBe(200)
     expect(registry.headers.get("content-type")).toContain("application/json")
-    expect((await registry.json()).name).toBe("deessejs")
+    expect((await registry.json()).name).toBe("button")
     expect(blogFeed.status).toBe(200)
     expect(blogFeed.headers.get("content-type")).toContain("application/rss+xml")
     expect(changelogFeed.status).toBe(200)
@@ -96,6 +96,18 @@ describe("RFC v213 first-party composition acceptance matrix", () => {
     await expect(response.json()).resolves.toMatchObject({
       defined: false,
       code: "NOT_FOUND",
+    })
+  })
+
+  it("keeps protected product procedures denied without a session", async () => {
+    const response = await POST(request("/api/v1/rpc/organization/bySlug", "POST", {
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ json: { slug: "read-only-missing-fixture" } }),
+    }))
+
+    expect(response.status).toBe(401)
+    await expect(response.json()).resolves.toMatchObject({
+      json: { code: "UNAUTHORIZED", status: 401 },
     })
   })
 
@@ -130,5 +142,35 @@ describe("RFC v213 first-party composition acceptance matrix", () => {
     expect(response.headers.get("access-control-allow-credentials")).toBe("true")
     expect(response.headers.get("access-control-allow-methods")).toContain("POST")
     expect(response.headers.get("access-control-allow-headers")).toContain("content-type")
+  })
+
+  it("does not reflect a disallowed origin in preflight", async () => {
+    const response = await OPTIONS(request("/api/v1/rpc/templates/list", "OPTIONS", {
+      headers: {
+        Origin: "https://untrusted.invalid",
+        "Access-Control-Request-Method": "POST",
+        "Access-Control-Request-Headers": "content-type",
+      },
+    }))
+
+    expect(response.status).toBe(204)
+    expect(response.headers.get("access-control-allow-origin")).toBeNull()
+  })
+
+  it("preserves unavailable readiness and missing GitHub callback behavior", async () => {
+    const readiness = await GET(request("/api/v1/ready"))
+    const callback = await GET(request("/api/v1/github-app/oauth/callback"))
+
+    expect(readiness.status).toBe(503)
+    expect(callback.status).toBe(302)
+    expect(callback.headers.get("location")).toContain("githubApp=error")
+    expect(callback.headers.get("set-cookie")).toContain("Max-Age=0")
+  })
+
+  it("keeps missing image objects private and not found", async () => {
+    const response = await GET(request("/api/v1/images/not-a-uuid"))
+
+    expect(response.status).toBe(404)
+    expect(response.headers.get("cache-control")).toBeNull()
   })
 })

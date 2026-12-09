@@ -513,4 +513,32 @@ describe("Deesse runtime composition", () => {
     await expect(response.text()).resolves.toBe("product RPC")
     expect(getSession).not.toHaveBeenCalled()
   })
+
+  it("mounts the configured RPC path through one host-owned product handler", async () => {
+    const database = {
+      database: { capabilities: { transactions: true as const } } as unknown as DeesseDatabaseService,
+      authAdapter: memoryAdapter({ user: [], session: [], account: [], verification: [] }),
+    } satisfies DatabaseAdapter
+    const runtime = createDeesse({
+      database,
+      auth: { baseURL: "http://localhost", secret: "deesse-rpc-bridge-secret-long-enough" },
+      paths: { auth: "/api/v1/auth", rpc: "/api/v1/rpc" },
+    })
+    const host = new Hono()
+    const calls: string[] = []
+    runtime.mount(host, {
+      rpcHandler: (context) => {
+        calls.push(`${context.req.method} ${context.req.path}`)
+        return context.text("product RPC")
+      },
+    })
+
+    const getSession = vi.spyOn(runtime.auth.api, "getSession")
+    const response = await host.request("/api/v1/rpc/organization/create", { method: "POST" })
+
+    expect(response.status).toBe(200)
+    await expect(response.text()).resolves.toBe("product RPC")
+    expect(calls).toEqual(["POST /api/v1/rpc/organization/create"])
+    expect(getSession).not.toHaveBeenCalled()
+  })
 })

@@ -16,7 +16,7 @@ import {
   user,
   userAvatars,
 } from "@workspace/database/schema"
-import { api } from "../../../src/index.js"
+import { api } from "../../../../api-host/src/index.ts"
 import { findOrganizationForMember } from "@workspace/core/organization"
 import { getAvatarStorage } from "@workspace/core/avatars/storage"
 

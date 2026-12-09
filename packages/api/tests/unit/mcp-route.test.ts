@@ -15,7 +15,7 @@ import {
 } from "@workspace/mcp"
 import { serverEnv } from "@workspace/env/server"
 import { AUTH_ISSUER } from "@workspace/auth"
-import { api } from "../../src/index.js"
+import { api } from "../../../api-host/src/index.ts"
 import { API_BASE_PATH } from "../../src/constants/base-path.js"
 import { appRouter } from "../../src/orpc/index.js"
 

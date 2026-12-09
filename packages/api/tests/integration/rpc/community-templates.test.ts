@@ -15,7 +15,7 @@ import {
   templates,
   user,
 } from "@workspace/database/schema"
-import { api } from "../../../src/index.js"
+import { api } from "../../../../api-host/src/index.ts"
 
 const POSTGRES_READY = inject("postgres:ready") === true
 

@@ -7,7 +7,7 @@
  */
 import { describe, expect, it, inject } from "vitest"
 
-import { api } from "../../../src/index.js"
+import { api } from "../../../../api-host/src/index.ts"
 import { e2eForceFail } from "../../../src/orpc/routes/template/catalog.js"
 
 const POSTGRES_READY = inject("postgres:ready") === true

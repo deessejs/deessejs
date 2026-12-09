@@ -80,7 +80,7 @@ describe("avatar HTTP E2E with PostgreSQL and MinIO", () => {
         )
           throw error
       })
-    const { api } = await import("../../src/index.js")
+    const { api } = await import("../../../api-host/src/index.ts")
     const address = await new Promise<{ port: number }>((resolve, reject) => {
       server = serve(
         { fetch: api.fetch, hostname: "127.0.0.1", port: 0 },

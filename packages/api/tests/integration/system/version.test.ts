@@ -10,7 +10,7 @@
  */
 import { describe, expect, it } from "vitest"
 
-import { api } from "../../../src/index.js"
+import { api } from "../../../../api-host/src/index.ts"
 import { VERSION, MIN_SUPPORTED_VERSION } from "../../../src/constants/version.js"
 
 describe("GET /api/v1/version", () => {
