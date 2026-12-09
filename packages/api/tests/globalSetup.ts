@@ -41,7 +41,7 @@ const DEFAULT_TIMEOUT_MS = 5_000
 const GITHUB_PROBE_TIMEOUT_MS = 3_000
 const GITHUB_RATE_LIMIT_THRESHOLD = 20
 const BASELINE_DATABASE_URL =
-  "postgresql://test:test@localhost:5432/test"
+  "postgresql://test:test@127.0.0.1:1/deesse_api_unit_test"
 const GITHUB_API = "https://api.github.com"
 
 const resolveDatabaseUrl = (): string => {

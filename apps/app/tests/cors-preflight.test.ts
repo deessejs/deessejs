@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vitest"
+import { beforeAll, describe, expect, it } from "vitest"
 
-import { OPTIONS } from "../app/api/[[...route]]/route"
+import { GET, OPTIONS } from "../app/api/[[...route]]/route"
 
 /**
  * CORS preflight on the API catch-all.
@@ -22,6 +22,19 @@ import { OPTIONS } from "../app/api/[[...route]]/route"
  * in the Next.js layer, one level above Hono.
  */
 describe("CORS preflight on the API catch-all", () => {
+  beforeAll(async () => {
+    const response = await GET(
+      new Request("https://app.deessejs.com/api/v1/health"),
+    )
+    expect(response.status).toBe(200)
+  }, 30_000)
+
+  it("uses the isolated unreachable database URL for route host composition", () => {
+    expect(process.env.DATABASE_URL).toBe(
+      "postgresql://test:test@127.0.0.1:1/deesse_app_unit_test",
+    )
+  })
+
   it("exports an OPTIONS handler", () => {
     // Without this export, Next.js answers the preflight on its own
     // and the CORS middleware is never reached.

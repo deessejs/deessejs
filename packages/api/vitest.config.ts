@@ -5,6 +5,10 @@ import { fileURLToPath } from "node:url"
 import type { UserConfig } from "vitest/config"
 
 const shared = vitestConfig({
+  setupFiles: [
+    fileURLToPath(new URL("./tests/unit-env.ts", import.meta.url)),
+    "@workspace/env/server",
+  ],
   coverage: {
     include: ["src/**/*.ts"],
     exclude: [

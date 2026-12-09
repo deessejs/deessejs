@@ -81,6 +81,9 @@ describe("first-party API host composition", () => {
   afterEach(() => vi.restoreAllMocks())
 
   it("creates one request ID middleware and runs outer middleware once before product fallback", async () => {
+    expect(process.env.DATABASE_URL).toBe(
+      "postgresql://test:test@127.0.0.1:1/deesse_api_host_unit_test",
+    )
     expect(middlewareCalls.requestIdFactory).toBe(1)
     expect(middlewareCalls.secureHeadersFactory).toBe(1)
     expect(middlewareCalls.corsFactory).toBe(1)
