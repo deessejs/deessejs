@@ -125,7 +125,7 @@ export function SourceField({
 }) {
   const file = files[activeFile]
   return (
-    <section className="space-y-3 rounded-lg border p-4">
+    <section className="min-w-0 space-y-3 rounded-lg border p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="font-semibold">Source files</h2>
@@ -148,7 +148,7 @@ export function SourceField({
           <div><h3 className="font-medium">Generated shadcn registry JSON</h3><p className="text-sm text-muted-foreground">Read-only install manifest. Copy it for inspection; edit metadata and source above.</p></div>
           <Button type="button" variant="outline" onClick={() => navigator.clipboard.writeText(generatedJson)}>Copy JSON</Button>
         </div>
-        <pre className="max-h-96 overflow-auto rounded-md border bg-muted p-4 text-xs"><code>{generatedJson}</code></pre>
+        <pre className="max-h-96 max-w-full min-w-0 overflow-auto rounded-md border bg-muted p-4 text-xs"><code>{generatedJson}</code></pre>
       </div>
     </section>
   )

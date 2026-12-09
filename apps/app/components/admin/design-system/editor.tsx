@@ -68,7 +68,7 @@ export function DesignSystemEditor({
         onChange={editor.updateMetadata}
       />
 
-      <div className="grid gap-6 xl:grid-cols-2">
+      <div className="grid min-w-0 gap-6 xl:grid-cols-2">
         <SourceField
           files={editor.files}
           activeFile={editor.activeFile}
@@ -92,7 +92,7 @@ export function DesignSystemEditor({
       {editor.review && (
         <p className="rounded-md border p-3 text-sm">
           Validated revision {editor.review.revision}, digest{" "}
-          <code>{editor.review.contentDigest}</code>. Saving any edit clears this validation. {editor.review.decision
+          <code className="break-all">{editor.review.contentDigest}</code>. Saving any edit clears this validation. {editor.review.decision
             ? `Review decision: ${editor.review.decision}.`
             : "Record a review decision before publishing."}
         </p>

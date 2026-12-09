@@ -78,7 +78,7 @@ function highlightedSource(source: string): Token[] {
 export function SourceCodeEditor({ source, onChange }: { source: string; onChange: (source: string) => void }) {
   const parts = highlightedSource(source)
   return (
-    <div className="relative h-[28rem] overflow-hidden rounded-md border bg-zinc-950 text-xs leading-5 text-zinc-100">
+    <div className="relative h-[28rem] min-w-0 overflow-hidden rounded-md border bg-zinc-950 text-xs leading-5 text-zinc-100">
       <pre aria-hidden className="pointer-events-none absolute inset-0 m-0 overflow-auto p-4 font-mono"><code>{parts.map((part) => <span className={TOKEN_CLASSES[part.kind]} key={`${part.kind}:${part.value}:${part.start}`}>{part.value}</span>)}{"\n"}</code></pre>
       <Textarea
         aria-label="TypeScript source editor"
