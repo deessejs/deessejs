@@ -16,8 +16,8 @@
  * there, so a misconfigured CI is visible in the log aggregator.
  *
  * The fixtures are written straight to the tables. The session cookie
- * is signed the way Better Auth signs it — the token, a dot, and the
- * base64 HMAC of the token under the auth secret — so the request
+ * is signed the way Better Auth signs it: the token, a dot, and the
+ * base64 HMAC of the token under the auth secret, so the request
  * travels the same path a browser's would, and a session row is the
  * only thing that has to exist for the caller to be a caller.
  */
@@ -1365,8 +1365,9 @@ describe("organization creation", () => {
       const rows = await db
         .select({ id: organization.id })
         .from(organization)
-        .where(eq(organization.name, "Acme"))
-      expect(rows).toHaveLength(1)
+        .innerJoin(member, eq(member.organizationId, organization.id))
+        .where(eq(member.userId, actor.id))
+      expect(rows).toEqual([{ id: orphan.id }])
     })
   }
 })

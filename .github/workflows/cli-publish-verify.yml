@@ -61,7 +61,7 @@ jobs:
 
       # Build the full workspace dep chain that the CLI transitively
       # consumes. We use `pnpm turbo build --filter=@deessejs/cli` so
-      # transitive deps (`@workspace/api` -> `@workspace/auth` -> ...)
+      # transitive deps (`@workspace/api` -> `@workspace/core` -> ...)
       # are built in topological order via Turbo's `dependsOn: ^build`.
       #
       # Turbo bypasses npm lifecycle hooks (the prebuild), so the
@@ -211,7 +211,7 @@ jobs:
           # trace at level silly. Dump it last so the human-
           # readable summary above is read first, and copy it
           # into $GITHUB_WORKSPACE so the upload-artifact step
-          # below retains it for offline inspection — the
+          # below retains it for offline inspection, the
           # in-log `cat` only is not enough when the error is
           # itself clipped by GitHub's log truncation.
           if [ "$rc" -ne 0 ]; then
