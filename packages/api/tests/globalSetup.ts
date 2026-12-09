@@ -36,6 +36,7 @@
  * `packages/api/vitest.config.ts`.
  */
 import postgres from "postgres"
+import { resolveApiTestDisposableDatabaseUrl } from "./disposable-database-url.js"
 
 const DEFAULT_TIMEOUT_MS = 5_000
 const GITHUB_PROBE_TIMEOUT_MS = 3_000
@@ -43,19 +44,10 @@ const GITHUB_RATE_LIMIT_THRESHOLD = 20
 const GITHUB_API = "https://api.github.com"
 
 export const resolveDisposableDatabaseUrl = (): string | undefined => {
-  if (process.env.API_TEST_DATABASE_DISPOSABLE !== "true") return undefined
-  const url = process.env.API_TEST_DATABASE_URL
-  if (!url) return undefined
-  try {
-    const parsedUrl = new URL(url)
-    const isLoopback =
-      parsedUrl.hostname === "localhost" || parsedUrl.hostname === "127.0.0.1"
-    const isCiService = process.env.CI === "true"
-    const isNamedLocalFixture = parsedUrl.pathname.startsWith("/deesse_pr724_")
-    return isLoopback && (isCiService || isNamedLocalFixture) ? url : undefined
-  } catch {
-    return undefined
-  }
+  return resolveApiTestDisposableDatabaseUrl(
+    process.env.API_TEST_DATABASE_URL,
+    process.env,
+  )
 }
 
 const checkPostgres = async (url: string): Promise<boolean> => {

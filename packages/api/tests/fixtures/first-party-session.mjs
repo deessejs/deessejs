@@ -12,25 +12,29 @@ const parsedUrl = new URL(databaseUrl)
 if (parsedUrl.hostname !== "localhost" && parsedUrl.hostname !== "127.0.0.1") {
   throw new Error("The parity fixture only accepts a loopback database URL")
 }
-if (
-  process.env.CI !== "true" &&
-  !parsedUrl.pathname.startsWith("/deesse_pr724_")
-) {
-  throw new Error("Local parity databases must use the deesse_pr724_ prefix")
+const expectedDatabaseName =
+  process.env.CI === "true" ? "/test" : "/deesse_pr724_parity"
+if (parsedUrl.pathname !== expectedDatabaseName) {
+  throw new Error(
+    `Disposable parity database must be named ${expectedDatabaseName}`,
+  )
 }
-if (!fixturePath) throw new Error("A fixture file path is required")
 
-const sql = postgres(databaseUrl, { max: 1, prepare: false })
+if (action === "validate") {
+  process.stdout.write("Disposable parity database URL accepted\n")
+} else {
+  if (!fixturePath) throw new Error("A fixture file path is required")
+  const sql = postgres(databaseUrl, { max: 1, prepare: false })
 
-try {
-  if (action === "seed") {
-    const userId = `pr724-user-${randomUUID()}`
-    const email = `${userId}@example.invalid`
-    const sessionId = `pr724-session-${randomUUID()}`
-    const token = `pr724-token-${randomUUID()}`
-    const now = new Date()
+  try {
+    if (action === "seed") {
+      const userId = `pr724-user-${randomUUID()}`
+      const email = `${userId}@example.invalid`
+      const sessionId = `pr724-session-${randomUUID()}`
+      const token = `pr724-token-${randomUUID()}`
+      const now = new Date()
 
-    await sql`
+      await sql`
       INSERT INTO "user" (
         id, name, email, email_verified, created_at, updated_at,
         role, banned, ban_reason, ban_expires
@@ -39,7 +43,7 @@ try {
         ${"user"}, false, null, null
       )
     `
-    await sql`
+      await sql`
       INSERT INTO "session" (
         id, expires_at, token, created_at, updated_at, user_id,
         active_organization_id
@@ -48,23 +52,26 @@ try {
         ${now}, ${now}, ${userId}, null
       )
     `
-    await writeFile(
-      fixturePath,
-      JSON.stringify({ userId, email, sessionId, token }),
-      { mode: 0o600 },
-    )
-  } else if (action === "cleanup") {
-    try {
-      const fixture = JSON.parse(await readFile(fixturePath, "utf8"))
-      if (typeof fixture.userId === "string") {
-        await sql`DELETE FROM "user" WHERE id = ${fixture.userId}`
+      await writeFile(
+        fixturePath,
+        JSON.stringify({ userId, email, sessionId, token }),
+        { mode: 0o600 },
+      )
+    } else if (action === "cleanup") {
+      try {
+        const fixture = JSON.parse(await readFile(fixturePath, "utf8"))
+        if (typeof fixture.userId === "string") {
+          await sql`DELETE FROM "user" WHERE id = ${fixture.userId}`
+        }
+      } catch (error) {
+        if (error?.code !== "ENOENT") throw error
       }
-    } catch (error) {
-      if (error?.code !== "ENOENT") throw error
+    } else {
+      throw new Error(
+        "Usage: first-party-session.mjs seed|cleanup|validate [fixture-file]",
+      )
     }
-  } else {
-    throw new Error("Usage: first-party-session.mjs seed|cleanup <fixture-file>")
+  } finally {
+    await sql.end()
   }
-} finally {
-  await sql.end()
 }

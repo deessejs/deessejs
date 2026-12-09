@@ -348,6 +348,9 @@ jobs:
       - name: Apply migrations
         run: pnpm db:migrate
 
+      - name: Validate the disposable session parity database URL
+        run: node packages/api/tests/fixtures/first-party-session.mjs validate
+
       - name: Seed the catch-all session parity fixture
         run: node packages/api/tests/fixtures/first-party-session.mjs seed "$RUNNER_TEMP/pr724-session.json"
 
