@@ -1,54 +1,8 @@
-import { and, asc, eq, isNull, lte } from "drizzle-orm"
-import { db } from "../client.js"
-import { member, organizationAvatars, storageObjects, storageUploads, userAvatars } from "../schema/index.js"
+import { and, eq } from "drizzle-orm"
 
-export type AvatarUploadRow = typeof storageUploads.$inferSelect
+import { db } from "../../client.js"
 
-export async function insertAvatarObject(input: { objectKey: string; createdByUserId: string; cleanupAfter: Date }) {
-  const [row] = await db.insert(storageObjects).values({ objectKey: input.objectKey, state: "pending", createdByUserId: input.createdByUserId, cleanupAfter: input.cleanupAfter }).returning({ id: storageObjects.id })
-  return row ?? null
-}
-
-export async function insertAvatarUpload(input: {
-  objectId: string; stagedKey: string; userId: string; organizationId: string | null
-  expectedContentType: string; expectedByteSize: number; expiresAt: Date; cleanupAfter: Date
-}) {
-  const [row] = await db.insert(storageUploads).values(input).returning({ id: storageUploads.id })
-  return row ?? null
-}
-
-export async function deleteAvatarStorageObject(objectId: string): Promise<void> {
-  await db.delete(storageObjects).where(eq(storageObjects.id, objectId))
-}
-
-export async function markAvatarUploadForCleanup(input: { uploadId: string; objectId: string; cleanupAfter: Date }): Promise<void> {
-  await db.update(storageUploads).set({ state: "delete_pending", cleanupAfter: input.cleanupAfter }).where(eq(storageUploads.id, input.uploadId))
-  await db.update(storageObjects).set({ state: "delete_pending", cleanupAfter: input.cleanupAfter }).where(eq(storageObjects.id, input.objectId))
-}
-
-export async function findAvatarStorageObject(objectId: string) {
-  const [row] = await db.select({ id: storageObjects.id, objectKey: storageObjects.objectKey }).from(storageObjects).where(eq(storageObjects.id, objectId)).limit(1)
-  return row ?? null
-}
-
-export async function deleteAvatarObjectRow(objectId: string): Promise<void> {
-  await db.delete(storageObjects).where(eq(storageObjects.id, objectId))
-}
-
-export async function findAvatarUpload(input: { uploadId: string; userId: string; organizationId: string | null; pendingOnly: boolean }): Promise<AvatarUploadRow | null> {
-  const [row] = await db.select().from(storageUploads).where(and(
-    eq(storageUploads.id, input.uploadId),
-    eq(storageUploads.userId, input.userId),
-    input.organizationId === null ? isNull(storageUploads.organizationId) : eq(storageUploads.organizationId, input.organizationId),
-    input.pendingOnly ? eq(storageUploads.state, "pending") : undefined
-  )).limit(1)
-  return row ?? null
-}
-
-export async function findAvatarObjectKey(objectId: string) {
-  const [row] = await db.select({ objectKey: storageObjects.objectKey }).from(storageObjects).where(eq(storageObjects.id, objectId)).limit(1)
-  return row ?? null
-}
+import { member, organizationAvatars, storageObjects, storageUploads, userAvatars } from "../../schema/index.js"
 
 async function markAvatarObjectForCleanup(tx: Parameters<Parameters<typeof db.transaction>[0]>[0], objectId: string) {
   const [upload] = await tx.select({ cleanupAfter: storageUploads.cleanupAfter }).from(storageUploads).where(eq(storageUploads.objectId, objectId)).limit(1)
@@ -125,22 +79,4 @@ export async function removeOrganizationAvatarReference(organizationId: string):
     await tx.delete(organizationAvatars).where(eq(organizationAvatars.organizationId, organizationId))
     await markAvatarObjectForCleanup(tx, avatar.objectId)
   })
-}
-
-export async function listExpiredAvatarUploads(now: Date, limit: number) {
-  return db.select({ id: storageUploads.id, objectId: storageUploads.objectId, stagedKey: storageUploads.stagedKey, state: storageUploads.state }).from(storageUploads).where(lte(storageUploads.cleanupAfter, now)).orderBy(asc(storageUploads.cleanupAfter), asc(storageUploads.id)).limit(limit)
-}
-
-export async function deleteAvatarUploadRow(uploadId: string): Promise<void> {
-  await db.delete(storageUploads).where(eq(storageUploads.id, uploadId))
-}
-
-export async function markAvatarObjectForCleanupNow(objectId: string, now: Date): Promise<void> {
-  await db.update(storageObjects).set({ state: "delete_pending", cleanupAfter: now }).where(eq(storageObjects.id, objectId))
-}
-
-export async function listExpiredAvatarObjects(now: Date, limit: number) {
-  return db.select({ id: storageObjects.id, objectKey: storageObjects.objectKey }).from(storageObjects).where(and(
-    eq(storageObjects.state, "delete_pending"), lte(storageObjects.cleanupAfter, now)
-  )).orderBy(asc(storageObjects.cleanupAfter), asc(storageObjects.id)).limit(limit)
 }

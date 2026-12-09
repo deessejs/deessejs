@@ -1,6 +1,8 @@
 import { and, eq, lte } from "drizzle-orm"
-import { db } from "../client.js"
-import { member, storageObjects, templateImageUploads, templatePublications, templates, user } from "../schema/index.js"
+
+import { db } from "../../client.js"
+
+import { member, storageObjects, templateImageUploads, templatePublications, templates, user } from "../../schema/index.js"
 
 export async function findTemplateImageTarget(templateId: string) {
   const [row] = await db.select({ id: templates.id, ownerType: templates.ownerType, organizationId: templates.organizationId, imageObjectId: templates.imageObjectId }).from(templates).where(eq(templates.id, templateId)).limit(1)

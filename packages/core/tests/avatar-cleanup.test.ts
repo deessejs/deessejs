@@ -15,18 +15,11 @@ vi.mock("@workspace/database/schema", () => ({
   storageUploads: { id: "uploadId", objectId: "objectId", stagedKey: "stagedKey", state: "state", cleanupAfter: "cleanupAfter" },
   userAvatars: { objectId: "objectId", userId: "userId" },
 }))
-vi.mock("@workspace/database/queries/avatars", () => {
-  const rows = (table: unknown) => {
-    const queue = harness.queuesByTable.get(table)
-    return queue?.length
-      ? queue.shift() ?? []
-      : harness.rowsByTable.get(table) ?? []
-  }
+vi.mock("@workspace/database/queries/avatars/uploads", () => {
   const noop = vi.fn(async () => undefined)
   return {
     deleteAvatarObjectRow: noop,
     deleteAvatarStorageObject: noop,
-    deleteAvatarUploadRow: noop,
     findAvatarObjectKey: vi.fn(async (id: string) =>
       (harness.rowsByTable.get(harness.tables.storageObjects) as Array<{ id: string; objectKey: string }> | undefined)?.find((row) => row.id === id) ?? null
     ),
@@ -34,10 +27,18 @@ vi.mock("@workspace/database/queries/avatars", () => {
       (harness.rowsByTable.get(harness.tables.storageObjects) as Array<{ id: string; objectKey: string }> | undefined)?.find((row) => row.id === id) ?? null
     ),
     findAvatarUpload: vi.fn(async () => null),
-    findOrganizationAvatar: vi.fn(async () => null),
-    findUserAvatar: vi.fn(async () => null),
     insertAvatarObject: vi.fn(async () => null),
     insertAvatarUpload: vi.fn(async () => null),
+  }
+})
+vi.mock("@workspace/database/queries/avatars/cleanup", () => {
+  const rows = (table: unknown) => {
+    const queue = harness.queuesByTable.get(table)
+    return queue?.length ? queue.shift() ?? [] : harness.rowsByTable.get(table) ?? []
+  }
+  const noop = vi.fn(async () => undefined)
+  return {
+    deleteAvatarUploadRow: noop,
     listExpiredAvatarObjects: vi.fn(async (_now: Date, limit: number) => {
       harness.limits.push(limit)
       return rows(harness.tables.storageObjects)
@@ -48,11 +49,15 @@ vi.mock("@workspace/database/queries/avatars", () => {
     }),
     markAvatarObjectForCleanupNow: noop,
     markAvatarUploadForCleanup: noop,
-    promoteAvatarUpload: noop,
-    removeOrganizationAvatarReference: noop,
-    removeUserAvatarReference: noop,
   }
 })
+vi.mock("@workspace/database/queries/avatars/references", () => ({
+  findOrganizationAvatar: vi.fn(async () => null),
+  findUserAvatar: vi.fn(async () => null),
+  withAvatarPromotionTransaction: vi.fn(),
+  removeOrganizationAvatarReference: vi.fn(),
+  removeUserAvatarReference: vi.fn(),
+}))
 
 import { storageObjects, storageUploads } from "@workspace/database/schema"
 import { cleanupAvatars } from "../src/avatars/lifecycle.js"

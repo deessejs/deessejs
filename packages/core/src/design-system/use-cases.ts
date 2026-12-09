@@ -4,19 +4,7 @@ import {
   type DesignSystemDraftInputV1,
   type DesignSystemRegistryItemV1 as RegistryItem,
 } from "@workspace/contracts/v1"
-import {
-  createDesignSystemDraft,
-  getDesignSystemItem,
-  getDesignSystemItemIdentity,
-  getPublishedDesignSystemItem,
-  isGlobalAdmin,
-  listDesignSystemItems,
-  listPublishedDesignSystemItems,
-  publishDesignSystemDraft,
-  rollbackDesignSystemPublication,
-  saveDesignSystemDraft,
-  unpublishDesignSystemItem,
-} from "@workspace/database/queries/design-system"
+import { createDesignSystemDraft, getDesignSystemItem, getDesignSystemItemIdentity, getPublishedDesignSystemItem, isGlobalAdmin, listDesignSystemItems, listPublishedDesignSystemItems, publishDesignSystemDraft, rollbackDesignSystemPublication, saveDesignSystemDraft, unpublishDesignSystemItem } from "@workspace/database/queries/design-system/items"
 import { CATALOGUE } from "@workspace/content/registry"
 import { designSystemContentDigest, parseDesignSystemDraft } from "./manifest.js"
 

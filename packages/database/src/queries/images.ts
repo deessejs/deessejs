@@ -1,14 +1,17 @@
 import { and, eq } from "drizzle-orm"
+
 import { alias } from "drizzle-orm/pg-core"
+
 import { db } from "../client.js"
+
 import { member, user } from "../schema/auth.js"
-import {
-  organizationAvatars,
-  storageObjects,
-  userAvatars,
-} from "../schema/avatars.js"
+
+import { organizationAvatars, storageObjects, userAvatars } from "../schema/avatars.js"
+
 import { templatePublications } from "../schema/template-publications.js"
+
 import { templateRepositorySnapshots } from "../schema/templates.js"
+
 import { templates } from "../schema/templates.js"
 
 export async function findPersonalAvatarImage(input: {

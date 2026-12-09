@@ -1,5 +1,5 @@
 import type { User } from "@workspace/auth"
-import { findUserById } from "@workspace/database/queries/admin"
+import { findUserById } from "@workspace/database/queries/admin/users"
 
 export async function getCurrentAdminActor(userId: string): Promise<User | null> {
   const actor = await findUserById(userId)

@@ -1,13 +1,8 @@
 import { randomUUID } from "node:crypto"
 import { subscriptionGrantsPro } from "./entitlement.js"
-import {
-  findOrganizationBySlug,
-  listOrganizationProSeatMemberIds as queryOrganizationProSeatMemberIds,
-  listOrganizationSubscriptions as queryOrganizationSubscriptions,
-  listPendingInvitationsForEmail as queryPendingInvitationsForEmail,
-  listPendingOrganizationInvitations as queryPendingOrganizationInvitations,
-  withOrganizationProSeatTransaction,
-} from "@workspace/database/queries/organization"
+import { findOrganizationBySlug } from "@workspace/database/queries/organization/provisioning"
+import { listOrganizationProSeatMemberIds as queryOrganizationProSeatMemberIds, listOrganizationSubscriptions as queryOrganizationSubscriptions, withOrganizationProSeatTransaction } from "@workspace/database/queries/organization/subscriptions"
+import { listPendingInvitationsForEmail as queryPendingInvitationsForEmail, listPendingOrganizationInvitations as queryPendingOrganizationInvitations } from "@workspace/database/queries/organization/invitations"
 
 export type OrganizationSubscription = {
   plan: string

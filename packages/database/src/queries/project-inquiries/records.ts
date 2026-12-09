@@ -1,6 +1,8 @@
 import { and, arrayOverlaps, desc, eq } from "drizzle-orm"
-import { db } from "../client.js"
-import { projectInquiries } from "../schema/project-inquiries.js"
+
+import { db } from "../../client.js"
+
+import { projectInquiries } from "../../schema/project-inquiries.js"
 
 const inquirySelection = {
   id: projectInquiries.id,
@@ -19,8 +21,11 @@ const inquirySelection = {
 }
 
 export type NewProjectInquiry = typeof projectInquiries.$inferInsert
+
 export type ProjectInquiryStatus = typeof projectInquiries.$inferSelect.status
+
 export type ProjectInquiryProjectType = (typeof projectInquiries.$inferSelect.projectTypes)[number]
+
 export type ProjectInquiryRecord = {
   id: string
   status: ProjectInquiryStatus

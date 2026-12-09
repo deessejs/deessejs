@@ -1,5 +1,6 @@
-import { db } from "../client.js"
-import { storageObjects } from "../schema/index.js"
+import { db } from "../../client.js"
+
+import { storageObjects } from "../../schema/index.js"
 
 export async function insertReadyTemplatePreview(input: {
   id: string

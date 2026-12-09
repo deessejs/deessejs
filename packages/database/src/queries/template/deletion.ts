@@ -1,16 +1,8 @@
 import { and, eq } from "drizzle-orm"
-import { db } from "../client.js"
-import {
-  managedReleaseUploads,
-  managedReleases,
-  member,
-  organization,
-  templateImageUploads,
-  templatePublications,
-  templateRepositorySnapshots,
-  templates,
-  user,
-} from "../schema/index.js"
+
+import { db } from "../../client.js"
+
+import { managedReleaseUploads, managedReleases, member, organization, templateImageUploads, templatePublications, templateRepositorySnapshots, templates, user } from "../../schema/index.js"
 
 export type TemplateDeletionScope =
   | { templateId: string; ownerType: "platform" }

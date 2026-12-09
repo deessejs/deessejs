@@ -1,8 +1,4 @@
-import {
-  findFeatureFlagState,
-  findProjectForMember as queryProjectForMember,
-  upsertFeatureFlagState,
-} from "@workspace/database/queries/feature-flags"
+import { findFeatureFlagState, findProjectForMember as queryProjectForMember, upsertFeatureFlagState } from "@workspace/database/queries/feature-flags/state"
 import type { FeatureFlagEnvironment } from "./catalog.js"
 
 export type ManagedDatabasesFeatureFlagState = {

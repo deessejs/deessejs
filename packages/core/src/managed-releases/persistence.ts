@@ -1,28 +1,7 @@
 import { randomUUID } from "node:crypto"
-import {
-  findBlockReleaseRequirement,
-  findBlockReleaseTargetById,
-  findManagedReleaseById,
-  findManagedReleaseTarget,
-  findManagedReleaseTargetAccess,
-  findOrganizationMemberRole,
-  findOrganizationReleaseDestination,
-  findPlatformUserRole,
-  findReleaseOrganizationForMember,
-  findReleaseTargetByVersion,
-  findReleaseUploadById,
-  findReleaseUploadByIdempotency,
-  findTemplateReleaseRequirement,
-  findTemplateReleaseTargetById,
-  insertReleaseUploadAttempt,
-  listEligibleManagedReleaseRows,
-  listManagedReleaseRows,
-  listPaidManagedReleaseTargets,
-  listReleaseTargetVersions,
-  markReleaseUploadFailed,
-  withdrawManagedRelease,
-  withManagedReleaseFinalizationTransaction,
-} from "@workspace/database/queries/managed-releases"
+import { findBlockReleaseRequirement, findBlockReleaseTargetById, findManagedReleaseTarget, findManagedReleaseTargetAccess, findOrganizationMemberRole, findOrganizationReleaseDestination, findPlatformUserRole, findReleaseOrganizationForMember, findReleaseTargetByVersion, findTemplateReleaseRequirement, findTemplateReleaseTargetById, listEligibleManagedReleaseRows, listPaidManagedReleaseTargets, listReleaseTargetVersions } from "@workspace/database/queries/managed-releases/targets"
+import { findManagedReleaseById, listManagedReleaseRows, withdrawManagedRelease, withManagedReleaseFinalizationTransaction } from "@workspace/database/queries/managed-releases/lifecycle"
+import { findReleaseUploadById, findReleaseUploadByIdempotency, insertReleaseUploadAttempt, markReleaseUploadFailed } from "@workspace/database/queries/managed-releases/uploads"
 
 export interface ManagedReleaseUpload {
   id: string

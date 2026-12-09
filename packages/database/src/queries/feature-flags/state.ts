@@ -1,6 +1,8 @@
 import { and, eq } from "drizzle-orm"
-import { db } from "../client.js"
-import { featureFlagState, githubProject, member, organization } from "../schema/index.js"
+
+import { db } from "../../client.js"
+
+import { featureFlagState, githubProject, member, organization } from "../../schema/index.js"
 
 export type FeatureFlagStateRecord = {
   key: string

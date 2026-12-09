@@ -8,7 +8,7 @@ const harness = vi.hoisted(() => ({
   inserted: [] as Array<Record<string, unknown>>,
 }))
 
-vi.mock("@workspace/database/queries/template-assets", () => ({
+vi.mock("@workspace/database/queries/template/assets", () => ({
   insertReadyTemplatePreview: vi.fn(async (row: Record<string, unknown>) => {
     harness.events.push("record")
     harness.inserted.push(row)
