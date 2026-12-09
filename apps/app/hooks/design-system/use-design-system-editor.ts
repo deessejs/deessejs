@@ -246,7 +246,8 @@ export function useDesignSystemEditor(
         expectedCurrentVersion: initial?.item.currentVersion ?? null,
         contentDigest: review.contentDigest,
       })
-      window.location.reload()
+      const collection = kind === "component" ? "components" : "sections"
+      window.location.assign(`/admin/design-system/${collection}/${itemId}`)
     })
   const editSource = (next: string) => {
     setValue((old) => old
