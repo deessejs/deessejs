@@ -451,6 +451,10 @@ describe("permanent template draft deletion", () => {
       expect(retry.status).toBe(200)
 
       const list = await rpc(["templates", "list"], null)
+      expect(list.status).toBe(200)
+      expect(list.body.json).toEqual(
+        expect.objectContaining({ templates: expect.any(Array) })
+      )
       expect(
         (list.body.json as { templates: Array<{ slug: string }> }).templates
           .some((template) => template.slug === row?.slug)
