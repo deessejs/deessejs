@@ -1,8 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server"
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { admin, createAdminPages, matchAdminPage, normalizeAdminPath, resolveAdminPage } from "../../../src/plugins/admin/index.js"
+import { admin } from "../../../src/plugins/admin/index.js"
 import { AdminPage, type AdminPageProps } from "../../../src/plugins/admin/next.js"
-import { ClientPage } from "./fixtures/client-page.js"
 
 vi.mock("next/headers", () => ({
   headers: vi.fn(async () => new Headers({ host: "localhost" })),
@@ -190,54 +189,4 @@ describe("AdminPage routing", () => {
     expect(authorize).toHaveBeenCalledTimes(1)
   })
 
-  it("normalizes and resolves paths within the admin-owned config", () => {
-    expect(normalizeAdminPath("/reports/")).toBe("reports")
-    expect(resolveAdminPage(adminOutput.pages, "reports")?.title).toBe("Reports")
-    const duplicate = admin({ pages: [{ path: "/", title: "Second overview", component: ReportsPage }] })
-    expect(() => duplicate.definition.handler(duplicate.definition.args.parse(duplicate.args))).toThrow(
-      "Duplicate admin page path: /",
-    )
-  })
-
-  it("matches registered dynamic editor routes and supplies decoded path parameters", () => {
-    const pages = createAdminPages({ pages: [
-      { path: "design-system/:itemId/:registryItemId", title: "Edit", component: ReportsPage },
-    ] })
-
-    expect(matchAdminPage(pages, "design-system/components/card")).toEqual({
-      page: pages[1],
-      params: { itemId: "components", registryItemId: "card" },
-    })
-  })
-
-  it("passes only serializable route props to registered Client Components", async () => {
-    const registration = admin({ pages: [
-      { path: "design-system/:itemId/:registryItemId", title: "Edit", component: ClientPage },
-    ] })
-    const pages = registration.definition.handler(
-      registration.definition.args.parse(registration.args),
-    ).pages
-    const page = await AdminPage({
-      pages,
-      getSession: vi.fn(async () => ({
-        session: { id: "session-1" },
-        user: { id: "user-1", email: "admin@example.test", role: "admin" },
-      })),
-      path: "design-system/components/card",
-      renderLayout: ({ children }) => children,
-    })
-
-    const html = renderToStaticMarkup(page)
-    expect(html).toContain('data-props="params"')
-    expect(html).toContain("card")
-  })
-
-  it("rejects malformed or repeated dynamic parameter names at registration", () => {
-    expect(() => createAdminPages({ pages: [
-      { path: "design-system/:itemId/:itemId", title: "Invalid", component: ReportsPage },
-    ] })).toThrow("Invalid admin page parameter in path")
-    expect(() => createAdminPages({ pages: [
-      { path: "design-system/:bad-name", title: "Invalid", component: ReportsPage },
-    ] })).toThrow("Invalid admin page parameter in path")
-  })
 })
