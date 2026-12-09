@@ -40,8 +40,8 @@ export function CarouselSpecimen() {
         ))}
       </CarouselContent>
       <div className="mt-4 flex gap-2">
-        <CarouselPrevious className="left-0 sm:-left-12" />
-        <CarouselNext className="right-0 sm:-right-12" />
+        <CarouselPrevious className="static translate-y-0" />
+        <CarouselNext className="static translate-y-0" />
       </div>
     </Carousel>
   )
