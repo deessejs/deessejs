@@ -22,6 +22,7 @@ graph TD
 
   subgraph PKG["Packages"]
     API["packages/api<br/>Hono server, oRPC router"]
+    APIHOST["packages/api-host<br/>first-party host composition"]
     CORE["packages/core<br/>product-domain services and orchestration"]
     STORAGE["packages/storage<br/>generic R2 object operations"]
     CACHE["packages/cache<br/>internal Upstash cache and rate limits"]
@@ -45,6 +46,7 @@ graph TD
   UIEXAMPLE --> PUBLICUI
 
   APPAPP --> API
+  APPAPP --> APIHOST
   APPAPP --> CORE
   APPAPP --> AUTH
   APPAPP --> CONTRACTS
@@ -61,11 +63,15 @@ graph TD
   API --> AUTH
   API --> CORE
   API --> CONTRACTS
-  API --> DB
   API --> ENV
   API --> STORAGE
   API --> CACHE
   API --> EMAIL
+
+  APIHOST --> API
+  APIHOST --> AUTH
+  APIHOST --> DB
+  APIHOST --> ENV
 
   CORE --> EMAIL
   CORE --> ENV

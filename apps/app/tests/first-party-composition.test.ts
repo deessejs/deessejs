@@ -161,10 +161,17 @@ describe("RFC v213 first-party composition acceptance matrix", () => {
     const readiness = await GET(request("/api/v1/ready"))
     const callback = await GET(request("/api/v1/github-app/oauth/callback"))
 
-    expect(readiness.status).toBe(503)
+    expect(readiness.status).toBe(serverEnv.DATABASE_URL ? 200 : 503)
     expect(callback.status).toBe(302)
     expect(callback.headers.get("location")).toContain("githubApp=error")
     expect(callback.headers.get("set-cookie")).toContain("Max-Age=0")
+  })
+
+  it.skipIf(!serverEnv.DATABASE_URL)("preserves ready status when the database responds", async () => {
+    const response = await GET(request("/api/v1/ready"))
+
+    expect(response.status).toBe(200)
+    await expect(response.json()).resolves.toEqual({ status: "ready" })
   })
 
   it("keeps missing image objects private and not found", async () => {

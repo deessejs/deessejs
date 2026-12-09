@@ -41,7 +41,7 @@ The Hono routes are written relative to the base path, so `/health` in the code 
 
 ## Invariants
 
-- **This is the server-side composition boundary for applications.** It mounts auth endpoints and exposes typed API procedures. Applications call those through clients; they never import runtime auth or database implementations. The API and auth packages may import those implementations on the server, with `packages/auth` using the database for its adapter.
+- **The Hono product app is the route boundary.** Applications call its procedures through clients; they never import runtime auth or database implementations. `@workspace/api-host` owns outer server composition and database adapter wiring. `packages/auth` owns the Better Auth configuration and its database adapter.
 - **The Hono product app owns every product route.** `@workspace/api-host` owns outer middleware and mounts Deesse at the full auth and RPC paths. Its RPC handler forwards once into this based app so the existing product router and session middleware remain the only product execution path.
 - **All email delivery goes through `packages/email`.** If an API feature needs to send email, call the email package's supported interface. Do not add a Resend/provider client, transport or message template here. The API and auth may adapt their own domain events, but their adapters are not interchangeable; `packages/email` owns delivery and templates. See [packages/email](../email/AGENTS.md).
 - **The Better Auth mount is `/auth/*`,** relative to the base path, and it has to stay aligned with `AUTH_BASE_PATH` in `packages/auth`. See [packages/auth](../auth/AGENTS.md).

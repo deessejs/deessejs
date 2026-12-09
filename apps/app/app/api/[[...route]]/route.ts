@@ -1,5 +1,4 @@
 import { toNextJsHandler } from "deesse/next"
-import { api } from "@workspace/api-host"
 import { getApiRequestPath } from "@/lib/api-route-path"
 
 // The server composition reads DATABASE_URL when its module is loaded.
@@ -19,7 +18,12 @@ export const dynamic = "force-dynamic"
 // The host keeps product routes and middleware in packages/api while Deesse
 // mounts the existing Better Auth instance at the configured auth path.
 
-const apiHandler = toNextJsHandler({ handler: async (request) => api.fetch(request) })
+const apiHandler = toNextJsHandler({
+  handler: async (request) => {
+    const { api } = await import("@workspace/api-host")
+    return api.fetch(request)
+  },
+})
 
 /**
  * Next rewrites preserve the public URL on the Request passed to a Route
