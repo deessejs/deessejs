@@ -1,6 +1,5 @@
 import { timingSafeEqual } from "node:crypto"
 import { Readable } from "node:stream"
-import { auth } from "@workspace/auth"
 import { serverEnv } from "@workspace/env/server"
 import projectSchema from "@workspace/registry/schema/project/v1.json"
 import type { Context, Hono } from "hono"
@@ -45,7 +44,6 @@ async function streamImage(
  *   - `GET /health`    — liveness probe, no dependencies.
  *   - `GET /version`   — server version probe. Cached aggressively.
  *   - `GET /ready`     — readiness probe, pings Postgres.
- *   - `*  /auth/*`     — Better Auth handler (login, signup, ...).
  *   - `GET /github-app/*`: GitHub App OAuth and installation callbacks.
  *
  * The oRPC router handles everything under `/rpc/*`. Adding a new
@@ -154,9 +152,6 @@ export const mountHttp = (api: Hono<ApiEnv>): void => {
     }
     return c.json(await cleanupExpiredManagedReleaseUploads())
   })
-
-  // Better Auth — login, signup, session, etc.
-  api.on(["POST", "GET"], "/auth/*", (c) => auth.handler(c.req.raw))
 
   mountGitHubAppSetup(api)
 }

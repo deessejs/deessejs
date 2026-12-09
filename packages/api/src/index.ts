@@ -2,6 +2,10 @@ import { Hono } from "hono"
 import { cors } from "hono/cors"
 import { logger as honoLogger } from "hono/logger"
 import { secureHeaders } from "hono/secure-headers"
+import { auth } from "@workspace/auth"
+import { db } from "@workspace/database"
+import { drizzleAdapter } from "@deessejs/drizzle-adapter"
+import { createDeesse } from "deesse"
 import { serverEnv } from "@workspace/env/server"
 import { isHostAllowed } from "@workspace/auth/host-allowlist"
 import {
@@ -20,8 +24,27 @@ import {
 } from "./http/index.js"
 import { appRouter, type AppRouter } from "./orpc/index.js"
 
-const api = new Hono<ApiEnv>().basePath(API_BASE_PATH)
+const productApi = new Hono<ApiEnv>().basePath(API_BASE_PATH)
 
+productApi.onError(onApiError)
+productApi.use("*", async (c, next) => {
+  const requestId = c.req.header("X-Request-Id")
+  if (requestId) c.set("requestId", requestId)
+  await next()
+})
+
+const deesse = createDeesse({
+  database: drizzleAdapter(db),
+  auth: { ...auth.options, plugins: [] },
+  authInstance: auth,
+  paths: { auth: API_AUTH_PATH, rpc: API_RPC_PATH },
+})
+
+if (deesse.auth !== auth) {
+  throw new Error("Deesse must reuse the configured product Better Auth instance")
+}
+
+const api = new Hono<ApiEnv>()
 api.onError(onApiError)
 api.use("*", requestId())
 api.use("*", secureHeaders())
@@ -58,18 +81,26 @@ api.use(
   })
 )
 api.use("*", honoLogger())
+deesse.mount(api, { rpc: false })
+
+// Let unmatched framework requests reach the existing product route table.
+api.all("*", (c) => {
+  const headers = new Headers(c.req.raw.headers)
+  headers.set("X-Request-Id", c.get("requestId"))
+  return productApi.fetch(new Request(c.req.raw, { headers }), c.env, c.executionCtx)
+})
 // Resolve the caller only for routes that consume session context.
 // Better Auth owns session lookup for /auth/*, and public HTTP routes
 // do not need an authenticated context. Scoping this avoids a duplicate
 // session lookup on /auth/get-session and unnecessary reads on public routes.
-api.use("/rpc/*", session())
-api.use("/github-app/*", session())
-api.use("/images/*", session())
+productApi.use("/rpc/*", session())
+productApi.use("/github-app/*", session())
+productApi.use("/images/*", session())
 
-mountHttp(api)
-mountRpc(api)
+mountHttp(productApi)
+mountRpc(productApi)
 
-api.notFound((c) => {
+productApi.notFound((c) => {
   const body: {
     defined: false
     code: "NOT_FOUND"

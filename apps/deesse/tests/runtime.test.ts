@@ -491,4 +491,26 @@ describe("Deesse runtime composition", () => {
       plugins: [serverPlugin()],
     })).toThrow("cannot be combined with configured auth plugins")
   })
+
+  it("can leave RPC ownership with the host without resolving an unused Deesse session", async () => {
+    const database = {
+      database: { capabilities: { transactions: true as const } } as unknown as DeesseDatabaseService,
+      authAdapter: memoryAdapter({ user: [], session: [], account: [], verification: [] }),
+    } satisfies DatabaseAdapter
+    const runtime = createDeesse({
+      database,
+      auth: { baseURL: "http://localhost", secret: "deesse-host-owned-rpc-secret-long-enough" },
+      paths: { auth: "/api/v1/auth", rpc: "/api/v1/rpc" },
+    })
+    const host = new Hono()
+    host.post("/api/v1/rpc/*", (context) => context.text("product RPC"))
+    runtime.mount(host, { rpc: false })
+
+    const getSession = vi.spyOn(runtime.auth.api, "getSession")
+    const response = await host.request("/api/v1/rpc/templates/list", { method: "POST" })
+
+    expect(response.status).toBe(200)
+    await expect(response.text()).resolves.toBe("product RPC")
+    expect(getSession).not.toHaveBeenCalled()
+  })
 })

@@ -217,6 +217,8 @@ export function createRuntime(options: RuntimeOptions): {
     const authHandler = (context: Context<TEnv>) => auth.handler(context.req.raw)
     host.on(["GET", "POST"], paths.auth, authHandler)
     host.on(["GET", "POST"], `${paths.auth}/*`, authHandler)
+    if (mountOptions.rpc === false) return
+
     const rpcHandler: Handler<TEnv> = async (context, next) => {
       const hostContext = mountOptions.context?.(context as unknown as Context<TEnv>)
       const result = await rpc.handle(context.req.raw, {

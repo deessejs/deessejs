@@ -25,4 +25,5 @@ export type DeesseHost = { readonly handler: (request: Request) => Promise<Respo
 
 export type DeesseMountOptions<TEnv extends Env = Env> = {
   readonly context?: (context: Context<TEnv>) => Readonly<Record<string, unknown>>
+  readonly rpc?: boolean
 }

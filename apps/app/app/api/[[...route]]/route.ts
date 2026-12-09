@@ -1,4 +1,4 @@
-import { handle } from "hono/vercel"
+import { toNextJsHandler } from "deesse/next"
 import { api } from "@workspace/api"
 import { getApiRequestPath } from "@/lib/api-route-path"
 
@@ -29,7 +29,7 @@ export const dynamic = "force-dynamic"
 // allowlist with Hono CORS). Per-request origin resolution is handled
 // inside the auth handler itself, so no changes are needed in this
 // catch-all.
-const apiHandler = handle(api)
+const apiHandler = toNextJsHandler({ handler: (request) => api.fetch(request) })
 
 /**
  * Next rewrites preserve the public URL on the Request passed to a Route
