@@ -66,6 +66,11 @@ describe("oRPC middleware boundary", () => {
     )
     await source(
       root,
+      "packages/api/src/orpc/routes/internal/session-middleware.ts",
+      "export {}",
+    )
+    await source(
+      root,
       "packages/api/src/orpc/context.ts",
       'export type Middleware = (context: { user: string }) => void; export interface BaseContext { middleware: Middleware }',
     )
@@ -79,6 +84,8 @@ describe("oRPC middleware boundary", () => {
       "packages/api/src/http/middleware/session.ts",
       'import type { MiddlewareHandler } from "hono"; export const session: MiddlewareHandler = async (_, next) => next()',
     )
-    assert.deepEqual(await inspectOrpcMiddleware(root), [])
+    assert.deepEqual(await inspectOrpcMiddleware(root), [
+      "packages/api/src/orpc/routes/internal/session-middleware.ts",
+    ])
   })
 })

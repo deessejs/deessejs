@@ -104,13 +104,20 @@ export async function inspectOrpcMiddleware(root = ROOT) {
   const findings = []
 
   for (const file of await sourceFiles(orpcRoot)) {
-    if (isWithin(file, allowedDirectory) || isRouteModule(file, orpcRoot)) continue
+    if (isWithin(file, allowedDirectory)) continue
 
     const relativePath = normalized(relative(absoluteRoot, file))
     const namedAsMiddleware = /(?:^|[-_.])middleware(?:[-_.]|$)/i.test(file.split(sep).at(-1) ?? "")
+    if (namedAsMiddleware) {
+      findings.push(relativePath)
+      continue
+    }
+
+    if (isRouteModule(file, orpcRoot)) continue
+
     const declaresMiddleware = hasOrpcProcedureMiddleware(await readFile(file, "utf8"), file, absoluteRoot)
 
-    if (namedAsMiddleware || declaresMiddleware) findings.push(relativePath)
+    if (declaresMiddleware) findings.push(relativePath)
   }
 
   return findings.sort()
