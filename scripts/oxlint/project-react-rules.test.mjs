@@ -409,6 +409,7 @@ describe("oRPC middleware location rule", () => {
       `.lint-${fixtureId}`
     )
     const internalModule = join(internalDirectory, "authorization.ts")
+    const namespaceModule = join(internalDirectory, "namespace-authorization.ts")
     const routeMiddleware = join(routeDirectory, "session-middleware.ts")
     const routeProcedure = join(routeDirectory, "local-procedure.ts")
     const canonicalMiddleware = join(middlewareDirectory, "authorization.ts")
@@ -422,6 +423,10 @@ describe("oRPC middleware location rule", () => {
         writeLintFixture(
           internalModule,
           'import { base as procedureBase } from "../../base.js"; export const guard = procedureBase.use(async ({ next }) => next())\n'
+        ),
+        writeLintFixture(
+          namespaceModule,
+          'import * as procedureBase from "../../base.js"; export const guard = procedureBase.base.middleware(async ({ next }) => next())\n'
         ),
         writeLintFixture(routeMiddleware, "export {}\n"),
         writeLintFixture(
@@ -449,6 +454,7 @@ describe("oRPC middleware location rule", () => {
       const result = lintFiles([
         rootMiddleware,
         internalModule,
+        namespaceModule,
         routeMiddleware,
         routeProcedure,
         canonicalMiddleware,
@@ -464,7 +470,7 @@ describe("oRPC middleware location rule", () => {
       )
       assert.deepEqual(
         violations.map((diagnostic) => diagnostic.filename).sort(),
-        [rootMiddleware, internalModule, routeMiddleware]
+        [rootMiddleware, internalModule, namespaceModule, routeMiddleware]
           .map((file) => relative(process.cwd(), file).replaceAll("\\", "/"))
           .sort(),
         result.stderr || result.stdout

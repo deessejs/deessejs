@@ -33,6 +33,13 @@ function isOrpcBaseImport(filename, source) {
   return importedPath.endsWith(`${ORPC_SOURCE_MARKER}base.ts`)
 }
 
+function isNamespaceBaseMember(receiver, bindings) {
+  if (receiver.type !== "MemberExpression" || receiver.computed) return false
+  if (receiver.object.type !== "Identifier") return false
+  if (receiver.property.type !== "Identifier") return false
+  return receiver.property.name === "base" && bindings.has(receiver.object.name)
+}
+
 function countMembers(node) {
   if (node.type === "TSTypeLiteral") return node.members.length
   if (node.type === "TSInterfaceDeclaration") return node.body.body.length
@@ -477,11 +484,14 @@ const plugin = {
         if (location.inRoutesDirectory) return {}
 
         const baseBindings = new Set()
+        const baseNamespaceBindings = new Set()
         return {
           ImportDeclaration(node) {
             if (!isOrpcBaseImport(filename, node.source.value)) return
             for (const specifier of node.specifiers) {
-              if (
+              if (specifier.type === "ImportNamespaceSpecifier") {
+                baseNamespaceBindings.add(specifier.local.name)
+              } else if (
                 specifier.type === "ImportSpecifier" &&
                 (specifier.imported.name ?? specifier.imported.value) === "base"
               ) {
@@ -492,8 +502,15 @@ const plugin = {
           CallExpression(node) {
             const callee = node.callee
             if (callee.type !== "MemberExpression") return
-            if (callee.computed || callee.object.type !== "Identifier") return
-            if (!baseBindings.has(callee.object.name)) return
+            if (callee.computed) return
+            const receiver = callee.object
+            const isImportedBase =
+              receiver.type === "Identifier" && baseBindings.has(receiver.name)
+            const isNamespaceBase = isNamespaceBaseMember(
+              receiver,
+              baseNamespaceBindings
+            )
+            if (!isImportedBase && !isNamespaceBase) return
             if (!["middleware", "use"].includes(callee.property.name)) return
 
             context.report({
