@@ -1,5 +1,3 @@
-"use client"
-
 import {
   AccordionSpecimen,
   AvatarSpecimen,
@@ -47,6 +45,8 @@ import {
   TableSpecimen,
 } from "./conversation-specimens"
 import type { ComponentSlug } from "./data"
+import { getComponentUsage } from "./component-usage"
+import { CatalogCode } from "@/components/catalog/catalog-code"
 
 const specimens = {
   accordion: AccordionSpecimen,
@@ -87,5 +87,29 @@ const specimens = {
 
 export function ComponentSpecimenPage({ slug }: { slug: ComponentSlug }) {
   const Specimen = specimens[slug]
-  return <Specimen />
+  const usage = getComponentUsage(slug)
+  const code = `${usage.imports}\n\nexport function Example() {\n  return (\n${usage.example
+    .split("\n")
+    .map((line) => `    ${line}`)
+    .join("\n")}\n  )\n}`
+
+  return (
+    <div className="min-w-0 space-y-8">
+      <Specimen />
+      <section
+        aria-labelledby="component-usage-heading"
+        className="min-w-0 space-y-3"
+      >
+        <div>
+          <h2 id="component-usage-heading" className="text-heading-20">
+            Usage example
+          </h2>
+          <p className="mt-1 text-copy-14 text-muted-foreground">
+            Copy this example and adapt it to your project.
+          </p>
+        </div>
+        <CatalogCode snippet={code} />
+      </section>
+    </div>
+  )
 }
