@@ -11,7 +11,7 @@ This directory implements the DeesseJS HTTP API and its typed procedures. For pa
 | `constants/` | API path constants, logger setup, and version values. `base-path.ts` owns the API prefix and derived paths. |
 | `cache.ts` | Composes the core cache capability with API structured logging. It does not own cache client implementation. |
 | `http/` | Hono environment, middleware, direct HTTP routes, and the Hono to oRPC mount. |
-| `orpc/` | Shared procedure context and middleware, router composition, and typed route handlers. |
+| `orpc/` | Shared procedure context, router composition, and typed route handlers. Reusable oRPC middleware implementations live in `orpc/middleware/`. |
 | `orpc/routes/admin/` | Admin block and template management and publication procedures. |
 | `orpc/routes/organization/` | Organization membership, template, and block procedures. |
 | `orpc/routes/template/` | Public template catalog procedures. |

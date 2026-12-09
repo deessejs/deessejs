@@ -22,7 +22,7 @@ import {
 } from "@workspace/auth/organization/policy"
 
 import { base } from "../../base.js"
-import { authGuard } from "../../auth-middleware.js"
+import { authGuard } from "../../middleware/auth-middleware.js"
 const organizationSummary = z.object({
   id: z.string(),
   slug: z.string(),

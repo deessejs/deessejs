@@ -8,7 +8,7 @@ import {
   updateAdminPlatformTemplate,
   deletePlatformTemplateDraft,
 } from "@workspace/core/templates"
-import { adminProcedure } from "../../admin-middleware.js"
+import { adminProcedure } from "../../middleware/admin-middleware.js"
 import { API_BASE_PATH } from "../../../constants/base-path.js"
 import { serverEnv } from "@workspace/env/server"
 import { getAvatarStorage } from "@workspace/core/avatars/storage"

@@ -15,7 +15,7 @@ import {
   withdrawOrganizationTemplateSubmission,
 } from "@workspace/core/templates"
 import { findOrganizationForMember } from "@workspace/core/organization"
-import { authGuard } from "../../auth-middleware.js"
+import { authGuard } from "../../middleware/auth-middleware.js"
 import { base } from "../../base.js"
 import { API_BASE_PATH } from "../../../constants/base-path.js"
 import { serverEnv } from "@workspace/env/server"
