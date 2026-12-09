@@ -368,6 +368,12 @@
   },
   "overrides": [
     {
+      "files": ["packages/api/src/orpc/**/*.{js,jsx,ts,tsx,mjs,cjs,mts,cts}"],
+      "rules": {
+        "project/orpc-middleware-location": "error"
+      }
+    },
+    {
       "files": ["apps/cli/src/commands/**/*.ts"],
       "rules": {
         "project/cli-command-structure": "error"

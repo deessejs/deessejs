@@ -40,10 +40,6 @@ jobs:
         run: pnpm test:core-api-database-boundary
       - name: Enforce Core/API application database boundary
         run: pnpm lint:core-api-database-boundary
-      - name: Test oRPC middleware boundary fixtures
-        run: pnpm test:orpc-middleware-boundary
-      - name: Enforce oRPC middleware placement
-        run: pnpm lint:orpc-middleware-boundary
       - name: Reject inline lint suppressions
         run: pnpm lint:directives
       - name: Enforce Next route handler boundary

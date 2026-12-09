@@ -21,8 +21,6 @@
     "lint:directives": "node scripts/check-lint-directives.mjs",
     "lint:core-api-database-boundary": "node scripts/check-core-api-database-boundary.mjs",
     "test:core-api-database-boundary": "node --test scripts/check-core-api-database-boundary.test.mjs",
-    "lint:orpc-middleware-boundary": "node scripts/check-orpc-middleware-boundary.mjs",
-    "test:orpc-middleware-boundary": "node --test scripts/check-orpc-middleware-boundary.test.mjs",
     "lint:type-assertions": "node scripts/lint-type-assertions.mjs",
     "lint:next-routes": "node scripts/check-next-route-handlers.mjs",
     "test:next-routes": "node --test scripts/check-next-route-handlers.test.mjs",
