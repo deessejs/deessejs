@@ -46,6 +46,6 @@ pnpm build
 
 ## Related
 
-- **Used by**: [`@workspace/api`](../api/README.md), [`@workspace/auth`](../auth/README.md), [`@workspace/contracts`](../contracts/README.md), [`@workspace/database`](../database/README.md), [`@workspace/email`](../email/README.md), [`@workspace/env`](../env/README.md), [`@workspace/utils`](../utils/README.md), [`apps/app`](../../apps/app/README.md), [`apps/web`](../../apps/web/README.md)
+- **Used by**: [`@workspace/api`](../api/README.md), [`@workspace/core`](../core/README.md), [`@workspace/contracts`](../contracts/README.md), [`@workspace/database`](../database/README.md), [`@workspace/email`](../email/README.md), [`@workspace/env`](../env/README.md), [`@workspace/utils`](../utils/README.md), [`apps/app`](../../apps/app/README.md), [`apps/web`](../../apps/web/README.md)
 
 The conventions of this package are in [AGENTS.md](AGENTS.md).

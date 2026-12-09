@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto"
-import { hasManagingRole } from "@workspace/auth/organization/roles"
+import { hasManagingRole } from "@workspace/core/auth/organization/roles"
 import { serverEnv } from "@workspace/env/server"
 import type { Context, Hono } from "hono"
 import { deleteCookie, getCookie, setCookie } from "hono/cookie"

@@ -10,7 +10,7 @@
  * Landing pages is a frontend-only static marketing template,
  * so snippets import from `@workspace/ui`, `@workspace/utils`,
  * `@workspace/contracts`, `@workspace/env` only - never from
- * `@workspace/auth`, `@workspace/database`, or `@workspace/api`.
+ * server-side auth, database, or API modules.
  *
  * Server-only because the consumer pre-highlights the snippets
  * server-side via `codeToHtml`; the strings never ship in the

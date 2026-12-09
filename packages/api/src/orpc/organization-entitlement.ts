@@ -1,4 +1,4 @@
-import { hasOrganizationProEntitlement } from "@workspace/auth/organization/entitlement"
+import { hasOrganizationProEntitlement } from "@workspace/core/auth/organization/entitlement"
 import type { BaseContext } from "./base-context.js"
 
 /** Checks the active session in the API boundary before querying entitlement. */

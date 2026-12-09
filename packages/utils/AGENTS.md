@@ -27,7 +27,7 @@ The fragment and the query string are not validated for `javascript:` schemes. T
 
 ## Conventions
 
-- **A helper moves into a domain package as soon as a domain owns it.** `safe-redirect` is here because no domain owns it. A redirect helper specific to the authentication flow belongs in `packages/auth`, and a database helper belongs in `packages/database`.
+- **A helper moves into a domain package as soon as a domain owns it.** `safe-redirect` is here because no domain owns it. A redirect helper specific to the authentication flow belongs with `packages/core/src/auth`, and a database helper belongs in `packages/database`.
 - **Every helper documents its threat model.** A security helper that does not say what it blocks, and what it does not block, is a helper nobody can review.
 
 ## Commands

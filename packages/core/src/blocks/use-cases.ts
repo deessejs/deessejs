@@ -1,6 +1,6 @@
 import { parseBlockDescriptor } from "@workspace/registry/v1"
 import type { TemplateSourceAdapter } from "@workspace/registry/v1"
-import { hasManagingRole } from "@workspace/auth/organization/roles"
+import { hasManagingRole } from "../auth/organization/roles.js"
 import { getCurrentAdminActor } from "../admin/persistence.js"
 import { findOrganizationForMember } from "../organization/membership.js"
 import {

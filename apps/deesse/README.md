@@ -10,7 +10,7 @@ Set `paths: { auth, rpc }` on `createDeesse()` to change both server mounts. For
 
 An application that already owns Better Auth can pass that instance as `authInstance`; Deesse reuses it and does not construct another instance. The supplied instance's effective base path, including any path in `options.baseURL`, must match the configured auth path. A custom path also requires an explicit `baseURL` on the supplied instance so Deesse can validate it. Configured auth plugins cannot be combined with an injected instance because they must be installed when Better Auth is constructed.
 
-To retain an application's Hono middleware, CORS, error handling, and request context, call `deesse.mount(app, { context })` on the host Hono app after registering its middleware. This registers the same auth and RPC handlers directly on the host without rewriting request URLs. The optional `context` callback can return host values such as a request ID; they are available to RPC procedures under `context.host`.
+To retain an application's Hono middleware, CORS, error handling, and request context, call `deesse.mount(app, { context })` on the host Hono app after registering its middleware. This registers the same auth and RPC handlers directly on the host without rewriting request URLs. The optional `paths` override lets an existing host provide its full auth and RPC path constants at mount time. The optional `context` callback can return host values such as a request ID; they are available to RPC procedures under `context.host`.
 
 When a host already owns the product oRPC router but Deesse must register the configured RPC path, pass `rpcHandler` to `mount`. Deesse registers that path and delegates the request to the supplied Hono handler once. The host can then preserve its router, product middleware, and session resolution. Use `rpc: false` only when the RPC path should not be registered by Deesse. The standalone `deesse.handler` remains available for applications that want the framework-owned Fetch handler.
 
@@ -63,7 +63,7 @@ import { blogAdminPages } from "deesse/plugins/blog/admin"
 plugins: [blogPlugin(), admin({ pages: [...blogAdminPages] })]
 ```
 
-`admin({ pages })` is opt-in and adds the Better Auth Admin plugin plus a default Overview page. `deesse/plugins/admin/next` exports the Next.js `AdminPage`, and `deesse/plugins/admin/styles.css` registers its Tailwind utility usage. The Blog plugin stores Markdown source in one `posts` model, exposes published reads and administrator-only management procedures at `client.api.blog`, and contributes one page at `/admin/blog` through the optional subpath. The host owns schema generation and migrations. The plugin never runs DDL during runtime composition. `deesse/plugins/blog` has no React or Next.js runtime import.
+`admin({ pages })` is opt-in and adds the Better Auth Admin plugin plus a default Overview page. Page paths support `:parameter` segments, which are passed to the registered component as `params`. `createAdminPages()` prepares the same registered page model for applications that supply their own page components. `deesse/plugins/admin/next` exports the Next.js `AdminPage`, and `deesse/plugins/admin/styles.css` registers its Tailwind utility usage. The Blog plugin stores Markdown source in one `posts` model, exposes published reads and administrator-only management procedures at `client.api.blog`, and contributes one page at `/admin/blog` through the optional subpath. The host owns schema generation and migrations. The plugin never runs DDL during runtime composition. `deesse/plugins/blog` has no React or Next.js runtime import.
 
 Blog management list queries accept a bounded `limit` from 1 through 99 and a non-negative safe-integer `offset`. They return `{ posts, offset, nextOffset }`, where `nextOffset` is `null` when no next page exists. The Admin page uses 50 posts per page and previous/next navigation. The underlying database query remains capped at 100 rows because the API fetches one extra row to determine whether another page is available.
 
@@ -73,11 +73,13 @@ Install the optional peers only when using the React or Admin UI subpaths:
 pnpm add react react-dom next @deessejs/ui
 ```
 
-Mount the Admin renderer from a Next.js App Router catch-all Server Component. It reads the session from the runtime, redirects anonymous users, denies signed-in users without the administrator role, and returns Next's not-found response for unregistered pages:
+Mount the Admin renderer from a Next.js App Router catch-all Server Component. By default it reads the session from the runtime. An existing app can supply its HTTP session reader, exact role predicate, layout, and registered pages while Deesse handles the Admin route and access decision:
 
 ```tsx
 import { AdminPage } from "deesse/plugins/admin/next"
-import { deesse } from "@/lib/deesse"
+import { adminPages } from "@/lib/admin-pages"
+import { getServerSession } from "@/lib/auth-http"
+import { AdminLayout } from "@/components/admin-layout"
 
 export default async function AdminRoute({
   params,
@@ -85,7 +87,17 @@ export default async function AdminRoute({
   params: Promise<{ slug?: string[] }>
 }) {
   const { slug } = await params
-  return <AdminPage runtime={deesse} path={slug?.join("/") ?? "/"} signInPath="/login" />
+  return (
+    <AdminPage
+      pages={adminPages}
+      getSession={getServerSession}
+      isAdmin={(user) => user.role === "admin"}
+      path={slug?.join("/") ?? ""}
+      signInPath="/login"
+      forbidden="not-found"
+      renderLayout={({ children }) => <AdminLayout>{children}</AdminLayout>}
+    />
+  )
 }
 ```
 
@@ -103,4 +115,4 @@ Feature plugins own and export their page definitions. The application staticall
 pnpm exec auth create-admin --config ./path/to/auth.config.ts --email admin@example.com --name "Admin" --role admin
 ```
 
-The former standalone `@deessejs/admin` package is retired. Admin consumers now import the plugin, Next renderer, and stylesheet from their corresponding Deesse subpaths. This Changeset requests a Deesse major release, moving the published 0.4.x line to 1.0.0 during release preparation. The Drizzle adapter now declares compatibility with Deesse 1.x and carries its own major Changeset. The existing Admin npm package is not modified by this PR, and future Admin releases ship as part of `deesse`.
+Admin page definitions are part of Deesse's registered plugin model. Applications can provide the page list, session reader, role predicate, and product layout without changing the product route owner.

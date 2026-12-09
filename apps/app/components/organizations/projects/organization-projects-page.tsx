@@ -13,7 +13,7 @@ import { CardGridSkeleton } from "@/components/loading/page-skeleton"
 import { workspaceProjectImportPath } from "@/lib/workspace-paths"
 import { EmptyProjects, ProjectList } from "./organization-project-list"
 import { organizationProjectsQueryOptions } from "@/lib/github-projects-query"
-import { hasManagingRole } from "@workspace/auth/organization/roles"
+import { hasManagingRole } from "@workspace/core/auth/organization/roles"
 import { useOrganization } from "@/hooks/workspace/use-organization"
 
 export { type OrganizationProject } from "./organization-project-types"

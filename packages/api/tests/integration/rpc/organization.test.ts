@@ -28,7 +28,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import { inject } from "vitest"
 import { call } from "@orpc/server"
 
-import { auth } from "@workspace/auth"
+import { auth } from "@workspace/core/auth"
 import { db } from "@workspace/database"
 import {
   invitation,
@@ -40,7 +40,7 @@ import {
 } from "@workspace/database/schema"
 import { serverEnv } from "@workspace/env/server"
 
-import { api } from "../../../../api-host/src/index.ts"
+import { apiHost as api } from "../../../src/host.js"
 import { appRouter } from "../../../src/orpc/index.js"
 
 const POSTGRES_READY = inject("postgres:ready") === true
@@ -60,9 +60,9 @@ const wrapper = vi.hoisted(() => {
   }
 })
 
-vi.mock("@workspace/auth/organization/create", async (importOriginal) => {
+vi.mock("@workspace/core/auth/organization/create", async (importOriginal) => {
   const original =
-    await importOriginal<typeof import("@workspace/auth/organization/create")>()
+    await importOriginal<typeof import("@workspace/core/auth/organization/create")>()
   return {
     ...original,
     createOrganization: async (input: {
@@ -1187,7 +1187,7 @@ describe("organization creation", () => {
     it("refuses a creation whose marker names no pending operation", async () => {
       const actor = await createActor()
       const { createOrganization: createThroughPlugin } =
-        await import("@workspace/auth/organization/create")
+        await import("@workspace/core/auth/organization/create")
 
       await expect(
         createThroughPlugin({
@@ -1220,7 +1220,7 @@ describe("organization creation", () => {
         .where(eq(organizationProvisioning.id, operationId))
 
       const { createOrganization: createThroughPlugin } =
-        await import("@workspace/auth/organization/create")
+        await import("@workspace/core/auth/organization/create")
       await expect(
         createThroughPlugin({
           name: "Acme",
@@ -1264,7 +1264,7 @@ describe("organization creation", () => {
           await tx`SELECT id FROM organization_provisioning WHERE id = ${operationId} FOR UPDATE`
 
           const { createOrganization: createThroughPlugin } =
-            await import("@workspace/auth/organization/create")
+            await import("@workspace/core/auth/organization/create")
           const creation = createThroughPlugin({
             name: "Acme",
             slug,

@@ -28,6 +28,11 @@
       "types": "./dist/http/index.d.ts",
       "import": "./dist/http/index.js",
       "default": "./dist/http/index.js"
+    },
+    "./host": {
+      "types": "./dist/host.d.ts",
+      "import": "./dist/host.js",
+      "default": "./dist/host.js"
     }
   },
   "types": "./dist/index.d.ts",
@@ -45,7 +50,6 @@
     "@better-auth/mcp": "catalog:",
     "@orpc/client": "catalog:",
     "@orpc/server": "catalog:",
-    "@workspace/auth": "workspace:*",
     "@workspace/cache": "workspace:*",
     "@workspace/contracts": "workspace:*",
     "@workspace/content": "workspace:*",

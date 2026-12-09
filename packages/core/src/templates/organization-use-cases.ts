@@ -1,5 +1,5 @@
-import { hasManagingRole } from "@workspace/auth/organization/roles"
-import { hasOrganizationProEntitlement } from "@workspace/auth/organization/entitlement"
+import { hasManagingRole } from "../auth/organization/roles.js"
+import { hasOrganizationProEntitlement } from "../auth/organization/entitlement.js"
 import type { TemplateSourceAdapter } from "@workspace/registry/v1"
 import { getManagedTemplateReleaseSummaries } from "../managed-releases/providers.js"
 import { findOrganizationForMemberById } from "../organization/membership.js"

@@ -8,7 +8,7 @@
 import { createHmac, randomUUID } from "node:crypto"
 import { eq, inArray } from "drizzle-orm"
 import { describe, expect, inject, it } from "vitest"
-import { auth } from "@workspace/auth"
+import { auth } from "@workspace/core/auth"
 import { db } from "@workspace/database"
 import {
   member,
@@ -18,7 +18,7 @@ import {
   templates,
   user,
 } from "@workspace/database/schema"
-import { api } from "../../../../api-host/src/index.ts"
+import { apiHost as api } from "../../../src/host.js"
 
 const POSTGRES_READY = inject("postgres:ready") === true
 const SESSION_COOKIE_NAME = "better-auth.session_token"

@@ -13,7 +13,7 @@
  */
 import { describe, expect, it } from "vitest"
 
-import { api } from "../../../../api-host/src/index.ts"
+import { apiHost as api } from "../../../src/host.js"
 
 describe("Hono basePath /api/v1", () => {
   it("serves /api/v1/health", async () => {

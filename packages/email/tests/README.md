@@ -10,7 +10,7 @@ Run: `pnpm --filter @workspace/email test`
 ## What's NOT tested here
 
 - Real Resend → test manually with `MAIL_TRANSPORT=resend RESEND_API_KEY=re_xxx`
-- better-auth integration → see `packages/auth/tests/`
+- Better Auth integration → see `packages/core/tests/auth/`
 
 ## Env vars
 

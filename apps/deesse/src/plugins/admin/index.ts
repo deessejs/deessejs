@@ -1,5 +1,5 @@
 import { admin as betterAuthAdmin } from "better-auth/plugins"
-import type { ComponentType } from "react"
+import type { ComponentType, ReactNode } from "react"
 import { plugin, type PluginContribution, type PluginDefinition } from "../../index.js"
 import { z } from "zod"
 import { AdminOverview } from "./overview.js"
@@ -13,10 +13,22 @@ export type AdminPageContext = {
   readonly params: Readonly<Record<string, string | string[]>>
 }
 
+export type AdminPageComponent =
+  | ComponentType<Record<never, never>>
+  | ((props: AdminPageContext) => ReactNode | Promise<ReactNode>)
+export type AdminOverviewDefinition = {
+  readonly path: ""
+  readonly title: string
+  readonly component: AdminPageComponent
+  readonly group?: string
+  readonly order?: number
+  readonly authorize?: (context: AdminPageContext) => AdminPageAccess | Promise<AdminPageAccess>
+}
+
 export type AdminPageDefinition = {
   readonly path: string
   readonly title: string
-  readonly component: ComponentType
+  readonly component: AdminPageComponent
   readonly group?: string
   readonly order?: number
   readonly authorize?: (context: AdminPageContext) => AdminPageAccess | Promise<AdminPageAccess>
@@ -28,11 +40,14 @@ export function adminPage<TPage extends AdminPageDefinition>(page: TPage): TPage
 
 const adminOptionsSchema = z.object({
   pages: z.array(z.custom<AdminPageDefinition>()).default([]),
+  overview: z.union([z.custom<AdminOverviewDefinition>(), z.literal(false)]).optional(),
+  defaultRole: z.string().default("user"),
+  adminRoles: z.array(z.string()).default(["admin"]),
 })
 
-function composePages(configuredPages: readonly AdminPageDefinition[]): readonly AdminPageDefinition[] {
+function composePages(configuredPages: readonly AdminPageDefinition[], overview?: AdminOverviewDefinition | false): readonly AdminPageDefinition[] {
   const pages = [
-    adminPage({ path: "", title: "Overview", component: AdminOverview }),
+    ...(overview === false ? [] : [overview ?? adminPage({ path: "", title: "Overview", component: AdminOverview })]),
     ...configuredPages.map((page) => ({ ...page, path: normalizeAdminPath(page.path) })),
   ]
   const paths = new Set<string>()
@@ -41,10 +56,19 @@ function composePages(configuredPages: readonly AdminPageDefinition[]): readonly
       throw new Error("Invalid admin page definition")
     }
     const path = normalizeAdminPath(page.path)
+    const parameterNames = new Set<string>()
+    for (const segment of path.split("/").filter(Boolean)) {
+      if (!segment.startsWith(":")) continue
+      const parameterName = segment.slice(1)
+      if (!/^[A-Za-z][A-Za-z0-9_]*$/.test(parameterName) || parameterNames.has(parameterName)) {
+        throw new Error(`Invalid admin page parameter in path: ${page.path}`)
+      }
+      parameterNames.add(parameterName)
+    }
     if (paths.has(path)) throw new Error(`Duplicate admin page path: ${path || "/"}`)
     paths.add(path)
   }
-  return Object.freeze(pages.map((page) => Object.freeze(page)))
+  return Object.freeze(pages.map((page) => Object.freeze(page as AdminPageDefinition)))
 }
 
 const definition: PluginDefinition<
@@ -55,17 +79,22 @@ const definition: PluginDefinition<
 > & { readonly id: "admin" } = {
   id: "admin",
   args: adminOptionsSchema,
-  handler: ({ pages }) => ({
+  handler: ({ pages, overview, defaultRole, adminRoles }) => ({
     auth: {
       serverPlugins: [
-        betterAuthAdmin({ defaultRole: "user", adminRoles: ["admin"] }),
+        betterAuthAdmin({ defaultRole, adminRoles }),
       ],
     },
-    pages: composePages(pages),
+    pages: composePages(pages, overview),
   }),
 }
 
 export type AdminOptions = z.input<typeof adminOptionsSchema>
+
+export function createAdminPages(options: AdminOptions = {}): readonly AdminPageDefinition[] {
+  const parsed = adminOptionsSchema.parse(options)
+  return composePages(parsed.pages, parsed.overview)
+}
 
 export function normalizeAdminPath(path: string): string {
   if (typeof path !== "string" || path.includes("\\") || path.includes("?") || path.includes("#")) {
@@ -81,8 +110,37 @@ export function normalizeAdminPath(path: string): string {
 }
 
 export function resolveAdminPage(pages: readonly AdminPageDefinition[], path: string): AdminPageDefinition | undefined {
+  return matchAdminPage(pages, path)?.page
+}
+
+export function matchAdminPage(pages: readonly AdminPageDefinition[], path: string): { page: AdminPageDefinition; params: Readonly<Record<string, string>> } | undefined {
   const normalizedPath = normalizeAdminPath(path)
-  return pages.find((page) => normalizeAdminPath(page.path) === normalizedPath)
+  const actualSegments = normalizedPath ? normalizedPath.split("/") : []
+  for (const page of pages) {
+    const patternSegments = normalizeAdminPath(page.path) ? normalizeAdminPath(page.path).split("/") : []
+    if (patternSegments.length !== actualSegments.length) continue
+    const params = matchSegments(patternSegments, actualSegments)
+    if (params) return { page, params }
+  }
+  return undefined
+}
+
+function matchSegments(
+  patternSegments: readonly string[],
+  actualSegments: readonly string[],
+): Readonly<Record<string, string>> | undefined {
+  const params: Record<string, string> = {}
+  for (let index = 0; index < patternSegments.length; index += 1) {
+    const pattern = patternSegments[index]
+    const value = actualSegments[index]
+    if (pattern?.startsWith(":")) {
+      if (!value) return undefined
+      params[pattern.slice(1)] = value
+    } else if (pattern !== value) {
+      return undefined
+    }
+  }
+  return params
 }
 
 const createAdminPlugin = plugin(definition)

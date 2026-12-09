@@ -29,7 +29,7 @@ vi.mock("@workspace/core/design-system", () => ({
   listPublishedRegistryItems: publishedRegistry.list,
   getPublishedRegistryItem: publishedRegistry.get,
 }))
-import { api } from "../../../api-host/src/index.ts"
+import { apiHost as api } from "../../src/host.js"
 import { API_BASE_PATH } from "../../src/constants/base-path.js"
 import { serverEnv } from "@workspace/env/server"
 

@@ -5,7 +5,7 @@ import { GET, OPTIONS, POST } from "../app/api/[[...route]]/route"
 import { serverEnv } from "@workspace/env/server"
 import { api as productApi } from "@workspace/api"
 import { API_AUTH_PATH, API_RPC_PATH } from "@workspace/api/base-path"
-import { auth } from "@workspace/auth"
+import { auth } from "@workspace/core/auth"
 
 const request = (path: string, method = "GET", init: RequestInit = {}) =>
   new Request(`https://app.deessejs.com${path}`, { method, ...init })
@@ -156,9 +156,7 @@ describe("RFC v213 first-party composition acceptance matrix", () => {
 
   it("routes session reads through the catch-all without creating a session", async () => {
     const response = await GET(request("/api/v1/auth/get-session"))
-    const productResponse = await auth.handler(
-      request("/api/v1/auth/get-session"),
-    )
+    const productResponse = await auth.handler(request("/api/v1/auth/get-session"))
 
     expect(response.status).toBe(200)
     expect(response.status).toBe(productResponse.status)

@@ -37,12 +37,11 @@ export type MobileBackendPillarTool = {
 const betterAuthSessionFile: MobileBackendPillarSnippet = {
   tabName: "auth.session.ts",
   lang: "typescript",
-  code: `import { validateSession } from "@workspace/auth"
+  code: `import { auth } from "@/lib/auth"
 
 export const sessionFromDevice = (token: string) =>
-  validateSession(token, {
-    audience: "mobile",
-    deviceBound: true,
+  auth.api.getSession({
+    headers: new Headers({ authorization: \`Bearer ${token}\` }),
   })`,
 }
 
@@ -96,7 +95,7 @@ export const span = <T>(name: string, fn: () => Promise<T>) =>
 const appAttestFile: MobileBackendPillarSnippet = {
   tabName: "app-attest.ts",
   lang: "typescript",
-  code: `import { verifyAttestation } from "@workspace/auth"
+  code: `import { verifyAttestation } from "@/lib/attestation"
 
 export const verifyDevice = (input: {
   attestation: Buffer

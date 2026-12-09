@@ -61,5 +61,5 @@ From the root, `pnpm env:check` validates that the required variables are presen
 ## Related guides
 
 - [Root guide](../../AGENTS.md)
-- [packages/auth](../auth/AGENTS.md)
+- [packages/core](../core/AGENTS.md)
 - [packages/email](../email/AGENTS.md)

@@ -20,8 +20,8 @@ export const dynamic = "force-dynamic"
 
 const apiHandler = toNextJsHandler({
   handler: async (request) => {
-    const { api } = await import("@workspace/api-host")
-    return api.fetch(request)
+    const { apiHost } = await import("@workspace/api/host")
+    return apiHost.fetch(request)
   },
 })
 

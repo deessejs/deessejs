@@ -16,7 +16,7 @@
     "db:migrate": "pnpm --filter @workspace/database db:migrate",
     "db:push": "pnpm --filter @workspace/database db:push",
     "db:studio": "pnpm --filter @workspace/database db:studio",
-    "auth:generate": "pnpm --filter @workspace/auth auth:generate",
+    "auth:generate": "pnpm --filter @workspace/core auth:generate",
     "env:check": "node --experimental-strip-types scripts/env-check.ts",
     "lint:directives": "node scripts/check-lint-directives.mjs",
     "lint:core-api-database-boundary": "node scripts/check-core-api-database-boundary.mjs",

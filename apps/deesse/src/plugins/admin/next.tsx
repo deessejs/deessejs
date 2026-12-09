@@ -1,12 +1,11 @@
 import Link from "next/link"
 import { headers } from "next/headers"
 import { notFound, redirect } from "next/navigation"
-import type { ComponentType, ReactNode } from "react"
-import { Badge, Card, CardContent, CardDescription, CardHeader, CardTitle } from "@deessejs/ui"
-import { admin, normalizeAdminPath, resolveAdminPage, type AdminPageContext, type AdminPluginOutput } from "./index.js"
+import type { ReactNode } from "react"
+import { admin, matchAdminPage, normalizeAdminPath, type AdminPageComponent, type AdminPageContext, type AdminPageDefinition, type AdminPluginOutput } from "./index.js"
 import { resolveAdminAccess } from "./access.js"
 
-type AdminSession = {
+export type AdminSession = {
   session: object
   user: { id: string; email: string; role?: unknown; name?: string }
 }
@@ -21,31 +20,50 @@ type AdminRuntime = {
 }
 
 export type AdminPageProps = {
-  runtime: AdminRuntime
+  runtime?: AdminRuntime
+  pages?: readonly AdminPageDefinition[]
+  getSession?: (headers: Headers) => Promise<AdminSession | null>
+  isAdmin?: (user: AdminSession["user"]) => boolean
+  renderLayout?: (input: { children: ReactNode; path: string; title: string; pages: readonly AdminPageDefinition[]; user: AdminSession["user"]; session: AdminSession["session"] }) => ReactNode
   path?: string
   signInPath?: string
+  forbidden?: "page" | "not-found"
 }
 
 export async function AdminPage({
   runtime,
+  pages: suppliedPages,
+  getSession,
+  isAdmin,
+  renderLayout,
   path = "/",
   signInPath = "/",
+  forbidden = "page",
 }: AdminPageProps): Promise<ReactNode> {
-  const adminOutput = runtime.plugins.get(admin.definition.id)
-  if (!adminOutput || !Array.isArray(adminOutput.pages)) {
-    throw new Error(`AdminPage requires the ${admin.definition.id} plugin in the Deesse runtime.`)
+  const runtimeOutput = runtime?.plugins.get(admin.definition.id) as AdminPluginOutput | undefined
+  const pages = suppliedPages ?? runtimeOutput?.pages
+  if (!Array.isArray(pages)) {
+    throw new Error(`AdminPage requires registered ${admin.definition.id} pages.`)
   }
 
   const requestHeaders = await headers()
-  const session = await runtime.auth.api.getSession({ headers: requestHeaders })
-  const access = resolveAdminAccess(session?.user ?? null)
+  const session = getSession
+    ? await getSession(requestHeaders)
+    : runtime
+      ? await runtime.auth.api.getSession({ headers: requestHeaders })
+      : null
+  const access = resolvePageAccess(session, isAdmin)
 
   if (access === "unauthenticated") redirect(signInPath)
-  if (access === "forbidden" || !session) return <AccessDenied />
+  if (access === "forbidden" || !session) {
+    if (forbidden === "not-found") notFound()
+    return <AccessDenied />
+  }
 
   const currentPath = normalizeAdminPath(path)
-  const page = resolveAdminPage(adminOutput.pages, currentPath)
-  if (!page) notFound()
+  const match = matchAdminPage(pages, currentPath)
+  if (!match) notFound()
+  const { page, params } = match
 
   if (page.authorize) {
     const host = requestHeaders.get("x-forwarded-host") ?? requestHeaders.get("host") ?? "localhost"
@@ -54,22 +72,45 @@ export async function AdminPage({
       user: session.user,
       session: session.session,
       request: new Request(`${protocol}://${host}/admin/${currentPath}`, { headers: requestHeaders }),
-      params: {},
+      params,
     }
     const pageAccess = await page.authorize(context)
     if (pageAccess === "unauthenticated") redirect(signInPath)
     if (pageAccess === "forbidden") return <AccessDenied />
   }
 
+  const PageComponent = page.component as AdminPageComponent
+  const host = requestHeaders.get("x-forwarded-host") ?? requestHeaders.get("host") ?? "localhost"
+  const protocol = requestHeaders.get("x-forwarded-proto") ?? "http"
+  const pageRequest = new Request(`${protocol}://${host}/admin/${currentPath}`, { headers: requestHeaders })
+  const content = <PageComponent
+    user={session.user}
+    session={session.session}
+    request={pageRequest}
+    params={params}
+  />
+  if (renderLayout) {
+    return renderLayout({ children: content, path: currentPath, title: page.title, pages, user: session.user, session: session.session })
+  }
+
   return (
     <AdminDashboard
       name={session.user.name ?? "Administrator"}
       path={currentPath}
-      pages={adminOutput.pages}
+      pages={pages}
       title={page.title}
-      component={page.component}
+      content={content}
     />
   )
+}
+
+function resolvePageAccess(
+  session: AdminSession | null,
+  isAdmin: AdminPageProps["isAdmin"],
+): "allowed" | "unauthenticated" | "forbidden" {
+  if (!session) return "unauthenticated"
+  if (isAdmin) return isAdmin(session.user) ? "allowed" : "forbidden"
+  return resolveAdminAccess(session.user)
 }
 
 function AdminDashboard({
@@ -77,16 +118,15 @@ function AdminDashboard({
   path,
   pages,
   title,
-  component: PageComponent,
+  content,
 }: {
   name: string
   path: string
   pages: AdminPluginOutput["pages"]
   title: string
-  component: unknown
+  content: ReactNode
 }) {
-  const Page = PageComponent as ComponentType
-  const orderedPages = pages.toSorted((left, right) => (left.order ?? 0) - (right.order ?? 0))
+  const orderedPages = pages.filter((page) => !page.path.split("/").some((segment) => segment.startsWith(":"))).toSorted((left, right) => (left.order ?? 0) - (right.order ?? 0))
 
   return (
     <main className="flex min-h-screen bg-background text-foreground">
@@ -114,12 +154,12 @@ function AdminDashboard({
       <section className="flex min-w-0 flex-1 flex-col gap-8 p-6 md:p-10">
         <header className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-6">
           <div className="grid gap-1">
-            <Badge variant="outline">Dashboard</Badge>
+            <span className="w-fit rounded-full border px-2 py-0.5 text-xs">Dashboard</span>
             <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
           </div>
           <span className="text-sm text-muted-foreground">Signed in as {name}</span>
         </header>
-        <Page />
+        {content}
       </section>
     </main>
   )
@@ -128,18 +168,18 @@ function AdminDashboard({
 function AccessDenied() {
   return (
     <main className="grid min-h-screen place-items-center bg-background p-6 text-foreground">
-      <Card className="w-full max-w-lg">
-        <CardHeader>
-          <Badge variant="outline" className="w-fit">403</Badge>
-          <CardTitle className="text-2xl">Admin access required</CardTitle>
-          <CardDescription>Your account is signed in but does not have the admin role.</CardDescription>
-        </CardHeader>
-        <CardContent>
+      <section className="w-full max-w-lg rounded-lg border bg-card p-6 text-card-foreground">
+        <header className="grid gap-2">
+          <span className="w-fit rounded-full border px-2 py-0.5 text-xs">403</span>
+          <h1 className="text-2xl font-semibold">Admin access required</h1>
+          <p className="text-sm text-muted-foreground">Your account is signed in but does not have the admin role.</p>
+        </header>
+        <div className="mt-4">
           <Link className="text-sm font-medium text-primary underline-offset-4 hover:underline" href="/">
             Return to the application
           </Link>
-        </CardContent>
-      </Card>
+        </div>
+      </section>
     </main>
   )
 }

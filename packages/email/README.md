@@ -72,13 +72,13 @@ pnpm lint
 ## Notes
 
 - A send returns a result, it never throws. The callers are the authentication callbacks, which are fire-and-forget by design: a mail transport outage must not break the request that triggered the mail.
-- The invitation message lives here, not in `@workspace/auth`. The auth plugin calls it and delegates.
+- The invitation message lives here, not in Core. The auth plugin calls it and delegates.
 - A template never imports from the application packages. A template that imports an application type cannot be rendered from a package that does not know the application.
-- This package depends only on `@workspace/env`. Keeping it that way is what lets `@workspace/auth` import it without a cycle.
+- This package depends only on `@workspace/env`. Keeping it that way lets Core import it without creating a cycle.
 
 ## Related
 
 - **Uses**: [`@workspace/env`](../env/README.md)
-- **Used by**: [`@workspace/auth`](../auth/README.md)
+- **Used by**: [`@workspace/core`](../core/README.md)
 
 The conventions of this package are in [AGENTS.md](AGENTS.md).

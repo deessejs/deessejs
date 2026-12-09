@@ -24,6 +24,7 @@ export type RuntimeOptions = {
 export type DeesseHost = { readonly handler: (request: Request) => Promise<Response> }
 
 export type DeesseMountOptions<TEnv extends Env = Env> = {
+  readonly paths?: DeessePaths
   readonly context?: (context: Context<TEnv>) => Readonly<Record<string, unknown>>
   readonly rpc?: boolean
   readonly rpcHandler?: Handler<TEnv>

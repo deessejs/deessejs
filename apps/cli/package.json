@@ -65,7 +65,6 @@
     "@types/node": "catalog:",
     "@types/picomatch": "catalog:",
     "@workspace/api": "workspace:*",
-    "@workspace/api-host": "workspace:*",
     "@workspace/contracts": "workspace:*",
     "@workspace/database": "workspace:*",
     "@workspace/registry": "workspace:*",

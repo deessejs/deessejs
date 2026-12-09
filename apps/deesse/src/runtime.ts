@@ -214,27 +214,29 @@ export function createRuntime(options: RuntimeOptions): {
   })) as DeesseServerApi<AnyRouter>
   const rpc = new RPCHandler(router)
   const mount = <TEnv extends Env>(host: Hono<TEnv>, mountOptions: DeesseMountOptions<TEnv> = {}): void => {
+    const mountPaths = resolveDeessePaths(mountOptions.paths ?? paths)
+    if (mountPaths.auth !== paths.auth) assertAuthPath(options.authInstance?.options ?? options.auth, mountPaths.auth, Boolean(options.authInstance))
     const authHandler = (context: Context<TEnv>) => auth.handler(context.req.raw)
-    host.on(["GET", "POST"], paths.auth, authHandler)
-    host.on(["GET", "POST"], `${paths.auth}/*`, authHandler)
+    host.on(["GET", "POST"], mountPaths.auth, authHandler)
+    host.on(["GET", "POST"], `${mountPaths.auth}/*`, authHandler)
     if (mountOptions.rpc === false) return
 
     if (mountOptions.rpcHandler) {
-      host.all(paths.rpc, mountOptions.rpcHandler)
-      host.all(`${paths.rpc}/*`, mountOptions.rpcHandler)
+      host.all(mountPaths.rpc, mountOptions.rpcHandler)
+      host.all(`${mountPaths.rpc}/*`, mountOptions.rpcHandler)
       return
     }
 
     const rpcHandler: Handler<TEnv> = async (context, next) => {
       const hostContext = mountOptions.context?.(context as unknown as Context<TEnv>)
       const result = await rpc.handle(context.req.raw, {
-        prefix: paths.rpc,
+        prefix: mountPaths.rpc,
         context: await getRequestContext(context.req.raw.headers, context.req.raw, hostContext),
       })
       return result.matched ? result.response : next()
     }
-    host.all(paths.rpc, rpcHandler)
-    host.all(`${paths.rpc}/*`, rpcHandler)
+    host.all(mountPaths.rpc, rpcHandler)
+    host.all(`${mountPaths.rpc}/*`, rpcHandler)
   }
   const app = new Hono()
   mount(app)

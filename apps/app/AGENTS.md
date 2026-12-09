@@ -49,9 +49,9 @@ Inside `(protected)`, the workspace is a group of its own: `(workspace)/[organiz
 - **The proxy classifies a path, it does not match a list.** The workspace tree's first segment is not known in advance, so the matcher is a regular expression and the function decides what a path is: a first segment the application owns is an application route, any other first segment is an organization slug and is protected, and a path with a file extension is a file and is never gated. The reserved slug set tells the proxy which segments the application owns.
 - **The proxy reads the session on every request,** with `cache: "no-store"`. A cached session turns the gate into a stale decision.
 - **The session payload shape is `{ session, user }` at the top level.** An earlier revision assumed `session.user`, which silently disabled the email-verification check on every protected route because the property was always undefined.
-- **App code talks to auth and data through clients.** Browser components use `lib/client.ts`, which composes the Better Auth client at `client.auth` and the oRPC client at `client.rpc`; each retains its own transport. Server code uses `lib/orpc.ts` for typed API calls. Never import runtime `auth` from `@workspace/auth` or `db` / tables from `@workspace/database` in an application. A server component that needs auth state must call the HTTP endpoint through an app-owned server client and forward the request headers. Put client-safe shared types in `@workspace/contracts`; direct type-only service imports require a concrete reason and must not import runtime code.
+- **App code talks to auth and data through clients.** Browser components use `lib/client.ts`, which composes the Better Auth client at `client.auth` and the oRPC client at `client.rpc`; each retains its own transport. Server code uses `lib/orpc.ts` for typed API calls. Never import the Core auth runtime or `db` / tables from `@workspace/database` in an application. A server component that needs auth state must call the HTTP endpoint through an app-owned server client and forward the request headers. Put client-safe shared types in `@workspace/contracts`; direct type-only service imports require a concrete reason and must not import runtime code.
 - **The wrapper is the browser call-site API.** Components and hooks must import `client` from `@/lib/client` and use `client.auth.*` or `client.rpc.*`. Do not import `@/lib/auth-client` or `@/lib/orpc-browser` in product call sites. Those modules are implementation details used by the wrapper; transport tests may import them directly. Server modules continue using `@/lib/orpc` and must not import the browser wrapper.
-- The current direct `auth.api.getSession()` calls in `lib/admin-auth.ts` and the device page, plus the session-token helpers imported from `@workspace/auth/types`, are legacy migration targets. Do not copy those patterns.
+- Admin pages are registered with Deesse's Admin plugin model under `lib/admin-pages.ts`. The optional catch-all route delegates session and administrator checks to Deesse, then renders the existing product shell. Keep every Admin page in the registered page model, including parameterized Design System pages.
 
 ## Commands
 
@@ -82,7 +82,7 @@ The tests live in `tests/`: `proxy.test.ts` covers the guard, `settings-paths.te
 ## Related guides
 
 - [Root guide](../../AGENTS.md)
-- [packages/auth](../../packages/auth/AGENTS.md)
+- [packages/core](../../packages/core/AGENTS.md)
 - [packages/api](../../packages/api/AGENTS.md)
 - [packages/ui](../../packages/ui/AGENTS.md)
 - [packages/utils](../../packages/utils/AGENTS.md)

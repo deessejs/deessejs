@@ -5,7 +5,7 @@ import { eq, inArray } from "drizzle-orm"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { inject } from "vitest"
 
-import { auth } from "@workspace/auth"
+import { auth } from "@workspace/core/auth"
 import { db } from "@workspace/database"
 import {
   member,
@@ -16,7 +16,7 @@ import {
   user,
   userAvatars,
 } from "@workspace/database/schema"
-import { api } from "../../../../api-host/src/index.ts"
+import { apiHost as api } from "../../../src/host.js"
 import { findOrganizationForMember } from "@workspace/core/organization"
 import { getAvatarStorage } from "@workspace/core/avatars/storage"
 

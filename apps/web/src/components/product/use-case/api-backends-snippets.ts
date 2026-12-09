@@ -124,7 +124,7 @@ test("listInvoices returns the rows for the org", async () => {
 const serviceTokenFile: ApiBackendsPillarSnippet = {
   tabName: "service-token.ts",
   lang: "typescript",
-  code: `import { issueServiceToken } from "@workspace/auth"
+  code: `import { issueServiceToken } from "@/lib/service-tokens"
 
 export const mintToken = (serviceId: string) =>
   issueServiceToken({

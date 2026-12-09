@@ -9,6 +9,7 @@ The [root guide](../../AGENTS.md) holds the rules that cut across every workspac
 | Path | Owns |
 |---|---|
 | `src/index.ts` | The based product Hono app, product routes and session middleware. |
+| `src/host.ts` | Outer Hono composition, Deesse mounts, and one dispatch into the product app. |
 | `src/constants/base-path.ts` | The API path. The single source of truth. |
 | `src/http/routes/http.ts` | The plain HTTP routes, including the Better Auth mount. |
 | `src/http/middleware/` | request id, secure headers, session, rate limit, etag, bucket, error handler. |
@@ -41,10 +42,10 @@ The Hono routes are written relative to the base path, so `/health` in the code 
 
 ## Invariants
 
-- **The Hono product app is the route boundary.** Applications call its procedures through clients; they never import runtime auth or database implementations. `@workspace/api-host` owns outer server composition and database adapter wiring. `packages/auth` owns the Better Auth configuration and its database adapter.
-- **The Hono product app owns every product route.** `@workspace/api-host` owns outer middleware and mounts Deesse at the full auth and RPC paths. Its RPC handler forwards once into this based app so the existing product router and session middleware remain the only product execution path.
+- **The Hono product app is the route boundary.** Applications call its procedures through clients; they never import runtime auth or database implementations. `src/host.ts` composes outer middleware and Deesse using the product auth runtime exported by Core. Core owns the Better Auth configuration and database adapter.
+- **The Hono product app owns every product route.** `src/host.ts` mounts Deesse at the full auth and RPC paths. Its RPC handler forwards once into this based app so the existing product router and session middleware remain the only product execution path.
 - **All email delivery goes through `packages/email`.** If an API feature needs to send email, call the email package's supported interface. Do not add a Resend/provider client, transport or message template here. The API and auth may adapt their own domain events, but their adapters are not interchangeable; `packages/email` owns delivery and templates. See [packages/email](../email/AGENTS.md).
-- **The Better Auth mount is `/auth/*`,** relative to the base path, and it has to stay aligned with `AUTH_BASE_PATH` in `packages/auth`. See [packages/auth](../auth/AGENTS.md).
+- **The Better Auth mount is `/api/v1/auth/*`,** and it has to stay aligned with `AUTH_BASE_PATH` in `packages/core/src/auth/index.ts`. The auth configuration belongs to Core and request/route ownership belongs here.
 - **The CORS allowlist echoes the origin only when the host is permitted.** The credentials mode forbids the wildcard `Access-Control-Allow-Origin`, so the origin function returns the origin or `null`, never `*`.
 - **The runtime template catalog is persisted.** API template procedures read template rows and repository snapshots from `@workspace/database`. Core owns GitHub repository source policy and snapshot orchestration; the API binds the credentialed GitHub REST provider and maps domain errors to procedure errors.
 
@@ -70,7 +71,7 @@ The tests live in `tests/`: `unit/`, `integration/` and `contract/`.
 ## Related guides
 
 - [Root guide](../../AGENTS.md)
-- [packages/auth](../auth/AGENTS.md)
+- [packages/core](../core/AGENTS.md)
 - [packages/contracts](../contracts/AGENTS.md)
 - [packages/database](../database/AGENTS.md)
 - [apps/app](../../apps/app/AGENTS.md)

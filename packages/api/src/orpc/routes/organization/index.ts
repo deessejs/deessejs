@@ -15,11 +15,11 @@ import {
   provisionOrganization,
   setOrganizationProSeatAssignment,
 } from "@workspace/core/organization"
-import { hasManagingRole } from "@workspace/auth/organization/roles"
+import { hasManagingRole } from "@workspace/core/auth/organization/roles"
 import {
   assertOrganizationName,
   slugifyOrganizationName,
-} from "@workspace/auth/organization/policy"
+} from "@workspace/core/auth/organization/policy"
 
 import { base } from "../../base.js"
 import { authGuard } from "../../middleware/auth-middleware.js"

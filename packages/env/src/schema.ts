@@ -151,7 +151,7 @@ export const serverInputShape = {
   GITHUB_TOKEN: z.string().optional(),
 
   // GitHub OAuth credentials (optional). Used by better-auth's
-  // `socialProviders.github` block in packages/auth/src/auth.ts to
+  // `socialProviders.github` block in packages/core/src/auth/index.ts to
   // light up "Continue with GitHub". CI / Vitest run without these
   // (mirrors BETTER_AUTH_SECRET's optional treatment). The required
   // `user:email` scope is configured on the OAuth App side
@@ -222,10 +222,10 @@ export const serverInputShape = {
 
   // Test-only override for the email-verification-on-invitation
   // contract. The default is "true"; the production startup guard in
-  // `packages/auth/src/organization/plugin.ts` refuses to start the
+  // `packages/core/src/auth/organization/plugin.ts` refuses to start the
   // process when this is "false" AND `NODE_ENV === "production"`.
   // There is no opt-in variable: the contract is "production is true",
-  // full stop. The probe (see `packages/auth/scripts/run-invitation-probe.ts`)
+  // full stop. The probe (see `packages/core/scripts/run-invitation-probe.ts`)
   // uses this var to measure the Better Auth 1.7.7 invitation
   // contract on the locked version; it is not part of the runtime
   // contract. No Vercel production environment entry.

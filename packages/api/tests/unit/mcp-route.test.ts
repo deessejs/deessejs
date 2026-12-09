@@ -14,8 +14,8 @@ import {
   PRODUCT_MCP_TOOL_POLICIES,
 } from "@workspace/mcp"
 import { serverEnv } from "@workspace/env/server"
-import { AUTH_ISSUER } from "@workspace/auth"
-import { api } from "../../../api-host/src/index.ts"
+import { AUTH_ISSUER } from "@workspace/core/auth"
+import { apiHost as api } from "../../src/host.js"
 import { API_BASE_PATH } from "../../src/constants/base-path.js"
 import { appRouter } from "../../src/orpc/index.js"
 

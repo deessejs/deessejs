@@ -1,6 +1,6 @@
 # `@workspace/api`
 
-The product API: a Hono application that owns the template registry, typed oRPC procedures and product HTTP routes. The separate `@workspace/api-host` package composes it with the outer middleware and the existing Better Auth instance.
+The product API: a Hono application that owns the template registry, typed oRPC procedures and product HTTP routes. `src/host.ts` composes its outer middleware with the Core-owned Better Auth runtime through Deesse.
 
 ## What's included
 
@@ -23,15 +23,15 @@ All of them live in `src/constants/base-path.ts`, which is the single source of 
 
 ## Usage
 
-The application host is composed in `@workspace/api-host`. The Next.js catch-all uses its Hono app:
+The first-party host is composed inside this package. The Next.js catch-all uses its Hono app through Deesse's Next bridge:
 
 ```ts
 import { toNextJsHandler } from "deesse/next"
-import { api } from "@workspace/api-host"
+import { apiHost } from "@workspace/api/host"
 
 export const dynamic = "force-dynamic"
 
-const handler = toNextJsHandler({ handler: async (request) => api.fetch(request) })
+const handler = toNextJsHandler({ handler: async (request) => apiHost.fetch(request) })
 
 export const GET = handler.GET
 export const POST = handler.POST
@@ -67,14 +67,14 @@ pnpm lint
 
 ## Notes
 
-- The API owns all product routes and its based oRPC router. The host package owns outer middleware, the Deesse auth mount and a single RPC-path adapter into this API app.
+- The API owns all product routes and its based oRPC router. `src/host.ts` owns outer middleware, the Deesse auth mount and a single RPC-path adapter into this API app.
 - The catalog reads persisted template rows and repository snapshots. Template source policy and provider operations live in `@workspace/core`; the API retains request checks, role enforcement and wire error mapping.
-- The Better Auth mount has to stay aligned with `AUTH_BASE_PATH` in `@workspace/auth`. A mismatch makes every auth URL return 404 in production.
+- The Better Auth mount has to stay aligned with `AUTH_BASE_PATH` in `@workspace/core/auth`. A mismatch makes every auth URL return 404 in production.
 - If an API feature needs to send email, delegate delivery and templates to [`@workspace/email`](../email/README.md). Do not add a provider client or template to the API; the API guide describes the ownership boundary.
 
 ## Related
 
-- **Uses**: [`@workspace/auth`](../auth/README.md), [`@workspace/contracts`](../contracts/README.md), [`@workspace/core`](../core/README.md), [`@workspace/env`](../env/README.md)
+- **Uses**: [`@workspace/core`](../core/README.md), [`@workspace/contracts`](../contracts/README.md), [`@workspace/env`](../env/README.md)
 - **Used by**: [`apps/app`](../../apps/app/README.md), [`apps/cli`](../../apps/cli/README.md), [`apps/web`](../../apps/web/README.md)
 
 The conventions of this package are in [AGENTS.md](AGENTS.md).

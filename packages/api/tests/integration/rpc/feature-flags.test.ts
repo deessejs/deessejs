@@ -2,7 +2,7 @@ import { createHmac, randomUUID } from "node:crypto"
 import { and, eq, inArray } from "drizzle-orm"
 import { call } from "@orpc/server"
 import { afterEach, describe, expect, it, inject } from "vitest"
-import { auth } from "@workspace/auth"
+import { auth } from "@workspace/core/auth"
 import { db } from "@workspace/database"
 import {
   featureFlagState,
@@ -12,7 +12,7 @@ import {
   session,
   user,
 } from "@workspace/database/schema"
-import { api } from "../../../../api-host/src/index.ts"
+import { apiHost as api } from "../../../src/host.js"
 import { appRouter } from "../../../src/orpc/index.js"
 
 const POSTGRES_READY = inject("postgres:ready") === true

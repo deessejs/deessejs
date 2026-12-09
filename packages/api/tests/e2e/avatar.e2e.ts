@@ -9,7 +9,7 @@ import { inArray } from "drizzle-orm"
 import sharp from "sharp"
 import { afterAll, beforeAll, describe, expect, it, inject } from "vitest"
 
-import { auth } from "@workspace/auth"
+import { auth } from "@workspace/core/auth"
 import { db } from "@workspace/database"
 import { session, storageObjects, user } from "@workspace/database/schema"
 
@@ -80,7 +80,7 @@ describe("avatar HTTP E2E with PostgreSQL and MinIO", () => {
         )
           throw error
       })
-    const { api } = await import("../../../api-host/src/index.ts")
+    const { apiHost: api } = await import("../../src/host.js")
     const address = await new Promise<{ port: number }>((resolve, reject) => {
       server = serve(
         { fetch: api.fetch, hostname: "127.0.0.1", port: 0 },

@@ -15,7 +15,7 @@ import {
   type ManagedDatabaseResource,
   type ManagedDatabaseProjectAccess,
 } from "./persistence.js"
-import { hasManagingRole } from "@workspace/auth/organization/roles"
+import { hasManagingRole } from "../auth/organization/roles.js"
 import {
   grantMigrationPrivileges,
   listDatabaseSchemas,
