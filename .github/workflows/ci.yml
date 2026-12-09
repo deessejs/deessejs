@@ -411,8 +411,6 @@ jobs:
         # The package's own suite is a no-op without a database, so the
         # unit job stays green.
         run: pnpm turbo test --filter=@workspace/core --filter=@workspace/api --filter=@workspace/database
-        env:
-          CRON_SECRET: ci-disposable-cleanup-secret-for-pr724-only
 
       - name: Run avatar HTTP E2E against MinIO
         run: pnpm --filter @workspace/api test:e2e:avatar

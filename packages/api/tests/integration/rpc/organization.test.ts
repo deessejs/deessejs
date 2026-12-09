@@ -57,6 +57,7 @@ const SESSION_COOKIE_NAME = "better-auth.session_token"
 const wrapper = vi.hoisted(() => {
   return {
     mode: "real" as "real" | "fail-before" | "fail-after",
+    createdOrganizationId: undefined as string | undefined,
   }
 })
 
@@ -78,8 +79,10 @@ vi.mock("@workspace/core/auth/organization/create", async (importOriginal) => {
         const { db: database } = await import("@workspace/database")
         const { organization: organizations } =
           await import("@workspace/database/schema")
+        const createdOrganizationId = `org-mock-${randomUUID()}`
+        wrapper.createdOrganizationId = createdOrganizationId
         await database.insert(organizations).values({
-            id: `org-mock-${randomUUID()}`,
+            id: createdOrganizationId,
             name: input.name,
             slug: input.slug,
             createdAt: new Date(),
@@ -110,6 +113,7 @@ const createdOrganizations: string[] = []
 
 afterEach(async () => {
   wrapper.mode = "real"
+  wrapper.createdOrganizationId = undefined
   const users = createdUsers.splice(0)
   const organizations = createdOrganizations.splice(0)
   if (users.length > 0) {
@@ -1031,13 +1035,17 @@ describe("organization creation", () => {
 
       expect(res.status).toBe(500)
       expect(errorOf(res.body).code).toBe("ORGANIZATION_CREATE_FAILED")
+      const createdOrganizationId = wrapper.createdOrganizationId
+      if (!createdOrganizationId) {
+        throw new Error("The failure stub did not record its organization ID")
+      }
 
-      // The organization this attempt wrote is gone, and the slug is
-      // free again.
+      // The exact row this attempt wrote is gone. Other parallel fixtures
+      // can use the same display name, so the assertion must not count by name.
       const rows = await db
         .select({ id: organization.id })
         .from(organization)
-        .where(eq(organization.name, "Acme"))
+        .where(eq(organization.id, createdOrganizationId))
       expect(rows).toHaveLength(0)
     })
 
