@@ -11,11 +11,11 @@ type Metadata = DesignSystemDraftInputV1["metadata"]
 const TOKEN = /(\/\/[^\n]*|\b(?:export|function|return|const|let|import|from|type|interface|default)\b|<\/?[A-Za-z][A-Za-z0-9-]*|\bclassName\b|"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\b\d+\b)/g
 
 function highlightedSource(source: string) {
-  const parts: Array<{ value: string; kind: string }> = []
+  const parts: Array<{ value: string; kind: string; start: number }> = []
   let offset = 0
   for (const match of source.matchAll(TOKEN)) {
     const index = match.index ?? 0
-    if (index > offset) parts.push({ value: source.slice(offset, index), kind: "plain" })
+    if (index > offset) parts.push({ value: source.slice(offset, index), kind: "plain", start: offset })
     const value = match[0]
     const kind = value.startsWith("//")
       ? "comment"
@@ -26,10 +26,10 @@ function highlightedSource(source: string) {
           : /^(export|function|return|const|let|import|from|type|interface|default)$/.test(value)
             ? "keyword"
             : "number"
-    parts.push({ value, kind })
+    parts.push({ value, kind, start: index })
     offset = index + value.length
   }
-  if (offset < source.length) parts.push({ value: source.slice(offset), kind: "plain" })
+  if (offset < source.length) parts.push({ value: source.slice(offset), kind: "plain", start: offset })
   return parts
 }
 
@@ -43,7 +43,7 @@ export function SourceCodeEditor({
   const parts = highlightedSource(source)
   return (
     <div className="relative h-[28rem] overflow-hidden rounded-md border bg-zinc-950 text-xs leading-5 text-zinc-100">
-      <pre aria-hidden className="pointer-events-none absolute inset-0 m-0 overflow-auto p-4 font-mono"><code>{parts.map((part, index) => <span className={part.kind === "comment" ? "text-zinc-500" : part.kind === "tag" ? "text-sky-300" : part.kind === "string" ? "text-emerald-300" : part.kind === "keyword" ? "text-violet-300" : part.kind === "number" ? "text-amber-300" : undefined} key={`${index}:${part.value}`}>{part.value}</span>)}{"\n"}</code></pre>
+      <pre aria-hidden className="pointer-events-none absolute inset-0 m-0 overflow-auto p-4 font-mono"><code>{parts.map((part) => <span className={part.kind === "comment" ? "text-zinc-500" : part.kind === "tag" ? "text-sky-300" : part.kind === "string" ? "text-emerald-300" : part.kind === "keyword" ? "text-violet-300" : part.kind === "number" ? "text-amber-300" : undefined} key={`${part.kind}:${part.value}:${part.start}`}>{part.value}</span>)}{"\n"}</code></pre>
       <Textarea
         aria-label="TypeScript source editor"
         spellCheck={false}
@@ -181,7 +181,7 @@ export function SourceField({
         <Button type="button" variant="outline" disabled={locked} onClick={onAddFile}>Add file</Button>
       </div>
       <div className="flex flex-wrap gap-2" role="tablist" aria-label="Registry source files">
-        {files.map((entry, index) => <button key={`${entry.path}:${index}`} type="button" role="tab" aria-selected={activeFile === index} className="rounded-md border px-3 py-1.5 text-xs" onClick={() => onSelectFile(index)}>{entry.path}</button>)}
+        {files.map((entry, index) => <button key={entry.path} type="button" role="tab" aria-selected={activeFile === index} className="rounded-md border px-3 py-1.5 text-xs" onClick={() => onSelectFile(index)}>{entry.path}</button>)}
       </div>
       {file && <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_12rem_auto]">
         <label className="flex flex-col gap-1 text-sm">Path<Input value={file.path} readOnly={locked} onChange={(event) => onUpdatePath(event.target.value)} /></label>

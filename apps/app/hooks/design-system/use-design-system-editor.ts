@@ -288,26 +288,22 @@ export function useDesignSystemEditor(
     setReview(null)
   }
   const addFile = () => {
-    setValue((old) => {
-      if (!old) return old
-      const file = {
-        path: `components/${kind === "component" ? "ui" : "sections"}/new-file.tsx`,
-        type: kind === "component" ? "registry:ui" as const : "registry:component" as const,
-        content: "export function NewFile() {\n  return <div className=\"rounded-md border p-4\">New file</div>\n}\n",
-      }
-      setActiveFile(old.registryItem.files.length)
-      return { ...old, registryItem: { ...old.registryItem, files: [...old.registryItem.files, file] } }
-    })
+    if (!value) return
+    const file = {
+      path: `components/${kind === "component" ? "ui" : "sections"}/new-file.tsx`,
+      type: kind === "component" ? "registry:ui" as const : "registry:component" as const,
+      content: "export function NewFile() {\n  return <div className=\"rounded-md border p-4\">New file</div>\n}\n",
+    }
+    setActiveFile(value.registryItem.files.length)
+    setValue({ ...value, registryItem: { ...value.registryItem, files: [...value.registryItem.files, file] } })
     setDirty(true)
     setReview(null)
   }
   const removeFile = () => {
-    setValue((old) => {
-      if (!old || old.registryItem.files.length <= 1) return old
-      const files = old.registryItem.files.filter((_, index) => index !== activeFile)
-      setActiveFile(Math.max(0, activeFile - 1))
-      return { ...old, registryItem: { ...old.registryItem, files } }
-    })
+    if (!value || value.registryItem.files.length <= 1) return
+    const files = value.registryItem.files.filter((_, index) => index !== activeFile)
+    setActiveFile(Math.max(0, activeFile - 1))
+    setValue({ ...value, registryItem: { ...value.registryItem, files } })
     setDirty(true)
     setReview(null)
   }
@@ -315,39 +311,25 @@ export function useDesignSystemEditor(
     key: K,
     next: DraftValue["metadata"][K]
   ) => {
-    setValue((old) => {
-      if (!old) {
-        const initialSlug = key === "title" && !slug
-          ? String(next).toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")
-          : slug
-        const template = createTemplate(kind, initialSlug || "new-item")
-        const metadata = { ...template.metadata, [key]: next }
-        return {
-          ...template,
-          slug: initialSlug,
-          metadata,
-          registryItem: { ...template.registryItem, name: initialSlug, title: metadata.title, description: metadata.description, categories: [metadata.category, ...metadata.tags] },
-        }
-      }
-      const metadata = { ...old.metadata, [key]: next }
-      const titleSuggestsSlug = key === "title" && !itemId && !slugEdited
-      const nextSlug = titleSuggestsSlug ? String(next).toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") : old.slug
-      if (titleSuggestsSlug) setSlug(nextSlug)
-      return {
-        ...old,
-        slug: nextSlug,
-        metadata,
-        registryItem: {
-          ...old.registryItem,
-          name: nextSlug,
-          title: metadata.title,
-          description: metadata.description,
-          categories: [metadata.category, ...metadata.tags],
-          files: titleSuggestsSlug && old.registryItem.files.length === 1
-            ? old.registryItem.files.map((file) => ({ ...file, path: file.path.replace(/[^/]+$/, `${nextSlug}.tsx`) }))
-            : old.registryItem.files,
-        },
-      }
+    if (!value) return
+    const metadata = { ...value.metadata, [key]: next }
+    const titleSuggestsSlug = key === "title" && !itemId && !slugEdited
+    const nextSlug = titleSuggestsSlug ? String(next).toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") : value.slug
+    if (titleSuggestsSlug) setSlug(nextSlug)
+    setValue({
+      ...value,
+      slug: nextSlug,
+      metadata,
+      registryItem: {
+        ...value.registryItem,
+        name: nextSlug,
+        title: metadata.title,
+        description: metadata.description,
+        categories: [metadata.category, ...metadata.tags],
+        files: titleSuggestsSlug && value.registryItem.files.length === 1
+          ? value.registryItem.files.map((file) => ({ ...file, path: file.path.replace(/[^/]+$/, `${nextSlug}.tsx`) }))
+          : value.registryItem.files,
+      },
     })
     setDirty(true)
     setReview(null)
