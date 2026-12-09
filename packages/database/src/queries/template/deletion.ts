@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm"
+import { and, eq, isNull } from "drizzle-orm"
 
 import { db } from "../../client.js"
 
@@ -22,6 +22,20 @@ export interface TemplateDeletionTransaction {
     hasDependencies(): Promise<boolean>
   } | null>
   deleteDraft(scope: TemplateDeletionScope): Promise<string | null>
+  lockTemplateForArchive(scope: TemplateDeletionScope): Promise<{
+    id: string
+    archivedAt: Date | null
+  } | null>
+  archiveTemplate(input: {
+    scope: TemplateDeletionScope
+    userId: string
+    archivedAt: Date
+  }): Promise<string | null>
+  removeActivePublications(input: {
+    templateId: string
+    userId: string
+    removedAt: Date
+  }): Promise<void>
 }
 
 async function hasTemplateDependencies(
@@ -111,12 +125,13 @@ export async function withTemplateDeletionTransaction<T>(
             sourceType: templates.sourceType,
             access: templates.access,
             imageObjectId: templates.imageObjectId,
+            archivedAt: templates.archivedAt,
           })
           .from(templates)
           .where(and(eq(templates.id, scope.templateId), ownerScope))
           .for("update")
           .limit(1)
-        if (!template) return null
+        if (!template || template.archivedAt !== null) return null
         return {
           sourceType: template.sourceType,
           access: template.access,
@@ -134,9 +149,72 @@ export async function withTemplateDeletionTransaction<T>(
             : eq(templates.ownerType, scope.ownerType)
         const [deleted] = await tx
           .delete(templates)
-          .where(and(eq(templates.id, scope.templateId), ownerScope))
+          .where(and(eq(templates.id, scope.templateId), ownerScope, isNull(templates.archivedAt)))
           .returning({ id: templates.id })
         return deleted?.id ?? null
+      },
+      async lockTemplateForArchive(scope) {
+        const ownerScope =
+          scope.ownerType === "organization"
+            ? and(
+                eq(templates.ownerType, scope.ownerType),
+                eq(templates.organizationId, scope.organizationId)
+              )
+            : eq(templates.ownerType, scope.ownerType)
+        const [template] = await tx
+          .select({ id: templates.id, archivedAt: templates.archivedAt })
+          .from(templates)
+          .where(and(eq(templates.id, scope.templateId), ownerScope))
+          .for("update")
+          .limit(1)
+        return template ?? null
+      },
+      async archiveTemplate({ scope, userId, archivedAt }) {
+        const ownerScope =
+          scope.ownerType === "organization"
+            ? and(
+                eq(templates.ownerType, scope.ownerType),
+                eq(templates.organizationId, scope.organizationId)
+              )
+            : eq(templates.ownerType, scope.ownerType)
+        const [archived] = await tx
+          .update(templates)
+          .set({ archivedAt, archivedBy: userId })
+          .where(
+            and(
+              eq(templates.id, scope.templateId),
+              ownerScope,
+              isNull(templates.archivedAt)
+            )
+          )
+          .returning({ id: templates.id })
+        return archived?.id ?? null
+      },
+      async removeActivePublications({ templateId, userId, removedAt }) {
+        await tx
+          .update(templatePublications)
+          .set({
+            publicationState: "removed",
+            removedBy: userId,
+            removedAt,
+            removalReason: "Template deleted by an organization manager.",
+          })
+          .where(
+            and(
+              eq(templatePublications.templateId, templateId),
+              eq(templatePublications.reviewStatus, "approved"),
+              eq(templatePublications.publicationState, "current")
+            )
+          )
+        await tx
+          .update(templatePublications)
+          .set({ reviewStatus: "withdrawn" })
+          .where(
+            and(
+              eq(templatePublications.templateId, templateId),
+              eq(templatePublications.reviewStatus, "pending")
+            )
+          )
       },
     }
     return work(transaction)

@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray } from "drizzle-orm"
+import { and, asc, desc, eq, inArray, isNull } from "drizzle-orm"
 
 import { db } from "../../client.js"
 
@@ -25,7 +25,8 @@ export async function listOrganizationTemplateRows(organizationId: string) {
     fetchedAt: templateRepositorySnapshots.fetchedAt,
   }).from(templates).leftJoin(templateRepositorySnapshots, eq(templates.id, templateRepositorySnapshots.templateId)).where(and(
     eq(templates.ownerType, "organization"),
-    eq(templates.organizationId, organizationId)
+    eq(templates.organizationId, organizationId),
+    isNull(templates.archivedAt)
   )).orderBy(asc(templates.name), asc(templates.slug))
 }
 
@@ -69,7 +70,8 @@ export async function findOrganizationTemplateForSubmission(input: { templateId:
   }).from(templates).where(and(
     eq(templates.id, input.templateId),
     eq(templates.ownerType, "organization"),
-    eq(templates.organizationId, input.organizationId)
+    eq(templates.organizationId, input.organizationId),
+    isNull(templates.archivedAt)
   )).limit(1)
   return row ?? null
 }
@@ -140,7 +142,7 @@ export interface OrganizationTemplateMutationTransaction {
   }): Promise<{ id: string; sourceCommit: string } | undefined>
   findPendingPublication(templateId: string, organizationId: string): Promise<{ id: string } | null>
   findPublicationTemplateId(publicationId: string): Promise<string | null>
-  lockTemplateById(templateId: string): Promise<void>
+  lockTemplateById(templateId: string): Promise<boolean>
   lockPendingPublication(publicationId: string): Promise<{ id: string; imageObjectId: string | null } | null>
   withdrawPublication(input: { publicationId: string; reviewStatus: "withdrawn"; imageObjectId: null }): Promise<void>
   getImageReferenceState(imageObjectId: string): Promise<{
@@ -178,7 +180,7 @@ export async function withOrganizationTemplateMutation<T>(
       await tx.insert(templateRepositorySnapshots).values({ templateId, ...snapshot })
     },
     async lockTemplateForSubmission(templateId, organizationId) {
-      const [template] = await tx.select({ imageObjectId: templates.imageObjectId }).from(templates).where(and(eq(templates.id, templateId), eq(templates.ownerType, "organization"), eq(templates.organizationId, organizationId))).for("update").limit(1)
+      const [template] = await tx.select({ imageObjectId: templates.imageObjectId }).from(templates).where(and(eq(templates.id, templateId), eq(templates.ownerType, "organization"), eq(templates.organizationId, organizationId), isNull(templates.archivedAt))).for("update").limit(1)
       return template ?? null
     },
     async hasPendingPublication(templateId) {
@@ -211,7 +213,8 @@ export async function withOrganizationTemplateMutation<T>(
       return target?.templateId ?? null
     },
     async lockTemplateById(templateId) {
-      await tx.select({ id: templates.id }).from(templates).where(eq(templates.id, templateId)).for("update").limit(1)
+      const [template] = await tx.select({ archivedAt: templates.archivedAt }).from(templates).where(eq(templates.id, templateId)).for("update").limit(1)
+      return template !== undefined && template.archivedAt === null
     },
     async lockPendingPublication(publicationId) {
       const [publication] = await tx.select({ id: templatePublications.id, imageObjectId: templatePublications.imageObjectId }).from(templatePublications).where(and(eq(templatePublications.id, publicationId), eq(templatePublications.reviewStatus, "pending"))).for("update").limit(1)
@@ -234,7 +237,7 @@ export async function withOrganizationTemplateMutation<T>(
       await tx.update(storageObjects).set({ state: "delete_pending", cleanupAfter }).where(eq(storageObjects.id, imageObjectId))
     },
     async lockOrganizationTemplate(templateId, organizationId) {
-      const [template] = await tx.select({ id: templates.id }).from(templates).where(and(eq(templates.id, templateId), eq(templates.ownerType, "organization"), eq(templates.organizationId, organizationId))).for("update").limit(1)
+      const [template] = await tx.select({ id: templates.id }).from(templates).where(and(eq(templates.id, templateId), eq(templates.ownerType, "organization"), eq(templates.organizationId, organizationId), isNull(templates.archivedAt))).for("update").limit(1)
       return template !== undefined
     },
     async lockPublication(input) {

@@ -19,6 +19,7 @@ import type { AdminTemplate } from "./admin-template-types"
 import { CreateTemplateDialog } from "./create-template-dialog"
 import { ConfirmManagedDraftDeletionDialog } from "@/components/templates/confirm-managed-draft-deletion-dialog"
 import type { EditableTemplate } from "./template-form-fields"
+import { isManagedDraftDeletionCandidate } from "@/components/templates/template-deletion-policy"
 
 export function AdminTemplatesTable({
   templates,
@@ -29,6 +30,7 @@ export function AdminTemplatesTable({
   const router = useRouter()
   const [editing, setEditing] = useState<EditableTemplate | null>(null)
   const [deleting, setDeleting] = useState<AdminTemplate | null>(null)
+  const [deleteMode, setDeleteMode] = useState<"draft" | "archive">("draft")
   const [deleteSubmitting, setDeleteSubmitting] = useState(false)
   const [deleteError, setDeleteError] = useState<string | null>(null)
   const table = useTable({
@@ -44,11 +46,19 @@ export function AdminTemplatesTable({
     setDeleteError(null)
     setDeleteSubmitting(true)
     try {
-      await client.rpc.admin.templates.permanentlyDeleteDraft({
-        id: deleting.id,
-      })
+      if (deleteMode === "draft") {
+        await client.rpc.admin.templates.permanentlyDeleteDraft({
+          id: deleting.id,
+        })
+      } else {
+        await client.rpc.admin.templates.archive({ id: deleting.id })
+      }
       setDeleting(null)
-      toast.success("Draft permanently deleted")
+      toast.success(
+        deleteMode === "draft"
+          ? "Draft permanently deleted"
+          : "Template removed from dashboard"
+      )
       router.refresh()
     } catch (cause) {
       setDeleteError(
@@ -129,6 +139,11 @@ export function AdminTemplatesTable({
                       template={row.original}
                       onDelete={(template) => {
                         setDeleteError(null)
+                        setDeleteMode(
+                          isManagedDraftDeletionCandidate(template)
+                            ? "draft"
+                            : "archive"
+                        )
                         setDeleting(template)
                       }}
                     />
@@ -150,6 +165,7 @@ export function AdminTemplatesTable({
           if (!open && !deleteSubmitting) setDeleting(null)
         }}
         templateName={deleting?.name ?? null}
+        mode={deleteMode}
         submitting={deleteSubmitting}
         error={deleteError}
         onConfirm={permanentlyDeleteDraft}

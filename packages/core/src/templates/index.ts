@@ -1,4 +1,6 @@
 export {
+  archiveOrganizationTemplate,
+  archivePlatformTemplate,
   deleteOrganizationTemplateDraft,
   deletePlatformTemplateDraft,
   type TemplateDeleteScope,

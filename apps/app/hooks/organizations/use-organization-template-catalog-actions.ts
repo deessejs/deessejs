@@ -7,6 +7,7 @@ import { toast } from "sonner"
 import { client } from "@/lib/client"
 import { useOrganization } from "@/hooks/workspace/use-organization"
 import type { OrganizationTemplate } from "@/components/organizations/templates/template-table-model"
+import { isManagedDraftDeletionCandidate } from "@/components/templates/template-deletion-policy"
 
 export function useOrganizationTemplateCatalogActions() {
   const { slug } = useOrganization()
@@ -22,6 +23,7 @@ export function useOrganizationTemplateCatalogActions() {
     useState<OrganizationTemplate | null>(null)
   const [deleteSubmitting, setDeleteSubmitting] = useState(false)
   const [deleteError, setDeleteError] = useState<string | null>(null)
+  const [deleteMode, setDeleteMode] = useState<"draft" | "archive">("draft")
 
   function requestPublication(template: OrganizationTemplate) {
     setSelectedTemplate(template)
@@ -72,6 +74,9 @@ export function useOrganizationTemplateCatalogActions() {
 
   function requestDraftDeletion(template: OrganizationTemplate) {
     setDeleteError(null)
+    setDeleteMode(
+      isManagedDraftDeletionCandidate(template) ? "draft" : "archive"
+    )
     setDraftToDelete(template)
   }
 
@@ -80,12 +85,23 @@ export function useOrganizationTemplateCatalogActions() {
     setDeleteError(null)
     setDeleteSubmitting(true)
     try {
-      await client.rpc.organization.templates.permanentlyDeleteDraft({
-        organizationSlug: slug,
-        templateId: draftToDelete.id,
-      })
+      if (deleteMode === "draft") {
+        await client.rpc.organization.templates.permanentlyDeleteDraft({
+          organizationSlug: slug,
+          templateId: draftToDelete.id,
+        })
+      } else {
+        await client.rpc.organization.templates.archive({
+          organizationSlug: slug,
+          templateId: draftToDelete.id,
+        })
+      }
       setDraftToDelete(null)
-      toast.success("Draft permanently deleted")
+      toast.success(
+        deleteMode === "draft"
+          ? "Draft permanently deleted"
+          : "Template deleted"
+      )
       router.refresh()
     } catch (cause) {
       setDeleteError(
@@ -115,6 +131,7 @@ export function useOrganizationTemplateCatalogActions() {
     setDraftToDelete,
     deleteSubmitting,
     deleteError,
+    deleteMode,
     permanentlyDeleteDraft,
     slug,
   }

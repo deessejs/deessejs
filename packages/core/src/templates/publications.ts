@@ -28,7 +28,9 @@ export async function approveTemplatePublication(input: {
     const templateId = await transaction.findPendingPublicationTemplateId(input.publicationId)
     if (!templateId) return { kind: "not-pending" as const }
 
-    await transaction.lockTemplateById(templateId)
+    if (!(await transaction.lockTemplateById(templateId))) {
+      return { kind: "not-pending" as const }
+    }
     const currentPublications = await transaction.listCurrentPublicationImages(templateId)
     await transaction.supersedeCurrentPublications(templateId, "superseded")
 
@@ -63,7 +65,9 @@ export async function rejectTemplatePublication(input: {
     const templateId = await transaction.findPublicationTemplateId(input.publicationId)
     if (!templateId) return { kind: "not-pending" as const }
 
-    await transaction.lockTemplateById(templateId)
+    if (!(await transaction.lockTemplateById(templateId))) {
+      return { kind: "not-pending" as const }
+    }
     const pending = await transaction.lockPendingPublication(input.publicationId)
     if (!pending) return { kind: "not-pending" as const }
 

@@ -199,7 +199,9 @@ export async function withdrawOrganizationTemplateSubmission(input: {
     if (!pending) return { kind: "not-pending" }
     const targetTemplateId = await transaction.findPublicationTemplateId(pending.id)
     if (!targetTemplateId) return { kind: "not-pending" }
-    await transaction.lockTemplateById(targetTemplateId)
+    if (!(await transaction.lockTemplateById(targetTemplateId))) {
+      return { kind: "not-pending" }
+    }
     const publication = await transaction.lockPendingPublication(pending.id)
     if (!publication) return { kind: "not-pending" }
     await transaction.withdrawPublication({ publicationId: pending.id, reviewStatus: "withdrawn", imageObjectId: null })
