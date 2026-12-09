@@ -19,6 +19,7 @@
     "radix-ui": "^1.6.1",
     "react": "catalog:",
     "react-dom": "catalog:",
+    "shiki": "catalog:",
     "shadcn": "^4.12.0",
     "sonner": "catalog:",
     "tailwind-merge": "^3.6.0",

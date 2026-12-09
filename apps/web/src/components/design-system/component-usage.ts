@@ -35,6 +35,10 @@ const componentUsage = {
     "Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious",
     `<Carousel opts={{ align: "start" }}>\n  <CarouselContent>\n    {["Foundations", "Components", "Patterns"].map((item) => (\n      <CarouselItem key={item}><div>{item}</div></CarouselItem>\n    ))}\n  </CarouselContent>\n  <CarouselPrevious />\n  <CarouselNext />\n</Carousel>`,
   ],
+  "code-block": [
+    "CodeBlock, CodeBlockActions, CodeBlockContent, CodeBlockCopyButton, CodeBlockHeader, CodeBlockTitle",
+    `<CodeBlock>\n  <CodeBlockHeader>\n    <CodeBlockTitle>output.log</CodeBlockTitle>\n    <CodeBlockActions><CodeBlockCopyButton value="Install complete." /></CodeBlockActions>\n  </CodeBlockHeader>\n  <CodeBlockContent>Install complete.</CodeBlockContent>\n</CodeBlock>`,
+  ],
   checkbox: [
     "Checkbox",
     `<label className="flex items-center gap-3">\n  <Checkbox defaultChecked />\n  <span>Include documentation</span>\n</label>`,
@@ -145,6 +149,7 @@ export function getComponentUsage(slug: ComponentSlug): Usage {
   const [names, example] = componentUsage[slug]
   const overrides: Partial<Record<ComponentSlug, string>> = {
     card: `import { Button } from "@workspace/ui/components/button"\nimport { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@workspace/ui/components/card"`,
+    "code-block": `import { CodeBlock, CodeBlockActions, CodeBlockContent, CodeBlockCopyButton, CodeBlockHeader, CodeBlockTitle } from "@workspace/ui/components/code-block"`,
     dialog: `import { Button } from "@workspace/ui/components/button"\nimport { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@workspace/ui/components/dialog"\nimport { Input } from "@workspace/ui/components/input"\nimport { Label } from "@workspace/ui/components/label"`,
     "dropdown-menu": `import { Button } from "@workspace/ui/components/button"\nimport { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@workspace/ui/components/dropdown-menu"`,
     field: `import { Input } from "@workspace/ui/components/input"\nimport { Field, FieldContent, FieldDescription, FieldLabel, FieldTitle } from "@workspace/ui/components/field"\nimport { FieldGroup, FieldLegend, FieldSet } from "@workspace/ui/components/field-layout"`,
