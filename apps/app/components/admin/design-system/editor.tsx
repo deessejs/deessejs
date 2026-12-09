@@ -4,50 +4,44 @@ import {
   useDesignSystemEditor,
   type DesignSystemEditorData,
 } from "@/hooks/design-system/use-design-system-editor"
-import {
-  CreateForm,
-  MetadataFields,
-  SourceField,
-} from "@/components/admin/design-system/editor-forms"
+import { MetadataFields, SourceField } from "@/components/admin/design-system/editor-forms"
 import {
   LifecycleActions,
-  PreviewPanel,
   VersionHistory,
 } from "@/components/admin/design-system/editor-lifecycle"
+import { DesignSystemStaticPreview } from "@/components/admin/design-system/static-preview"
 
 export function DesignSystemEditor({
   initial,
+  kind,
 }: {
   initial?: DesignSystemEditorData
+  kind?: "component" | "section"
 }) {
-  const editor = useDesignSystemEditor(initial)
-  if (!editor.itemId) {
-    return (
-      <CreateForm
-        kind={editor.kind}
-        slug={editor.slug}
-        busy={editor.busy}
-        onKindChange={editor.setKind}
-        onSlugChange={editor.setSlug}
-        onCreate={editor.create}
-      />
-    )
-  }
+  const editor = useDesignSystemEditor(initial, kind)
   if (!editor.value) return null
+  const title = editor.value.metadata.title
+  const source = editor.files[editor.activeFile]?.content ?? ""
+  const status = initial?.item.currentVersion
+    ? `Published v${initial.item.currentVersion}`
+    : "Unpublished"
+  const previewRevision = editor.dirty
+    ? `Unsaved from r${editor.revision || "new"}`
+    : editor.itemId
+      ? `Draft r${editor.revision}`
+      : "New draft"
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">
-            {editor.value.metadata.title}
-          </h1>
+          <div className="mb-2 inline-flex rounded-full border px-2.5 py-1 text-xs font-medium">
+            {editor.kind === "component" ? "registry:ui · Component" : "registry:block · Section"}
+          </div>
+          <h1 className="text-3xl font-bold tracking-tight">{title}</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            {editor.kind} · {editor.slug} ·{" "}
-            {initial?.item.currentVersion
-              ? `Published v${initial.item.currentVersion}`
-              : "Unpublished"}{" "}
-            · Draft revision {editor.revision}
+            {editor.kind} · {editor.slug || "slug"} · {status}
+            {editor.itemId ? ` · Draft revision ${editor.revision}` : " · New draft"}
             {editor.dirty ? " · Unsaved edits" : ""}
           </p>
         </div>
@@ -56,6 +50,7 @@ export function DesignSystemEditor({
           dirty={editor.dirty}
           review={editor.review}
           canUnpublish={initial?.item.currentVersion != null}
+          isNew={!editor.itemId}
           onSave={editor.save}
           onValidate={editor.validate}
           onReview={editor.recordReview}
@@ -63,40 +58,46 @@ export function DesignSystemEditor({
           onUnpublish={editor.unpublish}
         />
       </header>
+
       <MetadataFields
         metadata={editor.value.metadata}
+        slug={editor.slug}
+        kind={editor.kind}
+        locked={Boolean(editor.itemId)}
+        onSlugChange={editor.setSlug}
         onChange={editor.updateMetadata}
       />
-      <SourceField
-        source={editor.source}
-        dirty={editor.dirty}
-        onChange={editor.editSource}
-      />
-      <PreviewPanel
-        slug={editor.slug}
-        previewImageObjectId={editor.value.previewImageObjectId}
-        previewUrl={editor.previewUrl}
-        busy={editor.busy}
-        onUpload={editor.uploadPreview}
-        onLoad={editor.loadSavedPreview}
-      />
+
+      <div className="grid min-w-0 gap-6 xl:grid-cols-2">
+        <SourceField
+          files={editor.files}
+          activeFile={editor.activeFile}
+          generatedJson={editor.generatedJson}
+          locked={false}
+          dirty={editor.dirty}
+          onSourceChange={editor.editSource}
+          onSelectFile={editor.setActiveFile}
+          onUpdatePath={editor.updateFilePath}
+          onUpdateType={editor.updateFileType}
+          onAddFile={editor.addFile}
+          onRemoveFile={editor.removeFile}
+        />
+        <DesignSystemStaticPreview
+          source={source}
+          label={`${editor.kind === "component" ? "Component" : "Section"} visual preview`}
+          revisionLabel={previewRevision}
+        />
+      </div>
+
       {editor.review && (
         <p className="rounded-md border p-3 text-sm">
           Validated revision {editor.review.revision}, digest{" "}
-          <code>{editor.review.contentDigest}</code>. Saving an edit clears this
-          validation.{" "}
-          {editor.review.decision
+          <code className="break-all">{editor.review.contentDigest}</code>. Saving any edit clears this validation. {editor.review.decision
             ? `Review decision: ${editor.review.decision}.`
             : "Record a review decision before publishing."}
         </p>
       )}
-      {initial && (
-        <VersionHistory
-          data={initial}
-          busy={editor.busy}
-          onRollback={editor.rollback}
-        />
-      )}
+      {initial && <VersionHistory data={initial} busy={editor.busy} onRollback={editor.rollback} />}
     </div>
   )
 }

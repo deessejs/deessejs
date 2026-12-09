@@ -35,7 +35,6 @@ function assertRegistryKind(input: DraftInput): void {
     }
     return
   }
-  if (input.registryItem.files.length < 2) throw new Error("A Section must contain multiple files.")
   if (input.registryItem.files.some((file) => file.type === "registry:ui")) {
     throw new Error("Section files must use registry:component or another non-UI file type.")
   }

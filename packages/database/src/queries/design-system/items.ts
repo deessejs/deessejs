@@ -103,11 +103,18 @@ export async function getPublishedDesignSystemItem(input: {
 
 export async function listDesignSystemItems() {
   return db
-    .select({ item: designSystemItems, draft: designSystemDrafts })
+    .select({ item: designSystemItems, draft: designSystemDrafts, current: designSystemVersions })
     .from(designSystemItems)
     .leftJoin(
       designSystemDrafts,
       eq(designSystemDrafts.itemId, designSystemItems.id)
+    )
+    .leftJoin(
+      designSystemVersions,
+      and(
+        eq(designSystemVersions.itemId, designSystemItems.id),
+        eq(designSystemVersions.version, designSystemItems.currentVersion)
+      )
     )
     .orderBy(asc(designSystemItems.kind), asc(designSystemItems.slug))
 }

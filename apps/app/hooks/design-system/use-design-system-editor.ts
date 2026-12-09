@@ -7,9 +7,12 @@ import {
   type DesignSystemDraftInputV1,
 } from "@workspace/contracts/v1"
 import { client } from "@/lib/client"
-import { usePreviewObjectUrl } from "@/hooks/design-system/use-preview-object-url"
 
 type DraftValue = DesignSystemDraftInputV1
+function suggestedSourcePath(path: string, slug: string) {
+  return `${path.slice(0, path.lastIndexOf("/") + 1)}${slug}.tsx`
+}
+
 export type DesignSystemEditorData = {
   item: {
     id: string
@@ -19,6 +22,7 @@ export type DesignSystemEditorData = {
   }
   draft: {
     revision: number
+    contentDigest: string
     metadata: DraftValue["metadata"]
     registryItem: DraftValue["registryItem"]
     previewImageObjectId: string | null
@@ -32,6 +36,13 @@ export type DesignSystemEditorData = {
     eventType: string
     occurredAt: string
     reason: string | null
+  }>
+  reviews: Array<{
+    revision: number
+    contentDigest: string
+    decision: "approved" | "rejected"
+    comment: string | null
+    reviewedAt: string
   }>
 }
 
@@ -69,12 +80,7 @@ function createTemplate(
           {
             path: `components/sections/${slug}.tsx`,
             type: "registry:component" as const,
-            content: `import { ${title.replaceAll(" ", "")}Action } from "@/components/sections/${slug}-action"\n\nexport function ${title.replaceAll(" ", "")}() {\n  return <section className="rounded-xl border p-8"><h2>${title}</h2><${title.replaceAll(" ", "")}Action /></section>\n}\n`,
-          },
-          {
-            path: `components/sections/${slug}-action.tsx`,
-            type: "registry:component" as const,
-            content: `export function ${title.replaceAll(" ", "")}Action() {\n  return <a className="underline" href="#details">Explore ${title}</a>\n}\n`,
+            content: `export function ${title.replaceAll(" ", "")}() {\n  return <section className="rounded-xl border p-8"><h2 className="text-2xl font-semibold">${title}</h2><p className="mt-3 text-muted-foreground">Describe this section.</p></section>\n}\n`,
           },
         ]
   return {
@@ -96,11 +102,15 @@ function createTemplate(
   }
 }
 
-export function useDesignSystemEditor(initial?: DesignSystemEditorData) {
+export function useDesignSystemEditor(
+  initial?: DesignSystemEditorData,
+  initialKind: "component" | "section" = "component"
+) {
   const [kind, setKind] = useState<"component" | "section">(
-    initial?.item.kind ?? "component"
+    initial?.item.kind ?? initialKind
   )
   const [slug, setSlug] = useState(initial?.item.slug ?? "")
+  const [slugEdited, setSlugEdited] = useState(Boolean(initial?.item.id))
   const [value, setValue] = useState<DraftValue | null>(
     initial?.draft
       ? {
@@ -110,19 +120,21 @@ export function useDesignSystemEditor(initial?: DesignSystemEditorData) {
           registryItem: initial.draft.registryItem,
           previewImageObjectId: initial.draft.previewImageObjectId,
         }
-      : null
+      : createTemplate(initial?.item.kind ?? initialKind, "new-item")
   )
   const [itemId, setItemId] = useState(initial?.item.id ?? "")
   const [revision, setRevision] = useState(initial?.draft?.revision ?? 0)
-  const [review, setReview] = useState<ReviewState>(null)
+  const [review, setReview] = useState<ReviewState>(() => {
+    const revision = initial?.draft?.revision
+    const digest = initial?.draft?.contentDigest
+    if (!revision || !digest) return null
+    const prior = initial.reviews.find((entry) => entry.revision === revision && entry.contentDigest === digest)
+    return prior ? { revision, contentDigest: digest, decision: prior.decision } : null
+  })
   const [dirty, setDirty] = useState(false)
   const [busy, setBusy] = useState(false)
-  const [source, setSource] = useState(
-    value ? JSON.stringify(value.registryItem, null, 2) : ""
-  )
-  const [savedPreviewUrl, setSavedPreviewUrl] = useState<string | null>(null)
-  const previewObjectUrl = usePreviewObjectUrl()
-  const previewUrl = previewObjectUrl.url ?? savedPreviewUrl
+  const [activeFile, setActiveFile] = useState(0)
+  const source = value?.registryItem.files[activeFile]?.content ?? ""
 
   const mutate = async (operation: () => Promise<void>) => {
     setBusy(true)
@@ -134,43 +146,37 @@ export function useDesignSystemEditor(initial?: DesignSystemEditorData) {
       setBusy(false)
     }
   }
-  const updateMetadata = <K extends keyof DraftValue["metadata"]>(
-    key: K,
-    next: DraftValue["metadata"][K]
-  ) => {
-    setValue((old) =>
-      old ? { ...old, metadata: { ...old.metadata, [key]: next } } : old
-    )
-    setDirty(true)
-    setReview(null)
-  }
-  const parseSource = () => {
-    if (!value) throw new Error("Create the draft first.")
-    const sourceItem = DesignSystemRegistryItemV1.parse(JSON.parse(source))
+  const currentDraft = () => {
+    if (!value) throw new Error("Complete the form before saving.")
     return {
       ...value,
-      registryItem: {
-        ...sourceItem,
+      registryItem: DesignSystemRegistryItemV1.parse({
+        ...value.registryItem,
+        name: slug,
+        files: !itemId && value.registryItem.files.length === 1
+          ? value.registryItem.files.map((file) => ({
+              ...file,
+              path: suggestedSourcePath(file.path, slug),
+            }))
+          : value.registryItem.files,
         title: value.metadata.title,
         description: value.metadata.description,
         categories: [value.metadata.category, ...value.metadata.tags],
-      },
+      }),
     }
   }
-  const create = () =>
-    mutate(async () => {
-      const draft = createTemplate(kind, slug)
-      const result = await client.rpc.admin.designSystem.create(draft)
-      setItemId(result.id)
-      setRevision(result.revision)
-      setValue(draft)
-      setSource(JSON.stringify(draft.registryItem, null, 2))
-      setDirty(false)
-      toast.success("Draft created")
-    })
   const save = () =>
     mutate(async () => {
-      const draft = parseSource()
+      if (!itemId) {
+        const draft = currentDraft()
+        const result = await client.rpc.admin.designSystem.create(draft)
+        setItemId(result.id)
+        setRevision(result.revision)
+        setDirty(false)
+        toast.success("Draft saved")
+        return
+      }
+      const draft = currentDraft()
       const result = await client.rpc.admin.designSystem.save({
         itemId,
         expectedRevision: revision,
@@ -181,7 +187,6 @@ export function useDesignSystemEditor(initial?: DesignSystemEditorData) {
       setRevision(result.revision)
       setReview(null)
       setValue(draft)
-      setSource(JSON.stringify(draft.registryItem, null, 2))
       setDirty(false)
       toast.success(`Saved draft revision ${result.revision}`)
     })
@@ -241,48 +246,99 @@ export function useDesignSystemEditor(initial?: DesignSystemEditorData) {
         expectedCurrentVersion: initial?.item.currentVersion ?? null,
         contentDigest: review.contentDigest,
       })
-      window.location.reload()
+      const collection = kind === "component" ? "components" : "sections"
+      window.location.assign(`/admin/design-system/${collection}/${itemId}`)
     })
-  const uploadPreview = (file: File) =>
-    mutate(async () => {
-      if (!itemId)
-        throw new Error("Create the draft before uploading a preview.")
-      const upload = await client.rpc.admin.designSystem.createImageUpload({
-        itemId,
-        contentType: file.type as "image/jpeg" | "image/png" | "image/webp",
-        byteSize: file.size,
-      })
-      const response = await fetch(upload.uploadUrl, {
-        method: "PUT",
-        headers: upload.requiredHeaders,
-        body: file,
-      })
-      if (!response.ok) throw new Error("The preview image upload failed.")
-      await client.rpc.admin.designSystem.completeImageUpload({
-        itemId,
-        uploadId: upload.uploadId,
-        objectId: upload.objectId,
-      })
-      setValue((old) =>
-        old ? { ...old, previewImageObjectId: upload.objectId } : old
-      )
-      previewObjectUrl.setFile(file)
-      setSavedPreviewUrl(null)
-      setReview(null)
-      setDirty(true)
-      toast.success(
-        "Preview uploaded. Save the draft to bind it to this revision."
-      )
+  const editSource = (next: string) => {
+    setValue((old) => old
+      ? { ...old, registryItem: {
+          ...old.registryItem,
+          files: old.registryItem.files.map((file, index) => index === activeFile ? { ...file, content: next } : file),
+        } }
+      : old)
+    setReview(null)
+    setDirty(true)
+  }
+  const changeSlug = (nextSlug: string) => {
+    setSlugEdited(true)
+    setSlug(nextSlug)
+    setValue((old) => old
+      ? {
+          ...old,
+          slug: nextSlug,
+          registryItem: {
+            ...old.registryItem,
+            name: nextSlug,
+            files: !itemId && old.registryItem.files.length === 1
+              ? old.registryItem.files.map((file) => ({ ...file, path: suggestedSourcePath(file.path, nextSlug) }))
+              : old.registryItem.files,
+          },
+        }
+      : old)
+    setDirty(true)
+    setReview(null)
+  }
+  const updateFilePath = (path: string) => {
+    setValue((old) => old
+      ? { ...old, registryItem: { ...old.registryItem, files: old.registryItem.files.map((file, index) => index === activeFile ? { ...file, path } : file) } }
+      : old)
+    setDirty(true)
+    setReview(null)
+  }
+  const updateFileType = (type: DraftValue["registryItem"]["files"][number]["type"]) => {
+    setValue((old) => old
+      ? { ...old, registryItem: { ...old.registryItem, files: old.registryItem.files.map((file, index) => index === activeFile ? { ...file, type } : file) } }
+      : old)
+    setDirty(true)
+    setReview(null)
+  }
+  const addFile = () => {
+    if (!value) return
+    const file = {
+      path: `components/${kind === "component" ? "ui" : "sections"}/new-file.tsx`,
+      type: kind === "component" ? "registry:ui" as const : "registry:component" as const,
+      content: "export function NewFile() {\n  return <div className=\"rounded-md border p-4\">New file</div>\n}\n",
+    }
+    setActiveFile(value.registryItem.files.length)
+    setValue({ ...value, registryItem: { ...value.registryItem, files: [...value.registryItem.files, file] } })
+    setDirty(true)
+    setReview(null)
+  }
+  const removeFile = () => {
+    if (!value || value.registryItem.files.length <= 1) return
+    const files = value.registryItem.files.filter((_, index) => index !== activeFile)
+    setActiveFile(Math.max(0, activeFile - 1))
+    setValue({ ...value, registryItem: { ...value.registryItem, files } })
+    setDirty(true)
+    setReview(null)
+  }
+  const updateMetadata = <K extends keyof DraftValue["metadata"]>(
+    key: K,
+    next: DraftValue["metadata"][K]
+  ) => {
+    if (!value) return
+    const metadata = { ...value.metadata, [key]: next }
+    const titleSuggestsSlug = key === "title" && !itemId && !slugEdited
+    const nextSlug = titleSuggestsSlug ? String(next).toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") : value.slug
+    if (titleSuggestsSlug) setSlug(nextSlug)
+    setValue({
+      ...value,
+      slug: nextSlug,
+      metadata,
+      registryItem: {
+        ...value.registryItem,
+        name: nextSlug,
+        title: metadata.title,
+        description: metadata.description,
+        categories: [metadata.category, ...metadata.tags],
+        files: titleSuggestsSlug && value.registryItem.files.length === 1
+          ? value.registryItem.files.map((file) => ({ ...file, path: suggestedSourcePath(file.path, nextSlug) }))
+          : value.registryItem.files,
+      },
     })
-  const loadSavedPreview = () =>
-    mutate(async () => {
-      const result = await client.rpc.admin.designSystem.previewLink({
-        itemId,
-        expectedRevision: revision,
-      })
-      previewObjectUrl.clear()
-      setSavedPreviewUrl(result.previewUrl)
-    })
+    setDirty(true)
+    setReview(null)
+  }
   const rollback = (targetVersion: number) =>
     mutate(async () => {
       const reason = window.prompt(
@@ -311,17 +367,11 @@ export function useDesignSystemEditor(initial?: DesignSystemEditorData) {
       window.location.reload()
     })
 
-  const editSource = (next: string) => {
-    setSource(next)
-    setReview(null)
-    setDirty(true)
-  }
-
   return {
     kind,
     setKind,
     slug,
-    setSlug,
+    setSlug: changeSlug,
     value,
     itemId,
     revision,
@@ -329,17 +379,21 @@ export function useDesignSystemEditor(initial?: DesignSystemEditorData) {
     dirty,
     busy,
     source,
-    previewUrl,
-    create,
+    files: value?.registryItem.files ?? [],
+    activeFile,
+    setActiveFile,
+    generatedJson: value ? JSON.stringify({ ...value.registryItem, name: slug, title: value.metadata.title, description: value.metadata.description, categories: [value.metadata.category, ...value.metadata.tags] }, null, 2) : "",
     save,
     validate,
     recordReview,
     publish,
-    uploadPreview,
-    loadSavedPreview,
     rollback,
     unpublish,
     updateMetadata,
     editSource,
+    updateFilePath,
+    updateFileType,
+    addFile,
+    removeFile,
   }
 }

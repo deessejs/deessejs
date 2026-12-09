@@ -21,10 +21,10 @@ import {
   InboxIcon,
   LayoutTemplateIcon,
   MailIcon,
-  PaintbrushIcon,
 } from "lucide-react"
 
 import { NavUser } from "@/components/sidebars/nav-user"
+import { DesignSystemNavigationItems } from "@/components/sidebars/design-system-navigation-items"
 
 const TEMPLATES_HREF = "/admin/templates"
 const SUBMISSIONS_HREF = "/admin/templates/submissions"
@@ -32,7 +32,6 @@ const BLOCKS_HREF = "/admin/blocks"
 const BLOCK_SUBMISSIONS_HREF = "/admin/blocks/submissions"
 const PROJECT_INQUIRIES_HREF = "/admin/project-inquiries"
 const PLAYBOOK_SIGNUPS_HREF = "/admin/playbook"
-const DESIGN_SYSTEM_HREF = "/admin/design-system"
 
 export function AdminSidebar() {
   const pathname = usePathname()
@@ -51,24 +50,7 @@ export function AdminSidebar() {
         <SidebarGroup>
           <SidebarGroupLabel>Catalog</SidebarGroupLabel>
           <SidebarMenu>
-            <SidebarMenuItem>
-              <SidebarMenuButton
-                asChild
-                isActive={pathname.startsWith(DESIGN_SYSTEM_HREF)}
-                tooltip="Design system"
-              >
-                <Link
-                  href={DESIGN_SYSTEM_HREF}
-                  aria-current={
-                    pathname.startsWith(DESIGN_SYSTEM_HREF) ? "page" : undefined
-                  }
-                  onClick={() => setOpenMobile(false)}
-                >
-                  <PaintbrushIcon className="size-4" aria-hidden />
-                  <span>Design system</span>
-                </Link>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
+            <DesignSystemNavigationItems pathname={pathname} onNavigate={() => setOpenMobile(false)} />
             <SidebarMenuItem>
               <SidebarMenuButton
                 asChild
