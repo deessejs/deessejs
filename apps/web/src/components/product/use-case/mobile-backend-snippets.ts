@@ -41,7 +41,7 @@ const betterAuthSessionFile: MobileBackendPillarSnippet = {
 
 export const sessionFromDevice = (token: string) =>
   auth.api.getSession({
-    headers: new Headers({ authorization: \`Bearer ${token}\` }),
+    headers: new Headers({ authorization: \`Bearer \${token}\` }),
   })`,
 }
 

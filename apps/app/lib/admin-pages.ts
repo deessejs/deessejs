@@ -1,4 +1,4 @@
-import { createAdminPages, type AdminPageContext } from "deesse/plugins/admin"
+import { createAdminPages, type AdminPageComponentProps } from "deesse/plugins/admin"
 
 import BlocksPage from "@/components/admin/pages/blocks"
 import BlockSubmissionsPage from "@/components/admin/pages/block-submissions"
@@ -24,9 +24,9 @@ export const adminPages = createAdminPages({
     { path: "blocks/submissions", title: "Block submissions", component: BlockSubmissionsPage, group: "Catalog", order: 30 },
     { path: "design-system", title: "Design system", component: DesignSystemRedirect, group: "Catalog", order: 10 },
     { path: "design-system/new", title: "New design system item", component: DesignSystemNewRedirect, group: "Catalog" },
-    { path: "design-system/:itemId", title: "Design system", component: ({ params }: AdminPageContext) => DesignSystemItemPage({ params: { itemId: String(params.itemId) } }), group: "Catalog" },
-    { path: "design-system/:itemId/new", title: "New design system item", component: ({ params }: AdminPageContext) => DesignSystemNewPage({ params: { itemId: String(params.itemId) } }), group: "Catalog" },
-    { path: "design-system/:itemId/:registryItemId", title: "Edit design system item", component: ({ params }: AdminPageContext) => DesignSystemEditPage({ params: { itemId: String(params.itemId), registryItemId: String(params.registryItemId) } }), group: "Catalog" },
+    { path: "design-system/:itemId", title: "Design system", component: ({ params }: AdminPageComponentProps) => DesignSystemItemPage({ params: { itemId: String(params.itemId) } }), group: "Catalog" },
+    { path: "design-system/:itemId/new", title: "New design system item", component: ({ params }: AdminPageComponentProps) => DesignSystemNewPage({ params: { itemId: String(params.itemId) } }), group: "Catalog" },
+    { path: "design-system/:itemId/:registryItemId", title: "Edit design system item", component: ({ params }: AdminPageComponentProps) => DesignSystemEditPage({ params: { itemId: String(params.itemId), registryItemId: String(params.registryItemId) } }), group: "Catalog" },
     { path: "feature-flags", title: "Feature flags", component: FeatureFlagsPage, group: "Operations", order: 80 },
     { path: "playbook", title: "Playbook signups", component: PlaybookPage, group: "Intake", order: 70 },
     { path: "project-inquiries", title: "Project inquiries", component: ProjectInquiriesPage, group: "Intake", order: 60 },

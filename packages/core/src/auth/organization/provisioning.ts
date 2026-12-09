@@ -1,18 +1,21 @@
-import { and, eq, inArray, lt } from "drizzle-orm"
 import { APIError } from "better-auth/api"
-import { db } from "@workspace/database"
 import {
-  isOrganizationProvisioningStatus,
-  member,
-  organization,
-  organizationProvisioning,
+  claimStaleProvisioningRecovery,
+  createProvisioningOperation,
+  fenceStaleProvisioningOperation,
+  findInFlightProvisioningOperation,
+  findOrganizationProvisioningMembership,
+  findOrganizationProvisioningMetadata,
+  findPendingProvisioningOperation,
+  findProvisioningOperationById,
+  isProvisioningStatus,
   ORGANIZATION_PROVISIONING_STATUS,
-} from "@workspace/database/schema"
-import type {
-  OrganizationProvisioningRow,
-  OrganizationProvisioningStatus,
-} from "@workspace/database/schema"
-
+  releaseProvisioningRecovery,
+  touchProvisioningOperation,
+  transitionProvisioningOperation,
+  type OrganizationProvisioningRow,
+  type OrganizationProvisioningStatus,
+} from "@workspace/database/queries/organization/provisioning"
 import {
   assertOrganizationLogoUrl,
   assertOrganizationName,
@@ -99,7 +102,7 @@ const toOperation = (row: OrganizationProvisioningRow): ProvisioningOperation =>
   userId: row.userId,
   name: row.name,
   slug: row.slug,
-  status: isOrganizationProvisioningStatus(row.status)
+  status: isProvisioningStatus(row.status)
     ? row.status
     : ORGANIZATION_PROVISIONING_STATUS.failed,
   createdAt: row.createdAt,
@@ -110,12 +113,8 @@ const toOperation = (row: OrganizationProvisioningRow): ProvisioningOperation =>
 export const findOperationById = async (
   id: string,
 ): Promise<ProvisioningOperation | null> => {
-  const rows = await db
-    .select()
-    .from(organizationProvisioning)
-    .where(eq(organizationProvisioning.id, id))
-    .limit(1)
-  return rows[0] ? toOperation(rows[0]) : null
+  const row = await findProvisioningOperationById(id)
+  return row ? toOperation(row) : null
 }
 
 /**
@@ -130,20 +129,8 @@ export const findOperationById = async (
 export const findInFlightOperationForUser = async (
   userId: string,
 ): Promise<ProvisioningOperation | null> => {
-  const rows = await db
-    .select()
-    .from(organizationProvisioning)
-    .where(
-      and(
-        eq(organizationProvisioning.userId, userId),
-        inArray(organizationProvisioning.status, [
-          ORGANIZATION_PROVISIONING_STATUS.pending,
-          ORGANIZATION_PROVISIONING_STATUS.superseded,
-        ]),
-      ),
-    )
-    .limit(1)
-  return rows[0] ? toOperation(rows[0]) : null
+  const row = await findInFlightProvisioningOperation(userId)
+  return row ? toOperation(row) : null
 }
 
 /**
@@ -159,22 +146,8 @@ export const findPendingOperation = async (input: {
   userId: string
   slug: string
 }): Promise<ProvisioningOperation | null> => {
-  const rows = await db
-    .select()
-    .from(organizationProvisioning)
-    .where(
-      and(
-        eq(organizationProvisioning.id, input.id),
-        eq(organizationProvisioning.userId, input.userId),
-        eq(
-          organizationProvisioning.status,
-          ORGANIZATION_PROVISIONING_STATUS.pending,
-        ),
-        eq(organizationProvisioning.slug, input.slug),
-      ),
-    )
-    .limit(1)
-  return rows[0] ? toOperation(rows[0]) : null
+  const row = await findPendingProvisioningOperation(input)
+  return row ? toOperation(row) : null
 }
 
 /**
@@ -190,20 +163,7 @@ export const beginOperation = async (input: {
   name: string
   slug: string
 }): Promise<ProvisioningOperation> => {
-  const now = new Date()
-  const rows = await db
-    .insert(organizationProvisioning)
-    .values({
-      id: input.id,
-      userId: input.userId,
-      name: input.name,
-      slug: input.slug,
-      status: ORGANIZATION_PROVISIONING_STATUS.pending,
-      createdAt: now,
-      updatedAt: now,
-    })
-    .returning()
-  const row = rows[0]
+  const row = await createProvisioningOperation(input)
   if (!row) {
     throw new Error("The provisioning operation could not be recorded.")
   }
@@ -221,18 +181,7 @@ export const touchOperation = async (
   id: string,
   slug: string,
 ): Promise<void> => {
-  await db
-    .update(organizationProvisioning)
-    .set({ slug, updatedAt: new Date() })
-    .where(
-      and(
-        eq(organizationProvisioning.id, id),
-        eq(
-          organizationProvisioning.status,
-          ORGANIZATION_PROVISIONING_STATUS.pending,
-        ),
-      ),
-    )
+  await touchProvisioningOperation(id, slug)
 }
 
 /**
@@ -248,24 +197,7 @@ export const fenceStalePendingOperation = async (
   id: string,
   staleBefore: Date,
 ): Promise<boolean> => {
-  const rows = await db
-    .update(organizationProvisioning)
-    .set({
-      status: ORGANIZATION_PROVISIONING_STATUS.superseded,
-      updatedAt: new Date(),
-    })
-    .where(
-      and(
-        eq(organizationProvisioning.id, id),
-        eq(
-          organizationProvisioning.status,
-          ORGANIZATION_PROVISIONING_STATUS.pending,
-        ),
-        lt(organizationProvisioning.updatedAt, staleBefore),
-      ),
-    )
-    .returning({ id: organizationProvisioning.id })
-  return rows.length > 0
+  return fenceStaleProvisioningOperation(id, staleBefore)
 }
 
 /**
@@ -280,21 +212,7 @@ export const claimStaleRecovery = async (
   id: string,
   staleBefore: Date,
 ): Promise<boolean> => {
-  const rows = await db
-    .update(organizationProvisioning)
-    .set({ updatedAt: new Date() })
-    .where(
-      and(
-        eq(organizationProvisioning.id, id),
-        eq(
-          organizationProvisioning.status,
-          ORGANIZATION_PROVISIONING_STATUS.superseded,
-        ),
-        lt(organizationProvisioning.updatedAt, staleBefore),
-      ),
-    )
-    .returning({ id: organizationProvisioning.id })
-  return rows.length > 0
+  return claimStaleProvisioningRecovery(id, staleBefore)
 }
 
 /**
@@ -309,20 +227,7 @@ export const releaseRecovery = async (
   id: string,
   heartbeat: Date,
 ): Promise<boolean> => {
-  const rows = await db
-    .update(organizationProvisioning)
-    .set({ updatedAt: heartbeat })
-    .where(
-      and(
-        eq(organizationProvisioning.id, id),
-        eq(
-          organizationProvisioning.status,
-          ORGANIZATION_PROVISIONING_STATUS.superseded,
-        ),
-      ),
-    )
-    .returning({ id: organizationProvisioning.id })
-  return rows.length > 0
+  return releaseProvisioningRecovery(id, heartbeat)
 }
 
 /**
@@ -337,29 +242,14 @@ export const transitionOperation = async (
   from: OrganizationProvisioningStatus,
   to: OrganizationProvisioningStatus,
 ): Promise<boolean> => {
-  const rows = await db
-    .update(organizationProvisioning)
-    .set({ status: to, updatedAt: new Date() })
-    .where(
-      and(
-        eq(organizationProvisioning.id, id),
-        eq(organizationProvisioning.status, from),
-      ),
-    )
-    .returning({ id: organizationProvisioning.id })
-  return rows.length > 0
+  return transitionProvisioningOperation(id, from, to)
 }
 
 /** The marker the organization carries, read from its own row. */
 export const readOrganizationMarker = async (
   organizationId: string,
 ): Promise<string | null> => {
-  const rows = await db
-    .select({ metadata: organization.metadata })
-    .from(organization)
-    .where(eq(organization.id, organizationId))
-    .limit(1)
-  const raw = rows[0]?.metadata ?? null
+  const raw = await findOrganizationProvisioningMetadata(organizationId)
   return readProvisioningMarker(parseStoredMetadata(raw))
 }
 
@@ -533,15 +423,5 @@ export const findMembership = async (
   organizationId: string,
   userId: string,
 ): Promise<{ role: string } | null> => {
-  const rows = await db
-    .select({ role: member.role })
-    .from(member)
-    .where(
-      and(
-        eq(member.organizationId, organizationId),
-        eq(member.userId, userId),
-      ),
-    )
-    .limit(1)
-  return rows[0] ?? null
+  return findOrganizationProvisioningMembership(organizationId, userId)
 }

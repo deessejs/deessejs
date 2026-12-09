@@ -8,10 +8,9 @@ import { bearer, deviceAuthorization } from "better-auth/plugins"
 import { mcp } from "@better-auth/mcp"
 import { cimd } from "@better-auth/cimd"
 import { fetchClientMetadataResource } from "@better-auth/cimd/node"
-import { db } from "@workspace/database"
+import { createAuthDatabaseAdapter } from "@workspace/database/queries/auth/adapter"
 import { serverEnv } from "@workspace/env/server"
 import { sendAuthEmail, templates } from "@workspace/email"
-import { drizzleAdapter as deesseDrizzleAdapter } from "@deessejs/drizzle-adapter"
 import { createDeesse, plugin as deessePlugin } from "deesse"
 import { admin as deesseAdmin } from "deesse/plugins/admin"
 import { HOST_ALLOWLIST } from "./host-allowlist.js"
@@ -43,7 +42,7 @@ export const AUTH_ISSUER = createAuthIssuer(serverEnv.API_BASE_URL)
  *
  * The list is shared with the Hono CORS layer in
  * `packages/api/src/index.ts` via `packages/core/src/auth/host-allowlist.ts`.
- * Apex entries are load-bearing — see `host-allowlist.ts` for the
+ * Apex entries are load-bearing , see `host-allowlist.ts` for the
  * rationale.
  *
  * See https://better-auth.com/docs/guides/dynamic-base-url.
@@ -139,7 +138,7 @@ const authConfig: BetterAuthOptions = {
     // (and in a few other anti-enumeration paths). The synthetic
     // record is what gets returned in the JSON response, and it
     // must include the admin-plugin fields so the response shape
-    // matches a real user — otherwise the client would observe a
+    // matches a real user , otherwise the client would observe a
     // missing `role` on a real account and a present `role` on a
     // synthetic one, which is itself an enumeration leak.
     //
@@ -147,7 +146,7 @@ const authConfig: BetterAuthOptions = {
     // sign-ups go through the normal create flow and do not pass
     // through this hook. Reading `user.role` on a record that
     // does not have the field would return `undefined`, not throw
-    // — the failure mode this callback prevents is *response
+    // , the failure mode this callback prevents is *response
     // shape drift*, not a runtime crash. The `id` and
     // `...coreFields` are required, `...additionalFields` lets
     // the plugin layer on top, and we set the plugin-owned
@@ -164,7 +163,7 @@ const authConfig: BetterAuthOptions = {
     }),
     // Fire-and-forget for response latency (per Better Auth's timing-attack
     // guidance), but inspect the result asynchronously so failures are
-    // observable. Do not surface to the user — forgot-password must keep
+    // observable. Do not surface to the user , forgot-password must keep
     // its "always succeed" anti-enumeration UX.
     sendResetPassword: async ({ user, url }) => {
       void sendAuthEmail({
@@ -183,7 +182,7 @@ const authConfig: BetterAuthOptions = {
     sendOnSignIn: true,
     // Same pattern as sendResetPassword: fire-and-forget for latency, observe
     // the result asynchronously. Unlike forgot-password, this flow happens
-    // post-authentication — failing here may warrant a user-visible toast
+    // post-authentication , failing here may warrant a user-visible toast
     // in the calling page (e.g. settings/email-form.tsx), but the auth
     // callback itself must not throw to keep Better Auth's contract.
     sendVerificationEmail: async ({ user, url }) => {
@@ -214,7 +213,7 @@ const authConfig: BetterAuthOptions = {
       ? { cookiePrefix: `deessejs-${process.env.DEV_AGENT_WORKTREE_ID}` }
       : {}),
     // 1.7 moved the joins flag out of `experimental`. Behaviour matches
-    // what `experimental.joins: true` did in 1.6.x — the ORM performs
+    // what `experimental.joins: true` did in 1.6.x , the ORM performs
     // JOIN-based hydration instead of N+1 selects. Keep off for
     // adapters that don't ship Drizzle relations, and verify the
     // generated relations cover `deviceCode ↔ user` after regeneration.
@@ -297,7 +296,7 @@ const authConfig: BetterAuthOptions = {
 // type.
 //
 // Design choice, not a runtime regression: every plugin endpoint
-// still works. The cast is *narrow* — it only affects the public
+// still works. The cast is *narrow* , it only affects the public
 // type of the `auth` export. The plugin augmentation (admin →
 // `User.role`, etc.) is still on the instance at runtime; only the
 // static type-flow through `User` is masked. The manual `User`
@@ -331,7 +330,7 @@ const productPlugins = [
 ] as const
 
 export const deesse = createDeesse({
-  database: deesseDrizzleAdapter(db),
+  database: createAuthDatabaseAdapter(),
   auth: authConfig,
   paths: { auth: AUTH_BASE_PATH },
   plugins: productPlugins,
@@ -348,7 +347,7 @@ export const auth = deesse.auth as ReturnType<typeof betterAuth<typeof authConfi
 // `role` / `banned` / `banReason` / `banExpires` fields (the
 // augmentation is the matching fix for the explicit
 // `BetterAuthOptions` annotation on `authConfig`, which widens the
-// inferred `$Infer` chain and drops the plugin-augmented shape —
+// inferred `$Infer` chain and drops the plugin-augmented shape ,
 // see the comment block on `authConfig`); `AuthSession` is the
 // full `{ user, session }` envelope returned by `auth.api.getSession`
 // and the typed client. The legacy re-export of `Session`/`User`

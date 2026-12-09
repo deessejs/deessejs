@@ -11,7 +11,7 @@ import {
  * value at module load. The schema applies the default ("true")
  * when the env var is absent, so this is never undefined. The
  * guard refuses to start the process when the value is "false" AND
- * `NODE_ENV === "production"`, with no exception clause — the
+ * `NODE_ENV === "production"`, with no exception clause , the
  * contract is "production is true", full stop. There is no opt-in
  * variable: any value other than the literal strings "true" and
  * "false" is rejected.

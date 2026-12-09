@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { admin, createAdminPages, matchAdminPage, normalizeAdminPath, resolveAdminPage } from "../../../src/plugins/admin/index.js"
 import { AdminPage, type AdminPageProps } from "../../../src/plugins/admin/next.js"
+import { ClientPage } from "./fixtures/client-page.js"
 
 vi.mock("next/headers", () => ({
   headers: vi.fn(async () => new Headers({ host: "localhost" })),
@@ -207,6 +208,28 @@ describe("AdminPage routing", () => {
       page: pages[1],
       params: { itemId: "components", registryItemId: "card" },
     })
+  })
+
+  it("passes only serializable route props to registered Client Components", async () => {
+    const registration = admin({ pages: [
+      { path: "design-system/:itemId/:registryItemId", title: "Edit", component: ClientPage },
+    ] })
+    const pages = registration.definition.handler(
+      registration.definition.args.parse(registration.args),
+    ).pages
+    const page = await AdminPage({
+      pages,
+      getSession: vi.fn(async () => ({
+        session: { id: "session-1" },
+        user: { id: "user-1", email: "admin@example.test", role: "admin" },
+      })),
+      path: "design-system/components/card",
+      renderLayout: ({ children }) => children,
+    })
+
+    const html = renderToStaticMarkup(page)
+    expect(html).toContain('data-props="params"')
+    expect(html).toContain("card")
   })
 
   it("rejects malformed or repeated dynamic parameter names at registration", () => {

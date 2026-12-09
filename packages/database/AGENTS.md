@@ -6,7 +6,7 @@ The [root guide](../../AGENTS.md) holds the rules that cut across every workspac
 
 ## Service boundary
 
-This is server-side persistence infrastructure. Application workspaces must not import `db`, Drizzle tables or database helpers to perform product operations. Expose those operations through typed API procedures and clients. `packages/core` owns persisted product operations and the Better Auth adapter. `packages/api` uses Core and must not import this package directly. New stateful infrastructure, including cache, follows the same client boundary for applications.
+This is server-side persistence infrastructure. Application workspaces must not import `db`, Drizzle tables or database helpers to perform product operations. Expose those operations through typed API procedures and clients. `packages/database` owns SQL query implementations and the private Better Auth/Deesse adapter factory. Core uses named query entrypoints and that factory to compose product auth and domain behavior. `packages/api` uses Core and must not import this package directly. New stateful infrastructure, including cache, follows the same client boundary for applications.
 
 ## Key files
 
@@ -25,7 +25,7 @@ This is server-side persistence infrastructure. Application workspaces must not 
 
 - **`src/schema/auth.ts` is generated and read-only for contributors.** `pnpm auth:generate` rewrites it from the Better Auth configuration and plugins in `packages/core/src/auth/index.ts`. Never edit it manually, even to add comments or fields. If an auth field is missing, change the Core auth configuration or plugin, regenerate, then create and review the migration with `pnpm db:generate`. See the [Better Auth guide to extending the core schema](https://better-auth.com/docs/concepts/database#extending-core-schema) and the [Core guide](../core/AGENTS.md).
 - **The application tables live in `src/schema/`,** beside the generated auth schema, and `src/schema/index.ts` is the barrel where a new table is exported. The generated file is never edited by hand; a table of the application's own is a file of its own.
-- **The schema barrel is passed whole to the adapter.** Core's auth composition passes the Database schema barrel to the Deesse Drizzle adapter, so a table that is not exported from the barrel does not exist for the adapter.
+- **The schema barrel is passed whole to the adapter.** The Database-owned adapter factory passes its schema barrel to the Deesse Drizzle adapter, so a table that is not exported from the barrel does not exist for the adapter. Core composes this adapter with product auth configuration.
 - **The migrations are generated, never written by hand.** `pnpm db:generate` diffs the schema against the last migration and writes the SQL. `pnpm db:push` syncs the schema directly and is a development-only shortcut.
 - **The baseline is a single migration** in `drizzle/`. The schema generation was made reproducible so the baseline stays valid.
 

@@ -1,6 +1,6 @@
 /**
  * Better Auth basePath. It must match the Hono `/auth/*` mount under the
- * API base path. The auth package cannot import it from `@workspace/api`
+ * API base path. The auth configuration cannot import it from the API workspace
  * because the API package already depends on auth.
  */
 export const AUTH_BASE_PATH = "/api/v1/auth"

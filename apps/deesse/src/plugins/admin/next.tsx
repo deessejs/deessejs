@@ -120,7 +120,7 @@ async function renderMatchedPage(input: {
   if (access === "forbidden") return <AccessDenied />
 
   const PageComponent = page.component as AdminPageComponent
-  const content = <PageComponent {...context} />
+  const content = <PageComponent params={params} />
   if (input.renderLayout) {
     return input.renderLayout({
       children: content,

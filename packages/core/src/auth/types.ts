@@ -1,7 +1,7 @@
 /**
  * Branded types for session-related identifiers.
  *
- * Why: the Better Auth client returns sessions with two string fields —
+ * Why: the Better Auth client returns sessions with two string fields ,
  * `id` (the row id in the `session` table) and `token` (the cookie value
  * sent to the server). Both are `string` in TypeScript, so a function
  * `revokeSession({ token: ... })` will silently accept either at the type
@@ -28,13 +28,13 @@ function brandSessionValue<SessionBrand extends string>(
   return value as SessionBrand
 }
 
-/** The session cookie value — what `revokeSession` and `getSession` use. */
+/** The session cookie value , what `revokeSession` and `getSession` use. */
 export type SessionToken = Brand<string, "SessionToken">
 
 /** The session row primary key in the `session` table. NOT a cookie value. */
 export type SessionRowId = Brand<string, "SessionRowId">
 
-/** The current session marker — what `useSession` returns. */
+/** The current session marker , what `useSession` returns. */
 export type CurrentSessionToken = Brand<string, "CurrentSessionToken">
 
 /**

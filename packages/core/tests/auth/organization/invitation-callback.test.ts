@@ -153,7 +153,7 @@ describe("dispatchInvitationEmail", () => {
   })
 })
 
-describe("sendInvitationEmail — the callback awaits the transport", () => {
+describe("sendInvitationEmail , the callback awaits the transport", () => {
   beforeEach(() => {
     sendOrganizationInvitationEmail.fn.mockReset()
     sendOrganizationInvitationEmail.fn.mockImplementation(

@@ -23,7 +23,7 @@ export const auth = betterAuth({
   // per-request host resolution. Test runs are always local; localhost
   // is included via the NODE_ENV=development branch in the prod config.
   // We pin the object here (instead of importing from src/auth/index.ts) to
-  // keep this file free of the email/transport wiring — the test auth
+  // keep this file free of the email/transport wiring , the test auth
   // intentionally drops those plugins.
   //
   // `fallback` mirrors the production value (http://localhost:3000 in

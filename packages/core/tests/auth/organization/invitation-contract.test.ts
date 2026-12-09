@@ -37,6 +37,19 @@ vi.mock("@workspace/database", async (importOriginal) => ({
   db: probeDb,
 }))
 
+vi.mock("@workspace/database/queries/organization/provisioning", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@workspace/database/queries/organization/provisioning")>()),
+  findPendingProvisioningOperation: async () => ({
+    id: "probe-attempt",
+    userId: "probe-owner",
+    name: "Probe Org",
+    slug: "probe-org",
+    status: "pending",
+    createdAt: new Date(),
+    updatedAt: new Date(),
+  }),
+}))
+
 const { createOrganizationPlugin, organizationPlugin } = await import(
   "../../../src/auth/organization/plugin.js"
 )

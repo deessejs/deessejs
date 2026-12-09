@@ -1,6 +1,4 @@
-import { and, eq } from "drizzle-orm"
-
-import { db, member } from "@workspace/database"
+import { findOrganizationMemberRole } from "@workspace/database/queries/organization/membership"
 import { hasManagingRole } from "./roles.js"
 
 export type StripeBillingAction =
@@ -34,15 +32,9 @@ export async function authorizeOrganizationBilling(
   referenceId: string,
   action: StripeBillingAction
 ): Promise<boolean> {
-  const [membership] = await db
-    .select({ role: member.role })
-    .from(member)
-    .where(
-      and(eq(member.userId, userId), eq(member.organizationId, referenceId))
-    )
-    .limit(1)
+  const role = await findOrganizationMemberRole(userId, referenceId)
 
-  return membership
-    ? canAccessOrganizationBilling(membership.role, action)
+  return role
+    ? canAccessOrganizationBilling(role, action)
     : false
 }

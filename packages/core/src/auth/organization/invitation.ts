@@ -52,8 +52,8 @@ export class InvitationError extends Error {
  *
  * This layer owns only what is specific to a Better Auth
  * invitation: the opaque id, the origin policy on `APP_URL`, and the
- * link it builds. The message itself — subject line, React tree,
- * provider tags — is composed by `sendOrganizationInvitationEmail` in
+ * link it builds. The message itself , subject line, React tree,
+ * provider tags , is composed by `sendOrganizationInvitationEmail` in
  * `@workspace/email`, which is where every other transactional email
  * is built too.
  *
@@ -71,7 +71,7 @@ export async function dispatchInvitationEmail(
     throw new InvitationError("config_invalid", "Invitation id is missing")
   }
 
-  // 2. Validate origin — origin-only, no path/query/fragment/
+  // 2. Validate origin , origin-only, no path/query/fragment/
   //    credentials. The contract is "reject" not "normalize": any
   //    non-origin component is a configuration error. We do not rely
   //    on `URL#origin` to silently discard these components.
@@ -107,7 +107,7 @@ export async function dispatchInvitationEmail(
       )
     }
     // Protocol rule: HTTPS everywhere, except HTTP on loopback
-    // hosts in development. The exception is narrow on purpose —
+    // hosts in development. The exception is narrow on purpose ,
     // it tolerates the local dev server, not arbitrary non-HTTP
     // schemes on a public host. `ftp://localhost` is rejected.
     // `http://example.com` is rejected. `https://localhost` is

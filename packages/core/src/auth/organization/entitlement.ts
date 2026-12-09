@@ -1,10 +1,4 @@
-import { and, asc, eq } from "drizzle-orm"
-import { db } from "@workspace/database"
-import {
-  member,
-  organizationProSeat,
-  subscription,
-} from "@workspace/database/schema"
+import { findOrganizationProEntitlementFacts } from "@workspace/database/queries/organization/provisioning"
 
 export type OrganizationSubscriptionState = {
   plan: string
@@ -38,38 +32,11 @@ export async function hasOrganizationProEntitlement(
   organizationId: string,
   now = new Date()
 ): Promise<boolean> {
-  const [membership] = await db
-    .select({ id: member.id })
-    .from(member)
-    .where(
-      and(eq(member.userId, userId), eq(member.organizationId, organizationId))
-    )
-    .limit(1)
-  if (!membership) return false
+  const facts = await findOrganizationProEntitlementFacts({ userId, organizationId })
+  if (!facts) return false
 
-  const rows = await db
-    .select({
-      plan: subscription.plan,
-      status: subscription.status,
-      billingInterval: subscription.billingInterval,
-      endedAt: subscription.endedAt,
-      cancelAtPeriodEnd: subscription.cancelAtPeriodEnd,
-      periodEnd: subscription.periodEnd,
-      seats: subscription.seats,
-    })
-    .from(subscription)
-    .where(eq(subscription.referenceId, organizationId))
-
-  const active = rows.find((row) => subscriptionGrantsPro(row, now))
+  const active = facts.subscriptions.find((row) => subscriptionGrantsPro(row, now))
   if (!active) return false
-
-  const assigned = await db
-    .select({ memberId: organizationProSeat.memberId })
-    .from(organizationProSeat)
-    .where(eq(organizationProSeat.organizationId, organizationId))
-    .orderBy(asc(organizationProSeat.createdAt), asc(organizationProSeat.id))
-  const seatIndex = assigned.findIndex(
-    (seat) => seat.memberId === membership.id
-  )
+  const seatIndex = facts.assignedMemberIds.indexOf(facts.membershipId)
   return seatIndex >= 0 && seatIndex < (active.seats ?? 0)
 }

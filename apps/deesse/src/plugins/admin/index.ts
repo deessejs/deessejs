@@ -13,9 +13,14 @@ export type AdminPageContext = {
   readonly params: Readonly<Record<string, string | string[]>>
 }
 
+/** Props passed to a registered page component across the Next.js RSC boundary. */
+export type AdminPageComponentProps = {
+  readonly params: Readonly<Record<string, string | string[]>>
+}
+
 export type AdminPageComponent =
   | ComponentType<Record<never, never>>
-  | ((props: AdminPageContext) => ReactNode | Promise<ReactNode>)
+  | ((props: AdminPageComponentProps) => ReactNode | Promise<ReactNode>)
 export type AdminOverviewDefinition = {
   readonly path: ""
   readonly title: string
