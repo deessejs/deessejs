@@ -3,6 +3,9 @@ import { readFileSync } from "node:fs"
 import { beforeAll, describe, expect, it } from "vitest"
 import { GET, OPTIONS, POST } from "../app/api/[[...route]]/route"
 import { serverEnv } from "@workspace/env/server"
+import { api as productApi } from "@workspace/api"
+import { API_AUTH_PATH, API_RPC_PATH } from "@workspace/api/base-path"
+import { auth } from "@workspace/auth"
 
 const request = (path: string, method = "GET", init: RequestInit = {}) =>
   new Request(`https://app.deessejs.com${path}`, { method, ...init })
@@ -14,14 +17,90 @@ type SessionFixture = {
   token: string
 }
 
+type AuthParityFixture = {
+  password: string
+  organizationId: string
+  organizationSlug: string
+  users: Record<string, { id: string; email: string }>
+}
+
 const sessionFixturePath = process.env.FIRST_PARTY_PARITY_FIXTURE_FILE
+const authFixturePath = process.env.FIRST_PARTY_AUTH_FIXTURE_FILE
 const hasSessionFixture = Boolean(
   process.env.FIRST_PARTY_READY_DATABASE === "true" && sessionFixturePath,
+)
+const hasAuthFixture = Boolean(
+  process.env.FIRST_PARTY_READY_DATABASE === "true" && authFixturePath,
 )
 
 const readSessionFixture = (): SessionFixture => {
   if (!sessionFixturePath) throw new Error("First-party session fixture is missing")
   return JSON.parse(readFileSync(sessionFixturePath, "utf8")) as SessionFixture
+}
+
+const readAuthFixture = (): AuthParityFixture => {
+  if (!authFixturePath) throw new Error("First-party auth fixture is missing")
+  return JSON.parse(readFileSync(authFixturePath, "utf8")) as AuthParityFixture
+}
+
+const postJsonRequest = (
+  path: string,
+  value: unknown,
+  options: { cookie?: string; requestId?: string } = {},
+) => {
+  const headers = new Headers({
+    "content-type": "application/json",
+    origin: "https://app.deessejs.com",
+  })
+  if (options.cookie) headers.set("cookie", options.cookie)
+  if (options.requestId) headers.set("x-request-id", options.requestId)
+  return request(path, "POST", { headers, body: JSON.stringify(value) })
+}
+
+const cookieHeader = (response: Response): string =>
+  response.headers
+    .getSetCookie()
+    .map((cookie) => cookie.split(";", 1)[0])
+    .join("; ")
+
+const normalizedSetCookies = (response: Response) =>
+  response.headers
+    .getSetCookie()
+    .map((cookie) => {
+      const [pair, ...rawAttributes] = cookie.split(";")
+      const name = pair?.split("=", 1)[0] ?? ""
+      const attributes = rawAttributes
+        .map((rawAttribute) => {
+          const [rawName, ...rawValue] = rawAttribute.trim().split("=")
+          const name = rawName?.toLowerCase() ?? ""
+          if (name === "expires") return "expires=<set>"
+          return rawValue.length > 0
+            ? `${name}=${rawValue.join("=").toLowerCase()}`
+            : name
+        })
+        .sort()
+      return { name, attributes }
+    })
+    .sort((left, right) => left.name.localeCompare(right.name))
+
+const normalizedSignInBody = (body: Record<string, unknown>) => ({
+  ...body,
+  token: typeof body.token === "string" ? "<session-token>" : body.token,
+})
+
+const assertProductBaselineMatch = async (
+  catchAllResponse: Response,
+  productResponse: Response,
+  expectedRequestId?: string,
+) => {
+  expect(catchAllResponse.status).toBe(productResponse.status)
+  await expect(catchAllResponse.clone().json()).resolves.toEqual(
+    await productResponse.clone().json(),
+  )
+  if (expectedRequestId) {
+    expect(catchAllResponse.headers.get("x-request-id")).toBe(expectedRequestId)
+    expect(productResponse.headers.get("x-request-id")).toBe(expectedRequestId)
+  }
 }
 
 const sessionCookie = (token: string): string => {
@@ -63,16 +142,30 @@ describe("RFC v213 first-party composition acceptance matrix", () => {
     expect(warmup.status).toBe(200)
   }, 30_000)
 
+  const completedRows = new Set<string>([
+    acceptanceMatrix[0][0],
+    acceptanceMatrix[1][0],
+    acceptanceMatrix[4][0],
+    acceptanceMatrix[5][0],
+  ])
+
   for (const [requestDescription, requiredOutcome] of acceptanceMatrix) {
+    if (completedRows.has(requestDescription)) continue
     it.todo(`${requestDescription}: ${requiredOutcome}`)
   }
 
   it("routes session reads through the catch-all without creating a session", async () => {
     const response = await GET(request("/api/v1/auth/get-session"))
+    const productResponse = await auth.handler(
+      request("/api/v1/auth/get-session"),
+    )
 
     expect(response.status).toBe(200)
+    expect(response.status).toBe(productResponse.status)
     await expect(response.json()).resolves.toBeNull()
+    await expect(productResponse.json()).resolves.toBeNull()
     expect(response.headers.get("set-cookie")).toBeNull()
+    expect(productResponse.headers.get("set-cookie")).toBeNull()
   })
 
   it.skipIf(!hasSessionFixture)(
@@ -135,6 +228,255 @@ describe("RFC v213 first-party composition acceptance matrix", () => {
       await expect(denied.json()).resolves.toMatchObject({
         json: { code: "UNAUTHORIZED", status: 401 },
       })
+    },
+  )
+
+  it.skipIf(!hasAuthFixture)(
+    "matches product email sign-in, session continuity, and sign-out through the catch-all",
+    async () => {
+      const fixture = readAuthFixture()
+      const owner = fixture.users.owner
+      if (!owner) throw new Error("The auth fixture owner is missing")
+      const signInPath = `${API_AUTH_PATH}/sign-in/email`
+      const signOutPath = `${API_AUTH_PATH}/sign-out`
+      const sessionPath = `${API_AUTH_PATH}/get-session`
+      const signInBody = {
+        email: owner.email,
+        password: fixture.password,
+        rememberMe: true,
+      }
+
+      const catchAllSignIn = await POST(postJsonRequest(signInPath, signInBody))
+      const productSignIn = await auth.handler(
+        postJsonRequest(signInPath, signInBody),
+      )
+      expect(catchAllSignIn.status).toBe(200)
+      expect(catchAllSignIn.status).toBe(productSignIn.status)
+      const catchAllSignInBody = (await catchAllSignIn.json()) as Record<
+        string,
+        unknown
+      >
+      const productSignInBody = (await productSignIn.json()) as Record<
+        string,
+        unknown
+      >
+      expect(normalizedSignInBody(catchAllSignInBody)).toEqual(
+        normalizedSignInBody(productSignInBody),
+      )
+      expect(catchAllSignInBody.user).toMatchObject({
+        id: owner.id,
+        email: owner.email,
+        role: "user",
+      })
+
+      const catchAllCookie = cookieHeader(catchAllSignIn)
+      const productCookie = cookieHeader(productSignIn)
+      expect(catchAllCookie).toContain("better-auth.session_token=")
+      expect(productCookie).toContain("better-auth.session_token=")
+      expect(normalizedSetCookies(catchAllSignIn)).toEqual(
+        normalizedSetCookies(productSignIn),
+      )
+      expect(normalizedSetCookies(catchAllSignIn)).toContainEqual({
+        name: "better-auth.session_token",
+        attributes: expect.arrayContaining(["httponly", "path=/", "samesite=lax"]),
+      })
+
+      const catchAllSession = await GET(
+        request(sessionPath, "GET", { headers: { cookie: catchAllCookie } }),
+      )
+      const repeatedCatchAllSession = await GET(
+        request(sessionPath, "GET", { headers: { cookie: catchAllCookie } }),
+      )
+      const productSession = await auth.handler(
+        request(sessionPath, "GET", { headers: { cookie: catchAllCookie } }),
+      )
+      expect(catchAllSession.status).toBe(200)
+      await expect(catchAllSession.clone().json()).resolves.toMatchObject({
+        user: { id: owner.id, email: owner.email, role: "user" },
+        session: { userId: owner.id },
+      })
+      await assertProductBaselineMatch(catchAllSession, productSession)
+      await expect(repeatedCatchAllSession.json()).resolves.toEqual(
+        await productSession.clone().json(),
+      )
+
+      const catchAllSignOut = await POST(
+        postJsonRequest(signOutPath, {}, { cookie: catchAllCookie }),
+      )
+      const productSignOut = await auth.handler(
+        postJsonRequest(signOutPath, {}, { cookie: productCookie }),
+      )
+      expect(catchAllSignOut.status).toBe(200)
+      await assertProductBaselineMatch(catchAllSignOut, productSignOut)
+      expect(normalizedSetCookies(catchAllSignOut)).toEqual(
+        normalizedSetCookies(productSignOut),
+      )
+      expect(
+        normalizedSetCookies(catchAllSignOut).find(
+          (cookie) => cookie.name === "better-auth.session_token",
+        )?.attributes,
+      ).toContain("max-age=0")
+
+      const signedOutSession = await GET(
+        request(sessionPath, "GET", { headers: { cookie: catchAllCookie } }),
+      )
+      const baselineSignedOutSession = await auth.handler(
+        request(sessionPath, "GET", { headers: { cookie: productCookie } }),
+      )
+      expect(signedOutSession.status).toBe(200)
+      await assertProductBaselineMatch(signedOutSession, baselineSignedOutSession)
+      await expect(signedOutSession.json()).resolves.toBeNull()
+    },
+  )
+
+  it.skipIf(!hasAuthFixture)(
+    "matches organization read authorization for member, non-member, and insufficient role",
+    async () => {
+      const fixture = readAuthFixture()
+      const { owner, member, outsider } = fixture.users
+      if (!owner || !member || !outsider) {
+        throw new Error("The auth fixture is missing an organization actor")
+      }
+      const signIn = async (user: { email: string }) => {
+        const response = await POST(
+          postJsonRequest(`${API_AUTH_PATH}/sign-in/email`, {
+            email: user.email,
+            password: fixture.password,
+            rememberMe: true,
+          }),
+        )
+        expect(response.status).toBe(200)
+        return cookieHeader(response)
+      }
+      const ownerCookie = await signIn(owner)
+      const memberCookie = await signIn(member)
+      const outsiderCookie = await signIn(outsider)
+      const ownerSessionBefore = await GET(
+        request(`${API_AUTH_PATH}/get-session`, "GET", {
+          headers: { cookie: ownerCookie },
+        }),
+      )
+      expect(ownerSessionBefore.status).toBe(200)
+      await expect(ownerSessionBefore.clone().json()).resolves.toMatchObject({
+        user: { id: owner.id, email: owner.email },
+      })
+
+      const compareRpc = async (
+        procedure: "bySlug" | "settings",
+        cookie: string | undefined,
+        expectedStatus: number,
+        requestId: string,
+      ) => {
+        const path = `${API_RPC_PATH}/organization/${procedure}`
+        const input = { json: { slug: fixture.organizationSlug } }
+        const options = { requestId, ...(cookie ? { cookie } : {}) }
+        const catchAllResponse = await POST(
+          postJsonRequest(path, input, options),
+        )
+        const productResponse = await productApi.fetch(
+          postJsonRequest(path, input, options),
+        )
+        expect(catchAllResponse.status).toBe(expectedStatus)
+        await assertProductBaselineMatch(
+          catchAllResponse,
+          productResponse,
+          requestId,
+        )
+        return catchAllResponse
+      }
+
+      const ownerRead = await compareRpc(
+        "bySlug",
+        ownerCookie,
+        200,
+        "pr724-org-owner-read",
+      )
+      await expect(ownerRead.json()).resolves.toMatchObject({
+        json: {
+          id: fixture.organizationId,
+          slug: fixture.organizationSlug,
+          role: "owner",
+        },
+      })
+      const memberRead = await compareRpc(
+        "bySlug",
+        memberCookie,
+        200,
+        "pr724-org-member-read",
+      )
+      await expect(memberRead.json()).resolves.toMatchObject({
+        json: { id: fixture.organizationId, role: "member" },
+      })
+
+      const ownerSettings = await compareRpc(
+        "settings",
+        ownerCookie,
+        200,
+        "pr724-org-owner-settings",
+      )
+      await expect(ownerSettings.json()).resolves.toMatchObject({
+        json: { id: fixture.organizationId, role: "owner" },
+      })
+      const memberSettings = await compareRpc(
+        "settings",
+        memberCookie,
+        403,
+        "pr724-org-member-settings-denied",
+      )
+      await expect(memberSettings.json()).resolves.toMatchObject({
+        json: {
+          code: "ORGANIZATION_ACCESS_DENIED",
+          status: 403,
+        },
+      })
+      const outsiderRead = await compareRpc(
+        "bySlug",
+        outsiderCookie,
+        403,
+        "pr724-org-non-member-denied",
+      )
+      await expect(outsiderRead.json()).resolves.toMatchObject({
+        json: {
+          code: "ORGANIZATION_ACCESS_DENIED",
+          status: 403,
+        },
+      })
+      const anonymousRead = await compareRpc(
+        "bySlug",
+        undefined,
+        401,
+        "pr724-org-anonymous-denied",
+      )
+      await expect(anonymousRead.json()).resolves.toMatchObject({
+        json: { code: "UNAUTHORIZED", status: 401 },
+      })
+
+      const ownerReadAfterDenials = await compareRpc(
+        "bySlug",
+        ownerCookie,
+        200,
+        "pr724-org-owner-read-after-denials",
+      )
+      await expect(ownerReadAfterDenials.json()).resolves.toMatchObject({
+        json: { id: fixture.organizationId, role: "owner" },
+      })
+      const memberReadAfterDenials = await compareRpc(
+        "bySlug",
+        memberCookie,
+        200,
+        "pr724-org-member-read-after-denials",
+      )
+      await expect(memberReadAfterDenials.json()).resolves.toMatchObject({
+        json: { id: fixture.organizationId, role: "member" },
+      })
+      const ownerSessionAfter = await GET(
+        request(`${API_AUTH_PATH}/get-session`, "GET", {
+          headers: { cookie: ownerCookie },
+        }),
+      )
+      await expect(ownerSessionAfter.json()).resolves.toEqual(
+        await ownerSessionBefore.json(),
+      )
     },
   )
 

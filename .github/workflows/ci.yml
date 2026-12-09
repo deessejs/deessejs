@@ -354,11 +354,15 @@ jobs:
       - name: Seed the catch-all session parity fixture
         run: node packages/api/tests/fixtures/first-party-session.mjs seed "$RUNNER_TEMP/pr724-session.json"
 
+      - name: Seed the email and organization parity fixture
+        run: node packages/api/tests/fixtures/first-party-session.mjs seed-auth "$RUNNER_TEMP/pr724-auth.json"
+
       - name: Verify the Next catch-all with a valid Better Auth session
         run: pnpm --filter app exec vitest run tests/cors-preflight.test.ts tests/first-party-composition.test.ts --maxWorkers=1
         env:
           FIRST_PARTY_PARITY_DATABASE_URL: ${{ env.API_TEST_DATABASE_URL }}
           FIRST_PARTY_PARITY_FIXTURE_FILE: ${{ runner.temp }}/pr724-session.json
+          FIRST_PARTY_AUTH_FIXTURE_FILE: ${{ runner.temp }}/pr724-auth.json
 
       - name: Remove the catch-all session parity fixture
         if: always()
@@ -367,6 +371,10 @@ jobs:
           if [ -f "$RUNNER_TEMP/pr724-session.json" ]; then
             node packages/api/tests/fixtures/first-party-session.mjs cleanup "$RUNNER_TEMP/pr724-session.json"
             rm -f "$RUNNER_TEMP/pr724-session.json"
+          fi
+          if [ -f "$RUNNER_TEMP/pr724-auth.json" ]; then
+            node packages/api/tests/fixtures/first-party-session.mjs cleanup "$RUNNER_TEMP/pr724-auth.json"
+            rm -f "$RUNNER_TEMP/pr724-auth.json"
           fi
 
       - name: Run CLI end-to-end tests

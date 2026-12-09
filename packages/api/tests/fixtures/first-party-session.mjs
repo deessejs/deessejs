@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto"
 import { readFile, writeFile } from "node:fs/promises"
+import { hashPassword } from "better-auth/crypto"
 import postgres from "postgres"
 
 const [action, fixturePath] = process.argv.slice(2)
@@ -57,9 +58,95 @@ if (action === "validate") {
         JSON.stringify({ userId, email, sessionId, token }),
         { mode: 0o600 },
       )
+    } else if (action === "seed-auth") {
+      const fixture = {
+        password: `Pr724-${randomUUID()}-Local!`,
+        organizationId: `pr724-org-${randomUUID()}`,
+        organizationSlug: `pr724-${randomUUID()}`,
+        users: {},
+      }
+      const createdUserIds = []
+      let organizationCreated = false
+
+      try {
+        const createUser = async (label) => {
+          const userId = `pr724-auth-${randomUUID()}`
+          const email = `pr724-${label}-${randomUUID()}@example.invalid`
+          const now = new Date()
+          const passwordHash = await hashPassword(fixture.password)
+          await sql`
+            INSERT INTO "user" (
+              id, name, email, email_verified, created_at, updated_at,
+              role, banned, ban_reason, ban_expires
+            ) VALUES (
+              ${userId}, ${`PR 724 ${label}`}, ${email}, true, ${now}, ${now},
+              ${"user"}, false, null, null
+            )
+          `
+          createdUserIds.push(userId)
+          await sql`
+            INSERT INTO "account" (
+              id, account_id, provider_id, user_id, password, created_at, updated_at
+            ) VALUES (
+              ${`pr724-account-${randomUUID()}`}, ${userId}, ${"credential"},
+              ${userId}, ${passwordHash}, ${now}, ${now}
+            )
+          `
+          fixture.users[label] = { id: userId, email }
+        }
+
+        await createUser("owner")
+        await createUser("member")
+        await createUser("outsider")
+
+        const now = new Date()
+        await sql`
+          INSERT INTO "organization" (id, name, slug, logo, created_at, metadata)
+          VALUES (
+            ${fixture.organizationId}, ${"PR 724 parity organization"},
+            ${fixture.organizationSlug}, null, ${now}, null
+          )
+        `
+        organizationCreated = true
+
+        await sql`
+          INSERT INTO "member" (id, organization_id, user_id, role, created_at)
+          VALUES
+            (${`pr724-member-${randomUUID()}`}, ${fixture.organizationId}, ${fixture.users.owner.id}, ${"owner"}, ${now}),
+            (${`pr724-member-${randomUUID()}`}, ${fixture.organizationId}, ${fixture.users.member.id}, ${"member"}, ${now})
+        `
+
+        await writeFile(fixturePath, JSON.stringify(fixture), { mode: 0o600 })
+      } catch (error) {
+        if (organizationCreated) {
+          await sql`DELETE FROM "organization" WHERE id = ${fixture.organizationId}`
+        }
+        if (createdUserIds.length > 0) {
+          await sql`DELETE FROM "user" WHERE id = ANY(${createdUserIds})`
+        }
+        throw error
+      }
     } else if (action === "cleanup") {
       try {
         const fixture = JSON.parse(await readFile(fixturePath, "utf8"))
+        if (typeof fixture.organizationId === "string") {
+          await sql`DELETE FROM "organization" WHERE id = ${fixture.organizationId}`
+        }
+        if (Array.isArray(fixture.users)) {
+          const userIds = fixture.users
+            .map((user) => user?.id)
+            .filter((userId) => typeof userId === "string")
+          if (userIds.length > 0) {
+            await sql`DELETE FROM "user" WHERE id = ANY(${userIds})`
+          }
+        } else if (fixture.users && typeof fixture.users === "object") {
+          const userIds = Object.values(fixture.users)
+            .map((user) => user?.id)
+            .filter((userId) => typeof userId === "string")
+          if (userIds.length > 0) {
+            await sql`DELETE FROM "user" WHERE id = ANY(${userIds})`
+          }
+        }
         if (typeof fixture.userId === "string") {
           await sql`DELETE FROM "user" WHERE id = ${fixture.userId}`
         }
@@ -68,7 +155,7 @@ if (action === "validate") {
       }
     } else {
       throw new Error(
-        "Usage: first-party-session.mjs seed|cleanup|validate [fixture-file]",
+        "Usage: first-party-session.mjs seed|seed-auth|cleanup|validate [fixture-file]",
       )
     }
   } finally {
