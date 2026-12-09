@@ -44,7 +44,7 @@ export interface TemplatePublicationReviewTransaction {
   findUserRole(userId: string): Promise<string | null>
   findPendingPublicationTemplateId(publicationId: string): Promise<string | null>
   findPublicationTemplateId(publicationId: string): Promise<string | null>
-  lockTemplateById(templateId: string): Promise<void>
+  lockTemplateById(templateId: string): Promise<boolean>
   listCurrentPublicationImages(templateId: string): Promise<Array<{ imageObjectId: string | null }>>
   supersedeCurrentPublications(templateId: string, publicationState: "superseded"): Promise<void>
   lockPendingPublication(publicationId: string): Promise<{ id: string; imageObjectId: string | null } | null>
@@ -100,12 +100,13 @@ export async function withTemplatePublicationReview<T>(
       return target?.templateId ?? null
     },
     async lockTemplateById(templateId) {
-      await tx
-        .select({ id: templates.id })
+      const [template] = await tx
+        .select({ archivedAt: templates.archivedAt })
         .from(templates)
         .where(eq(templates.id, templateId))
         .for("update")
         .limit(1)
+      return template !== undefined && template.archivedAt === null
     },
     async listCurrentPublicationImages(templateId) {
       return tx

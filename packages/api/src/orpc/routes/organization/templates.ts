@@ -13,6 +13,7 @@ import {
   submitOrganizationTemplate,
   unpublishOrganizationTemplate,
   withdrawOrganizationTemplateSubmission,
+  archiveOrganizationTemplate,
 } from "@workspace/core/templates"
 import { findOrganizationForMember } from "@workspace/core/organization"
 import { authGuard } from "../../auth-middleware.js"
@@ -346,6 +347,38 @@ export const permanentlyDeleteDraft = base
     return { id: result.id }
   })
 
+export const archive = base
+  .input(
+    z.object({
+      organizationSlug: z.string().min(1),
+      templateId: z.string().uuid(),
+    })
+  )
+  .errors(accessDeniedErrors)
+  .use(authGuard)
+  .use(async (options, input) => {
+    const org = await resolveOrganizationForInput(
+      options.context.user.id,
+      input.organizationSlug
+    )
+    if (!org) throw options.errors.ORGANIZATION_ACCESS_DENIED()
+    return options.next({
+      context: { ...options.context, organization: org },
+    })
+  })
+  .output(z.object({ id: z.string().uuid() }))
+  .handler(async ({ context, input, errors }) => {
+    const result = await archiveOrganizationTemplate({
+      userId: context.user.id,
+      organizationId: context.organization.id,
+      templateId: input.templateId,
+    })
+    if (result.kind === "forbidden")
+      throw errors.ORGANIZATION_ACCESS_DENIED()
+    if (result.kind === "not-found") throw new ORPCError("NOT_FOUND")
+    return { id: result.id }
+  })
+
 const unpublishInput = z.object({
   organizationSlug: z.string().min(1),
   templateId: z.string().uuid(),
@@ -394,5 +427,6 @@ export const organizationTemplatesRouter = {
   submit,
   withdraw,
   permanentlyDeleteDraft,
+  archive,
   unpublish,
 }

@@ -16,6 +16,7 @@ export function ConfirmManagedDraftDeletionDialog({
   templateName,
   submitting,
   error,
+  mode = "draft",
   onConfirm,
 }: {
   open: boolean
@@ -23,17 +24,22 @@ export function ConfirmManagedDraftDeletionDialog({
   templateName: string | null
   submitting: boolean
   error: string | null
+  mode?: "draft" | "archive"
   onConfirm: () => void | Promise<void>
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Permanently delete draft?</DialogTitle>
+          <DialogTitle>
+            {mode === "archive" ? "Delete template?" : "Permanently delete draft?"}
+          </DialogTitle>
           <DialogDescription>
-            {templateName
-              ? `${templateName} will be permanently deleted. Only managed drafts without publication history, releases, images, uploads, repository snapshots, or other stored references can be deleted.`
-              : "Permanently delete this eligible managed draft."}
+            {mode === "archive"
+              ? `${templateName ?? "This template"} will be hidden from your dashboard and future catalog listings and installs. Existing downloads and projects are unaffected. Publication history and stored release artifacts are retained, and this slug stays reserved. This cannot be undone in the dashboard.`
+              : templateName
+                ? `${templateName} will be permanently deleted. Only managed drafts without publication history, releases, images, uploads, repository snapshots, or other stored references can be deleted.`
+                : "Permanently delete this eligible managed draft."}
           </DialogDescription>
         </DialogHeader>
         {error ? (
@@ -56,7 +62,11 @@ export function ConfirmManagedDraftDeletionDialog({
             disabled={submitting || !templateName}
             onClick={() => void onConfirm()}
           >
-            {submitting ? "Deleting…" : "Delete permanently"}
+            {submitting
+              ? "Deleting…"
+              : mode === "archive"
+                ? "Delete template"
+                : "Delete permanently"}
           </Button>
         </DialogFooter>
       </DialogContent>

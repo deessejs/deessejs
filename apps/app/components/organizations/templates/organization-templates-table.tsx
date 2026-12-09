@@ -107,7 +107,7 @@ export function OrganizationTemplatesTable({
           canManage={canManage}
           onRequestPublication={actions.requestPublication}
           onWithdrawPublication={(id) => void actions.withdrawPublication(id)}
-          onDeleteDraft={actions.requestDraftDeletion}
+          onDeleteTemplate={actions.requestDraftDeletion}
           onUnpublishPublication={actions.setUnpublishTemplate}
         />
       )}
@@ -136,6 +136,7 @@ export function OrganizationTemplatesTable({
           if (!open && !actions.deleteSubmitting) actions.setDraftToDelete(null)
         }}
         templateName={actions.draftToDelete?.name ?? null}
+        mode={actions.deleteMode}
         submitting={actions.deleteSubmitting}
         error={actions.deleteError}
         onConfirm={actions.permanentlyDeleteDraft}

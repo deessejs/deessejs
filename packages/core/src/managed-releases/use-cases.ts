@@ -240,6 +240,16 @@ async function managedResolutionRequirement(kind: "template" | "block", slug: st
 export async function resolveManagedRelease(input: { kind: "template" | "block"; slug: string; organizationSlug?: string; version?: string; userId?: string; activeOrganizationId?: string | null }) {
   const ownerType = input.organizationSlug ? "organization" : "platform"
   const organizationId = await organizationScope(input.organizationSlug, input.userId)
+  if (
+    input.kind === "template" &&
+    !(await findManagedTemplateReleaseRequirement({
+      slug: input.slug,
+      ownerType,
+      ...(organizationId ? { organizationId } : {}),
+    }))
+  ) {
+    return { release: null, requiresManaged: ownerType === "organization" }
+  }
   const requirement = await managedResolutionRequirement(input.kind, input.slug, ownerType, organizationId)
   const hasPro = await callerHasActivePro(input.userId, input.activeOrganizationId)
   if (!organizationId && requirement.paid && !hasPro) {

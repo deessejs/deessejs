@@ -6,6 +6,7 @@ import {
   createAdminPlatformTemplate,
   listAdminPlatformTemplatesForCaller,
   updateAdminPlatformTemplate,
+  archivePlatformTemplate,
   deletePlatformTemplateDraft,
 } from "@workspace/core/templates"
 import { adminProcedure } from "../../admin-middleware.js"
@@ -191,9 +192,23 @@ export const permanentlyDeleteDraft = adminProcedure
     return { id: result.id }
   })
 
+export const archive = adminProcedure
+  .input(z.object({ id: z.string().uuid() }))
+  .output(z.object({ id: z.string().uuid() }))
+  .handler(async ({ context, input }) => {
+    const result = await archivePlatformTemplate({
+      userId: context.user.id,
+      templateId: input.id,
+    })
+    if (result.kind === "forbidden") throw new ORPCError("FORBIDDEN")
+    if (result.kind === "not-found") throw new ORPCError("NOT_FOUND")
+    return { id: result.id }
+  })
+
 export const adminTemplatesRouter = {
   list,
   create,
   update,
+  archive,
   permanentlyDeleteDraft,
 }

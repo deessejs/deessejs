@@ -1,11 +1,11 @@
-import { and, eq, lte } from "drizzle-orm"
+import { and, eq, isNull, lte } from "drizzle-orm"
 
 import { db } from "../../client.js"
 
 import { member, storageObjects, templateImageUploads, templatePublications, templates, user } from "../../schema/index.js"
 
 export async function findTemplateImageTarget(templateId: string) {
-  const [row] = await db.select({ id: templates.id, ownerType: templates.ownerType, organizationId: templates.organizationId, imageObjectId: templates.imageObjectId }).from(templates).where(eq(templates.id, templateId)).limit(1)
+  const [row] = await db.select({ id: templates.id, ownerType: templates.ownerType, organizationId: templates.organizationId, imageObjectId: templates.imageObjectId }).from(templates).where(and(eq(templates.id, templateId), isNull(templates.archivedAt))).limit(1)
   return row ?? null
 }
 
@@ -62,7 +62,7 @@ async function markImageObjectForCleanup(tx: Parameters<Parameters<typeof db.tra
 
 export async function completeTemplateImageUpload(input: { templateId: string; uploadId: string; objectId: string; byteSize: number; verifiedAt: Date }): Promise<void> {
   await db.transaction(async (tx) => {
-    const [template] = await tx.select({ imageObjectId: templates.imageObjectId }).from(templates).where(eq(templates.id, input.templateId)).for("update").limit(1)
+    const [template] = await tx.select({ imageObjectId: templates.imageObjectId }).from(templates).where(and(eq(templates.id, input.templateId), isNull(templates.archivedAt))).for("update").limit(1)
     if (!template) throw new Error("TEMPLATE_IMAGE_NOT_FOUND")
     const previousId = template.imageObjectId
     await tx.update(storageObjects).set({ state: "ready", contentType: "image/webp", byteSize: input.byteSize, verifiedAt: input.verifiedAt }).where(eq(storageObjects.id, input.objectId))
