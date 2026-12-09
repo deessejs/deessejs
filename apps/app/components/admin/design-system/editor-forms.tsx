@@ -133,8 +133,8 @@ export function SourceField({
         </div>
         <Button type="button" variant="outline" disabled={locked} onClick={onAddFile}>Add file</Button>
       </div>
-      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Registry source files">
-        {files.map((entry, index) => <Button key={entry.path} type="button" role="tab" aria-selected={activeFile === index} variant={activeFile === index ? "secondary" : "outline"} size="sm" onClick={() => onSelectFile(index)}>{entry.path}</Button>)}
+      <div className="flex min-w-0 flex-wrap gap-2" role="tablist" aria-label="Registry source files">
+        {files.map((entry, index) => <Button key={entry.path} type="button" role="tab" aria-selected={activeFile === index} variant={activeFile === index ? "secondary" : "outline"} size="sm" className="max-w-full min-w-0 overflow-hidden text-ellipsis" onClick={() => onSelectFile(index)}>{entry.path}</Button>)}
       </div>
       {file && <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_12rem_auto]">
         <label className="flex flex-col gap-1 text-sm">Path<Input value={file.path} readOnly={locked} onChange={(event) => onUpdatePath(event.target.value)} /></label>
