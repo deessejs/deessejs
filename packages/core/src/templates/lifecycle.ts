@@ -9,8 +9,6 @@ export type TemplateDeleteScope =
       organizationId: string
     }
 
-export type TemplateArchiveScope = TemplateDeleteScope
-
 async function deleteDraftInTransaction(
   transaction: TemplateDeletionTransaction,
   scope: TemplateDeleteScope

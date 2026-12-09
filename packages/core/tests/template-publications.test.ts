@@ -32,7 +32,7 @@ describe("template publication Core use cases", () => {
     transaction.findUserRole.mockResolvedValue("admin")
     transaction.findPendingPublicationTemplateId.mockResolvedValue("template-1")
     transaction.findPublicationTemplateId.mockResolvedValue("template-1")
-    transaction.lockTemplateById.mockResolvedValue(undefined)
+    transaction.lockTemplateById.mockResolvedValue(true)
     transaction.listCurrentPublicationImages.mockResolvedValue([])
     transaction.supersedeCurrentPublications.mockResolvedValue(undefined)
     transaction.lockPendingPublication.mockResolvedValue({ id: "publication-1", imageObjectId: "image-1" })

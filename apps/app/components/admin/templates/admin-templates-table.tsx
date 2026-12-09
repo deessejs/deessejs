@@ -57,7 +57,7 @@ export function AdminTemplatesTable({
       toast.success(
         deleteMode === "draft"
           ? "Draft permanently deleted"
-          : "Template deleted"
+          : "Template removed from dashboard"
       )
       router.refresh()
     } catch (cause) {

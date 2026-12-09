@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm"
+import { and, eq, isNull } from "drizzle-orm"
 
 import { alias } from "drizzle-orm/pg-core"
 
@@ -68,6 +68,7 @@ export async function findOfficialTemplateImage(objectId: string) {
     .where(and(
       eq(templates.imageObjectId, objectId),
       eq(templates.ownerType, "platform"),
+      isNull(templates.archivedAt),
       eq(storageObjects.state, "ready")
     ))
     .limit(1)
@@ -83,6 +84,7 @@ export async function findRepositoryPreviewImage(objectId: string) {
     .where(and(
       eq(templateRepositorySnapshots.previewImageObjectId, objectId),
       eq(templates.ownerType, "platform"),
+      isNull(templates.archivedAt),
       eq(storageObjects.state, "ready")
     ))
     .limit(1)
@@ -167,6 +169,7 @@ export async function findOrganizationTemplateImage(input: {
     .where(and(
       eq(templates.imageObjectId, input.objectId),
       eq(templates.ownerType, "organization"),
+      isNull(templates.archivedAt),
       eq(member.userId, input.viewerId),
       eq(storageObjects.state, "ready")
     ))

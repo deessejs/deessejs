@@ -36,7 +36,7 @@ export function ConfirmManagedDraftDeletionDialog({
           </DialogTitle>
           <DialogDescription>
             {mode === "archive"
-              ? `${templateName ?? "This template"} will be hidden from your dashboard and future catalog listings and installs. Existing downloads and projects are unaffected. Publication history and stored release artifacts are retained, and this slug stays reserved. This cannot be undone in the dashboard.`
+              ? `${templateName ?? "This template"} will be removed from your dashboard and future catalog listings and installs. If published, its current community listing will be removed. Unpublishing keeps the editable template in your dashboard; deleting removes it. Existing projects and downloads are unaffected, and issued download links may work until they expire. Publication history, snapshots, images, uploads, and release artifacts are retained, and this slug stays reserved. The dashboard has no restore action.`
               : templateName
                 ? `${templateName} will be permanently deleted. Only managed drafts without publication history, releases, images, uploads, repository snapshots, or other stored references can be deleted.`
                 : "Permanently delete this eligible managed draft."}

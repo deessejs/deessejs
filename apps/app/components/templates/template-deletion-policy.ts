@@ -2,8 +2,8 @@ export function isManagedDraftDeletionCandidate(template: {
   sourceType: "github" | "managed"
   access?: "free" | "paid"
   installable: boolean
-  imageUrl: string | null
-  previewImageUrl: string | null
+  imageUrl?: string | null | undefined
+  previewImageUrl?: string | null | undefined
   currentlyPublished?: boolean
   publication?: unknown | null
   canonicalUrl?: string | null
