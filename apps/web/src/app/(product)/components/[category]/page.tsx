@@ -7,6 +7,13 @@ import {
 } from "@/components/catalog/components/categories"
 import { CATALOGUE_COMPONENTS } from "@/components/catalog/components/catalogue"
 import { ComponentCategoryBrowserClient } from "@/components/catalog/components/category-browser"
+import { PublishedDesignSystemCards } from "@/components/catalog/published-design-system"
+import {
+  getPublishedDesignSystemItems,
+  getDesignSystemCategory,
+} from "@/lib/published-design-system"
+
+export const dynamic = "force-dynamic"
 
 type Params = { category: string }
 
@@ -52,10 +59,34 @@ export default async function CategoryRoute({
 }) {
   const { category } = await params
   const match = getCategory(category)
-  if (!match) notFound()
+  if (!match) {
+    const items = (await getPublishedDesignSystemItems()).filter(
+      (item) =>
+        item.type === "registry:ui" &&
+        getDesignSystemCategory(item) === category
+    )
+    if (items.length === 0) notFound()
+    return (
+      <>
+        <header className="border-b border-border px-6 py-16 lg:px-10">
+          <h1 className="text-heading-40 font-medium">
+            {category.replaceAll("-", " ")}
+          </h1>
+          <p className="mt-3 text-muted-foreground">
+            Published Components in this category.
+          </p>
+        </header>
+        <PublishedDesignSystemCards items={items} />
+      </>
+    )
+  }
 
   const components = CATALOGUE_COMPONENTS.filter(
     (component) => component.category === match.id
+  )
+  const publishedItems = (await getPublishedDesignSystemItems()).filter(
+    (item) =>
+      item.type === "registry:ui" && getDesignSystemCategory(item) === category
   )
 
   return (
@@ -79,6 +110,14 @@ export default async function CategoryRoute({
         category={match}
         components={components}
       />
+      {publishedItems.length > 0 && (
+        <section className="mx-auto w-full max-w-7xl px-6 py-10 lg:px-10">
+          <h2 className="mb-4 text-heading-32 font-medium">
+            Published registry components
+          </h2>
+          <PublishedDesignSystemCards items={publishedItems} />
+        </section>
+      )}
     </>
   )
 }

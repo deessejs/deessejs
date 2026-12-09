@@ -143,7 +143,9 @@ export function validateLocalR2State(state, worktreeId) {
     state.buckets?.sealed !== `djs-sealed-${worktreeId}` ||
     state.buckets.staging === state.buckets.sealed
   ) {
-    throw new Error("Local R2 buckets are not the dedicated worktree bucket pair.")
+    throw new Error(
+      "Local R2 buckets are not the dedicated worktree bucket pair."
+    )
   }
   if (
     !Number.isInteger(state.port) ||
@@ -190,7 +192,12 @@ export function loadOrCreateLocalR2State({ localDir, worktreeId }) {
   return state
 }
 
-export function writeLocalR2WranglerConfig({ localDir, worktreeId, state, port }) {
+export function writeLocalR2WranglerConfig({
+  localDir,
+  worktreeId,
+  state,
+  port,
+}) {
   const directory = localR2Directory(localDir, worktreeId)
   privateDirectory(directory)
   const config = validateLocalR2State({ ...state, port }, worktreeId)
@@ -211,6 +218,16 @@ export function writeLocalR2WranglerConfig({ localDir, worktreeId, state, port }
     main: "src/index.ts",
     compatibility_date: "2026-11-26",
     r2_buckets: [
+      {
+        binding: "AVATARS",
+        bucket_name: `djs-avatars-${worktreeId}`,
+        local_dev: {
+          experimental_s3_credentials: {
+            accessKeyId: config.accessKeyId,
+            secretAccessKey: config.secretAccessKey,
+          },
+        },
+      },
       {
         binding: "MANAGED_RELEASES_STAGING",
         bucket_name: config.buckets.staging,
@@ -251,12 +268,20 @@ export function localR2RuntimeEnvironment(
   localDir
 ) {
   validateLocalR2State(state, worktreeId)
-  const expectedLocalDir = path.join(environment.DEV_AGENT_WORKTREE_ROOT ?? "", ".local")
+  const expectedLocalDir = path.join(
+    environment.DEV_AGENT_WORKTREE_ROOT ?? "",
+    ".local"
+  )
   if (path.resolve(localDir) !== path.resolve(expectedLocalDir)) {
-    throw new Error("Local R2 state must live under this worktree's private .local directory.")
+    throw new Error(
+      "Local R2 state must live under this worktree's private .local directory."
+    )
   }
   privateDirectory(localDir)
-  const statePath = path.join(localR2Directory(localDir, worktreeId), "credentials.json")
+  const statePath = path.join(
+    localR2Directory(localDir, worktreeId),
+    "credentials.json"
+  )
   privateFile(statePath)
   let persistedState
   try {
@@ -265,7 +290,9 @@ export function localR2RuntimeEnvironment(
     throw new Error("Local R2 credentials file is not valid JSON.")
   }
   if (JSON.stringify(persistedState) !== JSON.stringify(state)) {
-    throw new Error("Local R2 runtime credentials must match the private worktree state file.")
+    throw new Error(
+      "Local R2 runtime credentials must match the private worktree state file."
+    )
   }
   const invalidEnvironment = [
     environment.NODE_ENV !== "development",
@@ -276,25 +303,35 @@ export function localR2RuntimeEnvironment(
     environment.DEV_AGENT_WORKTREE_ROOT == null,
   ].some(Boolean)
   if (invalidEnvironment) {
-    throw new Error("Local R2 can only be enabled for this dev-agent worktree runtime.")
+    throw new Error(
+      "Local R2 can only be enabled for this dev-agent worktree runtime."
+    )
   }
   let databaseUrl
   try {
     databaseUrl = new URL(environment.DATABASE_URL)
   } catch {
-    throw new Error("Local R2 requires this worktree's isolated development database.")
+    throw new Error(
+      "Local R2 requires this worktree's isolated development database."
+    )
   }
-  const databaseHost = databaseUrl.hostname.replace(/^\[|\]$/g, "").toLowerCase()
+  const databaseHost = databaseUrl.hostname
+    .replace(/^\[|\]$/g, "")
+    .toLowerCase()
   if (
     !["localhost", "127.0.0.1", "::1"].includes(databaseHost) ||
     databaseUrl.pathname !== `/deesse_dev_${worktreeId}` ||
     decodeURIComponent(databaseUrl.username) !== `deesse_${worktreeId}`
   ) {
-    throw new Error("Local R2 requires this worktree's isolated loopback database.")
+    throw new Error(
+      "Local R2 requires this worktree's isolated loopback database."
+    )
   }
   for (const key of R2_ENV_KEYS) {
     if (environment[key] !== "") {
-      throw new Error("Local R2 refuses a runtime that already contains R2 configuration.")
+      throw new Error(
+        "Local R2 refuses a runtime that already contains R2 configuration."
+      )
     }
   }
   return {
@@ -303,7 +340,7 @@ export function localR2RuntimeEnvironment(
     R2_ACCOUNT_ID: state.accountId,
     R2_ACCESS_KEY_ID: state.accessKeyId,
     R2_SECRET_ACCESS_KEY: state.secretAccessKey,
-    R2_AVATARS_BUCKET: "",
+    R2_AVATARS_BUCKET: `djs-avatars-${worktreeId}`,
     R2_TEMPLATE_RELEASES_BUCKET: state.buckets.sealed,
     R2_TEMPLATE_RELEASES_STAGING_BUCKET: state.buckets.staging,
     R2_ENDPOINT: localR2Endpoint(state.port),
