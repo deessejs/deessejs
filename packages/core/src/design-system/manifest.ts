@@ -74,7 +74,15 @@ function parseRegistryDependencyUrl(value: string): URL {
 }
 
 function isTrustedRegistryUrl(url: URL): boolean {
-  return url.origin === serverEnv.API_BASE_URL && !url.username && !url.password && !url.search && !url.hash
+  return url.origin === serverEnv.API_BASE_URL && hasNoCredentials(url) && hasNoQueryOrHash(url)
+}
+
+function hasNoCredentials(url: URL): boolean {
+  return !url.username && !url.password
+}
+
+function hasNoQueryOrHash(url: URL): boolean {
+  return !url.search && !url.hash
 }
 
 function invalidRegistryDependency(): Error {
@@ -123,12 +131,24 @@ function assertNoFileDirectoryCollisions(paths: Set<string>): void {
 
 function assertSafePath(path: string, label: string): string {
   const normalized = path.normalize("NFC")
-  if (!normalized || normalized.startsWith("/") || normalized.includes("\\") || normalized.includes(":") ||
-    /[\u0000-\u001f\u007f]/.test(normalized) ||
-    normalized.split("/").some((part) => part === ".." || part === "" || part === ".")) {
+  assertPathIsSafe(normalized, label)
+  return normalized
+}
+
+function assertPathIsSafe(path: string, label: string): void {
+  const hasUnsafeCharacter = path.startsWith("/") || path.includes("\\") || path.includes(":") || hasControlCharacter(path)
+  const hasUnsafeSegment = path.split("/").some((part) => part === ".." || part === "" || part === ".")
+  if (!path || hasUnsafeCharacter || hasUnsafeSegment) {
     throw new Error(`${label} must be safe relative paths.`)
   }
-  return normalized
+}
+
+function hasControlCharacter(value: string): boolean {
+  for (const character of value) {
+    const code = character.charCodeAt(0)
+    if (code < 32 || code === 127) return true
+  }
+  return false
 }
 
 function assertSafeTarget(target: string): string {
