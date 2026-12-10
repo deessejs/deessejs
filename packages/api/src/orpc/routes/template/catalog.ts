@@ -10,7 +10,6 @@ import { base } from "../../base.js"
 import { logger } from "../../../constants/logger.js"
 import { serverEnv } from "@workspace/env/server"
 import { API_BASE_PATH } from "../../../constants/base-path.js"
-import { getManagedTemplateReleaseSummaries } from "@workspace/core/managed-releases/providers"
 
 function toCommunityTemplate(row: {
   organizationSlug: string
@@ -177,7 +176,7 @@ export const list = base
         .filter((row) => row.sourceType === "managed")
         .map((row) => row.id)
       const releaseSummaries =
-        await getManagedTemplateReleaseSummaries(managedIds)
+        await context.core.managedReleases.getManagedTemplateReleaseSummaries(managedIds)
       return {
         templates: rows.map((row) => {
           const releaseSummary = releaseSummaries.get(row.id)
@@ -216,7 +215,7 @@ export const detail = base
     if (!row) return null
     const releaseSummary =
       row.sourceType === "managed"
-        ? (await getManagedTemplateReleaseSummaries([row.id])).get(row.id)
+        ? (await context.core.managedReleases.getManagedTemplateReleaseSummaries([row.id])).get(row.id)
         : undefined
     return {
       ...toPublicTemplate(row, true),

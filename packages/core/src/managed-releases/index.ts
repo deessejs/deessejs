@@ -1,3 +1,15 @@
+import {
+  beginManagedRelease,
+  finalizeManagedRelease,
+  listManagedReleasesForCaller,
+  resolveManagedRelease,
+  withdrawManagedRelease,
+} from "./use-cases.js"
+import {
+  cleanupExpiredManagedReleaseUploads as cleanupExpiredManagedReleaseUploadsWithStorage,
+  getManagedTemplateReleaseSummaries as getManagedTemplateReleaseSummariesWithStorage,
+} from "./providers.js"
+
 export {
   cleanupExpiredManagedReleaseUploads,
   type ManagedReleaseStagingStore,
@@ -53,3 +65,15 @@ export {
   type ManagedReleaseRecord,
   type ManagedReleaseUpload,
 } from "./persistence.js"
+
+export const managedReleaseCapabilities = Object.freeze({
+  beginManagedRelease,
+  cleanupExpiredManagedReleaseUploads:
+    cleanupExpiredManagedReleaseUploadsWithStorage,
+  finalizeManagedRelease,
+  getManagedTemplateReleaseSummaries:
+    getManagedTemplateReleaseSummariesWithStorage,
+  listManagedReleasesForCaller,
+  resolveManagedRelease,
+  withdrawManagedRelease,
+})

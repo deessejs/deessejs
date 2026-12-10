@@ -29,16 +29,16 @@ vi.mock("../../src/orpc/organization-entitlement.js", () => ({
   callerHasActiveOrganizationPro: vi.fn().mockResolvedValue(true),
 }))
 
-vi.mock("@workspace/core/managed-releases/providers", () => ({
-  getManagedTemplateReleaseSummaries: releaseSummariesMock,
-}))
-
 import { call } from "@orpc/server"
 import { appRouter } from "../../src/orpc/index.js"
 import { testCoreClient } from "../fixtures/core-client.js"
 
 const core = {
   ...testCoreClient,
+  managedReleases: {
+    ...testCoreClient.managedReleases,
+    getManagedTemplateReleaseSummaries: releaseSummariesMock,
+  },
   templates: {
     ...testCoreClient.templates,
     listPlatformTemplateCatalog: listPlatformMock,

@@ -5,6 +5,8 @@ import { playbookCapabilities } from "./playbook/index.js"
 import { featureFlagCapabilities } from "./feature-flags/index.js"
 import { projectInquiryCapabilities } from "./project-inquiries/index.js"
 import { designSystemCapabilities } from "./design-system/index.js"
+import { managedDatabaseCapabilities } from "./managed-databases/index.js"
+import { managedReleaseCapabilities } from "./managed-releases/index.js"
 
 const coreCapabilities = Object.freeze({
   organization: organizationCapabilities,
@@ -14,6 +16,8 @@ const coreCapabilities = Object.freeze({
   featureFlags: featureFlagCapabilities,
   projectInquiries: projectInquiryCapabilities,
   designSystem: designSystemCapabilities,
+  managedDatabases: managedDatabaseCapabilities,
+  managedReleases: managedReleaseCapabilities,
 })
 
 export const createCoreClient = () =>

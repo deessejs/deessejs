@@ -8,6 +8,8 @@ import { playbookCapabilities } from "@workspace/core/playbook"
 import { featureFlagCapabilities } from "@workspace/core/feature-flags"
 import { projectInquiryCapabilities } from "@workspace/core/project-inquiries"
 import { designSystemCapabilities } from "@workspace/core/design-system"
+import { managedDatabaseCapabilities } from "@workspace/core/managed-databases"
+import { managedReleaseCapabilities } from "@workspace/core/managed-releases"
 import { appRouter } from "../../src/orpc/index.js"
 import { testCoreClient } from "../fixtures/core-client.js"
 
@@ -24,6 +26,8 @@ describe("CoreClient", () => {
       "featureFlags",
       "projectInquiries",
       "designSystem",
+      "managedDatabases",
+      "managedReleases",
     ])
     expect(Object.keys(core.organization)).toEqual([
       "findForMember",
@@ -101,6 +105,29 @@ describe("CoreClient", () => {
       "unpublishAdminDesignSystemItem",
       "validateAdminDesignSystemDraft",
     ])
+    expect(Object.keys(core.managedDatabases)).toEqual([
+      "authorizeManagedDatabaseProject",
+      "createManagedDatabase",
+      "deleteManagedDatabase",
+      "getManagedDatabaseForCaller",
+      "getManagedDatabaseOverviewForCaller",
+      "inspectManagedDatabaseRows",
+      "inspectManagedDatabaseSchemas",
+      "inspectManagedDatabaseTables",
+      "listManagedDatabasesForCaller",
+      "restoreManagedDatabase",
+      "retryManagedDatabaseProvisioning",
+      "revealManagedDatabaseConnection",
+    ])
+    expect(Object.keys(core.managedReleases)).toEqual([
+      "beginManagedRelease",
+      "cleanupExpiredManagedReleaseUploads",
+      "finalizeManagedRelease",
+      "getManagedTemplateReleaseSummaries",
+      "listManagedReleasesForCaller",
+      "resolveManagedRelease",
+      "withdrawManagedRelease",
+    ])
     expect(createCoreClient.length).toBe(0)
     expect(core).not.toBe(secondCore)
     expect(Object.isFrozen(core)).toBe(true)
@@ -111,6 +138,8 @@ describe("CoreClient", () => {
     expect(core.featureFlags).toBe(featureFlagCapabilities)
     expect(core.projectInquiries).toBe(projectInquiryCapabilities)
     expect(core.designSystem).toBe(designSystemCapabilities)
+    expect(core.managedDatabases).toBe(managedDatabaseCapabilities)
+    expect(core.managedReleases).toBe(managedReleaseCapabilities)
     expect(Object.isFrozen(core.organization)).toBe(true)
     expect(Object.isFrozen(core.templates)).toBe(true)
     expect(Object.isFrozen(core.blocks)).toBe(true)
@@ -118,6 +147,8 @@ describe("CoreClient", () => {
     expect(Object.isFrozen(core.featureFlags)).toBe(true)
     expect(Object.isFrozen(core.projectInquiries)).toBe(true)
     expect(Object.isFrozen(core.designSystem)).toBe(true)
+    expect(Object.isFrozen(core.managedDatabases)).toBe(true)
+    expect(Object.isFrozen(core.managedReleases)).toBe(true)
     expect(core.organization.findForMember).toBe(
       secondCore.organization.findForMember
     )
