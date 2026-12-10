@@ -5,6 +5,23 @@ type ImportEdge = { from: string; to: string }
 
 const CODE_EXTENSIONS = [".ts", ".tsx", ".js", ".jsx", ".mts", ".cts", ".mjs", ".cjs"] as const
 const BUTTON_ALIAS = "@/components/ui/button"
+const UNSUPPORTED_LOADER_REFERENCES = new Set([
+  "require",
+  "module",
+  "createRequire",
+  "__webpack_require__",
+  "__non_webpack_require__",
+  "importScripts",
+  "System",
+  "eval",
+  "Function",
+])
+const UNSUPPORTED_LOADER_PROPERTIES = new Set([
+  "require",
+  "createRequire",
+  "getBuiltinModule",
+  "importModuleDynamically",
+])
 
 /** Validates only author supplied file strings. It never consults the host filesystem. */
 export function validateDesignSystemImportGraph(files: SourceFile[], registryDependencies: string[]): void {
@@ -21,6 +38,10 @@ export function validateDesignSystemImportGraph(files: SourceFile[], registryDep
 
 function collectFileImportEdges(file: SourceFile, paths: Set<string>, registryDependencies: string[]): ImportEdge[] {
   const source = ts.createSourceFile(file.path, file.content, ts.ScriptTarget.Latest, true, scriptKind(file.path))
+  const parseDiagnostics: unknown = Reflect.get(source, "parseDiagnostics")
+  if (!Array.isArray(parseDiagnostics) || parseDiagnostics.length > 0) {
+    throw importError(file.path, "contains unsupported or invalid TypeScript syntax")
+  }
   const edges: ImportEdge[] = []
   const visit = (node: ts.Node): void => {
     collectNodeImportEdge(node, file.path, paths, registryDependencies, edges)
@@ -43,9 +64,8 @@ function collectNodeImportEdge(
     addTypeImportEdge(node, importer, paths, registryDependencies, edges)
   } else if (ts.isImportEqualsDeclaration(node)) {
     throw importError(importer, "uses unsupported import-equals syntax")
-  } else if (ts.isCallExpression(node)) {
-    assertSupportedCall(node, importer)
   }
+  assertSupportedLoaderReference(node, importer)
 }
 
 function addStaticModuleEdge(
@@ -84,19 +104,25 @@ function addResolvedEdge(
   if (target) edges.push({ from: importer, to: target })
 }
 
-function assertSupportedCall(node: ts.CallExpression, importer: string): void {
-  if (node.expression.kind === ts.SyntaxKind.ImportKeyword) {
+function assertSupportedLoaderReference(node: ts.Node, importer: string): void {
+  if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword) {
     throw importError(importer, "uses unsupported dynamic import()")
   }
-  if (isRequireCall(node.expression)) throw importError(importer, "uses unsupported require()")
-}
-
-function isRequireCall(expression: ts.Expression): boolean {
-  if (ts.isIdentifier(expression)) return expression.text === "require"
-  if (ts.isPropertyAccessExpression(expression)) return expression.name.text === "require"
-  return ts.isElementAccessExpression(expression)
-    && ts.isStringLiteral(expression.argumentExpression)
-    && expression.argumentExpression.text === "require"
+  if (ts.isIdentifier(node) && UNSUPPORTED_LOADER_REFERENCES.has(node.text)) {
+    throw importError(importer, `references unsupported loader capability ${node.text}`)
+  }
+  if (ts.isMetaProperty(node) && node.keywordToken === ts.SyntaxKind.ImportKeyword) {
+    throw importError(importer, "references unsupported import.meta capability")
+  }
+  if (ts.isPropertyAccessExpression(node) && UNSUPPORTED_LOADER_PROPERTIES.has(node.name.text)) {
+    throw importError(importer, `references unsupported loader capability ${node.name.text}`)
+  }
+  if (ts.isElementAccessExpression(node)
+    && node.argumentExpression
+    && ts.isStringLiteralLike(node.argumentExpression)
+    && UNSUPPORTED_LOADER_PROPERTIES.has(node.argumentExpression.text)) {
+    throw importError(importer, `references unsupported loader capability ${node.argumentExpression.text}`)
+  }
 }
 
 function isCodeFile(path: string): boolean {

@@ -38,6 +38,27 @@ describe("design system static import graph", () => {
     }
   })
 
+  it("rejects unsupported loader capabilities at references, including aliased references", () => {
+    for (const source of [
+      "const loader = require",
+      "const loader = module.require",
+      'const loader = module["require"]',
+      "const resolver = import.meta.resolve",
+      "const loader = globalThis.require",
+      'const loader = globalThis["require"]',
+      "const createLoader = createRequire",
+      "const loader = System.import",
+    ]) {
+      expect(() => validateDesignSystemImportGraph([{ path: "entry.tsx", content: source }], [])).toThrow()
+    }
+  })
+
+  it("rejects syntax errors instead of building a partial import graph", () => {
+    expect(() => validateDesignSystemImportGraph([
+      { path: "entry.tsx", content: 'import { Button from "@/components/ui/button"' },
+    ], ["button"])).toThrow("invalid TypeScript syntax")
+  })
+
   it("rejects a local import cycle and accepts explicit JavaScript extension substitution", () => {
     expect(() => validateDesignSystemImportGraph([
       { path: "a.ts", content: 'import "./b"' },
