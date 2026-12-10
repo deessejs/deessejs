@@ -7,9 +7,12 @@ import {
   type Invocation,
   type Outcome,
 } from "@/output/lifecycle.js"
-import { formatProjectInfo, projectClient, projectRejection } from "@/commands/project/shared.js"
+import type { ORPCClient } from "@/api/client.js"
+import { formatProjectInfo, projectRejection } from "@/commands/project/shared.js"
 
-type ProjectResponse = Awaited<ReturnType<ReturnType<typeof projectClient>["githubApp"]["projects"]["get"]>>
+type ProjectResponse = Awaited<
+  ReturnType<ORPCClient["githubApp"]["projects"]["get"]>
+>
 
 const output = commandOutput<Outcome<ProjectResponse>>({
   rejection: projectRejection,
@@ -23,16 +26,18 @@ const output = commandOutput<Outcome<ProjectResponse>>({
 export const projectInfoCommand = command({
   name: "info",
   output,
+  authRequired: true,
   handler: async (
-    _context: Invocation,
+    context: Invocation,
     projectId: string,
     options: { organization: string }
   ) => {
-    const client = projectClient()
-    return success(await client.githubApp.projects.get({
-      slug: options.organization,
-      projectId,
-    }))
+    return success(
+      await context.orpc.githubApp.projects.get({
+        slug: options.organization,
+        projectId,
+      })
+    )
   },
 })
   .description("Show details for a project in an organization")

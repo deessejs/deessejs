@@ -1,11 +1,6 @@
 import { CliError } from "@/errors/index.js"
 import { formatError } from "@/output/index.js"
-import { createAuthenticatedORPCClient } from "@/api/client.js"
-import { signedInToken } from "@/commands/organization/shared.js"
 import { diagnostic, errorFields, json } from "@/output/lifecycle.js"
-
-export const projectClient = () =>
-  createAuthenticatedORPCClient(signedInToken())
 
 const isRecordWithCode = (error: unknown): error is { code: unknown } =>
   typeof error === "object" && error !== null && "code" in error

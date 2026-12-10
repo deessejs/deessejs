@@ -7,9 +7,12 @@ import {
   type Invocation,
   type Outcome,
 } from "@/output/lifecycle.js"
-import { projectClient, projectRejection, formatProjectList } from "@/commands/project/shared.js"
+import type { ORPCClient } from "@/api/client.js"
+import { projectRejection, formatProjectList } from "@/commands/project/shared.js"
 
-type ProjectList = Awaited<ReturnType<ReturnType<typeof projectClient>["githubApp"]["projects"]["list"]>>
+type ProjectList = Awaited<
+  ReturnType<ORPCClient["githubApp"]["projects"]["list"]>
+>
 
 const output = commandOutput<Outcome<ProjectList>>({
   rejection: projectRejection,
@@ -23,9 +26,11 @@ const output = commandOutput<Outcome<ProjectList>>({
 export const projectListCommand = command({
   name: "list",
   output,
-  handler: async (_context: Invocation, options: { organization: string }) => {
-    const client = projectClient()
-    return success(await client.githubApp.projects.list({ slug: options.organization }))
+  authRequired: true,
+  handler: async (context: Invocation, options: { organization: string }) => {
+    return success(
+      await context.orpc.githubApp.projects.list({ slug: options.organization })
+    )
   },
 })
   .description("List projects imported into an organization")

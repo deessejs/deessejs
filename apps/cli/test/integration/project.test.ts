@@ -1,18 +1,33 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
-const { listProjects, getProject } = vi.hoisted(() => ({
-  listProjects: vi.fn(),
-  getProject: vi.fn(),
-}))
+const {
+  listProjects,
+  getProject,
+  authenticatedClient,
+  createAuthenticated,
+  signedInToken,
+} = vi.hoisted(() => {
+  const listProjects = vi.fn()
+  const getProject = vi.fn()
+  const authenticatedClient = {
+    githubApp: { projects: { list: listProjects, get: getProject } },
+  }
+  return {
+    listProjects,
+    getProject,
+    authenticatedClient,
+    createAuthenticated: vi.fn(() => authenticatedClient),
+    signedInToken: vi.fn(() => "test-token"),
+  }
+})
 
 vi.mock("../../src/api/client.js", () => ({
-  createAuthenticatedORPCClient: vi.fn(() => ({
-    githubApp: { projects: { list: listProjects, get: getProject } },
-  })),
+  orpc: {},
+  createAuthenticatedORPCClient: createAuthenticated,
 }))
 
 vi.mock("../../src/commands/organization/shared.js", () => ({
-  signedInToken: () => "test-token",
+  signedInToken,
 }))
 
 import { projectInfoCommand } from "../../src/commands/project/info.js"
@@ -37,6 +52,8 @@ describe("project list and info commands", () => {
     })
     listProjects.mockReset()
     getProject.mockReset()
+    createAuthenticated.mockReset().mockReturnValue(authenticatedClient)
+    signedInToken.mockReset().mockReturnValue("test-token")
   })
 
   afterEach(() => {
@@ -54,6 +71,9 @@ describe("project list and info commands", () => {
     )
 
     expect(listProjects).toHaveBeenCalledWith({ slug: "acme" })
+    expect(signedInToken).toHaveBeenCalledOnce()
+    expect(createAuthenticated).toHaveBeenCalledOnce()
+    expect(createAuthenticated).toHaveBeenCalledWith("test-token")
     expect(JSON.parse(stdout.join(""))).toEqual({ projects: [] })
     expect(stderr.join("")).toBe("")
   })
