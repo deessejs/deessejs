@@ -5,7 +5,10 @@ import { organizationCapabilities } from "@workspace/core/organization"
 import { blockCapabilities } from "@workspace/core/blocks"
 import { templateCapabilities } from "@workspace/core/templates"
 import { playbookCapabilities } from "@workspace/core/playbook"
+import { featureFlagCapabilities } from "@workspace/core/feature-flags"
+import { projectInquiryCapabilities } from "@workspace/core/project-inquiries"
 import { appRouter } from "../../src/orpc/index.js"
+import { testCoreClient } from "../fixtures/core-client.js"
 
 describe("CoreClient", () => {
   it("assembles the complete tree once without capturing caller state", () => {
@@ -17,6 +20,8 @@ describe("CoreClient", () => {
       "templates",
       "blocks",
       "playbook",
+      "featureFlags",
+      "projectInquiries",
     ])
     expect(Object.keys(core.organization)).toEqual([
       "findForMember",
@@ -42,6 +47,17 @@ describe("CoreClient", () => {
       "recordPlaybookEmailOutcome",
       "recordPlaybookSignup",
     ])
+    expect(Object.keys(core.featureFlags)).toEqual([
+      "getManagedDatabasesFeatureFlagForCurrentEnvironment",
+      "previewManagedDatabasesForCaller",
+      "updateManagedDatabasesFeatureFlag",
+    ])
+    expect(Object.keys(core.projectInquiries)).toEqual([
+      "changeProjectInquiryStatus",
+      "findProjectInquiryRecord",
+      "listProjectInquiryRecords",
+      "submitProjectInquiry",
+    ])
     expect(createCoreClient.length).toBe(0)
     expect(core).not.toBe(secondCore)
     expect(Object.isFrozen(core)).toBe(true)
@@ -49,10 +65,14 @@ describe("CoreClient", () => {
     expect(core.templates).toBe(templateCapabilities)
     expect(core.blocks).toBe(blockCapabilities)
     expect(core.playbook).toBe(playbookCapabilities)
+    expect(core.featureFlags).toBe(featureFlagCapabilities)
+    expect(core.projectInquiries).toBe(projectInquiryCapabilities)
     expect(Object.isFrozen(core.organization)).toBe(true)
     expect(Object.isFrozen(core.templates)).toBe(true)
     expect(Object.isFrozen(core.blocks)).toBe(true)
     expect(Object.isFrozen(core.playbook)).toBe(true)
+    expect(Object.isFrozen(core.featureFlags)).toBe(true)
+    expect(Object.isFrozen(core.projectInquiries)).toBe(true)
     expect(core.organization.findForMember).toBe(
       secondCore.organization.findForMember
     )
@@ -78,6 +98,7 @@ describe("CoreClient", () => {
       >
     > = { kind: "forbidden" }
     const core: CoreClient = {
+      ...testCoreClient,
       organization: {
         findForMember: async (input) => {
           membershipCalls.push(input)
@@ -89,24 +110,10 @@ describe("CoreClient", () => {
         listOrganizationTemplatesForMember: async () => ({ templates: [] }),
       },
       blocks: {
-        approveBlockPublication: async () => ({ kind: "not-pending" }),
-        createOfficialBlock: async () => ({ kind: "invalid-repository" }),
-        createOrganizationBlock: async () => ({ kind: "forbidden" }),
-        listOfficialBlockPublications: async () => [],
-        listOrganizationBlockPublications: async () => [],
-        listPendingBlockPublications: async () => [],
-        listPublishedBlocksForCaller: async () => [],
-        rejectBlockPublication: async () => null,
-        resolvePublishedBlockForCaller: async () => null,
         submitOrganizationBlockRevisionFromSource: async (input) => {
           blockCalls.push(input)
           return blockResult
         },
-      },
-      playbook: {
-        listPlaybookSignups: async () => [],
-        recordPlaybookEmailOutcome: async () => undefined,
-        recordPlaybookSignup: async () => null,
       },
     }
     const contextFor = (userId: string) =>

@@ -1,3 +1,9 @@
+import {
+  getManagedDatabasesFeatureFlagForCurrentEnvironment,
+  previewManagedDatabasesForCaller,
+  updateManagedDatabasesFeatureFlag,
+} from "./use-cases.js"
+
 export {
   FEATURE_FLAG_KEYS,
   FEATURE_FLAGS,
@@ -14,3 +20,8 @@ export {
   updateManagedDatabasesFeatureFlag,
 } from "./use-cases.js"
 export type { ManagedDatabasesFeatureFlagView } from "./use-cases.js"
+export const featureFlagCapabilities = Object.freeze({
+  getManagedDatabasesFeatureFlagForCurrentEnvironment,
+  previewManagedDatabasesForCaller,
+  updateManagedDatabasesFeatureFlag,
+})
