@@ -7,6 +7,7 @@ import { and, eq } from "drizzle-orm"
 import postgres from "postgres"
 import { afterEach, describe, expect, inject, it, vi } from "vitest"
 import { call } from "@orpc/server"
+import { createCoreClient } from "@workspace/core/client"
 import { db, managedDatabaseAudit, managedDatabaseCredential, managedDatabaseOperation, managedDatabaseResource } from "@workspace/database"
 import { githubProject, member, organization, user } from "@workspace/database/schema"
 import { appRouter } from "../../../src/orpc/index.js"
@@ -517,6 +518,7 @@ async function createFixture(input: { recoveryExpiresAt?: Date } = {}) {
       user: { id: userId },
       session: { activeOrganizationId: organizationId },
       requestId: "managed-database-restore-test",
+      core: createCoreClient(),
     } as never,
     async cleanup() {
       await db.delete(managedDatabaseResource).where(eq(managedDatabaseResource.id, databaseId))

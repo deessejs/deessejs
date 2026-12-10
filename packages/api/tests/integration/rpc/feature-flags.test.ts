@@ -1,6 +1,7 @@
 import { createHmac, randomUUID } from "node:crypto"
 import { and, eq, inArray } from "drizzle-orm"
 import { call } from "@orpc/server"
+import { createCoreClient } from "@workspace/core/client"
 import { afterEach, describe, expect, it, inject } from "vitest"
 import { auth } from "@workspace/auth"
 import { db } from "@workspace/database"
@@ -206,6 +207,7 @@ describe("feature flag pilot authorization", () => {
               user: staleAdminUser,
               session: adminSession,
               requestId: `${prefix}-stale-admin-preview`,
+              core: createCoreClient(),
             },
           }
         )

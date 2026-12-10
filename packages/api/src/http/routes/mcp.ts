@@ -7,6 +7,7 @@ import {
 import { HTTPException } from "hono/http-exception"
 import { AUTH_ISSUER, auth } from "@workspace/auth"
 import { isCurrentGlobalAdmin as isCurrentGlobalAdminUser } from "@workspace/core/admin"
+import { createCoreClient } from "@workspace/core/client"
 import {
   createProductMcpHandler,
   PRODUCT_MCP_ADMIN_TOOL_POLICIES,
@@ -48,12 +49,15 @@ interface McpIdentity {
   scopes: string[]
 }
 
+const core = createCoreClient()
+
 const createMcpContext = (mcpIdentity: McpIdentity) => ({
   headers: new Headers(),
   user: null,
   session: null,
   requestId: crypto.randomUUID(),
   mcpIdentity,
+  core,
 })
 
 type JsonObject = Record<string, unknown>
@@ -154,6 +158,7 @@ const createHandler = (
             user: null,
             session: null,
             requestId: crypto.randomUUID(),
+            core,
           },
         }),
       listMyOrganizations: () =>

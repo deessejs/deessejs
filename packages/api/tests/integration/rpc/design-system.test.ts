@@ -7,6 +7,7 @@ import { readFile } from "node:fs/promises"
 import { dirname, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { call } from "@orpc/server"
+import { createCoreClient } from "@workspace/core/client"
 import { eq } from "drizzle-orm"
 import postgres from "postgres"
 import {
@@ -205,6 +206,7 @@ describe("global Components and Sections publication", () => {
         user: { id: userId, role: "admin" },
         session: { activeOrganizationId: null },
         requestId: "design-system-test",
+        core: createCoreClient(),
       } as never
       const draftInput = {
         kind: "section" as const,
@@ -469,6 +471,7 @@ describe("global Components and Sections publication", () => {
         user: { id: userId, role: "admin" },
         session: { activeOrganizationId: null },
         requestId: "design-system-race-test",
+        core: createCoreClient(),
       } as never
       const created = await call(
         appRouter.admin.designSystem.create,
@@ -577,6 +580,7 @@ describe("global Components and Sections publication", () => {
         user: { id: userId, role: "admin" },
         session: { activeOrganizationId: null },
         requestId: "design-system-test",
+        core: createCoreClient(),
       } as never
       await expect(
         call(appRouter.admin.designSystem.list, undefined, { context })

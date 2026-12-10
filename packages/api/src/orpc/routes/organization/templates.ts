@@ -1,11 +1,11 @@
 import { ORPCError } from "@orpc/server"
 import { z } from "zod"
+import type { CoreClient } from "@workspace/core/client"
 import {
   OrganizationTemplateCreateInputV1,
   OrganizationTemplatesListResponseV1,
 } from "@workspace/contracts/v1"
 import {
-  listOrganizationTemplatesForMember,
   InvalidTemplateSourceError,
   TemplateSourceFetchError,
   deleteOrganizationTemplateDraft,
@@ -15,7 +15,6 @@ import {
   withdrawOrganizationTemplateSubmission,
   archiveOrganizationTemplate,
 } from "@workspace/core/templates"
-import { findOrganizationForMember } from "@workspace/core/organization"
 import { authGuard } from "../../middleware/auth-middleware.js"
 import { base } from "../../base.js"
 import { API_BASE_PATH } from "../../../constants/base-path.js"
@@ -33,20 +32,15 @@ const accessDeniedErrors = {
 
 const listInput = z.object({ organizationSlug: z.string().min(1) })
 
-const resolveOrganizationForInput = async (
-  userId: string,
-  organizationSlug: string
-) => findOrganizationForMember(userId, organizationSlug)
-
 export const list = base
   .input(listInput)
   .errors(accessDeniedErrors)
   .use(authGuard)
   .use(async (options, input) => {
-    const org = await resolveOrganizationForInput(
-      options.context.user.id,
-      input.organizationSlug
-    )
+    const org = await options.context.core.organization.findForMember({
+      userId: options.context.user.id,
+      slug: input.organizationSlug,
+    })
     if (!org) throw options.errors.ORGANIZATION_ACCESS_DENIED()
     return options.next({
       context: { ...options.context, organization: org },
@@ -55,10 +49,11 @@ export const list = base
 
   .output(OrganizationTemplatesListResponseV1)
   .handler(async ({ context }) => {
-    const catalog = await listOrganizationTemplatesForMember({
-      userId: context.user.id,
-      organizationId: context.organization.id,
-    })
+    const catalog =
+      await context.core.templates.listOrganizationTemplatesForMember({
+        userId: context.user.id,
+        organizationId: context.organization.id,
+      })
 
     return {
       templates: catalog.templates.map(({ row, installable, previewImageUrl, currentPublicationId, publication }) => {
@@ -137,10 +132,10 @@ export const create = base
   .errors(createErrors)
   .use(authGuard)
   .use(async (options, input) => {
-    const org = await resolveOrganizationForInput(
-      options.context.user.id,
-      input.organizationSlug
-    )
+    const org = await options.context.core.organization.findForMember({
+      userId: options.context.user.id,
+      slug: input.organizationSlug,
+    })
     if (!org) throw options.errors.ORGANIZATION_ACCESS_DENIED()
     return options.next({
       context: { ...options.context, organization: org },
@@ -229,10 +224,10 @@ export const submit = base
   .errors(submissionErrors)
   .use(authGuard)
   .use(async (options, input) => {
-    const org = await resolveOrganizationForInput(
-      options.context.user.id,
-      input.organizationSlug
-    )
+    const org = await options.context.core.organization.findForMember({
+      userId: options.context.user.id,
+      slug: input.organizationSlug,
+    })
     if (!org) throw options.errors.ORGANIZATION_ACCESS_DENIED()
     return options.next({
       context: { ...options.context, organization: org },
@@ -285,10 +280,10 @@ export const withdraw = base
   })
   .use(authGuard)
   .use(async (options, input) => {
-    const org = await resolveOrganizationForInput(
-      options.context.user.id,
-      input.organizationSlug
-    )
+    const org = await options.context.core.organization.findForMember({
+      userId: options.context.user.id,
+      slug: input.organizationSlug,
+    })
     if (!org) throw options.errors.ORGANIZATION_ACCESS_DENIED()
     return options.next({
       context: { ...options.context, organization: org },
@@ -323,10 +318,10 @@ export const permanentlyDeleteDraft = base
   })
   .use(authGuard)
   .use(async (options, input) => {
-    const org = await resolveOrganizationForInput(
-      options.context.user.id,
-      input.organizationSlug
-    )
+    const org = await options.context.core.organization.findForMember({
+      userId: options.context.user.id,
+      slug: input.organizationSlug,
+    })
     if (!org) throw options.errors.ORGANIZATION_ACCESS_DENIED()
     return options.next({
       context: { ...options.context, organization: org },
@@ -357,10 +352,10 @@ export const archive = base
   .errors(accessDeniedErrors)
   .use(authGuard)
   .use(async (options, input) => {
-    const org = await resolveOrganizationForInput(
-      options.context.user.id,
-      input.organizationSlug
-    )
+    const org = await options.context.core.organization.findForMember({
+      userId: options.context.user.id,
+      slug: input.organizationSlug,
+    })
     if (!org) throw options.errors.ORGANIZATION_ACCESS_DENIED()
     return options.next({
       context: { ...options.context, organization: org },
@@ -396,10 +391,10 @@ export const unpublish = base
   })
   .use(authGuard)
   .use(async (options, input) => {
-    const org = await resolveOrganizationForInput(
-      options.context.user.id,
-      input.organizationSlug
-    )
+    const org = await options.context.core.organization.findForMember({
+      userId: options.context.user.id,
+      slug: input.organizationSlug,
+    })
     if (!org) throw options.errors.ORGANIZATION_ACCESS_DENIED()
     return options.next({
       context: { ...options.context, organization: org },

@@ -1,0 +1,152 @@
+import { describe, expect, it } from "vitest"
+import { call } from "@orpc/server"
+import { createCoreClient, type CoreClient } from "@workspace/core/client"
+import { appRouter } from "../../src/orpc/index.js"
+
+describe("CoreClient", () => {
+  it("assembles the complete tree once without capturing caller state", () => {
+    const core = createCoreClient()
+    const secondCore = createCoreClient()
+
+    expect(Object.keys(core)).toEqual(["organization", "templates", "blocks"])
+    expect(Object.keys(core.organization)).toEqual([
+      "findForMember",
+      "listForMember",
+    ])
+    expect(Object.keys(core.templates)).toEqual([
+      "listOrganizationTemplatesForMember",
+    ])
+    expect(Object.keys(core.blocks)).toEqual([
+      "submitOrganizationBlockRevisionFromSource",
+    ])
+    expect(createCoreClient.length).toBe(0)
+    expect(core.organization.findForMember).toBe(
+      secondCore.organization.findForMember
+    )
+    expect(core.templates.listOrganizationTemplatesForMember).toBe(
+      secondCore.templates.listOrganizationTemplatesForMember
+    )
+    expect(core.blocks.submitOrganizationBlockRevisionFromSource).toBe(
+      secondCore.blocks.submitOrganizationBlockRevisionFromSource
+    )
+  })
+
+  it("keeps membership refusals indistinguishable and preserves block outcomes", async () => {
+    const membershipCalls: Array<{ userId: string; slug: string }> = []
+    const blockCalls: Array<{
+      userId: string
+      organizationSlug: string
+      blockId: string
+      ref: string
+    }> = []
+    let blockResult: Awaited<
+      ReturnType<
+        CoreClient["blocks"]["submitOrganizationBlockRevisionFromSource"]
+      >
+    > = { kind: "forbidden" }
+    const core: CoreClient = {
+      organization: {
+        findForMember: async (input) => {
+          membershipCalls.push(input)
+          return null
+        },
+        listForMember: async () => [],
+      },
+      templates: {
+        listOrganizationTemplatesForMember: async () => ({ templates: [] }),
+      },
+      blocks: {
+        submitOrganizationBlockRevisionFromSource: async (input) => {
+          blockCalls.push(input)
+          return blockResult
+        },
+      },
+    }
+    const contextFor = (userId: string) =>
+      ({
+        headers: new Headers(),
+        user: { id: userId },
+        session: { activeOrganizationId: null },
+        requestId: "core-client-contract-test",
+        core,
+      }) as never
+    const deniedList = (organizationSlug: string, userId = "actor-a") =>
+      call(
+        appRouter.organization.templates.list,
+        { organizationSlug },
+        { context: contextFor(userId) }
+      )
+
+    const nonMemberError = await deniedList("known-private-org").catch(
+      (error: unknown) => error
+    )
+    const unknownError = await deniedList("unknown-org").catch(
+      (error: unknown) => error
+    )
+    expect(nonMemberError).toMatchObject({
+      code: "ORGANIZATION_ACCESS_DENIED",
+    })
+    expect(unknownError).toMatchObject({
+      code: "ORGANIZATION_ACCESS_DENIED",
+    })
+    const errorContract = (error: unknown) => {
+      if (typeof error !== "object" || error === null) return error
+      return {
+        code: "code" in error ? error.code : undefined,
+        status: "status" in error ? error.status : undefined,
+        message: "message" in error ? error.message : undefined,
+      }
+    }
+    expect(errorContract(nonMemberError)).toEqual(errorContract(unknownError))
+    await deniedList("another-private-org", "actor-b").catch(
+      (error: unknown) => error
+    )
+    expect(membershipCalls).toEqual([
+      { userId: "actor-a", slug: "known-private-org" },
+      { userId: "actor-a", slug: "unknown-org" },
+      { userId: "actor-b", slug: "another-private-org" },
+    ])
+
+    const blockInput = {
+      organizationSlug: "acme",
+      blockId: "00000000-0000-4000-8000-000000000001",
+      ref: "main",
+    }
+    await expect(
+      call(appRouter.organization.blocks.submit, blockInput, {
+        context: contextFor("actor-a"),
+      })
+    ).rejects.toMatchObject({ code: "FORBIDDEN" })
+
+    blockResult = { kind: "not-found" }
+    await expect(
+      call(appRouter.organization.blocks.submit, blockInput, {
+        context: contextFor("actor-a"),
+      })
+    ).rejects.toMatchObject({ code: "NOT_FOUND" })
+
+    blockResult = { kind: "invalid-descriptor", message: "Invalid block." }
+    await expect(
+      call(appRouter.organization.blocks.submit, blockInput, {
+        context: contextFor("actor-a"),
+      })
+    ).rejects.toMatchObject({ code: "BAD_REQUEST", message: "Invalid block." })
+
+    blockResult = {
+      kind: "submitted",
+      row: { id: "revision-1", sourceCommit: "a".repeat(40) },
+    }
+    await expect(
+      call(appRouter.organization.blocks.submit, blockInput, {
+        context: contextFor("actor-b"),
+      })
+    ).resolves.toEqual({ id: "revision-1", sourceCommit: "a".repeat(40) })
+    expect(blockCalls).toHaveLength(4)
+    expect(blockCalls.map(({ userId }) => userId)).toEqual([
+      "actor-a",
+      "actor-a",
+      "actor-a",
+      "actor-b",
+    ])
+  })
+})

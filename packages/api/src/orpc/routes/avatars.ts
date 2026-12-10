@@ -11,7 +11,6 @@ import { getAvatarStorage } from "@workspace/core/avatars/storage"
 import { API_BASE_PATH } from "../../constants/base-path.js"
 import { base } from "../base.js"
 import { authGuard } from "../middleware/auth-middleware.js"
-import { findOrganizationForMember } from "@workspace/core/organization"
 import {
   completeAvatarUpload,
   createAvatarUpload,
@@ -119,10 +118,10 @@ const organizationGet = base
   .use(authGuard)
   .output(avatarOutput)
   .handler(async ({ context, input, errors }) => {
-    const organization = await findOrganizationForMember(
-      context.user.id,
-      input.slug
-    )
+    const organization = await context.core.organization.findForMember({
+      userId: context.user.id,
+      slug: input.slug,
+    })
     if (!organization) throw errors.AVATAR_ACCESS_DENIED()
     return toAvatarResponse(await getOrganizationAvatar(organization.id))
   })
@@ -133,10 +132,10 @@ const organizationCreateUpload = base
   .use(authGuard)
   .output(uploadOutput)
   .handler(async ({ context, input, errors }) => {
-    const organization = await findOrganizationForMember(
-      context.user.id,
-      input.slug
-    )
+    const organization = await context.core.organization.findForMember({
+      userId: context.user.id,
+      slug: input.slug,
+    })
     if (!organization || !hasManagingRole(organization.role)) {
       throw errors.AVATAR_ACCESS_DENIED()
     }
@@ -164,10 +163,10 @@ const organizationComplete = base
   .use(authGuard)
   .output(AvatarCompleteResponseV1)
   .handler(async ({ context, input, errors }) => {
-    const organization = await findOrganizationForMember(
-      context.user.id,
-      input.slug
-    )
+    const organization = await context.core.organization.findForMember({
+      userId: context.user.id,
+      slug: input.slug,
+    })
     if (!organization || !hasManagingRole(organization.role)) {
       throw errors.AVATAR_ACCESS_DENIED()
     }
@@ -193,10 +192,10 @@ const organizationRemove = base
   .use(authGuard)
   .output(AvatarRemoveResponseV1)
   .handler(async ({ context, input, errors }) => {
-    const organization = await findOrganizationForMember(
-      context.user.id,
-      input.slug
-    )
+    const organization = await context.core.organization.findForMember({
+      userId: context.user.id,
+      slug: input.slug,
+    })
     if (!organization || !hasManagingRole(organization.role)) {
       throw errors.AVATAR_ACCESS_DENIED()
     }

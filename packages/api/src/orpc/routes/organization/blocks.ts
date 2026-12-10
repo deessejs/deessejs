@@ -1,20 +1,19 @@
 import { ORPCError } from "@orpc/server"
 import { z } from "zod"
+import type { CoreClient } from "@workspace/core/client"
 import {
   createGitHubTemplateSourceAdapter,
 } from "@workspace/registry"
 import {
   createOrganizationBlock,
   listOrganizationBlockPublications,
-  submitOrganizationBlockRevisionFromSource,
 } from "@workspace/core/blocks"
-import { findOrganizationForMember } from "@workspace/core/organization"
 import { authGuard } from "../../middleware/auth-middleware.js"
 import { base } from "../../base.js"
 
 const orgInput = z.object({ organizationSlug: z.string().min(1) })
-const resolve = async (userId: string, slug: string) => {
-  const org = await findOrganizationForMember(userId, slug)
+const resolve = async (core: CoreClient, userId: string, slug: string) => {
+  const org = await core.organization.findForMember({ userId, slug })
   if (!org) throw new ORPCError("FORBIDDEN")
   return org
 }
@@ -22,7 +21,11 @@ export const list = base
   .input(orgInput)
   .use(authGuard)
   .handler(async ({ input, context }) => {
-    const org = await resolve(context.user.id, input.organizationSlug)
+    const org = await resolve(
+      context.core,
+      context.user.id,
+      input.organizationSlug
+    )
     const rows = await listOrganizationBlockPublications(org.id)
     return {
       blocks: rows.map((row) => ({
@@ -86,13 +89,14 @@ export const submit = base
   )
   .use(authGuard)
   .handler(async ({ input, context }) => {
-    const result = await submitOrganizationBlockRevisionFromSource({
-      userId: context.user.id,
-      organizationSlug: input.organizationSlug,
-      blockId: input.blockId,
-      ref: input.ref,
-      source: createGitHubTemplateSourceAdapter(),
-    })
+    const result =
+      await context.core.blocks.submitOrganizationBlockRevisionFromSource({
+        userId: context.user.id,
+        organizationSlug: input.organizationSlug,
+        blockId: input.blockId,
+        ref: input.ref,
+        source: createGitHubTemplateSourceAdapter(),
+      })
     if (result.kind === "forbidden") throw new ORPCError("FORBIDDEN")
     if (result.kind === "not-found") throw new ORPCError("NOT_FOUND")
     if (result.kind === "invalid-descriptor") throw new ORPCError("BAD_REQUEST", { message: result.message })

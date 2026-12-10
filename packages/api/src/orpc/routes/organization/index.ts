@@ -1,12 +1,11 @@
 import { ORPCError } from "@orpc/server"
 import { z } from "zod"
+import type { CoreClient } from "@workspace/core/client"
 import { MyOrganizationsListResponseV1 } from "@workspace/contracts/v1"
 import {
   hasOrganizationProEntitlement,
   listOrganizationsWithPlansForMember,
-  findOrganizationForMember,
   findOrganizationForMemberById,
-  findOrganizationsForMember,
   listOrganizationProSeatMemberIds,
   listPendingInvitationsForEmail,
   listPendingOrganizationInvitations,
@@ -85,7 +84,9 @@ const listMine = base
   .use(mcpOrganizationsGuard)
   .output(MyOrganizationsListResponseV1)
   .handler(async ({ context }) => ({
-    organizations: await findOrganizationsForMember(context.mcpIdentity.userId),
+    organizations: await context.core.organization.listForMember({
+      userId: context.mcpIdentity.userId,
+    }),
   }))
 
 /** Lists the caller's organizations with plans from their persisted subscriptions. */
@@ -109,11 +110,19 @@ const listMineWithPlans = base
  * that would have been produced by a name that does not exist.
  */
 const resolveForCaller = async (
-  options: { context: { user: { id: string } } },
+  options: {
+    context: {
+      user: { id: string }
+      core: CoreClient
+    }
+  },
   slug: string,
   accessDenied: () => ORPCError<"ORGANIZATION_ACCESS_DENIED", unknown>
 ) => {
-  const org = await findOrganizationForMember(options.context.user.id, slug)
+  const org = await options.context.core.organization.findForMember({
+    userId: options.context.user.id,
+    slug,
+  })
   if (!org) throw accessDenied()
   return org
 }

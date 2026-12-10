@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest"
 import { createSign, generateKeyPairSync } from "node:crypto"
 import { createServer } from "node:http"
 import { call } from "@orpc/server"
+import { createCoreClient } from "@workspace/core/client"
 import { createInsufficientScopeError } from "better-auth/oauth2"
 import { HTTPException } from "hono/http-exception"
 import {
@@ -284,6 +285,7 @@ describe("MCP HTTP route", () => {
           user: null,
           session: null,
           requestId: "mcp-scope-test",
+          core: createCoreClient(),
           mcpIdentity: { userId: "verified-user", scopes: ["templates:read"] },
         },
       })
