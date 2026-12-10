@@ -67,6 +67,7 @@ vi.mock("@workspace/core/auth/organization/create", async (importOriginal) => {
   return {
     ...original,
     createOrganization: async (input: {
+      auth: { api: unknown }
       name: string
       slug: string
       marker: string
@@ -1199,6 +1200,7 @@ describe("organization creation", () => {
 
       await expect(
         createThroughPlugin({
+          auth,
           name: "Acme",
           slug: uniqueId("acme"),
           marker: uniqueId("op"),
@@ -1231,6 +1233,7 @@ describe("organization creation", () => {
         await import("@workspace/core/auth/organization/create")
       await expect(
         createThroughPlugin({
+          auth,
           name: "Acme",
           slug: "acme",
           marker: operationId,
@@ -1274,6 +1277,7 @@ describe("organization creation", () => {
           const { createOrganization: createThroughPlugin } =
             await import("@workspace/core/auth/organization/create")
           const creation = createThroughPlugin({
+            auth,
             name: "Acme",
             slug,
             marker: operationId,
