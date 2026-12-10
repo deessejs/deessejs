@@ -85,6 +85,15 @@ describe("design-system manifest boundaries", () => {
     })).toThrow("does not allow npm package dependencies")
     expect(() => parseDesignSystemDraft({
       ...draft,
+      registryItem: {
+        ...section,
+        files: section.files.map((file, index) => index === 0
+          ? { ...file, content: `import type { ComponentProps } from "react"\n${file.content}` }
+          : file),
+      },
+    })).toThrow("unsupported import react")
+    expect(() => parseDesignSystemDraft({
+      ...draft,
       registryItem: { ...section, registryDependencies: ["https://registry.example/item.json"] },
     })).toThrow("pinned DeesseJS version URL")
     expect(parseDesignSystemDraft({
