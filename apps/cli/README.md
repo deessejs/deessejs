@@ -34,6 +34,8 @@ Other release channels:
 | `deessejs organization current`                   | Show the active, unset, or stale organization selection         |
 | `deessejs organization info <slug>`               | Show one of the signed-in user's organizations                  |
 | `deessejs organization create <name>`             | Create an organization                                          |
+| `deessejs project list --organization <slug>`      | List projects imported into an organization                     |
+| `deessejs project info <project-id> --organization <slug>` | Show one project imported into an organization          |
 | `deessejs update` / `deessejs upgrade`            | Check for and install a CLI update                              |
 
 ## Examples
@@ -72,6 +74,8 @@ deessejs organization template list acme --json
 deessejs organization template info acme starter-kit
 deessejs organization template add acme --slug starter-kit --name "Starter Kit" --repository https://github.com/acme/starter-kit --category saas
 deessejs organization template add acme --source managed --slug internal-starter --name "Internal Starter" --category saas
+deessejs project list --organization acme
+deessejs project info 4c2... --organization acme --json
 ```
 
 `init` accepts a catalog slug or an HTTPS URL to a GitHub repository root. Both forms use the repository's root `deesse-template.json` to select the files to create. The descriptor must be present and valid; there is no Git clone fallback. `--ref` selects a branch or other Git ref. `--force` allows an existing empty target directory; it never removes existing files.
@@ -95,6 +99,8 @@ Organization commands require an active session from `deessejs auth login`. `lis
 Selecting an organization does not assign a Pro seat. Protected managed template info and initialization still require an active organization with a Pro subscription and a seat assigned to your membership. The server checks access for every protected release request.
 
 `organization template list <organization-slug>` lists all templates owned by that organization that the signed-in user can access, including templates that have not been submitted for publication. `info <organization-slug> <template-slug>` shows one owned template. Both expose review and publication state independently from organization ownership. `add <organization-slug>` requires `--slug`, `--name`, `--repository` and `--category`; optional metadata uses `--description`, repeatable `--label` (repeat the option for each label) and `--license`. The API validates the public GitHub repository and requires an organization owner or admin. Adding a template creates an organization-owned entry; it does not publish it. Use `--json` for scripting.
+
+`deessejs project list --organization <slug>` lists only GitHub projects imported into that organization. `deessejs project info <project-id> --organization <slug>` shows repository metadata and the latest validation status. Both require a signed-in organization member and support `--json`; a project outside the requested organization is reported as not found in that organization. A missing validation check is shown as needing revalidation, and its last check time is `never`.
 
 `deessejs update` and its `upgrade` alias check the npm `latest` dist-tag, which is the stable release channel. A recognized global npm or pnpm installation is updated through its owning package manager. A local dependency or an installation whose location cannot be identified is left unchanged; the command prints a manual global install command instead. For ephemeral launches, rerun the launcher to use the new version:
 

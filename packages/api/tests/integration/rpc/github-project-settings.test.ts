@@ -61,6 +61,63 @@ async function rpc(path: string[], data: unknown, cookie: string) {
 }
 
 describe.skipIf(!POSTGRES_READY)("project General settings", () => {
+  it("does not reveal a project that belongs to another organization", async () => {
+    const organizationA = randomUUID()
+    const organizationB = randomUUID()
+    const slugA = `projects-a-${randomUUID()}`
+    const slugB = `projects-b-${randomUUID()}`
+    const projectIdB = randomUUID()
+
+    await db.insert(organization).values([
+      {
+        id: organizationA,
+        name: "Project list organization A",
+        slug: slugA,
+        createdAt: new Date(),
+      },
+      {
+        id: organizationB,
+        name: "Project list organization B",
+        slug: slugB,
+        createdAt: new Date(),
+      },
+    ])
+    createdOrganizations.push(organizationA, organizationB)
+    const memberCookie = await createActor("member", organizationA)
+    await db.insert(githubProject).values({
+      id: projectIdB,
+      organizationId: organizationB,
+      repositoryId: "github-repository-private-b",
+      repositoryFullName: "private-b/project",
+      repositoryUrl: "https://github.com/private-b/project",
+      isPrivate: true,
+      defaultBranch: "main",
+      configurationPath: "deesse.json",
+    })
+
+    const list = await rpc(
+      ["githubApp", "projects", "list"],
+      { slug: slugA },
+      memberCookie
+    )
+    expect(list.status).toBe(200)
+    await expect(list.json()).resolves.toMatchObject({ json: { projects: [] } })
+
+    const foreignProject = await rpc(
+      ["githubApp", "projects", "get"],
+      { slug: slugA, projectId: projectIdB },
+      memberCookie
+    )
+    const missingProject = await rpc(
+      ["githubApp", "projects", "get"],
+      { slug: slugA, projectId: randomUUID() },
+      memberCookie
+    )
+    expect(foreignProject.status).toBe(404)
+    expect(missingProject.status).toBe(404)
+    await expect(foreignProject.json()).resolves.toEqual(await missingProject.json())
+  })
+
   it("restricts rename to organization managers and preserves project identity", async () => {
     const orgId = randomUUID()
     const slug = `settings-${randomUUID()}`
