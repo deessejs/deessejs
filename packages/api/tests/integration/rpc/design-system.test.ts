@@ -7,7 +7,6 @@ import { readFile } from "node:fs/promises"
 import { dirname, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { call } from "@orpc/server"
-import { createCoreClient } from "@workspace/core/client"
 import { eq } from "drizzle-orm"
 import postgres from "postgres"
 import {
@@ -22,6 +21,7 @@ import {
   user,
 } from "@workspace/database"
 import { DesignSystemRegistryItemV1 } from "@workspace/contracts/v1"
+import { testCoreClient } from "../../fixtures/core-client.js"
 import { serverEnv } from "@workspace/env/server"
 import {
   beginDesignSystemImageUploadCompletion,
@@ -206,7 +206,7 @@ describe("global Components and Sections publication", () => {
         user: { id: userId, role: "admin" },
         session: { activeOrganizationId: null },
         requestId: "design-system-test",
-        core: createCoreClient(),
+        core: testCoreClient,
       } as never
       const draftInput = {
         kind: "section" as const,
@@ -471,7 +471,7 @@ describe("global Components and Sections publication", () => {
         user: { id: userId, role: "admin" },
         session: { activeOrganizationId: null },
         requestId: "design-system-race-test",
-        core: createCoreClient(),
+        core: testCoreClient,
       } as never
       const created = await call(
         appRouter.admin.designSystem.create,
@@ -580,7 +580,7 @@ describe("global Components and Sections publication", () => {
         user: { id: userId, role: "admin" },
         session: { activeOrganizationId: null },
         requestId: "design-system-test",
-        core: createCoreClient(),
+        core: testCoreClient,
       } as never
       await expect(
         call(appRouter.admin.designSystem.list, undefined, { context })

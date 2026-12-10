@@ -2,7 +2,6 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest"
 import { createSign, generateKeyPairSync } from "node:crypto"
 import { createServer } from "node:http"
 import { call } from "@orpc/server"
-import { createCoreClient } from "@workspace/core/client"
 import { createInsufficientScopeError } from "better-auth/oauth2"
 import { HTTPException } from "hono/http-exception"
 import {
@@ -19,6 +18,7 @@ import { AUTH_ISSUER } from "@workspace/auth"
 import { api } from "../../src/index.js"
 import { API_BASE_PATH } from "../../src/constants/base-path.js"
 import { appRouter } from "../../src/orpc/index.js"
+import { testCoreClient } from "../fixtures/core-client.js"
 
 const mapTestClaimsToIdentity = (claims: {
   sub?: unknown
@@ -285,7 +285,7 @@ describe("MCP HTTP route", () => {
           user: null,
           session: null,
           requestId: "mcp-scope-test",
-          core: createCoreClient(),
+          core: testCoreClient,
           mcpIdentity: { userId: "verified-user", scopes: ["templates:read"] },
         },
       })

@@ -1,7 +1,6 @@
 import { createHmac, randomUUID } from "node:crypto"
 import { and, eq, inArray } from "drizzle-orm"
 import { call } from "@orpc/server"
-import { createCoreClient } from "@workspace/core/client"
 import { afterEach, describe, expect, it, inject } from "vitest"
 import { auth } from "@workspace/auth"
 import { db } from "@workspace/database"
@@ -15,6 +14,7 @@ import {
 } from "@workspace/database/schema"
 import { api } from "../../../src/index.js"
 import { appRouter } from "../../../src/orpc/index.js"
+import { testCoreClient } from "../../fixtures/core-client.js"
 
 const POSTGRES_READY = inject("postgres:ready") === true
 const SESSION_COOKIE_NAME = "better-auth.session_token"
@@ -207,7 +207,7 @@ describe("feature flag pilot authorization", () => {
               user: staleAdminUser,
               session: adminSession,
               requestId: `${prefix}-stale-admin-preview`,
-              core: createCoreClient(),
+              core: testCoreClient,
             },
           }
         )

@@ -1,7 +1,6 @@
 import { call } from "@orpc/server"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { ProjectInquirySubmissionV1 } from "@workspace/contracts/v1"
-import { createCoreClient } from "@workspace/core/client"
 
 const { prepareSubmission, submitUseCase, checkLimit, projectInquiryStatuses } = vi.hoisted(() => ({
   prepareSubmission: vi.fn(),
@@ -25,6 +24,7 @@ vi.mock("../../src/orpc/middleware/rate-limit.js", () => ({
 }))
 
 import { submit } from "../../src/orpc/routes/project-inquiries.js"
+import { testCoreClient } from "../fixtures/core-client.js"
 
 const request = {
   fullName: "Ada Lovelace",
@@ -40,7 +40,7 @@ const context = {
   user: null,
   session: null,
   requestId: "request-1",
-  core: createCoreClient(),
+  core: testCoreClient,
 }
 
 const preparedSubmission = {

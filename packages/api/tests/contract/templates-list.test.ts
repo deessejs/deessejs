@@ -47,15 +47,15 @@ vi.mock("@workspace/core/managed-releases/providers", () => ({
 }))
 
 import { call } from "@orpc/server"
-import { createCoreClient } from "@workspace/core/client"
 import { appRouter } from "../../src/orpc/index.js"
+import { testCoreClient } from "../fixtures/core-client.js"
 
 const context = {
   headers: new Headers(),
   user: null,
   session: null,
   requestId: "test-request-id",
-  core: createCoreClient(),
+  core: testCoreClient,
 }
 
 const templateRow = {

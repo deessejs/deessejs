@@ -3,7 +3,7 @@ import { call } from "@orpc/server"
 
 import { signup } from "../../src/orpc/routes/playbook.js"
 import type { BaseContext } from "../../src/orpc/base-context.js"
-import { createCoreClient } from "@workspace/core/client"
+import { testCoreClient } from "../fixtures/core-client.js"
 
 /**
  * The email package is mocked wholesale: the Resend call and the
@@ -80,7 +80,7 @@ const contextFor = (): BaseContext => {
     user: null,
     session: null,
     requestId: `req_test_${caseIndex}`,
-    core: createCoreClient(),
+    core: testCoreClient,
   }
 }
 

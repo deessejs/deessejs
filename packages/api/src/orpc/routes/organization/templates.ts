@@ -1,6 +1,5 @@
 import { ORPCError } from "@orpc/server"
 import { z } from "zod"
-import type { CoreClient } from "@workspace/core/client"
 import {
   OrganizationTemplateCreateInputV1,
   OrganizationTemplatesListResponseV1,
