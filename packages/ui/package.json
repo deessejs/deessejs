@@ -46,6 +46,7 @@
     "./lib/highlighter": "./src/lib/highlighter.tsx",
     "./lib/code-block-lines": "./src/lib/code-block-lines.tsx",
     "./lib/sidebar": "./src/lib/sidebar.ts",
+    "./components/badge": "./src/components/badge.ts",
     "./components/*": "./src/components/*.tsx",
     "./hooks/*": "./src/hooks/*.ts"
   }
