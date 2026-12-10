@@ -1,2 +1,2 @@
-export { Badge } from "./badge-component.js"
-export { badgeVariants } from "./badge-variants.js"
+export { Badge } from "@workspace/ui/components/badge/component"
+export { badgeVariants } from "@workspace/ui/lib/badge-variants"

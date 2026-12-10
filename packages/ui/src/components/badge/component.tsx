@@ -3,8 +3,7 @@ import type { VariantProps } from "class-variance-authority"
 import { Slot } from "radix-ui"
 
 import { cn } from "@workspace/ui/lib/utils"
-
-import { badgeVariants } from "./badge-variants.js"
+import { badgeVariants } from "@workspace/ui/lib/badge-variants"
 
 function Badge({
   className,
