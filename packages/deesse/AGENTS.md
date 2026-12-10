@@ -5,7 +5,7 @@ This package owns the first-party Deesse runtime construction and product framew
 ## Boundaries
 
 - Construct exactly one product Deesse runtime and one Better Auth instance here. API mounts that runtime through `packages/api/src/host.ts`.
-- Own product Better Auth options, plugin composition, auth base path, issuer and host allowlist. Keep the existing Database adapter and session store.
+- Own product Better Auth options in `src/auth/config.ts`, native Better Auth plugin composition in `src/auth/plugins.ts`, auth base path, issuer and host allowlist. `src/index.ts` assembles these once. Pass the Database-owned Drizzle client and schema through the native Deesse Drizzle adapter, preserving its transaction implementation and Better Auth session adapter.
 - Depend on Core for domain policies and use cases, Database for the auth adapter, Env for configuration, and Email for transports. Core must not depend on this package.
 - Keep organization policy, role checks and provisioning use cases in `packages/core`. Inject the configured auth endpoint where a domain use case needs it.
 - Keep product Hono routes, oRPC procedures, session and permission checks, and wire error mapping in `packages/api`.

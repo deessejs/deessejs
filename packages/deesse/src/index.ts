@@ -7,7 +7,7 @@ import { AUTH_BASE_PATH } from "./auth/issuer.js"
 
 export const deesse = createDeesse({
   database: authDatabase,
-  auth: { ...authConfig, plugins: nativeAuthPluginsBefore },
+  auth: { ...authConfig, plugins: [...nativeAuthPluginsBefore] },
   authPluginsAfter: nativeAuthPluginsAfter,
   paths: { auth: AUTH_BASE_PATH },
   plugins: [deesseAdmin({ defaultRole: "user", adminRoles: ["admin"], pages: [] })],
