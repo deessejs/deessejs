@@ -69,5 +69,8 @@ describe("design system static preview", () => {
     expect(document).toContain("<main inert>")
     expect(document).not.toContain("<script")
     expect(document).not.toContain(" src=")
+    expect(document).not.toContain("fetch(")
+    expect(document).not.toContain("localStorage")
+    expect(document).not.toContain("document.cookie")
   })
 })

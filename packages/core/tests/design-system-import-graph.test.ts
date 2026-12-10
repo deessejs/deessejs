@@ -32,6 +32,7 @@ describe("design system static import graph", () => {
       'import "react"',
       'const moduleValue = import("./lazy")',
       'const moduleValue = require("./local")',
+      'const moduleValue = module.require("./local")',
     ]) {
       expect(() => validateDesignSystemImportGraph([{ path: "entry.tsx", content: source }], [])).toThrow()
     }
@@ -46,5 +47,9 @@ describe("design system static import graph", () => {
       { path: "entry.ts", content: 'import "./helper.js"' },
       { path: "helper.ts", content: "" },
     ], [])).not.toThrow()
+    expect(() => validateDesignSystemImportGraph([
+      { path: "a.ts", content: 'type B = import("./b").B' },
+      { path: "b.ts", content: 'type A = import("./a").A' },
+    ], [])).toThrow("Local import cycle")
   })
 })

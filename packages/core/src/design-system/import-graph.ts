@@ -23,6 +23,12 @@ export function validateDesignSystemImportGraph(files: SourceFile[], registryDep
           const target = resolveImport(file.path, node.moduleSpecifier.text, paths, registryDependencies)
           if (target) edges.push({ from: file.path, to: target })
         }
+      } else if (ts.isImportTypeNode(node)) {
+        if (!ts.isLiteralTypeNode(node.argument) || !ts.isStringLiteral(node.argument.literal)) {
+          throw importError(file.path, "has an unsupported non-literal type import")
+        }
+        const target = resolveImport(file.path, node.argument.literal.text, paths, registryDependencies)
+        if (target) edges.push({ from: file.path, to: target })
       } else if (ts.isImportEqualsDeclaration(node)) {
         throw importError(file.path, "uses unsupported import-equals syntax")
       } else if (ts.isCallExpression(node)) {
