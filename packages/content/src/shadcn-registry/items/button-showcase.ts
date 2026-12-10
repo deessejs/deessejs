@@ -1,5 +1,4 @@
 import { registryItem } from "../item-helper.js"
-import { ButtonShowcase } from "../specimens/button-showcase.js"
 
 const SOURCE = `import { Button } from "@/components/ui/button"
 
@@ -22,4 +21,3 @@ export const buttonShowcase = registryItem({
   registryDependencies: ["button"],
 })
 
-export const buttonShowcaseSpecimen = ButtonShowcase

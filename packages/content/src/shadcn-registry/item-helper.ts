@@ -52,7 +52,7 @@ export function registryItem(args: Args): RegistryCatalogueItem {
   return {
     $schema: "https://ui.shadcn.com/schema/registry-item.json",
     name: args.name,
-    type: "registry:ui" as const,
+    type: args.type ?? "registry:ui",
     title: args.title,
     description: args.description,
     dependencies: args.dependencies ?? [],
