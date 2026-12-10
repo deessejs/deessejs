@@ -20,11 +20,10 @@ export default async function ComponentsPage({
 }) {
   const query = (await searchParams).q?.trim().toLowerCase() ?? ""
   const publishedItems = (await getPublishedDesignSystemItems()).filter(
-    (item) => item.type === "registry:ui"
+    (item) => item.kind === "component"
   )
   const dynamicItems = publishedItems.filter(
     (item) =>
-      item.type === "registry:ui" &&
       `${item.title} ${item.description} ${item.name} ${item.categories.join(" ")}`
         .toLowerCase()
         .includes(query)

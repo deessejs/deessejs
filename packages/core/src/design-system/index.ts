@@ -44,6 +44,7 @@ export {
 export { cleanupExpiredDesignSystemPreviewUploads } from "./images.js"
 export {
   designSystemContentDigest,
+  parseFirstPartyRegistryDependency,
   parseDesignSystemDraft,
 } from "./manifest.js"
 

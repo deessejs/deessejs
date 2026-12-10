@@ -7,16 +7,27 @@ const registryFileV1 = z
   .object({
     path: z.string().min(1).max(240),
     type: z.enum([
-      "registry:ui",
-      "registry:component",
       "registry:lib",
+      "registry:block",
+      "registry:component",
+      "registry:ui",
       "registry:hook",
+      "registry:theme",
+      "registry:page",
       "registry:file",
+      "registry:style",
+      "registry:base",
+      "registry:item",
     ]),
     target: z.string().min(1).max(240).optional(),
     content: z.string().max(131_072),
   })
   .strict()
+  .superRefine((file, context) => {
+    if ((file.type === "registry:file" || file.type === "registry:page") && !file.target) {
+      context.addIssue({ code: "custom", path: ["target"], message: `${file.type} files require a target.` })
+    }
+  })
 
 export const DesignSystemRegistryItemV1 = z
   .object({
@@ -25,7 +36,7 @@ export const DesignSystemRegistryItemV1 = z
       .string()
       .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
       .max(100),
-    type: z.enum(["registry:ui", "registry:block"]),
+    type: z.enum(["registry:ui", "registry:component", "registry:block"]),
     title: z.string().trim().min(1).max(200),
     description: z.string().trim().max(2_000),
     dependencies: z.array(z.string().min(1).max(128)).max(32),
@@ -50,7 +61,7 @@ export const PublishedDesignSystemEntryV1 = z.object({
   kind: DesignSystemKindV1,
   slug: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).max(100),
   name: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).max(100),
-  type: z.enum(["registry:ui", "registry:block"]),
+  type: z.enum(["registry:ui", "registry:component", "registry:block"]),
   version: z.number().int().positive(),
   metadata: DesignSystemMetadataV1,
   registryItem: DesignSystemRegistryItemV1,

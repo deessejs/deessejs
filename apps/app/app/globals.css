@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@source "../../ui/src/button-preview.ts";
 
 :root {
   --background: #ffffff;

@@ -292,11 +292,46 @@ export function useDesignSystemEditor(
     setDirty(true)
     setReview(null)
   }
+  const updateRegistryType = (type: DraftValue["registryItem"]["type"]) => {
+    if (!value || kind !== "component") return
+    setValue((old) => old
+      ? { ...old, registryItem: { ...old.registryItem, type } }
+      : old)
+    setDirty(true)
+    setReview(null)
+  }
+  const updateRegistryDependencies = (registryDependencies: string[]) => {
+    setValue((old) => old
+      ? { ...old, registryItem: { ...old.registryItem, registryDependencies } }
+      : old)
+    setDirty(true)
+    setReview(null)
+  }
+  const updateFileTarget = (target: string) => {
+    setValue((old) => old
+      ? { ...old, registryItem: { ...old.registryItem, files: old.registryItem.files.map((file, index) => {
+          if (index !== activeFile) return file
+          const nextFile = { ...file }
+          if (target) nextFile.target = target
+          else delete nextFile.target
+          return nextFile
+        }) } }
+      : old)
+    setDirty(true)
+    setReview(null)
+  }
   const addFile = () => {
     if (!value) return
+    let fileNumber = value.registryItem.files.length + 1
+    let path = `components/${kind === "component" ? "ui" : "sections"}/new-file-${fileNumber}.tsx`
+    while (value.registryItem.files.some((entry) => entry.path === path)) {
+      fileNumber += 1
+      path = `components/${kind === "component" ? "ui" : "sections"}/new-file-${fileNumber}.tsx`
+    }
     const file = {
-      path: `components/${kind === "component" ? "ui" : "sections"}/new-file.tsx`,
-      type: kind === "component" ? "registry:ui" as const : "registry:component" as const,
+      path,
+      type: kind === "component" ? value.registryItem.type === "registry:component" ? "registry:component" as const : "registry:ui" as const : "registry:component" as const,
+      target: kind === "component" && value.registryItem.type === "registry:ui" ? `@ui/new-file-${fileNumber}.tsx` : `@components/new-file-${fileNumber}.tsx`,
       content: "export function NewFile() {\n  return <div className=\"rounded-md border p-4\">New file</div>\n}\n",
     }
     setActiveFile(value.registryItem.files.length)
@@ -393,6 +428,9 @@ export function useDesignSystemEditor(
     editSource,
     updateFilePath,
     updateFileType,
+    updateRegistryType,
+    updateRegistryDependencies,
+    updateFileTarget,
     addFile,
     removeFile,
   }

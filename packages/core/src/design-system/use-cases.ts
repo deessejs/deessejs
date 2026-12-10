@@ -25,6 +25,7 @@ import { CATALOGUE, ITEMS } from "@workspace/content/registry"
 import { RESERVED_DESIGN_SYSTEM_SLUGS } from "@workspace/content/registry/reserved-design-system-slugs"
 import {
   designSystemContentDigest,
+  parseFirstPartyRegistryDependency,
   parseDesignSystemDraft,
 } from "./manifest.js"
 
@@ -57,6 +58,86 @@ function parseDraft(value: unknown): DesignSystemDraftInputV1 {
       "bad-request",
       error instanceof Error ? error.message : "Invalid registry item."
     )
+  }
+}
+
+type RegistryDependencyGraph = {
+  visited: Set<string>
+  active: string[]
+  targets: Set<string>
+}
+
+async function validateRegistryDependencyGraph(root: RegistryItem): Promise<void> {
+  await visitRegistryDependency(root, "draft", 0, {
+    visited: new Set(),
+    active: [],
+    targets: new Set(),
+  })
+}
+
+async function visitRegistryDependency(
+  item: RegistryItem,
+  key: string,
+  depth: number,
+  graph: RegistryDependencyGraph,
+): Promise<void> {
+  assertDependencyCycle(key, graph.active)
+  if (graph.visited.has(key)) return
+  assertDependencyBounds(depth, graph.visited.size)
+  graph.visited.add(key)
+  graph.active.push(key)
+  try {
+    addDependencyTargets(item, graph.targets)
+    const addresses = item.registryDependencies
+      .filter((dependency) => dependency !== "button")
+      .map(parseDependencyAddress)
+    for (const address of addresses) {
+      const dependencyItem = await getPublishedRegistryItem(address)
+      if (!dependencyItem) {
+        throw new DesignSystemUseCaseError("bad-request", `Published registry dependency ${address.key} was not found.`)
+      }
+      assertDependencyKind(dependencyItem, address.kind, address.key)
+      await visitRegistryDependency(dependencyItem, address.key, depth + 1, graph)
+    }
+  } finally {
+    graph.active.pop()
+  }
+}
+
+function assertDependencyCycle(key: string, active: string[]): void {
+  if (active.includes(key)) {
+    throw new DesignSystemUseCaseError("bad-request", `Registry dependency cycle: ${[...active, key].join(" -> ")}.`)
+  }
+}
+
+function assertDependencyBounds(depth: number, visitedCount: number): void {
+  if (depth > 8) throw new DesignSystemUseCaseError("bad-request", "Registry dependencies cannot exceed eight items of depth.")
+  if (visitedCount >= 64) throw new DesignSystemUseCaseError("bad-request", "Registry dependencies cannot exceed 64 unique items.")
+}
+
+function addDependencyTargets(item: RegistryItem, targets: Set<string>): void {
+  for (const file of item.files) {
+    if (!file.target) continue
+    const target = file.target.normalize("NFC")
+    if (targets.has(target)) {
+      throw new DesignSystemUseCaseError("bad-request", `Registry dependency target collision at ${target}.`)
+    }
+    targets.add(target)
+  }
+}
+
+function parseDependencyAddress(value: string): ReturnType<typeof parseFirstPartyRegistryDependency> {
+  try {
+    return parseFirstPartyRegistryDependency(value)
+  } catch (error) {
+    throw new DesignSystemUseCaseError("bad-request", error instanceof Error ? error.message : "Invalid registry dependency.")
+  }
+}
+
+function assertDependencyKind(item: RegistryItem, expected: "component" | "section", key: string): void {
+  const actual = item.type === "registry:block" ? "section" : "component"
+  if (actual !== expected) {
+    throw new DesignSystemUseCaseError("bad-request", `Published registry dependency ${key} has a kind mismatch.`)
   }
 }
 
@@ -161,6 +242,7 @@ export async function createAdminDesignSystemDraft(
 ) {
   await requireGlobalAdmin(actorId)
   const draft = parseDraft(value)
+  await validateRegistryDependencyGraph(draft.registryItem)
   if (
     CATALOGUE.items.some((item) => item.name === draft.slug) ||
     Object.keys(ITEMS.components).includes(draft.slug) ||
@@ -218,6 +300,7 @@ export async function saveAdminDesignSystemDraft(
     registryItem: input.registryItem,
     previewImageObjectId: input.previewImageObjectId,
   })
+  await validateRegistryDependencyGraph(draft.registryItem)
   if (draft.previewImageObjectId) {
     const image = await getDesignSystemImageObject({ itemId: input.itemId, objectId: draft.previewImageObjectId })
     if (!image) throw new DesignSystemUseCaseError("bad-request", "The preview image is not a completed upload owned by this item.")
@@ -265,6 +348,7 @@ export async function validateAdminDesignSystemDraft(
     registryItem: JSON.parse(row.draft.registryItem),
     previewImageObjectId: row.draft.previewImageObjectId,
   })
+  await validateRegistryDependencyGraph(draft.registryItem)
   if (draft.previewImageObjectId) {
     const image = await getDesignSystemImageObject({ itemId: input.itemId, objectId: draft.previewImageObjectId })
     if (!image) throw new DesignSystemUseCaseError("bad-request", "The preview image is not a completed upload owned by this item.")
@@ -389,7 +473,7 @@ export async function listPublishedDesignSystemEntries() {
       kind: row.kind,
       slug: row.slug,
       name: row.slug,
-      type: row.kind === "component" ? "registry:ui" as const : "registry:block" as const,
+      type: registryItem.type,
       version: row.version,
       metadata,
       registryItem,
