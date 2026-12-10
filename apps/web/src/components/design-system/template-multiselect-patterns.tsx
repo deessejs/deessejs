@@ -162,6 +162,18 @@ export function ApplicationTypeMultiSelectPatternSpecimen() {
           the trigger. Verify arrow-key movement between choices in the owning
           flow before proposing a change. Check the same flow at mobile width.
         </p>
+        <SourceNote>
+          Compare the control against the{" "}
+          <SourceLink href="/design-system/foundations/spacing-and-layout">
+            spacing foundation
+          </SourceLink>{" "}
+          and{" "}
+          <SourceLink href="/design-system/foundations/borders-and-surfaces">
+            border and surface foundation
+          </SourceLink>
+          . These pages document the same spacing rhythm and semantic surfaces
+          used here.
+        </SourceNote>
       </SpecimenPanel>
       <SpecimenPanel title="Source boundary">
         <p className="text-copy-14 text-muted-foreground">
