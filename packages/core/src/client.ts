@@ -4,6 +4,7 @@ import { blockCapabilities } from "./blocks/index.js"
 import { playbookCapabilities } from "./playbook/index.js"
 import { featureFlagCapabilities } from "./feature-flags/index.js"
 import { projectInquiryCapabilities } from "./project-inquiries/index.js"
+import { designSystemCapabilities } from "./design-system/index.js"
 
 const coreCapabilities = Object.freeze({
   organization: organizationCapabilities,
@@ -12,6 +13,7 @@ const coreCapabilities = Object.freeze({
   playbook: playbookCapabilities,
   featureFlags: featureFlagCapabilities,
   projectInquiries: projectInquiryCapabilities,
+  designSystem: designSystemCapabilities,
 })
 
 export const createCoreClient = () =>

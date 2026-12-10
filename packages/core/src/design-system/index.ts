@@ -1,3 +1,25 @@
+import {
+  createAdminDesignSystemDraft,
+  getAdminDesignSystemItem,
+  getPublishedRegistryImage,
+  getPublishedRegistryItem,
+  listAdminDesignSystemItems,
+  listPublishedDesignSystemEntries,
+  listPublishedRegistryItems,
+  publishAdminDesignSystemDraft,
+  reviewAdminDesignSystemDraft,
+  rollbackAdminDesignSystemPublication,
+  saveAdminDesignSystemDraft,
+  unpublishAdminDesignSystemItem,
+  validateAdminDesignSystemDraft,
+} from "./use-cases.js"
+import {
+  cleanupExpiredDesignSystemPreviewUploads,
+  completeDesignSystemPreviewUpload,
+  createDesignSystemPreviewLink,
+  createDesignSystemPreviewUpload,
+} from "./images.js"
+
 export {
   createAdminDesignSystemDraft,
   getAdminDesignSystemItem,
@@ -24,3 +46,23 @@ export {
   designSystemContentDigest,
   parseDesignSystemDraft,
 } from "./manifest.js"
+
+export const designSystemCapabilities = Object.freeze({
+  cleanupExpiredDesignSystemPreviewUploads,
+  completeDesignSystemPreviewUpload,
+  createAdminDesignSystemDraft,
+  createDesignSystemPreviewLink,
+  createDesignSystemPreviewUpload,
+  getAdminDesignSystemItem,
+  getPublishedRegistryImage,
+  getPublishedRegistryItem,
+  listAdminDesignSystemItems,
+  listPublishedDesignSystemEntries,
+  listPublishedRegistryItems,
+  publishAdminDesignSystemDraft,
+  reviewAdminDesignSystemDraft,
+  rollbackAdminDesignSystemPublication,
+  saveAdminDesignSystemDraft,
+  unpublishAdminDesignSystemItem,
+  validateAdminDesignSystemDraft,
+})

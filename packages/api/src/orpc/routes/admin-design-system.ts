@@ -1,20 +1,6 @@
 import { ORPCError } from "@orpc/server"
 import { z } from "zod"
-import {
-  DesignSystemUseCaseError,
-  createAdminDesignSystemDraft,
-  getAdminDesignSystemItem,
-  listAdminDesignSystemItems,
-  publishAdminDesignSystemDraft,
-  rollbackAdminDesignSystemPublication,
-  saveAdminDesignSystemDraft,
-  unpublishAdminDesignSystemItem,
-  validateAdminDesignSystemDraft,
-  reviewAdminDesignSystemDraft,
-  createDesignSystemPreviewUpload,
-  completeDesignSystemPreviewUpload,
-  createDesignSystemPreviewLink,
-} from "@workspace/core/design-system"
+import { DesignSystemUseCaseError } from "@workspace/core/design-system"
 import {
   DesignSystemDraftInputV1,
   DesignSystemPublishInputV1,
@@ -89,7 +75,9 @@ function runUseCase<T>(operation: () => Promise<T>): Promise<T> {
 
 export const list = designSystemActorProcedure.handler(({ context }) =>
   runUseCase(async () => ({
-    items: await listAdminDesignSystemItems(context.designSystemActorId),
+    items: await context.core.designSystem.listAdminDesignSystemItems(
+      context.designSystemActorId
+    ),
   }))
 )
 
@@ -97,7 +85,7 @@ export const get = designSystemActorProcedure
   .input(idInput)
   .handler(({ context, input }) =>
     runUseCase(async () => {
-      const result = await getAdminDesignSystemItem(
+      const result = await context.core.designSystem.getAdminDesignSystemItem(
         context.designSystemActorId,
         input.itemId
       )
@@ -134,7 +122,10 @@ export const create = designSystemActorProcedure
   .input(DesignSystemDraftInputV1)
   .handler(({ context, input }) =>
     runUseCase(() =>
-      createAdminDesignSystemDraft(context.designSystemActorId, input)
+      context.core.designSystem.createAdminDesignSystemDraft(
+        context.designSystemActorId,
+        input
+      )
     )
   )
 
@@ -142,7 +133,10 @@ export const save = designSystemActorProcedure
   .input(saveInput)
   .handler(({ context, input }) =>
     runUseCase(() =>
-      saveAdminDesignSystemDraft(context.designSystemActorId, input)
+      context.core.designSystem.saveAdminDesignSystemDraft(
+        context.designSystemActorId,
+        input
+      )
     )
   )
 
@@ -150,7 +144,10 @@ export const publish = designSystemActorProcedure
   .input(DesignSystemPublishInputV1)
   .handler(({ context, input }) =>
     runUseCase(() =>
-      publishAdminDesignSystemDraft(context.designSystemActorId, input)
+      context.core.designSystem.publishAdminDesignSystemDraft(
+        context.designSystemActorId,
+        input
+      )
     )
   )
 
@@ -158,7 +155,10 @@ export const validate = designSystemActorProcedure
   .input(DesignSystemValidateInputV1)
   .handler(({ context, input }) =>
     runUseCase(() =>
-      validateAdminDesignSystemDraft(context.designSystemActorId, input)
+      context.core.designSystem.validateAdminDesignSystemDraft(
+        context.designSystemActorId,
+        input
+      )
     )
   )
 
@@ -166,7 +166,10 @@ export const review = designSystemActorProcedure
   .input(DesignSystemReviewInputV1)
   .handler(({ context, input }) =>
     runUseCase(() =>
-      reviewAdminDesignSystemDraft(context.designSystemActorId, input)
+      context.core.designSystem.reviewAdminDesignSystemDraft(
+        context.designSystemActorId,
+        input
+      )
     )
   )
 
@@ -174,7 +177,7 @@ export const createImageUpload = designSystemActorProcedure
   .input(DesignSystemImageUploadInputV1)
   .handler(({ context, input }) =>
     runUseCase(() =>
-      createDesignSystemPreviewUpload({
+      context.core.designSystem.createDesignSystemPreviewUpload({
         ...input,
         actorId: context.designSystemActorId,
         storage: getAvatarStorage(),
@@ -186,7 +189,7 @@ export const completeImageUpload = designSystemActorProcedure
   .input(DesignSystemImageCompleteInputV1)
   .handler(({ context, input }) =>
     runUseCase(() =>
-      completeDesignSystemPreviewUpload({
+      context.core.designSystem.completeDesignSystemPreviewUpload({
         ...input,
         actorId: context.designSystemActorId,
         storage: getAvatarStorage(),
@@ -198,7 +201,7 @@ export const previewLink = designSystemActorProcedure
   .input(DesignSystemPreviewLinkInputV1)
   .handler(({ context, input }) =>
     runUseCase(() =>
-      createDesignSystemPreviewLink({
+      context.core.designSystem.createDesignSystemPreviewLink({
         ...input,
         actorId: context.designSystemActorId,
         storage: getAvatarStorage(),
@@ -210,7 +213,10 @@ export const rollback = designSystemActorProcedure
   .input(DesignSystemRollbackInputV1)
   .handler(({ context, input }) =>
     runUseCase(() =>
-      rollbackAdminDesignSystemPublication(context.designSystemActorId, input)
+      context.core.designSystem.rollbackAdminDesignSystemPublication(
+        context.designSystemActorId,
+        input
+      )
     )
   )
 
@@ -218,7 +224,10 @@ export const unpublish = designSystemActorProcedure
   .input(DesignSystemVersionActionInputV1)
   .handler(({ context, input }) =>
     runUseCase(() =>
-      unpublishAdminDesignSystemItem(context.designSystemActorId, input)
+      context.core.designSystem.unpublishAdminDesignSystemItem(
+        context.designSystemActorId,
+        input
+      )
     )
   )
 
