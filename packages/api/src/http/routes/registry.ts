@@ -1,24 +1,24 @@
 import { CATALOGUE, ITEMS } from "@workspace/content/registry"
 import { Readable } from "node:stream"
 import { getAvatarStorage } from "@workspace/core/avatars/storage"
+import type { CoreClient } from "@workspace/core/client"
 import type { Context, Hono } from "hono"
 import { API_BASE_PATH } from "../../constants/base-path.js"
 import type { ApiEnv } from "../env.js"
-import {
-  getPublishedRegistryItem,
-  getPublishedRegistryImage,
-  listPublishedDesignSystemEntries,
-  listPublishedRegistryItems,
-} from "@workspace/core/design-system"
-
-export const mountRegistryRoutes = (api: Hono<ApiEnv>): void => {
-  api.get("/r/registry.json", serveRegistryIndex)
-  api.get("/r/design-system.json", servePublishedDesignSystem)
-  api.get("/r/*", serveRegistryItem)
+export const mountRegistryRoutes = (
+  api: Hono<ApiEnv>,
+  core: CoreClient
+): void => {
+  api.get("/r/registry.json", (c) => serveRegistryIndex(c, core))
+  api.get("/r/design-system.json", (c) => servePublishedDesignSystem(c, core))
+  api.get("/r/*", (c) => serveRegistryItem(c, core))
 }
 
-async function servePublishedDesignSystem(c: Context<ApiEnv>) {
-  const entries = await listPublishedDesignSystemEntries()
+async function servePublishedDesignSystem(
+  c: Context<ApiEnv>,
+  core: CoreClient
+) {
+  const entries = await core.designSystem.listPublishedDesignSystemEntries()
   const items = entries.map((entry) => ({
     ...entry,
     previewPath: entry.previewPath
@@ -29,8 +29,8 @@ async function servePublishedDesignSystem(c: Context<ApiEnv>) {
   return c.json({ items })
 }
 
-async function serveRegistryIndex(c: Context<ApiEnv>) {
-  const dynamicItems = await listPublishedRegistryItems()
+async function serveRegistryIndex(c: Context<ApiEnv>, core: CoreClient) {
+  const dynamicItems = await core.designSystem.listPublishedRegistryItems()
   const staticNames = new Set(CATALOGUE.items.map((item) => item.name))
   const items = [
     ...CATALOGUE.items,
@@ -40,20 +40,21 @@ async function serveRegistryIndex(c: Context<ApiEnv>) {
   return c.json({ ...CATALOGUE, items })
 }
 
-async function serveRegistryItem(c: Context<ApiEnv>) {
+async function serveRegistryItem(c: Context<ApiEnv>, core: CoreClient) {
   const path = c.req.path.slice(`${API_BASE_PATH}/r/`.length)
   if (path.endsWith("/preview.webp"))
-    return serveVersionedRegistryPreview(c, path.split("/"))
+    return serveVersionedRegistryPreview(c, path.split("/"), core)
   if (!path.endsWith(".json")) return c.text("Not found", 404)
   const segments = path.slice(0, -5).split("/")
   if (isVersionedRegistryPath(segments))
-    return serveVersionedRegistryItem(c, segments)
-  return serveNamedRegistryItem(c, segments)
+    return serveVersionedRegistryItem(c, segments, core)
+  return serveNamedRegistryItem(c, segments, core)
 }
 
 async function serveVersionedRegistryPreview(
   c: Context<ApiEnv>,
-  segments: string[]
+  segments: string[],
+  core: CoreClient
 ) {
   if (segments.length !== 5) return c.notFound()
   if (segments[0] !== "versions") return c.notFound()
@@ -61,7 +62,7 @@ async function serveVersionedRegistryPreview(
   if (!kind || segments[4] !== "preview.webp") return c.notFound()
   const versionText = segments[3]
   if (!versionText || !/^[1-9][0-9]*$/.test(versionText)) return c.notFound()
-  const image = await getPublishedRegistryImage({
+  const image = await core.designSystem.getPublishedRegistryImage({
     kind,
     slug: segments[2] ?? "",
     version: Number(versionText),
@@ -95,14 +96,15 @@ function isVersionedRegistryPath(segments: string[]): boolean {
 
 async function serveVersionedRegistryItem(
   c: Context<ApiEnv>,
-  segments: string[]
+  segments: string[],
+  core: CoreClient
 ) {
   const versionText = segments[3]
   if (!versionText || !/^[1-9][0-9]*$/.test(versionText))
     return c.text("Not found", 404)
   const versionNumber = Number(versionText)
   if (!Number.isSafeInteger(versionNumber)) return c.text("Not found", 404)
-  const version = await getPublishedRegistryItem({
+  const version = await core.designSystem.getPublishedRegistryItem({
     kind: segments[1] === "components" ? "component" : "section",
     slug: segments[2] ?? "",
     version: versionNumber,
@@ -112,14 +114,21 @@ async function serveVersionedRegistryItem(
   return c.json(version)
 }
 
-async function serveNamedRegistryItem(c: Context<ApiEnv>, segments: string[]) {
+async function serveNamedRegistryItem(
+  c: Context<ApiEnv>,
+  segments: string[],
+  core: CoreClient
+) {
   const key = getRegistryItemKey(segments)
   if (!key) return c.text("Not found", 404)
   const staticItem = getStaticRegistryItem(segments, key)
   if (staticItem) return c.json(staticItem)
   const kind = getDynamicRegistryKind(segments)
   if (!kind) return c.text("Not found", 404)
-  const published = await getPublishedRegistryItem({ kind, slug: key })
+  const published = await core.designSystem.getPublishedRegistryItem({
+    kind,
+    slug: key,
+  })
   if (!published) return c.text("Not found", 404)
   c.header("Cache-Control", "no-store")
   return c.json(published)

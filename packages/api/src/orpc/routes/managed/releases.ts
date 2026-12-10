@@ -2,18 +2,12 @@ import { ORPCError } from "@orpc/server"
 import { z } from "zod"
 import { MAX_MANAGED_ARCHIVE_BYTES } from "@workspace/registry/v1"
 import {
-  beginManagedRelease,
-  finalizeManagedRelease,
-  listManagedReleasesForCaller,
-  resolveManagedRelease,
-  withdrawManagedRelease,
   ManagedReleaseUseCaseError,
   ManagedReleaseArchiveValidationError,
   ManagedReleaseUploadExpiredError,
   ManagedReleaseVersionNotNewerError,
   ManagedReleaseInsertFailedError,
 } from "@workspace/core/managed-releases"
-import { cleanupExpiredManagedReleaseUploads } from "@workspace/core/managed-releases/providers"
 import { authGuard } from "../../middleware/auth-middleware.js"
 import { adminProcedure } from "../../middleware/admin-middleware.js"
 import { base } from "../../base.js"
@@ -62,7 +56,10 @@ function mapUseCaseError(error: unknown): never {
 
 const begin = base.input(beginInput).use(authGuard).handler(async ({ input, context }) => {
   try {
-    return await beginManagedRelease({ ...input, userId: context.user.id })
+    return await context.core.managedReleases.beginManagedRelease({
+      ...input,
+      userId: context.user.id,
+    })
   } catch (error) {
     return mapUseCaseError(error)
   }
@@ -70,7 +67,10 @@ const begin = base.input(beginInput).use(authGuard).handler(async ({ input, cont
 
 const finalize = base.input(z.object({ uploadId: z.string().uuid() })).use(authGuard).handler(async ({ input, context }) => {
   try {
-    return await finalizeManagedRelease({ uploadId: input.uploadId, userId: context.user.id })
+    return await context.core.managedReleases.finalizeManagedRelease({
+      uploadId: input.uploadId,
+      userId: context.user.id,
+    })
   } catch (error) {
     return mapUseCaseError(error)
   }
@@ -78,7 +78,7 @@ const finalize = base.input(z.object({ uploadId: z.string().uuid() })).use(authG
 
 const list = base.input(z.object({ organizationSlug: z.string().optional() })).handler(async ({ input, context }) => {
   try {
-    return await listManagedReleasesForCaller({
+    return await context.core.managedReleases.listManagedReleasesForCaller({
       ...(input.organizationSlug ? { organizationSlug: input.organizationSlug } : {}),
       ...(context.user ? { userId: context.user.id } : {}),
       ...(context.session?.activeOrganizationId ? { activeOrganizationId: context.session.activeOrganizationId } : {}),
@@ -98,7 +98,7 @@ const resolve = base.input(z.object({
   version: z.string().regex(stableVersion).optional(),
 })).handler(async ({ input, context }) => {
   try {
-    return await resolveManagedRelease({
+    return await context.core.managedReleases.resolveManagedRelease({
       kind: input.kind,
       slug: input.slug,
       ...(input.organizationSlug ? { organizationSlug: input.organizationSlug } : {}),
@@ -113,14 +113,17 @@ const resolve = base.input(z.object({
 
 const withdraw = base.input(z.object({ releaseId: z.string().uuid() })).use(authGuard).handler(async ({ input, context }) => {
   try {
-    return await withdrawManagedRelease({ releaseId: input.releaseId, userId: context.user.id })
+    return await context.core.managedReleases.withdrawManagedRelease({
+      releaseId: input.releaseId,
+      userId: context.user.id,
+    })
   } catch (error) {
     return mapUseCaseError(error)
   }
 })
 
-const cleanupExpired = adminProcedure.input(z.object({ limit: z.number().int().min(1).max(100).default(50) })).handler(async ({ input }) => {
-  return cleanupExpiredManagedReleaseUploads(input.limit)
+const cleanupExpired = adminProcedure.input(z.object({ limit: z.number().int().min(1).max(100).default(50) })).handler(async ({ input, context }) => {
+  return context.core.managedReleases.cleanupExpiredManagedReleaseUploads(input.limit)
 })
 
 export const managedReleasesRouter = { begin, finalize, list, resolve, withdraw, cleanupExpired }

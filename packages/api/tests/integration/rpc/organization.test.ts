@@ -29,6 +29,7 @@ import { inject } from "vitest"
 import { call } from "@orpc/server"
 
 import { auth } from "@workspace/auth"
+import { createCoreClient } from "@workspace/core/client"
 import { db } from "@workspace/database"
 import {
   invitation,
@@ -715,6 +716,7 @@ describe("the organization's own endpoints", () => {
           user: null,
           session: null,
           requestId: "mcp-organization-list",
+          core: createCoreClient(),
           mcpIdentity: {
             userId: actor.id,
             scopes: ["organizations:read"],

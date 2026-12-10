@@ -8,11 +8,6 @@ import {
 import { adminProcedure } from "../middleware/admin-middleware.js"
 import { authGuard } from "../middleware/auth-middleware.js"
 import { base } from "../base.js"
-import {
-  getManagedDatabasesFeatureFlagForCurrentEnvironment,
-  previewManagedDatabasesForCaller,
-  updateManagedDatabasesFeatureFlag,
-} from "@workspace/core/feature-flags"
 
 const environmentUnavailable = () =>
   new ORPCError("SERVICE_UNAVAILABLE", {
@@ -21,8 +16,9 @@ const environmentUnavailable = () =>
 
 const state = adminProcedure
   .output(FeatureFlagStateV1)
-  .handler(async () => {
-    const result = await getManagedDatabasesFeatureFlagForCurrentEnvironment()
+  .handler(async ({ context }) => {
+    const result =
+      await context.core.featureFlags.getManagedDatabasesFeatureFlagForCurrentEnvironment()
     if (result.kind === "unavailable") throw environmentUnavailable()
     return {
       ...result.state,
@@ -33,8 +29,8 @@ const state = adminProcedure
 const update = adminProcedure
   .input(FeatureFlagUpdateV1)
   .output(FeatureFlagStateV1)
-  .handler(async ({ input }) => {
-    const result = await updateManagedDatabasesFeatureFlag({
+  .handler(async ({ input, context }) => {
+    const result = await context.core.featureFlags.updateManagedDatabasesFeatureFlag({
       enabled: input.enabled,
     })
     if (result.kind === "unavailable") throw environmentUnavailable()
@@ -50,7 +46,7 @@ const pilotPreview = base
   .output(ManagedDatabasesPilotPreviewV1)
   .use(authGuard)
   .handler(async ({ context, input }) => {
-    const result = await previewManagedDatabasesForCaller({
+    const result = await context.core.featureFlags.previewManagedDatabasesForCaller({
       projectId: input.projectId,
       userId: context.user.id,
     })

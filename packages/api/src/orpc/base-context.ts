@@ -1,4 +1,5 @@
 import type { Session, User } from "@workspace/auth"
+import type { CoreClient } from "@workspace/core/client"
 
 // Context populated by the Hono session middleware in packages/api/src/index.ts.
 // `user` and `session` are `null` (not undefined) when unauthenticated — this
@@ -10,6 +11,7 @@ import type { Session, User } from "@workspace/auth"
 // The raw `better-auth` types do not have it, so a procedure that read
 // the session from them would not compile.
 export interface BaseContext {
+  readonly core: CoreClient
   headers: Headers
   user: User | null
   session: Session | null

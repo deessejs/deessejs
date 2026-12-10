@@ -1,31 +1,20 @@
 import { randomUUID } from "node:crypto"
 import { hasManagingRole } from "@workspace/auth/organization/roles"
 import { serverEnv } from "@workspace/env/server"
+import type { CoreClient } from "@workspace/core/client"
 import type { Context, Hono } from "hono"
 import { deleteCookie, getCookie, setCookie } from "hono/cookie"
 import { z } from "zod"
 
 import { API_BASE_PATH } from "../../constants/base-path.js"
 import {
+  createGitHubInstallState,
   createGitHubOAuthState,
   createGitHubPkceChallenge,
-  readGitHubOAuthState,
-  signGitHubOAuthState,
-} from "@workspace/core/integrations/github-app"
-import {
-  createGitHubInstallState,
   readGitHubInstallState,
+  readGitHubOAuthState,
   signGitHubInstallState,
-} from "@workspace/core/integrations/github-app"
-import {
-  exchangeGitHubAuthorizationCode,
-  findGitHubAppWorkspaceByOrganizationId,
-  findGitHubAppWorkspaceForMember,
-  fetchGitHubUser,
-  getGitHubUserAccessToken,
-  hasGitHubAccountConnection,
-  linkGitHubAppInstallation,
-  saveGitHubUserConnection,
+  signGitHubOAuthState,
 } from "@workspace/core/integrations/github-app"
 import type { ApiEnv } from "../env.js"
 
@@ -76,7 +65,10 @@ function isManager(workspace: Workspace | null): workspace is Workspace {
   return Boolean(workspace && hasManagingRole(workspace.role))
 }
 
-async function startOAuth(c: Context<ApiEnv>): Promise<Response> {
+async function startOAuth(
+  c: Context<ApiEnv>,
+  core: CoreClient
+): Promise<Response> {
   const user = c.get("user")
   if (!user) return c.redirect(new URL("/login", serverEnv.APP_URL).toString())
   const slug = c.req.query("slug")
@@ -91,7 +83,7 @@ async function startOAuth(c: Context<ApiEnv>): Promise<Response> {
     return c.redirect(settingsUrl(slug, "notConfigured"))
   }
 
-  const workspace = await findGitHubAppWorkspaceForMember({
+  const workspace = await core.githubApp.findGitHubAppWorkspaceForMember({
     userId: user.id,
     slug,
   })
@@ -124,19 +116,20 @@ async function startOAuth(c: Context<ApiEnv>): Promise<Response> {
 
 async function finishOAuthConnection(
   c: Context<ApiEnv>,
+  core: CoreClient,
   state: NonNullable<ReturnType<typeof readGitHubOAuthState>>,
   workspace: Workspace,
   code: string
 ): Promise<Response> {
   try {
-    const tokens = await exchangeGitHubAuthorizationCode({
+    const tokens = await core.githubApp.exchangeGitHubAuthorizationCode({
       code,
       codeVerifier: state.codeVerifier,
       redirectUri: callbackUrl(),
     })
-    const profile = await fetchGitHubUser(tokens.access_token)
+    const profile = await core.githubApp.fetchGitHubUser(tokens.access_token)
     const now = Date.now()
-    await saveGitHubUserConnection({
+    await core.githubApp.saveGitHubUserConnection({
       userId: state.userId,
       githubUserId: String(profile.id),
       githubLogin: profile.login,
@@ -159,7 +152,10 @@ async function finishOAuthConnection(
   }
 }
 
-async function finishOAuthCallback(c: Context<ApiEnv>): Promise<Response> {
+async function finishOAuthCallback(
+  c: Context<ApiEnv>,
+  core: CoreClient
+): Promise<Response> {
   const stateCookie = getCookie(c, OAUTH_STATE_COOKIE)
   deleteCookie(c, OAUTH_STATE_COOKIE, {
     path: `${API_BASE_PATH}/github-app/oauth/callback`,
@@ -171,7 +167,7 @@ async function finishOAuthCallback(c: Context<ApiEnv>): Promise<Response> {
     return c.redirect(settingsUrl())
   }
 
-  const workspace = await findGitHubAppWorkspaceByOrganizationId({
+  const workspace = await core.githubApp.findGitHubAppWorkspaceByOrganizationId({
     userId: state.userId,
     organizationId: state.organizationId,
   })
@@ -186,10 +182,13 @@ async function finishOAuthCallback(c: Context<ApiEnv>): Promise<Response> {
   if (!code || !isGitHubAppConfigured()) {
     return c.redirect(settingsUrl(workspace.slug, "oauthError"))
   }
-  return finishOAuthConnection(c, state, workspace, code)
+  return finishOAuthConnection(c, core, state, workspace, code)
 }
 
-async function startInstallation(c: Context<ApiEnv>): Promise<Response> {
+async function startInstallation(
+  c: Context<ApiEnv>,
+  core: CoreClient
+): Promise<Response> {
   const user = c.get("user")
   if (!user) return c.redirect(new URL("/login", serverEnv.APP_URL).toString())
   const slug = c.req.query("slug")
@@ -198,12 +197,12 @@ async function startInstallation(c: Context<ApiEnv>): Promise<Response> {
     return c.redirect(settingsUrl(slug, "notConfigured"))
   }
 
-  const workspace = await findGitHubAppWorkspaceForMember({
+  const workspace = await core.githubApp.findGitHubAppWorkspaceForMember({
     userId: user.id,
     slug,
   })
   if (!isManager(workspace)) return c.redirect(settingsUrl())
-  if (!(await hasGitHubAccountConnection(user.id))) {
+  if (!(await core.githubApp.hasGitHubAccountConnection(user.id))) {
     return c.redirect(settingsUrl(workspace.slug, "githubAccountRequired"))
   }
 
@@ -226,7 +225,8 @@ async function startInstallation(c: Context<ApiEnv>): Promise<Response> {
 }
 
 async function finishInstallationCallback(
-  c: Context<ApiEnv>
+  c: Context<ApiEnv>,
+  core: CoreClient
 ): Promise<Response> {
   const stateCookie = getCookie(c, INSTALL_STATE_COOKIE)
   deleteCookie(c, INSTALL_STATE_COOKIE, {
@@ -239,7 +239,7 @@ async function finishInstallationCallback(
     return c.redirect(settingsUrl())
   }
 
-  const workspace = await findGitHubAppWorkspaceByOrganizationId({
+  const workspace = await core.githubApp.findGitHubAppWorkspaceByOrganizationId({
     userId: state.userId,
     organizationId: state.organizationId,
   })
@@ -255,7 +255,7 @@ async function finishInstallationCallback(
 
   let accessToken: string
   try {
-    accessToken = await getGitHubUserAccessToken(state.userId)
+    accessToken = await core.githubApp.getGitHubUserAccessToken(state.userId)
   } catch {
     return done("githubAccountRequired")
   }
@@ -268,7 +268,7 @@ async function finishInstallationCallback(
   if (!installation) return done("installationNotAccessible")
 
   const now = new Date()
-  await linkGitHubAppInstallation({
+  await core.githubApp.linkGitHubAppInstallation({
     id: randomUUID(),
     organizationId: workspace.id,
     installationId,
@@ -317,9 +317,12 @@ async function fetchGitHubInstallation(
   return null
 }
 
-export const mountGitHubAppSetup = (api: Hono<ApiEnv>): void => {
-  api.get("/github-app/oauth/start", (c) => startOAuth(c))
-  api.get("/github-app/oauth/callback", (c) => finishOAuthCallback(c))
-  api.get("/github-app/install/start", (c) => startInstallation(c))
-  api.get("/github-app/setup", (c) => finishInstallationCallback(c))
+export const mountGitHubAppSetup = (
+  api: Hono<ApiEnv>,
+  core: CoreClient
+): void => {
+  api.get("/github-app/oauth/start", (c) => startOAuth(c, core))
+  api.get("/github-app/oauth/callback", (c) => finishOAuthCallback(c, core))
+  api.get("/github-app/install/start", (c) => startInstallation(c, core))
+  api.get("/github-app/setup", (c) => finishInstallationCallback(c, core))
 }

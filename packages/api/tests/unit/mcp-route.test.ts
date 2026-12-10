@@ -18,6 +18,7 @@ import { AUTH_ISSUER } from "@workspace/auth"
 import { api } from "../../src/index.js"
 import { API_BASE_PATH } from "../../src/constants/base-path.js"
 import { appRouter } from "../../src/orpc/index.js"
+import { testCoreClient } from "../fixtures/core-client.js"
 
 const mapTestClaimsToIdentity = (claims: {
   sub?: unknown
@@ -284,6 +285,7 @@ describe("MCP HTTP route", () => {
           user: null,
           session: null,
           requestId: "mcp-scope-test",
+          core: testCoreClient,
           mcpIdentity: { userId: "verified-user", scopes: ["templates:read"] },
         },
       })

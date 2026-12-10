@@ -7,6 +7,7 @@ import {
 import { HTTPException } from "hono/http-exception"
 import { AUTH_ISSUER, auth } from "@workspace/auth"
 import { isCurrentGlobalAdmin as isCurrentGlobalAdminUser } from "@workspace/core/admin"
+import type { CoreClient } from "@workspace/core/client"
 import {
   createProductMcpHandler,
   PRODUCT_MCP_ADMIN_TOOL_POLICIES,
@@ -48,12 +49,13 @@ interface McpIdentity {
   scopes: string[]
 }
 
-const createMcpContext = (mcpIdentity: McpIdentity) => ({
+const createMcpContext = (core: CoreClient, mcpIdentity: McpIdentity) => ({
   headers: new Headers(),
   user: null,
   session: null,
   requestId: crypto.randomUUID(),
   mcpIdentity,
+  core,
 })
 
 type JsonObject = Record<string, unknown>
@@ -142,6 +144,7 @@ async function assertMcpToolAuthorization(
 
 const resource = serverEnv.MCP_RESOURCE_URL
 const createHandler = (
+  core: CoreClient,
   identity: { userId: string | null; scopes: string[] },
   includeAdminTools: boolean
 ) =>
@@ -154,11 +157,12 @@ const createHandler = (
             user: null,
             session: null,
             requestId: crypto.randomUUID(),
+            core,
           },
         }),
       listMyOrganizations: () =>
         call(appRouter.organization.listMine, undefined, {
-          context: createMcpContext(identity),
+          context: createMcpContext(core, identity),
         }),
       admin: {
         designSystem: {
@@ -181,19 +185,19 @@ const createHandler = (
           unpublishInputSchema: DesignSystemVersionActionInputV1,
           list: () =>
             call(appRouter.admin.designSystem.list, undefined, {
-              context: createMcpContext(identity),
+              context: createMcpContext(core, identity),
             }),
           get: (input) =>
             call(
               appRouter.admin.designSystem.get,
               z.object({ itemId: z.string().uuid() }).parse(input),
-              { context: createMcpContext(identity) }
+              { context: createMcpContext(core, identity) }
             ),
           create: (input) =>
             call(
               appRouter.admin.designSystem.create,
               DesignSystemDraftInputV1.parse(input),
-              { context: createMcpContext(identity) }
+              { context: createMcpContext(core, identity) }
             ),
           save: (input) =>
             call(
@@ -207,40 +211,40 @@ const createHandler = (
                   previewImageObjectId: DesignSystemDraftInputV1.shape.previewImageObjectId,
                 })
                 .parse(input),
-              { context: createMcpContext(identity) }
+              { context: createMcpContext(core, identity) }
             ),
           validate: (input) =>
             call(
               appRouter.admin.designSystem.validate,
               DesignSystemValidateInputV1.parse(input),
-              { context: createMcpContext(identity) }
+              { context: createMcpContext(core, identity) }
             ),
           review: (input) =>
             call(
               appRouter.admin.designSystem.review,
               DesignSystemReviewInputV1.parse(input),
-              { context: createMcpContext(identity) }
+              { context: createMcpContext(core, identity) }
             ),
-          createImageUpload: (input) => call(appRouter.admin.designSystem.createImageUpload, DesignSystemImageUploadInputV1.parse(input), { context: createMcpContext(identity) }),
-          completeImageUpload: (input) => call(appRouter.admin.designSystem.completeImageUpload, DesignSystemImageCompleteInputV1.parse(input), { context: createMcpContext(identity) }),
-          previewLink: (input) => call(appRouter.admin.designSystem.previewLink, DesignSystemPreviewLinkInputV1.parse(input), { context: createMcpContext(identity) }),
+          createImageUpload: (input) => call(appRouter.admin.designSystem.createImageUpload, DesignSystemImageUploadInputV1.parse(input), { context: createMcpContext(core, identity) }),
+          completeImageUpload: (input) => call(appRouter.admin.designSystem.completeImageUpload, DesignSystemImageCompleteInputV1.parse(input), { context: createMcpContext(core, identity) }),
+          previewLink: (input) => call(appRouter.admin.designSystem.previewLink, DesignSystemPreviewLinkInputV1.parse(input), { context: createMcpContext(core, identity) }),
           publish: (input) =>
             call(
               appRouter.admin.designSystem.publish,
               DesignSystemPublishInputV1.parse(input),
-              { context: createMcpContext(identity) }
+              { context: createMcpContext(core, identity) }
             ),
           rollback: (input) =>
             call(
               appRouter.admin.designSystem.rollback,
               DesignSystemRollbackInputV1.parse(input),
-              { context: createMcpContext(identity) }
+              { context: createMcpContext(core, identity) }
             ),
           unpublish: (input) =>
             call(
               appRouter.admin.designSystem.unpublish,
               DesignSystemVersionActionInputV1.parse(input),
-              { context: createMcpContext(identity) }
+              { context: createMcpContext(core, identity) }
             ),
         },
         createTemplateInputSchema: createTemplateInput,
@@ -249,35 +253,35 @@ const createHandler = (
         rejectPublicationInputSchema: rejectTemplatePublicationInput,
         listTemplates: () =>
           call(appRouter.admin.templates.list, undefined, {
-            context: createMcpContext(identity),
+            context: createMcpContext(core, identity),
           }),
         createTemplate: (input) =>
           call(
             appRouter.admin.templates.create,
             createTemplateInput.parse(input),
-            { context: createMcpContext(identity) }
+            { context: createMcpContext(core, identity) }
           ),
         updateTemplate: (input) =>
           call(
             appRouter.admin.templates.update,
             updateTemplateInput.parse(input),
-            { context: createMcpContext(identity) }
+            { context: createMcpContext(core, identity) }
           ),
         listSubmissions: () =>
           call(appRouter.admin.templates.publications.list, undefined, {
-            context: createMcpContext(identity),
+            context: createMcpContext(core, identity),
           }),
         approveSubmission: (input) =>
           call(
             appRouter.admin.templates.publications.approve,
             approveTemplatePublicationInput.parse(input),
-            { context: createMcpContext(identity) }
+            { context: createMcpContext(core, identity) }
           ),
         rejectSubmission: (input) =>
           call(
             appRouter.admin.templates.publications.reject,
             rejectTemplatePublicationInput.parse(input),
-            { context: createMcpContext(identity) }
+            { context: createMcpContext(core, identity) }
           ),
       },
     },
@@ -288,32 +292,31 @@ async function isCurrentGlobalAdmin(userId: string | null): Promise<boolean> {
   return userId ? isCurrentGlobalAdminUser(userId) : false
 }
 
-const protectedHandler = auth.$context.then((authContext) =>
-  createMcpProtectedRequestHandler(
-    {
-      issuer: AUTH_ISSUER,
-      audience: resource,
-      jwksUrl: `${AUTH_ISSUER}/jwks`,
-      jwtVerifyOptions: { typ: "at+jwt", requiredClaims: ["azp"] },
-      challengeScopes: ["templates:read", "organizations:read"],
-      dpop: { replayStore: createDpopReplayStore(authContext) },
-    },
-    async (request, accessTokenClaims) => {
-      const identity = mapVerifiedMcpClaimsToIdentity(accessTokenClaims)
-      const payload = await readMcpPayload(request)
-      const isGlobalAdmin = hasAdminToolRequest(payload)
-        ? await isCurrentGlobalAdmin(identity.userId)
-        : false
-      await assertMcpToolAuthorization(payload, identity, isGlobalAdmin)
-      return createHandler(identity, isGlobalAdmin).fetch(request)
-    }
-  )
-)
-
-export const mountMcpRoutes = (api: Hono<ApiEnv>): void => {
+export const mountMcpRoutes = (api: Hono<ApiEnv>, core: CoreClient): void => {
   const resourceUrl = new URL(resource)
   const path = resourceUrl.pathname.slice(API_BASE_PATH.length)
   const metadataPrefix = "/.well-known/oauth-protected-resource"
+  const protectedHandler = auth.$context.then((authContext) =>
+    createMcpProtectedRequestHandler(
+      {
+        issuer: AUTH_ISSUER,
+        audience: resource,
+        jwksUrl: `${AUTH_ISSUER}/jwks`,
+        jwtVerifyOptions: { typ: "at+jwt", requiredClaims: ["azp"] },
+        challengeScopes: ["templates:read", "organizations:read"],
+        dpop: { replayStore: createDpopReplayStore(authContext) },
+      },
+      async (request, accessTokenClaims) => {
+        const identity = mapVerifiedMcpClaimsToIdentity(accessTokenClaims)
+        const payload = await readMcpPayload(request)
+        const isGlobalAdmin = hasAdminToolRequest(payload)
+          ? await isCurrentGlobalAdmin(identity.userId)
+          : false
+        await assertMcpToolAuthorization(payload, identity, isGlobalAdmin)
+        return createHandler(core, identity, isGlobalAdmin).fetch(request)
+      }
+    )
+  )
 
   api.get(`${metadataPrefix}/*`, (c) => {
     if (

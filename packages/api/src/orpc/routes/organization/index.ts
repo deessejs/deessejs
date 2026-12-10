@@ -1,19 +1,10 @@
 import { ORPCError } from "@orpc/server"
 import { z } from "zod"
+import type { CoreClient } from "@workspace/core/client"
 import { MyOrganizationsListResponseV1 } from "@workspace/contracts/v1"
 import {
-  hasOrganizationProEntitlement,
-  listOrganizationsWithPlansForMember,
-  findOrganizationForMember,
-  findOrganizationForMemberById,
-  findOrganizationsForMember,
-  listOrganizationProSeatMemberIds,
-  listPendingInvitationsForEmail,
-  listPendingOrganizationInvitations,
   OrganizationProvisioningError,
   OrganizationProSeatAssignmentError,
-  provisionOrganization,
-  setOrganizationProSeatAssignment,
 } from "@workspace/core/organization"
 import { hasManagingRole } from "@workspace/auth/organization/roles"
 import {
@@ -85,7 +76,9 @@ const listMine = base
   .use(mcpOrganizationsGuard)
   .output(MyOrganizationsListResponseV1)
   .handler(async ({ context }) => ({
-    organizations: await findOrganizationsForMember(context.mcpIdentity.userId),
+    organizations: await context.core.organization.listForMember({
+      userId: context.mcpIdentity.userId,
+    }),
   }))
 
 /** Lists the caller's organizations with plans from their persisted subscriptions. */
@@ -94,7 +87,10 @@ const listMineWithPlans = base
   .output(z.object({ organizations: z.array(organizationPlanSummary) }))
   .handler(async ({ context }) => {
     return {
-      organizations: await listOrganizationsWithPlansForMember(context.user.id),
+      organizations:
+        await context.core.organization.listOrganizationsWithPlansForMember({
+          userId: context.user.id,
+        }),
     }
   })
 
@@ -109,11 +105,19 @@ const listMineWithPlans = base
  * that would have been produced by a name that does not exist.
  */
 const resolveForCaller = async (
-  options: { context: { user: { id: string } } },
+  options: {
+    context: {
+      user: { id: string }
+      core: CoreClient
+    }
+  },
   slug: string,
   accessDenied: () => ORPCError<"ORGANIZATION_ACCESS_DENIED", unknown>
 ) => {
-  const org = await findOrganizationForMember(options.context.user.id, slug)
+  const org = await options.context.core.organization.findForMember({
+    userId: options.context.user.id,
+    slug,
+  })
   if (!org) throw accessDenied()
   return org
 }
@@ -189,10 +193,10 @@ export const proEntitlement = base
   })
   .output(z.object({ proIncluded: z.boolean() }))
   .handler(async ({ context }) => ({
-    proIncluded: await hasOrganizationProEntitlement(
-      context.user.id,
-      context.organization.id
-    ),
+    proIncluded: await context.core.organization.hasOrganizationProEntitlement({
+      userId: context.user.id,
+      organizationId: context.organization.id,
+    }),
   }))
 
 /** Seat allocations are visible to billing managers only. */
@@ -214,7 +218,9 @@ export const proSeatAssignments = base
   .output(z.object({ memberIds: z.array(z.string()) }))
   .handler(async ({ context }) => {
     return {
-      memberIds: await listOrganizationProSeatMemberIds(context.organization.id),
+      memberIds: await context.core.organization.listOrganizationProSeatMemberIds(
+        context.organization.id
+      ),
     }
   })
 
@@ -239,7 +245,7 @@ export const setProSeatAssignment = base
   .output(z.object({ assigned: z.boolean() }))
   .handler(async ({ context, input }) => {
     try {
-      await setOrganizationProSeatAssignment({
+      await context.core.organization.setOrganizationProSeatAssignment({
         organizationId: context.organization.id,
         memberId: input.memberId,
         assigned: input.assigned,
@@ -283,7 +289,7 @@ export const pendingInvitations = base
 
   .output(z.array(invitationSummary))
   .handler(async ({ context }) => {
-    const rows = await listPendingOrganizationInvitations(
+    const rows = await context.core.organization.listPendingOrganizationInvitations(
       context.organization.id
     )
 
@@ -313,7 +319,9 @@ export const accountInvitations = base
   .handler(async ({ context }) => {
     if (context.user.emailVerified !== true) return []
 
-    const rows = await listPendingInvitationsForEmail(context.user.email)
+    const rows = await context.core.organization.listPendingInvitationsForEmail(
+      context.user.email
+    )
 
     const now = new Date()
     return rows.map((row) => ({
@@ -351,10 +359,10 @@ export const active = base
     const activeOrganizationId =
       options.context.session.activeOrganizationId ?? null
     const org = activeOrganizationId
-      ? await findOrganizationForMemberById(
-          options.context.user.id,
-          activeOrganizationId
-        )
+      ? await options.context.core.organization.findOrganizationForMemberById({
+          userId: options.context.user.id,
+          organizationId: activeOrganizationId,
+        })
       : null
 
     const activeState: ActiveState = !activeOrganizationId
@@ -458,7 +466,7 @@ export const create = base
 
     let created
     try {
-      created = await provisionOrganization({
+      created = await options.context.core.organization.provisionOrganization({
         userId: options.context.user.id,
         name: input.name,
         slug: input.slug ?? slugifyOrganizationName(input.name),
