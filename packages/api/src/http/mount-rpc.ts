@@ -1,5 +1,6 @@
 import { onError } from "@orpc/server"
 import { RPCHandler } from "@orpc/server/fetch"
+import type { CoreClient } from "@workspace/core/client"
 import type { Hono } from "hono"
 import { API_BASE_PATH } from "../constants/base-path.js"
 import { logger } from "../constants/logger.js"
@@ -46,7 +47,7 @@ import type { ApiEnv } from "./env.js"
  *   cache that the client (e.g. apps/web) opts into via Next.js
  *   ISR directives on the underlying `fetch`. See issue #81.
  */
-export const mountRpc = (api: Hono<ApiEnv>): void => {
+export const mountRpc = (api: Hono<ApiEnv>, core: CoreClient): void => {
   const rpcHandler = new RPCHandler(appRouter, {
     interceptors: [onError((error) => logger.error("orpc_error", error))],
   })
@@ -60,6 +61,7 @@ export const mountRpc = (api: Hono<ApiEnv>): void => {
         user: c.get("user"),
         session: c.get("session"),
         requestId: c.get("requestId"),
+        core,
       },
     })
 

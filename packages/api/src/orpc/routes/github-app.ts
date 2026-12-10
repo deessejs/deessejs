@@ -3,26 +3,12 @@ import { z } from "zod"
 import { hasManagingRole } from "@workspace/auth/organization/roles"
 import { ProjectDisplayNameUpdateV1 } from "@workspace/contracts/v1"
 import { serverEnv } from "@workspace/env/server"
-
-import { getGitHubUserAccessToken } from "@workspace/core/integrations/github-app"
+import type { CoreClient } from "@workspace/core/client"
 import {
   GitHubRepositoryRequestError,
-  listGitHubInstallationRepositories,
 } from "@workspace/core/integrations/github-app"
 import {
   GitHubProjectConfigRequestError,
-  inspectGitHubProjectConfig,
-  findGitHubAppWorkspaceForMember,
-  getGitHubAppInstallation,
-  getGitHubAccountTokenExpiry,
-  getGitHubInstallationId,
-  getGitHubProjects,
-  getGitHubProjectChecks,
-  getGitHubProject,
-  getLatestGitHubProjectCheck,
-  updateGitHubProjectDisplayName,
-  createGitHubProject,
-  disconnectGitHubAppInstallation,
 } from "@workspace/core/integrations/github-app"
 import { base } from "../base.js"
 import { authGuard } from "../middleware/auth-middleware.js"
@@ -82,8 +68,12 @@ const repositoryErrors = {
   },
 }
 
-async function findOrganizationForMember(userId: string, slug: string) {
-  return findGitHubAppWorkspaceForMember({ userId, slug })
+async function findOrganizationForMember(
+  core: CoreClient,
+  userId: string,
+  slug: string
+) {
+  return core.githubApp.findGitHubAppWorkspaceForMember({ userId, slug })
 }
 
 function hasUsableGitHubConnection(
@@ -110,14 +100,15 @@ export const status = base
   .use(authGuard)
   .handler(async ({ context, input, errors }) => {
     const organization = await findOrganizationForMember(
+      context.core,
       context.user.id,
       input.slug
     )
     if (!organization) throw errors.ORGANIZATION_ACCESS_DENIED()
 
     const [installation, linkedAccount] = await Promise.all([
-      getGitHubAppInstallation(organization.id),
-      getGitHubAccountTokenExpiry(context.user.id),
+      context.core.githubApp.getGitHubAppInstallation(organization.id),
+      context.core.githubApp.getGitHubAccountTokenExpiry(context.user.id),
     ])
 
     return {
@@ -150,6 +141,7 @@ const listRepositories = base
   .use(authGuard)
   .handler(async ({ context, input, errors }) => {
     const organization = await findOrganizationForMember(
+      context.core,
       context.user.id,
       input.slug
     )
@@ -157,18 +149,22 @@ const listRepositories = base
       throw errors.ORGANIZATION_ACCESS_DENIED()
     }
 
-    const installation = await getGitHubInstallationId(organization.id)
+    const installation = await context.core.githubApp.getGitHubInstallationId(
+      organization.id
+    )
     if (!installation) throw errors.GITHUB_INSTALLATION_NOT_CONNECTED()
 
     let accessToken: string
     try {
-      accessToken = await getGitHubUserAccessToken(context.user.id)
+      accessToken = await context.core.githubApp.getGitHubUserAccessToken(
+        context.user.id
+      )
     } catch {
       throw errors.GITHUB_ACCOUNT_REQUIRED()
     }
 
     try {
-      return await listGitHubInstallationRepositories({
+      return await context.core.githubApp.listGitHubInstallationRepositories({
         installationId: installation.installationId,
         accessToken,
         page: input.page,
@@ -187,6 +183,7 @@ const listRepositories = base
 type GitHubInspectionErrorFactory = () => unknown
 
 async function getRepositoryPageForInspection(
+  core: CoreClient,
   input: {
     installationId: string
     accessToken: string
@@ -199,7 +196,7 @@ async function getRepositoryPageForInspection(
   }
 ) {
   try {
-    return await listGitHubInstallationRepositories(input)
+    return await core.githubApp.listGitHubInstallationRepositories(input)
   } catch (error) {
     if (error instanceof GitHubRepositoryRequestError && error.status === 401) {
       throw errors.accountRequired()
@@ -215,6 +212,7 @@ async function getRepositoryPageForInspection(
 }
 
 async function inspectProjectConfigOrThrow(
+  core: CoreClient,
   input: {
     fullName: string
     defaultBranch: string
@@ -227,7 +225,7 @@ async function inspectProjectConfigOrThrow(
   }
 ) {
   try {
-    return await inspectGitHubProjectConfig(input)
+    return await core.githubApp.inspectGitHubProjectConfig(input)
   } catch (error) {
     if (
       error instanceof GitHubProjectConfigRequestError &&
@@ -257,6 +255,7 @@ const inspectConfiguration = base
   .use(authGuard)
   .handler(async ({ context, input, errors }) => {
     const organization = await findOrganizationForMember(
+      context.core,
       context.user.id,
       input.slug
     )
@@ -264,17 +263,22 @@ const inspectConfiguration = base
       throw errors.ORGANIZATION_ACCESS_DENIED()
     }
 
-    const installation = await getGitHubInstallationId(organization.id)
+    const installation = await context.core.githubApp.getGitHubInstallationId(
+      organization.id
+    )
     if (!installation) throw errors.GITHUB_INSTALLATION_NOT_CONNECTED()
 
     let accessToken: string
     try {
-      accessToken = await getGitHubUserAccessToken(context.user.id)
+      accessToken = await context.core.githubApp.getGitHubUserAccessToken(
+        context.user.id
+      )
     } catch {
       throw errors.GITHUB_ACCOUNT_REQUIRED()
     }
 
     const repositoryPage = await getRepositoryPageForInspection(
+      context.core,
       {
         installationId: installation.installationId,
         accessToken,
@@ -306,6 +310,7 @@ const inspectConfiguration = base
     }
 
     const inspection = await inspectProjectConfigOrThrow(
+      context.core,
       {
         fullName: repository.fullName,
         defaultBranch: repository.defaultBranch,
@@ -334,16 +339,19 @@ const listProjects = base
   .use(authGuard)
   .handler(async ({ context, input, errors }) => {
     const organization = await findOrganizationForMember(
+      context.core,
       context.user.id,
       input.slug
     )
     if (!organization) throw errors.ORGANIZATION_ACCESS_DENIED()
 
-    const projects = await getGitHubProjects(organization.id)
+    const projects = await context.core.githubApp.getGitHubProjects(organization.id)
 
     if (projects.length === 0) return { projects: [] }
 
-    const checks = await getGitHubProjectChecks(projects.map((project) => project.id))
+    const checks = await context.core.githubApp.getGitHubProjectChecks(
+      projects.map((project) => project.id)
+    )
 
     const latestChecks = new Map<string, (typeof checks)[number]>()
     for (const check of checks) {
@@ -388,19 +396,22 @@ const getProject = base
   .use(authGuard)
   .handler(async ({ context, input, errors }) => {
     const organization = await findOrganizationForMember(
+      context.core,
       context.user.id,
       input.slug
     )
     if (!organization) throw errors.ORGANIZATION_ACCESS_DENIED()
 
-    const project = await getGitHubProject({
+    const project = await context.core.githubApp.getGitHubProject({
       projectId: input.projectId,
       organizationId: organization.id,
     })
 
     if (!project) throw errors.PROJECT_NOT_FOUND()
 
-    const check = await getLatestGitHubProjectCheck(project.id)
+    const check = await context.core.githubApp.getLatestGitHubProjectCheck(
+      project.id
+    )
 
     return {
       project: {
@@ -441,6 +452,7 @@ const updateProjectDisplayName = base
   .use(authGuard)
   .handler(async ({ context, input, errors }) => {
     const organization = await findOrganizationForMember(
+      context.core,
       context.user.id,
       input.slug
     )
@@ -450,7 +462,7 @@ const updateProjectDisplayName = base
     }
 
     const displayName = input.displayName?.trim() || null
-    const updated = await updateGitHubProjectDisplayName({
+    const updated = await context.core.githubApp.updateGitHubProjectDisplayName({
       projectId: input.projectId,
       organizationId: organization.id,
       displayName,
@@ -473,6 +485,7 @@ const importProject = base
   .use(authGuard)
   .handler(async ({ context, input, errors }) => {
     const organization = await findOrganizationForMember(
+      context.core,
       context.user.id,
       input.slug
     )
@@ -480,17 +493,22 @@ const importProject = base
       throw errors.ORGANIZATION_ACCESS_DENIED()
     }
 
-    const installation = await getGitHubInstallationId(organization.id)
+    const installation = await context.core.githubApp.getGitHubInstallationId(
+      organization.id
+    )
     if (!installation) throw errors.GITHUB_INSTALLATION_NOT_CONNECTED()
 
     let accessToken: string
     try {
-      accessToken = await getGitHubUserAccessToken(context.user.id)
+      accessToken = await context.core.githubApp.getGitHubUserAccessToken(
+        context.user.id
+      )
     } catch {
       throw errors.GITHUB_ACCOUNT_REQUIRED()
     }
 
     const repositoryPage = await getRepositoryPageForInspection(
+      context.core,
       {
         installationId: installation.installationId,
         accessToken,
@@ -513,6 +531,7 @@ const importProject = base
     }
 
     const inspection = await inspectProjectConfigOrThrow(
+      context.core,
       {
         fullName: repository.fullName,
         defaultBranch,
@@ -536,7 +555,7 @@ const importProject = base
 
     const projectId = randomUUID()
     const checkedAt = new Date()
-    const result = await createGitHubProject({
+    const result = await context.core.githubApp.createGitHubProject({
       project: {
           id: projectId,
           organizationId: organization.id,
@@ -570,6 +589,7 @@ export const disconnect = base
   .use(authGuard)
   .handler(async ({ context, input, errors }) => {
     const organization = await findOrganizationForMember(
+      context.core,
       context.user.id,
       input.slug
     )
@@ -577,7 +597,9 @@ export const disconnect = base
       throw errors.ORGANIZATION_ACCESS_DENIED()
     }
 
-    await disconnectGitHubAppInstallation(organization.id)
+    await context.core.githubApp.disconnectGitHubAppInstallation(
+      organization.id
+    )
     return { success: true as const }
   })
 

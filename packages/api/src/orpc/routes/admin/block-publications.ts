@@ -1,14 +1,9 @@
 import { ORPCError } from "@orpc/server"
 import { z } from "zod"
-import {
-  approveBlockPublication,
-  listPendingBlockPublications,
-  rejectBlockPublication,
-} from "@workspace/core/blocks"
 import { adminProcedure } from "../../middleware/admin-middleware.js"
 
-export const list = adminProcedure.handler(async () => {
-  const rows = await listPendingBlockPublications()
+export const list = adminProcedure.handler(async ({ context }) => {
+  const rows = await context.core.blocks.listPendingBlockPublications()
   return {
     submissions: rows.map((row) => ({
       ...row,
@@ -26,7 +21,7 @@ const decision = z.object({
 export const approve = adminProcedure
   .input(decision)
   .handler(async ({ input, context }) => {
-    const result = await approveBlockPublication({
+    const result = await context.core.blocks.approveBlockPublication({
       publicationId: input.publicationId,
       reviewedBy: context.user.id,
       reviewedAt: new Date(),
@@ -50,7 +45,7 @@ export const reject = adminProcedure
       throw new ORPCError("BAD_REQUEST", {
         message: "A rejection reason is required.",
       })
-    const row = await rejectBlockPublication({
+    const row = await context.core.blocks.rejectBlockPublication({
       publicationId: input.publicationId,
       reviewedBy: context.user.id,
       reviewedAt: new Date(),

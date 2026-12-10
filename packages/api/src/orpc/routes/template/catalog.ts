@@ -6,19 +6,10 @@ import {
   TemplateV1,
   TemplatesListResponseV1,
 } from "@workspace/contracts/v1"
-import {
-  getCommunityTemplateCatalog,
-  getPlatformTemplateCatalog,
-  listCommunityTemplateCatalog,
-  listPlatformTemplateCatalog,
-  resolveCommunityTemplateCatalog,
-  resolvePlatformTemplateCatalog,
-} from "@workspace/core/templates"
 import { base } from "../../base.js"
 import { logger } from "../../../constants/logger.js"
 import { serverEnv } from "@workspace/env/server"
 import { API_BASE_PATH } from "../../../constants/base-path.js"
-import { getManagedTemplateReleaseSummaries } from "@workspace/core/managed-releases/providers"
 
 function toCommunityTemplate(row: {
   organizationSlug: string
@@ -179,13 +170,13 @@ export const list = base
     if (forced !== null) return forced
 
     try {
-      const rows = await listPlatformTemplateCatalog()
+      const rows = await context.core.templates.listPlatformTemplateCatalog()
 
       const managedIds = rows
         .filter((row) => row.sourceType === "managed")
         .map((row) => row.id)
       const releaseSummaries =
-        await getManagedTemplateReleaseSummaries(managedIds)
+        await context.core.managedReleases.getManagedTemplateReleaseSummaries(managedIds)
       return {
         templates: rows.map((row) => {
           const releaseSummary = releaseSummaries.get(row.id)
@@ -219,12 +210,12 @@ export const list = base
 export const detail = base
   .input(z.object({ slug: z.string().min(1) }))
   .output(TemplateV1.nullable())
-  .handler(async ({ input }): Promise<TemplateV1 | null> => {
-    const row = await getPlatformTemplateCatalog(input.slug)
+  .handler(async ({ input, context }): Promise<TemplateV1 | null> => {
+    const row = await context.core.templates.getPlatformTemplateCatalog(input.slug)
     if (!row) return null
     const releaseSummary =
       row.sourceType === "managed"
-        ? (await getManagedTemplateReleaseSummaries([row.id])).get(row.id)
+        ? (await context.core.managedReleases.getManagedTemplateReleaseSummaries([row.id])).get(row.id)
         : undefined
     return {
       ...toPublicTemplate(row, true),
@@ -250,8 +241,8 @@ export const resolve = base
       })
       .nullable()
   )
-  .handler(async ({ input }) => {
-    const template = await resolvePlatformTemplateCatalog(input.slug)
+  .handler(async ({ input, context }) => {
+    const template = await context.core.templates.resolvePlatformTemplateCatalog(input.slug)
 
     if (!template) return null
     return {
@@ -268,8 +259,8 @@ export const resolve = base
 const community = {
   list: base
     .output(CommunityTemplatesListResponseV1)
-    .handler(async (): Promise<CommunityTemplatesListResponseV1> => {
-      const rows = await listCommunityTemplateCatalog()
+    .handler(async ({ context }): Promise<CommunityTemplatesListResponseV1> => {
+      const rows = await context.core.templates.listCommunityTemplateCatalog()
 
       return {
         templates: rows.map((row) => toCommunityTemplate(row)),
@@ -284,8 +275,8 @@ const community = {
       })
     )
     .output(CommunityTemplateV1.nullable())
-    .handler(async ({ input }): Promise<CommunityTemplateV1 | null> => {
-      const row = await getCommunityTemplateCatalog(input)
+    .handler(async ({ input, context }): Promise<CommunityTemplateV1 | null> => {
+      const row = await context.core.templates.getCommunityTemplateCatalog(input)
       return row ? toCommunityTemplate(row) : null
     }),
 
@@ -302,7 +293,7 @@ const community = {
         })
         .nullable()
     )
-    .handler(async ({ input }) => {
+    .handler(async ({ input, context }) => {
       const match =
         /^@([a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?)\/([a-z0-9](?:[a-z0-9-]{0,98}[a-z0-9])?)$/.exec(
           input.address
@@ -311,7 +302,7 @@ const community = {
       const templateSlug = match?.[2]
       if (!organizationSlug || !templateSlug) return null
 
-      const publication = await resolveCommunityTemplateCatalog({
+      const publication = await context.core.templates.resolveCommunityTemplateCatalog({
         organizationSlug,
         templateSlug,
       })

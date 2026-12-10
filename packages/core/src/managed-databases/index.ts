@@ -1,3 +1,18 @@
+import {
+  authorizeManagedDatabaseProject,
+  createManagedDatabase,
+  getManagedDatabaseForCaller,
+  getManagedDatabaseOverviewForCaller,
+  inspectManagedDatabaseRows,
+  inspectManagedDatabaseSchemas,
+  inspectManagedDatabaseTables,
+  listManagedDatabasesForCaller,
+  retryManagedDatabaseProvisioning,
+  revealManagedDatabaseConnection,
+} from "./use-cases.js"
+import { deleteManagedDatabase } from "./deletion.js"
+import { restoreManagedDatabase } from "./restoration.js"
+
 export {
   NeonApiError,
   deleteNeonProject,
@@ -36,3 +51,18 @@ export type {
   ManagedDatabaseProjectAccess,
   ManagedDatabaseResource,
 } from "./types.js"
+
+export const managedDatabaseCapabilities = Object.freeze({
+  authorizeManagedDatabaseProject,
+  createManagedDatabase,
+  deleteManagedDatabase,
+  getManagedDatabaseForCaller,
+  getManagedDatabaseOverviewForCaller,
+  inspectManagedDatabaseRows,
+  inspectManagedDatabaseSchemas,
+  inspectManagedDatabaseTables,
+  listManagedDatabasesForCaller,
+  restoreManagedDatabase,
+  retryManagedDatabaseProvisioning,
+  revealManagedDatabaseConnection,
+})
