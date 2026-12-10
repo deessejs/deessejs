@@ -137,6 +137,7 @@ describe("project add command", () => {
       alreadyImported: false,
     })
     expect(stderr.join("")).toContain("deesse.json (valid)")
+    expect(stdout.join("") + stderr.join("")).not.toContain("tok_project_test")
   })
 
   it("preserves the server already-imported result", async () => {
@@ -163,6 +164,14 @@ describe("project add command", () => {
     })
     expect(mockImportRepository).not.toHaveBeenCalled()
     expect(stderr.join("")).not.toContain("Import this repository?")
+  })
+
+  it("requires --yes for non-interactive text output without prompting", async () => {
+    await run(["--output", "text"])
+
+    expect(stderr.join("")).toContain("explicit confirmation")
+    expect(stderr.join("")).not.toContain("Import this repository?")
+    expect(mockImportRepository).not.toHaveBeenCalled()
   })
 
   it("reports when the repository is outside this installation", async () => {
