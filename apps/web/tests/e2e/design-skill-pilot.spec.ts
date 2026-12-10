@@ -2,7 +2,7 @@ import { mkdir } from "node:fs/promises"
 
 import { expect, test } from "@playwright/test"
 
-async function prepare(page: import("@playwright/test").Page) {
+async function seedCookieConsent(page: import("@playwright/test").Page) {
   await page.addInitScript(() => {
     localStorage.setItem(
       "cookie_consent",
@@ -29,7 +29,7 @@ test.describe("design skill pilot: button specimen", () => {
   ) => {
     const screenshotDir = testInfo.outputPath("screenshots")
     await mkdir(screenshotDir, { recursive: true })
-    await prepare(page)
+    await seedCookieConsent(page)
     await page.emulateMedia({ colorScheme: "dark" })
     await page.setViewportSize({ width: 1440, height: 1000 })
     await page.goto("/design-system/components/button")
@@ -67,7 +67,7 @@ test.describe("design skill pilot: application type selector", () => {
   ) => {
     const screenshotDir = testInfo.outputPath("screenshots")
     await mkdir(screenshotDir, { recursive: true })
-    await prepare(page)
+    await seedCookieConsent(page)
     await page.emulateMedia({ colorScheme: "dark" })
     await page.setViewportSize({ width: 1440, height: 1000 })
     await page.goto("/design-system/patterns/application-type-multiselect")
