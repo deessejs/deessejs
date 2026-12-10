@@ -3,11 +3,6 @@ import { z } from "zod"
 import { adminProcedure } from "../../middleware/admin-middleware.js"
 import { API_BASE_PATH } from "../../../constants/base-path.js"
 import { serverEnv } from "@workspace/env/server"
-import {
-  approveTemplatePublication,
-  listPendingTemplatePublications,
-  rejectTemplatePublication,
-} from "@workspace/core/templates"
 
 const publicationSummary = z.object({
   id: z.string().uuid(),
@@ -55,8 +50,8 @@ export const rejectTemplatePublicationInput = z.object({
   reason: z.string().trim().min(1).max(1000),
 })
 
-export const list = adminProcedure.output(listOutput).handler(async () => {
-  const rows = await listPendingTemplatePublications()
+export const list = adminProcedure.output(listOutput).handler(async ({ context }) => {
+  const rows = await context.core.templates.listPendingTemplatePublications()
 
   return {
     submissions: rows.map((row) => ({
@@ -80,7 +75,7 @@ export const approve = adminProcedure
   )
   .handler(async ({ context, input, errors }) => {
     try {
-      const approved = await approveTemplatePublication({
+      const approved = await context.core.templates.approveTemplatePublication({
         publicationId: input.publicationId,
         adminUserId: context.user.id,
         reviewedAt: new Date(),
@@ -103,7 +98,7 @@ export const reject = adminProcedure
   .errors(decisionErrors)
   .output(z.object({ id: z.string().uuid() }))
   .handler(async ({ context, input, errors }) => {
-    const rejected = await rejectTemplatePublication({
+    const rejected = await context.core.templates.rejectTemplatePublication({
       publicationId: input.publicationId,
       adminUserId: context.user.id,
       reviewedAt: new Date(),

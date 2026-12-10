@@ -1,4 +1,36 @@
 import { listOrganizationTemplatesForMember } from "./organization-use-cases.js"
+import {
+  archiveOrganizationTemplate,
+  archivePlatformTemplate,
+  deleteOrganizationTemplateDraft,
+  deletePlatformTemplateDraft,
+} from "./lifecycle.js"
+import {
+  getCommunityTemplateCatalog,
+  getPlatformTemplateCatalog,
+  listCommunityTemplateCatalog,
+  listPlatformTemplateCatalog,
+  resolveCommunityTemplateCatalog,
+  resolvePlatformTemplateCatalog,
+} from "./catalog-persistence.js"
+import { listPendingTemplatePublications } from "./publications-persistence.js"
+import {
+  approveTemplatePublication,
+  rejectTemplatePublication,
+} from "./publications.js"
+import {
+  createAdminPlatformTemplate,
+  listAdminPlatformTemplatesForCaller,
+  updateAdminPlatformTemplate,
+} from "./admin-use-cases.js"
+import { resolveTemplateImageAccess } from "./image-access.js"
+import { cleanupTemplateImageUploads } from "./images.js"
+import {
+  createOrganizationTemplate,
+  unpublishOrganizationTemplate,
+  withdrawOrganizationTemplateSubmission,
+} from "./organization-persistence.js"
+import { submitOrganizationTemplate } from "./organization-use-cases.js"
 
 export {
   archiveOrganizationTemplate,
@@ -69,5 +101,27 @@ export {
 } from "./organization-use-cases.js"
 
 export const templateCapabilities = Object.freeze({
+  approveTemplatePublication,
+  archiveOrganizationTemplate,
+  archivePlatformTemplate,
+  cleanupTemplateImageUploads,
+  createAdminPlatformTemplate,
+  createOrganizationTemplate,
+  deleteOrganizationTemplateDraft,
+  deletePlatformTemplateDraft,
+  getCommunityTemplateCatalog,
+  getPlatformTemplateCatalog,
+  listAdminPlatformTemplatesForCaller,
+  listCommunityTemplateCatalog,
+  listPendingTemplatePublications,
+  listPlatformTemplateCatalog,
   listOrganizationTemplatesForMember,
+  rejectTemplatePublication,
+  resolveCommunityTemplateCatalog,
+  resolvePlatformTemplateCatalog,
+  resolveTemplateImageAccess,
+  submitOrganizationTemplate,
+  unpublishOrganizationTemplate,
+  updateAdminPlatformTemplate,
+  withdrawOrganizationTemplateSubmission,
 })

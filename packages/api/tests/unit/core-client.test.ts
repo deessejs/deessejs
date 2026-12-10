@@ -28,7 +28,29 @@ describe("CoreClient", () => {
       "listForMember",
     ])
     expect(Object.keys(core.templates)).toEqual([
+      "approveTemplatePublication",
+      "archiveOrganizationTemplate",
+      "archivePlatformTemplate",
+      "cleanupTemplateImageUploads",
+      "createAdminPlatformTemplate",
+      "createOrganizationTemplate",
+      "deleteOrganizationTemplateDraft",
+      "deletePlatformTemplateDraft",
+      "getCommunityTemplateCatalog",
+      "getPlatformTemplateCatalog",
+      "listAdminPlatformTemplatesForCaller",
+      "listCommunityTemplateCatalog",
+      "listPendingTemplatePublications",
+      "listPlatformTemplateCatalog",
       "listOrganizationTemplatesForMember",
+      "rejectTemplatePublication",
+      "resolveCommunityTemplateCatalog",
+      "resolvePlatformTemplateCatalog",
+      "resolveTemplateImageAccess",
+      "submitOrganizationTemplate",
+      "unpublishOrganizationTemplate",
+      "updateAdminPlatformTemplate",
+      "withdrawOrganizationTemplateSubmission",
     ])
     expect(Object.keys(core.blocks)).toEqual([
       "approveBlockPublication",
@@ -107,6 +129,7 @@ describe("CoreClient", () => {
         listForMember: async () => [],
       },
       templates: {
+        ...testCoreClient.templates,
         listOrganizationTemplatesForMember: async () => ({ templates: [] }),
       },
       blocks: {

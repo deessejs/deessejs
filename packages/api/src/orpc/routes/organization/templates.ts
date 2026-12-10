@@ -7,12 +7,6 @@ import {
 import {
   InvalidTemplateSourceError,
   TemplateSourceFetchError,
-  deleteOrganizationTemplateDraft,
-  createOrganizationTemplate,
-  submitOrganizationTemplate,
-  unpublishOrganizationTemplate,
-  withdrawOrganizationTemplateSubmission,
-  archiveOrganizationTemplate,
 } from "@workspace/core/templates"
 import { authGuard } from "../../middleware/auth-middleware.js"
 import { base } from "../../base.js"
@@ -143,7 +137,7 @@ export const create = base
   .output(createOutput)
   .handler(async ({ context, input, errors }) => {
     try {
-      const result = await createOrganizationTemplate({
+      const result = await context.core.templates.createOrganizationTemplate({
         userId: context.user.id,
         organizationId: context.organization.id,
         ...(input.repositoryUrl ? { repositoryUrl: input.repositoryUrl } : {}),
@@ -235,7 +229,7 @@ export const submit = base
   .output(submissionOutput)
   .handler(async ({ context, input, errors }) => {
     try {
-      const result = await submitOrganizationTemplate({
+      const result = await context.core.templates.submitOrganizationTemplate({
         userId: context.user.id,
         organizationId: context.organization.id,
         organizationSlug: context.organization.slug,
@@ -290,7 +284,7 @@ export const withdraw = base
   })
   .output(z.object({ id: z.string().uuid() }))
   .handler(async ({ context, input, errors }) => {
-    const result = await withdrawOrganizationTemplateSubmission({
+    const result = await context.core.templates.withdrawOrganizationTemplateSubmission({
       userId: context.user.id,
       organizationId: context.organization.id,
       templateId: input.templateId,
@@ -328,7 +322,7 @@ export const permanentlyDeleteDraft = base
   })
   .output(z.object({ id: z.string().uuid() }))
   .handler(async ({ context, input, errors }) => {
-    const result = await deleteOrganizationTemplateDraft({
+    const result = await context.core.templates.deleteOrganizationTemplateDraft({
       userId: context.user.id,
       organizationId: context.organization.id,
       templateId: input.templateId,
@@ -362,7 +356,7 @@ export const archive = base
   })
   .output(z.object({ id: z.string().uuid() }))
   .handler(async ({ context, input, errors }) => {
-    const result = await archiveOrganizationTemplate({
+    const result = await context.core.templates.archiveOrganizationTemplate({
       userId: context.user.id,
       organizationId: context.organization.id,
       templateId: input.templateId,
@@ -403,7 +397,7 @@ export const unpublish = base
     z.object({ id: z.string().uuid(), publicationState: z.literal("removed") })
   )
   .handler(async ({ context, input, errors }) => {
-    const result = await unpublishOrganizationTemplate({
+    const result = await context.core.templates.unpublishOrganizationTemplate({
       userId: context.user.id,
       organizationId: context.organization.id,
       templateId: input.templateId,

@@ -29,19 +29,6 @@ vi.mock("../../src/orpc/organization-entitlement.js", () => ({
   callerHasActiveOrganizationPro: vi.fn().mockResolvedValue(true),
 }))
 
-vi.mock("@workspace/core/templates", async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import("@workspace/core/templates")>()
-  return {
-    ...actual,
-    listPlatformTemplateCatalog: listPlatformMock,
-    getPlatformTemplateCatalog: getPlatformMock,
-    resolvePlatformTemplateCatalog: resolvePlatformMock,
-    listCommunityTemplateCatalog: listCommunityMock,
-    getCommunityTemplateCatalog: getCommunityMock,
-    resolveCommunityTemplateCatalog: resolveCommunityMock,
-  }
-})
 vi.mock("@workspace/core/managed-releases/providers", () => ({
   getManagedTemplateReleaseSummaries: releaseSummariesMock,
 }))
@@ -50,12 +37,25 @@ import { call } from "@orpc/server"
 import { appRouter } from "../../src/orpc/index.js"
 import { testCoreClient } from "../fixtures/core-client.js"
 
+const core = {
+  ...testCoreClient,
+  templates: {
+    ...testCoreClient.templates,
+    listPlatformTemplateCatalog: listPlatformMock,
+    getPlatformTemplateCatalog: getPlatformMock,
+    resolvePlatformTemplateCatalog: resolvePlatformMock,
+    listCommunityTemplateCatalog: listCommunityMock,
+    getCommunityTemplateCatalog: getCommunityMock,
+    resolveCommunityTemplateCatalog: resolveCommunityMock,
+  },
+}
+
 const context = {
   headers: new Headers(),
   user: null,
   session: null,
   requestId: "test-request-id",
-  core: testCoreClient,
+  core,
 }
 
 const templateRow = {

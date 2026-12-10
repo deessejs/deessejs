@@ -1,22 +1,9 @@
 import { call } from "@orpc/server"
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { ProjectInquirySubmissionV1 } from "@workspace/contracts/v1"
 
-const { prepareSubmission, submitUseCase, checkLimit, projectInquiryStatuses } = vi.hoisted(() => ({
-  prepareSubmission: vi.fn(),
+const { submitUseCase, checkLimit } = vi.hoisted(() => ({
   submitUseCase: vi.fn(),
   checkLimit: vi.fn(),
-  projectInquiryStatuses: ["new", "in_review", "qualified", "closed", "spam"] as const,
-}))
-
-vi.mock("@workspace/core/project-inquiries", () => ({
-  PROJECT_INQUIRY_STATUSES: projectInquiryStatuses,
-  listProjectInquiryRecords: vi.fn(),
-  findProjectInquiryRecord: vi.fn(),
-  updateProjectInquiryRecordStatus: vi.fn(),
-  normalizeProjectInquirySubmission: prepareSubmission,
-  prepareProjectInquirySubmission: prepareSubmission,
-  submitProjectInquiry: submitUseCase,
 }))
 
 vi.mock("../../src/orpc/middleware/rate-limit.js", () => ({
@@ -40,20 +27,17 @@ const context = {
   user: null,
   session: null,
   requestId: "request-1",
-  core: testCoreClient,
-}
-
-const preparedSubmission = {
-  ...ProjectInquirySubmissionV1.parse(request),
-  workEmail: "ada@example.com",
-  companyName: null,
-  companySize: null,
-  companyWebsite: null,
+  core: {
+    ...testCoreClient,
+    projectInquiries: {
+      ...testCoreClient.projectInquiries,
+      submitProjectInquiry: submitUseCase,
+    },
+  },
 }
 
 describe("project inquiry submission email behavior", () => {
   beforeEach(() => {
-    prepareSubmission.mockReset().mockReturnValue(preparedSubmission)
     submitUseCase.mockReset().mockImplementation(async ({ checkRateLimit }) => {
       const limit = await checkRateLimit("ada@example.com")
       return limit.allowed

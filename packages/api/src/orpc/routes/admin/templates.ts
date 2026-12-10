@@ -2,13 +2,6 @@ import { ORPCError } from "@orpc/server"
 import { z } from "zod"
 import { TEMPLATE_IMAGE_FILENAMES } from "@workspace/core/templates/image-names"
 import { CATEGORY_SLUGS } from "@workspace/core/templates/labels"
-import {
-  createAdminPlatformTemplate,
-  listAdminPlatformTemplatesForCaller,
-  updateAdminPlatformTemplate,
-  archivePlatformTemplate,
-  deletePlatformTemplateDraft,
-} from "@workspace/core/templates"
 import { adminProcedure } from "../../middleware/admin-middleware.js"
 import { API_BASE_PATH } from "../../../constants/base-path.js"
 import { serverEnv } from "@workspace/env/server"
@@ -99,7 +92,7 @@ function hasPostgresCode(error: unknown, code: string): boolean {
 export const list = adminProcedure
   .output(adminTemplatesList)
   .handler(async ({ context }) => {
-    const listed = await listAdminPlatformTemplatesForCaller({ userId: context.user.id })
+    const listed = await context.core.templates.listAdminPlatformTemplatesForCaller({ userId: context.user.id })
     if (listed.kind === "forbidden") throw new ORPCError("FORBIDDEN")
     const templatesWithPublicationHistory = new Set(listed.publicationIds)
     return {
@@ -120,7 +113,7 @@ export const create = adminProcedure
   .output(createTemplateOutput)
   .handler(async ({ context, input, errors }) => {
     try {
-      const created = await createAdminPlatformTemplate({
+      const created = await context.core.templates.createAdminPlatformTemplate({
         userId: context.user.id,
         slug: input.slug,
         name: input.name,
@@ -154,7 +147,7 @@ export const update = adminProcedure
   .input(updateTemplateInput)
   .output(createTemplateOutput)
   .handler(async ({ context, input }) => {
-    const result = await updateAdminPlatformTemplate({
+    const result = await context.core.templates.updateAdminPlatformTemplate({
       userId: context.user.id,
       id: input.id,
       name: input.name,
@@ -181,7 +174,7 @@ export const permanentlyDeleteDraft = adminProcedure
   })
   .output(z.object({ id: z.string().uuid() }))
   .handler(async ({ context, input, errors }) => {
-    const result = await deletePlatformTemplateDraft({
+    const result = await context.core.templates.deletePlatformTemplateDraft({
       userId: context.user.id,
       templateId: input.id,
     })
@@ -196,7 +189,7 @@ export const archive = adminProcedure
   .input(z.object({ id: z.string().uuid() }))
   .output(z.object({ id: z.string().uuid() }))
   .handler(async ({ context, input }) => {
-    const result = await archivePlatformTemplate({
+    const result = await context.core.templates.archivePlatformTemplate({
       userId: context.user.id,
       templateId: input.id,
     })
