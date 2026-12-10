@@ -43,6 +43,10 @@ The `template/index.ts` file registers the command objects from its sibling file
 | `organization/template/request-listing.ts`          | `deessejs organization template request-listing`: submit a template for catalog review.    |
 | `organization/template/add.ts`                      | `deessejs organization template add`: add a template to an organization.                   |
 | `organization/template/shared.ts`                   | Shared setup and output helpers for organization template commands.                        |
+| `project/index.ts`                                   | Registers organization project inspection commands.                                       |
+| `project/list.ts`                                    | `deessejs project list`: list imported projects for a member organization.                 |
+| `project/info.ts`                                    | `deessejs project info`: show one project scoped to a member organization.                |
+| `project/shared.ts`                                  | Authenticated project client, error mapping and human output helpers.                      |
 | `update.ts`, `update/`                              | `deessejs update` and `upgrade`: start the CLI self-update workflow.                       |
 
 ## Workflow locations

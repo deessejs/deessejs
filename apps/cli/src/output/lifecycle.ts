@@ -1,4 +1,5 @@
 import type { OutputFormat } from "@/output/selection.js"
+import type { ORPCClient } from "@/api/client.js"
 import { CliError, internal } from "@/errors/index.js"
 import { formatError } from "@/output/index.js"
 
@@ -54,6 +55,7 @@ export type Phase = { message: string; detail?: boolean }
 export type Invocation<P = Phase> = {
   progress: (event: P) => void
   verbose: boolean
+  orpc: ORPCClient
 }
 
 type Render<T> = (payload: T, verbose: boolean) => Presentation
