@@ -143,7 +143,10 @@ function pathFromBaseURL(baseURL: BetterAuthOptions["baseURL"]): string | undefi
   return baseURLPathname(configuredURL)
 }
 
-function mcpAuthPlugins(configuration: RuntimeOptions["auth"]["mcp"]): BetterAuthPlugin[] {
+function mcpAuthPlugins(
+  configuration: RuntimeOptions["auth"]["mcp"],
+  hasJwtPlugin: boolean,
+): BetterAuthPlugin[] {
   if (!configuration) return []
 
   const { options, cimd: cimdOptions } = configuration
@@ -153,6 +156,7 @@ function mcpAuthPlugins(configuration: RuntimeOptions["auth"]["mcp"]): BetterAut
   if (typeof cimdOptions.fetchClientMetadataResource !== "function") {
     throw new Error("MCP auth requires a CIMD metadata resource fetcher")
   }
+  if (!hasJwtPlugin) throw new Error("MCP auth requires auth.jwt")
 
   return [mcp(options), cimd(cimdOptions)]
 }
@@ -173,7 +177,7 @@ function authOptionPlugins(auth: RuntimeOptions["auth"]): {
 
   const plugins: BetterAuthPlugin[] = [
     ...(jwtOptions ? [jwt(jwtOptions)] : []),
-    ...mcpAuthPlugins(mcpConfiguration),
+    ...mcpAuthPlugins(mcpConfiguration, Boolean(jwtOptions)),
     ...(deviceAuthorizationOptions ? [deviceAuthorization(deviceAuthorizationOptions)] : []),
     ...(bearerOptions ? [bearer(bearerOptions)] : []),
   ]

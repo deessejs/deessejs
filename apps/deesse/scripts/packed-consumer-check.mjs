@@ -104,6 +104,8 @@ try {
     "@types/react": await catalogVersion("@types/react"),
     "@types/react-dom": await catalogVersion("@types/react-dom"),
     "@orpc/server": await catalogVersion("@orpc/server"),
+    "@better-auth/cimd": await catalogVersion("@better-auth/cimd"),
+    "@better-auth/mcp": await catalogVersion("@better-auth/mcp"),
     "@better-auth/oauth-provider": await catalogVersion("@better-auth/oauth-provider"),
     "better-auth": await catalogVersion("better-auth"),
     "deesse": `file:${path.relative(consumerDir, deesseTarball)}`,

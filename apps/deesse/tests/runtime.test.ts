@@ -295,7 +295,7 @@ describe("Deesse runtime composition", () => {
       "jwt",
     ])
     expect(app.auth.api).toHaveProperty("isUsernameAvailable")
-    expect(app.auth.options.plugins?.map(({ id }) => String(id))).not.toContain("next-cookies")
+    expect((app.auth.options.plugins as { id: string }[]).map(({ id }) => id)).not.toContain("next-cookies")
   })
 
   it("adds Better Auth Admin only when the Deesse Admin plugin is selected, exactly once and before native auth plugins", () => {
@@ -337,13 +337,14 @@ describe("Deesse runtime composition", () => {
   it("adds MCP and CIMD together only when auth.mcp is configured", () => {
     const database = {
       database: { capabilities: { transactions: true as const } } as unknown as DeesseDatabaseService,
-      authAdapter: memoryAdapter({ user: [], session: [], account: [], verification: [] }),
+      authAdapter: memoryAdapter({ user: [], session: [], account: [], verification: [], jwks: [] }),
     } satisfies DatabaseAdapter
     const app = createDeesse({
       database,
       auth: {
         baseURL: "http://localhost",
         secret: "deesse-mcp-options-test-secret-long-enough",
+        jwt: { jwt: { issuer: "http://localhost" } },
         mcp: {
           options: {
             resource: "http://localhost:3001/api/v1/mcp",
@@ -358,7 +359,7 @@ describe("Deesse runtime composition", () => {
         },
       },
     })
-    expect((app.auth.options.plugins as { id: string }[]).map(({ id }) => id)).toEqual(["oauth-provider", "cimd"])
+    expect((app.auth.options.plugins as { id: string }[]).map(({ id }) => id)).toEqual(["jwt", "oauth-provider", "cimd"])
   })
 
   it("rejects duplicate native Better Auth plugin IDs", () => {
@@ -396,6 +397,28 @@ describe("Deesse runtime composition", () => {
         },
       },
     })).toThrow("MCP auth requires a resource, loginPage, and consentPage")
+  })
+
+  it("rejects MCP configuration without the required JWT plugin", () => {
+    const database = {
+      database: { capabilities: { transactions: true as const } } as unknown as DeesseDatabaseService,
+      authAdapter: memoryAdapter({ user: [], session: [], account: [], verification: [] }),
+    } satisfies DatabaseAdapter
+    expect(() => createDeesse({
+      database,
+      auth: {
+        baseURL: "http://localhost",
+        secret: "deesse-mcp-jwt-required-secret-long-enough",
+        mcp: {
+          options: {
+            resource: "http://localhost:3001/api/v1/mcp",
+            loginPage: "/oauth/login",
+            consentPage: "/oauth/consent",
+          },
+          cimd: { fetchClientMetadataResource: async () => new Response("{}") },
+        },
+      },
+    })).toThrow("MCP auth requires auth.jwt")
   })
 
   it("serializes invalid oRPC input and keeps request users isolated", async () => {
