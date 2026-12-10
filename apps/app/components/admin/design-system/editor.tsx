@@ -36,7 +36,7 @@ export function DesignSystemEditor({
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <div className="mb-2 inline-flex rounded-full border px-2.5 py-1 text-xs font-medium">
-            {editor.kind === "component" ? "registry:ui · Component" : "registry:block · Section"}
+            {editor.value.registryItem.type} · {editor.kind === "component" ? "Component" : "Section"}
           </div>
           <h1 className="text-3xl font-bold tracking-tight">{title}</h1>
           <p className="mt-1 text-sm text-muted-foreground">
@@ -79,6 +79,12 @@ export function DesignSystemEditor({
           onSelectFile={editor.setActiveFile}
           onUpdatePath={editor.updateFilePath}
           onUpdateType={editor.updateFileType}
+          onUpdateTarget={editor.updateFileTarget}
+          registryType={editor.value.registryItem.type}
+          kind={editor.kind}
+          registryDependencies={editor.value.registryItem.registryDependencies}
+          onRegistryTypeChange={editor.updateRegistryType}
+          onRegistryDependenciesChange={editor.updateRegistryDependencies}
           onAddFile={editor.addFile}
           onRemoveFile={editor.removeFile}
         />

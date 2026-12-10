@@ -51,7 +51,7 @@ export default async function CategoryRoute({
   if (!match) {
     const items = (await getPublishedDesignSystemItems()).filter(
       (item) =>
-        item.type === "registry:ui" &&
+        item.kind === "component" &&
         getDesignSystemCategory(item) === category
     )
     if (items.length === 0) notFound()
@@ -72,7 +72,7 @@ export default async function CategoryRoute({
 
   const publishedItems = (await getPublishedDesignSystemItems()).filter(
     (item) =>
-      item.type === "registry:ui" && getDesignSystemCategory(item) === category
+      item.kind === "component" && getDesignSystemCategory(item) === category
   )
 
   return (

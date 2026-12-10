@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto"
+import { serverEnv } from "@workspace/env/server"
 import {
   DesignSystemDraftInputV1,
   type DesignSystemDraftInputV1 as DraftInput,
@@ -27,35 +28,75 @@ function assertDraftMetadata(input: DraftInput): void {
 }
 
 function assertRegistryKind(input: DraftInput): void {
-  const expectedType = input.kind === "component" ? "registry:ui" : "registry:block"
-  if (input.registryItem.type !== expectedType) throw new Error("Registry item type does not match the item kind.")
-  if (input.kind === "component") {
-    if (input.registryItem.files.length !== 1 || input.registryItem.files[0]?.type !== "registry:ui") {
-      throw new Error("A Component must contain one registry:ui file.")
-    }
-    return
-  }
-  if (input.registryItem.files.some((file) => file.type === "registry:ui")) {
-    throw new Error("Section files must use registry:component or another non-UI file type.")
+  const allowedTypes = input.kind === "component"
+    ? new Set(["registry:ui", "registry:component"])
+    : new Set(["registry:block"])
+  if (!allowedTypes.has(input.registryItem.type)) {
+    throw new Error("Registry item type does not match the item kind.")
   }
 }
 
 function assertDependencyProfile(input: DraftInput): void {
   const { dependencies, devDependencies, registryDependencies } = input.registryItem
-  if (dependencies.length > 0 || (devDependencies?.length ?? 0) > 0 || registryDependencies.length > 0) {
-    throw new Error("This registry profile does not allow package or registry dependencies.")
+  if (dependencies.length > 0 || (devDependencies?.length ?? 0) > 0) {
+    throw new Error("This registry profile does not allow npm package dependencies.")
   }
+  for (const dependency of registryDependencies) {
+    if (dependency !== "button") parseFirstPartyRegistryDependency(dependency)
+  }
+}
+
+export type FirstPartyRegistryDependency = {
+  kind: "component" | "section"
+  slug: string
+  version: number
+  key: string
+}
+
+export function parseFirstPartyRegistryDependency(value: string): FirstPartyRegistryDependency {
+  let url: URL
+  try {
+    url = new URL(value)
+  } catch {
+    throw new Error("Registry dependencies must be the built-in Button or a pinned DeesseJS version URL.")
+  }
+  const match = /^\/(?:api\/v[1-9][0-9]*\/)?r\/versions\/(components|sections)\/([a-z0-9]+(?:-[a-z0-9]+)*)\/([1-9][0-9]*)\.json$/.exec(url.pathname)
+  if (
+    url.origin !== serverEnv.API_BASE_URL || url.username || url.password ||
+    url.search || url.hash || !match
+  ) {
+    throw new Error("Registry dependencies must be the built-in Button or a pinned DeesseJS version URL.")
+  }
+  const version = Number(match[3])
+  const kind = match[1] === "components" ? "component" : "section"
+  const slug = match[2]
+  if (!Number.isSafeInteger(version) || !slug) {
+    throw new Error("Registry dependencies must be the built-in Button or a pinned DeesseJS version URL.")
+  }
+  return { kind, slug, version, key: `${kind}:${slug}@${version}` }
 }
 
 function assertRegistryFiles(input: DraftInput): void {
   const paths = new Set<string>()
+  const targets = new Set<string>()
   let totalBytes = 0
   for (const file of input.registryItem.files) {
-    assertSafePath(file.path, "Registry file paths")
-    if (file.target) assertSafePath(file.target, "Registry file targets")
-    if (paths.has(file.path)) throw new Error("Registry file paths must be unique.")
-    paths.add(file.path)
+    const path = assertSafePath(file.path, "Registry file paths")
+    if (file.path !== path) throw new Error("Registry file paths must use normalized Unicode.")
+    if (paths.has(path)) throw new Error("Registry file paths must be unique after normalization.")
+    paths.add(path)
+    if (file.target) {
+      const target = assertSafeTarget(file.target)
+      if (file.target !== target) throw new Error("Registry file targets must use normalized Unicode.")
+      if (targets.has(target)) throw new Error("Registry file targets must be unique after normalization.")
+      targets.add(target)
+    }
     totalBytes += Buffer.byteLength(file.content, "utf8")
+  }
+  for (const path of paths) {
+    if ([...paths].some((candidate) => candidate !== path && candidate.startsWith(`${path}/`))) {
+      throw new Error("Registry file paths cannot use a file as a directory.")
+    }
   }
   if (totalBytes > MAX_SOURCE_BYTES) throw new Error("Registry source exceeds the 256 KiB limit.")
   if (input.kind === "section" && !input.registryItem.files.some((file) => file.path.endsWith(".tsx"))) {
@@ -63,11 +104,23 @@ function assertRegistryFiles(input: DraftInput): void {
   }
 }
 
-function assertSafePath(path: string, label: string): void {
-  if (path.startsWith("/") || path.includes("\\") || path.includes(":") ||
-    path.split("/").some((part) => part === ".." || part === "" || part === ".")) {
+function assertSafePath(path: string, label: string): string {
+  const normalized = path.normalize("NFC")
+  if (!normalized || normalized.startsWith("/") || normalized.includes("\\") || normalized.includes(":") ||
+    /[\u0000-\u001f\u007f]/.test(normalized) ||
+    normalized.split("/").some((part) => part === ".." || part === "" || part === ".")) {
     throw new Error(`${label} must be safe relative paths.`)
   }
+  return normalized
+}
+
+function assertSafeTarget(target: string): string {
+  const normalized = target.normalize("NFC")
+  const placeholder = ["@components/", "@ui/", "@lib/", "@hooks/"].find((prefix) => normalized.startsWith(prefix))
+  const path = placeholder ? normalized.slice(placeholder.length) : normalized.startsWith("~/") ? normalized.slice(2) : normalized
+  if (!path) throw new Error("Registry file targets must include a file path.")
+  assertSafePath(path, "Registry file targets")
+  return normalized
 }
 
 export function designSystemContentDigest(input: DraftInput): string {

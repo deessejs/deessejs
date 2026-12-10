@@ -51,7 +51,7 @@ export default async function SectionsCategoryRoute({
   if (!match) {
     const items = (await getPublishedDesignSystemItems()).filter(
       (item) =>
-        item.type === "registry:block" &&
+        item.kind === "section" &&
         getDesignSystemCategory(item) === category
     )
     if (items.length === 0) notFound()
@@ -72,7 +72,7 @@ export default async function SectionsCategoryRoute({
 
   const publishedItems = (await getPublishedDesignSystemItems()).filter(
     (item) =>
-      item.type === "registry:block" &&
+      item.kind === "section" &&
       getDesignSystemCategory(item) === category
   )
 

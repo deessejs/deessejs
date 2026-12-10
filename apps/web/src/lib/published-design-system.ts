@@ -28,7 +28,7 @@ export async function getPublishedDesignSystemItems() {
       ...entry.registryItem,
       ...entry,
       name: entry.slug,
-      type: entry.kind === "component" ? "registry:ui" as const : "registry:block" as const,
+      type: entry.registryItem.type,
       title: entry.metadata.title,
       description: entry.metadata.description,
       categories: [entry.metadata.category, ...entry.metadata.tags],
@@ -43,8 +43,7 @@ export async function getPublishedDesignSystemItem(
   slug: string
 ) {
   const items = await getPublishedDesignSystemItems()
-  const type = kind === "component" ? "registry:ui" : "registry:block"
-  return items.find((item) => item.name === slug && item.type === type)
+  return items.find((item) => item.name === slug && item.kind === kind)
 }
 
 export function getDesignSystemCategory(item: { categories: string[] }) {
@@ -57,12 +56,13 @@ export function getDesignSystemCategory(item: { categories: string[] }) {
 }
 
 export function registryItemUrl(item: {
-  type: "registry:ui" | "registry:block"
+  kind: "component" | "section"
   name: string
+  version: number
 }) {
-  const path = item.type === "registry:ui" ? "components" : "sections"
+  const path = item.kind === "component" ? "components" : "sections"
   return new URL(
-    `${API_BASE_PATH}/r/${path}/${item.name}.json`,
+    `${API_BASE_PATH}/r/versions/${path}/${item.name}/${item.version}.json`,
     apiBaseUrl
   ).toString()
 }
