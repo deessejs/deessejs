@@ -118,7 +118,7 @@ describe("command authentication context", () => {
       output,
       authRequired: true,
       handler: async (context) => {
-        context.orpc
+        expect(context.orpc).toBeDefined()
         return success({ ok: true, value: "unreachable" })
       },
     })

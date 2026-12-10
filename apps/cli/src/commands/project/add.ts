@@ -147,7 +147,7 @@ function confirmImport(): Promise<boolean> {
 }
 
 async function findRepository(
-  client: AuthenticatedClient,
+  client: ORPCClient,
   organization: string,
   fullName: string
 ) {
