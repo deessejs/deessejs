@@ -11,6 +11,86 @@ import {
 } from "@/components/admin/design-system/editor-lifecycle"
 import { DesignSystemStaticPreview } from "@/components/admin/design-system/static-preview"
 
+type EditorState = ReturnType<typeof useDesignSystemEditor>
+type ReviewData = NonNullable<EditorState["review"]>
+
+function getKindLabel(kind: EditorState["kind"]): string {
+  return kind === "component" ? "Component" : "Section"
+}
+
+function getItemStatus(initial?: DesignSystemEditorData): string {
+  if (initial?.item.currentVersion) return `Published v${initial.item.currentVersion}`
+  return "Unpublished"
+}
+
+function getPreviewRevision(editor: EditorState): string {
+  if (editor.dirty) return `Unsaved from r${editor.revision || "new"}`
+  if (editor.itemId) return `Draft r${editor.revision}`
+  return "New draft"
+}
+
+function ReviewSummary({ review }: { review: ReviewData }) {
+  const decision = review.decision
+    ? `Review decision: ${review.decision}.`
+    : "Record a review decision before publishing."
+
+  return (
+    <p className="rounded-md border p-3 text-sm">
+      Validated revision {review.revision}, digest <code className="break-all">{review.contentDigest}</code>. Saving any edit clears this validation. {decision}
+    </p>
+  )
+}
+
+function EditorSupplementaryPanels({
+  review,
+  initial,
+  busy,
+  onRollback,
+}: {
+  review: EditorState["review"]
+  initial?: DesignSystemEditorData
+  busy: boolean
+  onRollback: EditorState["rollback"]
+}) {
+  return (
+    <>
+      {review ? <ReviewSummary review={review} /> : null}
+      {initial ? <VersionHistory data={initial} busy={busy} onRollback={onRollback} /> : null}
+    </>
+  )
+}
+
+function VisualPreviews({
+  editor,
+  source,
+  revisionLabel,
+}: {
+  editor: EditorState
+  source: string
+  revisionLabel: string
+}) {
+  const label = `${getKindLabel(editor.kind)} visual preview`
+
+  return (
+    <div className="grid min-w-0 gap-4">
+      <DesignSystemStaticPreview
+        source={source}
+        label={label}
+        revisionLabel={revisionLabel}
+        profile="radix"
+        registryDependencies={editor.value?.registryItem.registryDependencies}
+      />
+      <DesignSystemStaticPreview
+        source={source}
+        label={label}
+        revisionLabel={revisionLabel}
+        profile="base-ui"
+        registryDependencies={editor.value?.registryItem.registryDependencies}
+      />
+    </div>
+  )
+}
+
 export function DesignSystemEditor({
   initial,
   kind,
@@ -22,21 +102,16 @@ export function DesignSystemEditor({
   if (!editor.value) return null
   const title = editor.value.metadata.title
   const source = editor.files[editor.activeFile]?.content ?? ""
-  const status = initial?.item.currentVersion
-    ? `Published v${initial.item.currentVersion}`
-    : "Unpublished"
-  const previewRevision = editor.dirty
-    ? `Unsaved from r${editor.revision || "new"}`
-    : editor.itemId
-      ? `Draft r${editor.revision}`
-      : "New draft"
+  const status = getItemStatus(initial)
+  const previewRevision = getPreviewRevision(editor)
+  const kindLabel = getKindLabel(editor.kind)
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <div className="mb-2 inline-flex rounded-full border px-2.5 py-1 text-xs font-medium">
-            {editor.value.registryItem.type} · {editor.kind === "component" ? "Component" : "Section"}
+            {editor.value.registryItem.type} · {kindLabel}
           </div>
           <h1 className="text-3xl font-bold tracking-tight">{title}</h1>
           <p className="mt-1 text-sm text-muted-foreground">
@@ -89,32 +164,16 @@ export function DesignSystemEditor({
           onRemoveFile={editor.removeFile}
         />
         <div className="grid min-w-0 gap-4">
-          <DesignSystemStaticPreview
-            source={source}
-            label={`${editor.kind === "component" ? "Component" : "Section"} visual preview`}
-            revisionLabel={previewRevision}
-            profile="radix"
-            registryDependencies={editor.value.registryItem.registryDependencies}
-          />
-          <DesignSystemStaticPreview
-            source={source}
-            label={`${editor.kind === "component" ? "Component" : "Section"} visual preview`}
-            revisionLabel={previewRevision}
-            profile="base-ui"
-            registryDependencies={editor.value.registryItem.registryDependencies}
-          />
+          <VisualPreviews editor={editor} source={source} revisionLabel={previewRevision} />
         </div>
       </div>
 
-      {editor.review && (
-        <p className="rounded-md border p-3 text-sm">
-          Validated revision {editor.review.revision}, digest{" "}
-          <code className="break-all">{editor.review.contentDigest}</code>. Saving any edit clears this validation. {editor.review.decision
-            ? `Review decision: ${editor.review.decision}.`
-            : "Record a review decision before publishing."}
-        </p>
-      )}
-      {initial && <VersionHistory data={initial} busy={editor.busy} onRollback={editor.rollback} />}
+      <EditorSupplementaryPanels
+        review={editor.review}
+        initial={initial}
+        busy={editor.busy}
+        onRollback={editor.rollback}
+      />
     </div>
   )
 }

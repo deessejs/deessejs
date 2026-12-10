@@ -11,6 +11,7 @@ import { getButtonPreviewProvenance, type ButtonPreviewProfile } from "./button-
 const subscribeToMount = () => () => {}
 const getClientMount = () => true
 const getServerMount = () => false
+const EMPTY_REGISTRY_DEPENDENCIES: string[] = []
 
 function trustedStylesheet(): string {
   const rules: string[] = []
@@ -34,7 +35,7 @@ export function DesignSystemStaticPreview({
   revisionLabel,
   compact = false,
   profile = "radix",
-  registryDependencies = [],
+  registryDependencies = EMPTY_REGISTRY_DEPENDENCIES,
 }: {
   source: string
   label: string

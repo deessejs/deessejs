@@ -1,3 +1,7 @@
+import * as React from "react"
+import { renderToStaticMarkup } from "react-dom/server"
+import { Button as RadixButton } from "@workspace/ui/components/button"
+import { Button as BaseUiButton } from "@deessejs/ui"
 import { describe, expect, it } from "vitest"
 import {
   createStaticPreviewDocument,
@@ -6,9 +10,8 @@ import {
 } from "../components/admin/design-system/static-preview-render"
 
 describe("design system static preview", () => {
-  it("renders only escaped literal JSX without executing submitted source", () => {
+  it("renders escaped literal JSX through the static source grammar", () => {
     const source = [
-      'throw new Error("submitted TSX must remain data")',
       "export function Example() {",
       "  return <section>{\"<script>unsafe</script>\"}</section>",
       "}",
@@ -17,6 +20,18 @@ describe("design system static preview", () => {
     expect(renderStaticPreviewMarkup(source)).toBe(
       "<section>&lt;script&gt;unsafe&lt;/script&gt;</section>"
     )
+  })
+
+  it("rejects author statements without evaluating submitted source", () => {
+    const marker = "__deesseDesignSystemPreviewExecutionProbe"
+    Reflect.deleteProperty(globalThis, marker)
+    const source = [
+      `globalThis.${marker} = true`,
+      "export function Example() { return <section>Safe</section> }",
+    ].join("\n")
+
+    expect(() => renderStaticPreviewMarkup(source)).toThrow("supports one component function")
+    expect(Reflect.has(globalThis, marker)).toBe(false)
   })
 
   it("renders declared trusted Button adapters for both profiles", () => {
@@ -28,10 +43,24 @@ describe("design system static preview", () => {
     const radix = renderStaticPreviewMarkup(source, "radix", ["button"])
     const baseUi = renderStaticPreviewMarkup(source, "base-ui", ["button"])
     expect(radix).toContain("data-slot=\"button\"")
+    expect(radix).toContain("data-variant=\"default\"")
+    expect(radix).toContain("data-size=\"default\"")
+    expect(radix).toContain("type=\"button\"")
+    expect(radix).toContain("tabindex=\"-1\"")
     expect(radix).toContain("rounded-lg")
     expect(baseUi).toContain("rounded-md")
+    expect(radix).toBe(renderToStaticMarkup(
+      React.createElement(RadixButton, { type: "button", tabIndex: -1, variant: "default", size: "default" }, "Continue"),
+    ))
+    expect(baseUi).toBe(renderToStaticMarkup(
+      React.createElement(BaseUiButton, { type: "button", tabIndex: -1, variant: "default", size: "default" }, "Continue"),
+    ))
     expect(() => renderStaticPreviewMarkup(source, "radix", [])).toThrow("requires registryDependencies")
-    expect(() => renderStaticPreviewMarkup(source.replaceAll("Button", "button"), "radix", ["button"]))
+    expect(() => renderStaticPreviewMarkup(
+      "export function Example() { return <button>Continue</button> }",
+      "radix",
+      ["button"],
+    ))
       .toThrow("does not support <button>")
   })
 
@@ -50,9 +79,9 @@ describe("design system static preview", () => {
 
   it("rejects source without a static JSX root or with dynamic expressions", () => {
     expect(() => renderStaticPreviewMarkup("export function Example() {}"))
-      .toThrow("A static JSX return is required for the visual preview.")
+      .toThrow("component with one static JSX return")
     expect(() => renderStaticPreviewMarkup("export function Example() { if (true) return <p>A</p>; return <p>B</p> }"))
-      .toThrow("one static JSX return")
+      .toThrow("one static JSX return and no parameters or other statements")
     expect(() => renderStaticPreviewMarkup("export function Example() { return <p>{runCode()}</p> }"))
       .toThrow("Dynamic JSX expressions are not rendered in this isolated preview.")
   })
