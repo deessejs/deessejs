@@ -10,10 +10,10 @@ import { call } from "@orpc/server"
 import { db, managedDatabaseAudit, managedDatabaseCredential, managedDatabaseOperation, managedDatabaseResource } from "@workspace/database"
 import { githubProject, member, organization, user } from "@workspace/database/schema"
 import { appRouter } from "../../../src/orpc/index.js"
+import { createCoreClient } from "@workspace/core/client"
 import { encryptDatabaseUri } from "@workspace/core/managed-databases"
 import { NeonApiError } from "@workspace/core/managed-databases"
 import { serverEnv } from "@workspace/env/server"
-import { testCoreClient } from "../../fixtures/core-client.js"
 
 const provider = vi.hoisted(() => ({
   exists: vi.fn<() => Promise<boolean>>(),
@@ -518,7 +518,7 @@ async function createFixture(input: { recoveryExpiresAt?: Date } = {}) {
       user: { id: userId },
       session: { activeOrganizationId: organizationId },
       requestId: "managed-database-restore-test",
-      core: testCoreClient,
+      core: createCoreClient(),
     } as never,
     async cleanup() {
       await db.delete(managedDatabaseResource).where(eq(managedDatabaseResource.id, databaseId))

@@ -11,14 +11,6 @@ import { getAvatarStorage } from "@workspace/core/avatars/storage"
 import { API_BASE_PATH } from "../../constants/base-path.js"
 import { base } from "../base.js"
 import { authGuard } from "../middleware/auth-middleware.js"
-import {
-  completeAvatarUpload,
-  createAvatarUpload,
-  getOrganizationAvatar,
-  getUserAvatar,
-  removeOrganizationAvatar,
-  removeUserAvatar,
-} from "@workspace/core/avatars"
 import { z } from "zod"
 
 const avatarImageUrl = (objectId: string) =>
@@ -67,7 +59,7 @@ const get = base
   .use(authGuard)
   .output(avatarOutput)
   .handler(async ({ context }) =>
-    toAvatarResponse(await getUserAvatar(context.user.id))
+    toAvatarResponse(await context.core.avatars.getUserAvatar(context.user.id))
   )
 
 const createUpload = base
@@ -77,7 +69,7 @@ const createUpload = base
   .output(uploadOutput)
   .handler(async ({ context, input, errors }) => {
     try {
-      return await createAvatarUpload(
+      return await context.core.avatars.createAvatarUpload(
         { kind: "user", userId: context.user.id },
         input.contentType,
         input.byteSize,
@@ -95,7 +87,7 @@ const complete = base
   .output(AvatarCompleteResponseV1)
   .handler(async ({ context, input, errors }) => {
     try {
-      const avatar = await completeAvatarUpload(
+      const avatar = await context.core.avatars.completeAvatarUpload(
         { kind: "user", userId: context.user.id },
         input.uploadId,
         getAvatarStorage
@@ -110,7 +102,9 @@ const remove = base
   .errors(avatarErrors)
   .use(authGuard)
   .output(AvatarRemoveResponseV1)
-  .handler(({ context }) => removeUserAvatar(context.user.id))
+.handler(({ context }) =>
+  context.core.avatars.removeUserAvatar(context.user.id)
+)
 
 const organizationGet = base
   .input(z.object({ slug: z.string().min(1) }))
@@ -123,7 +117,9 @@ const organizationGet = base
       slug: input.slug,
     })
     if (!organization) throw errors.AVATAR_ACCESS_DENIED()
-    return toAvatarResponse(await getOrganizationAvatar(organization.id))
+    return toAvatarResponse(
+      await context.core.avatars.getOrganizationAvatar(organization.id)
+    )
   })
 
 const organizationCreateUpload = base
@@ -140,7 +136,7 @@ const organizationCreateUpload = base
       throw errors.AVATAR_ACCESS_DENIED()
     }
     try {
-      return await createAvatarUpload(
+      return await context.core.avatars.createAvatarUpload(
         {
           kind: "organization",
           organizationId: organization.id,
@@ -171,7 +167,7 @@ const organizationComplete = base
       throw errors.AVATAR_ACCESS_DENIED()
     }
     try {
-      const avatar = await completeAvatarUpload(
+      const avatar = await context.core.avatars.completeAvatarUpload(
         {
           kind: "organization",
           organizationId: organization.id,
@@ -199,7 +195,7 @@ const organizationRemove = base
     if (!organization || !hasManagingRole(organization.role)) {
       throw errors.AVATAR_ACCESS_DENIED()
     }
-    return removeOrganizationAvatar(organization.id)
+    return context.core.avatars.removeOrganizationAvatar(organization.id)
   })
 
 export const profileAvatarRouter = { get, createUpload, complete, remove }

@@ -10,6 +10,8 @@ import { projectInquiryCapabilities } from "@workspace/core/project-inquiries"
 import { designSystemCapabilities } from "@workspace/core/design-system"
 import { managedDatabaseCapabilities } from "@workspace/core/managed-databases"
 import { managedReleaseCapabilities } from "@workspace/core/managed-releases"
+import { avatarCapabilities } from "@workspace/core/avatars"
+import { githubAppCapabilities } from "@workspace/core/integrations/github-app"
 import { appRouter } from "../../src/orpc/index.js"
 import { testCoreClient } from "../fixtures/core-client.js"
 
@@ -28,10 +30,20 @@ describe("CoreClient", () => {
       "designSystem",
       "managedDatabases",
       "managedReleases",
+      "avatars",
+      "githubApp",
     ])
     expect(Object.keys(core.organization)).toEqual([
       "findForMember",
       "listForMember",
+      "findOrganizationForMemberById",
+      "listOrganizationsWithPlansForMember",
+      "hasOrganizationProEntitlement",
+      "listOrganizationProSeatMemberIds",
+      "listPendingInvitationsForEmail",
+      "listPendingOrganizationInvitations",
+      "provisionOrganization",
+      "setOrganizationProSeatAssignment",
     ])
     expect(Object.keys(core.templates)).toEqual([
       "approveTemplatePublication",
@@ -128,6 +140,38 @@ describe("CoreClient", () => {
       "resolveManagedRelease",
       "withdrawManagedRelease",
     ])
+    expect(Object.keys(core.avatars)).toEqual([
+      "cleanupAvatars",
+      "completeAvatarUpload",
+      "createAvatarUpload",
+      "getOrganizationAvatar",
+      "getUserAvatar",
+      "removeOrganizationAvatar",
+      "removeUserAvatar",
+      "resolveAvatarImageAccess",
+    ])
+    expect(Object.keys(core.githubApp)).toEqual([
+      "createGitHubProject",
+      "disconnectGitHubAppInstallation",
+      "exchangeGitHubAuthorizationCode",
+      "fetchGitHubUser",
+      "findGitHubAppWorkspaceByOrganizationId",
+      "findGitHubAppWorkspaceForMember",
+      "getGitHubAccountTokenExpiry",
+      "getGitHubAppInstallation",
+      "getGitHubInstallationId",
+      "getGitHubProject",
+      "getGitHubProjectChecks",
+      "getGitHubProjects",
+      "getGitHubUserAccessToken",
+      "getLatestGitHubProjectCheck",
+      "hasGitHubAccountConnection",
+      "inspectGitHubProjectConfig",
+      "linkGitHubAppInstallation",
+      "listGitHubInstallationRepositories",
+      "saveGitHubUserConnection",
+      "updateGitHubProjectDisplayName",
+    ])
     expect(createCoreClient.length).toBe(0)
     expect(core).not.toBe(secondCore)
     expect(Object.isFrozen(core)).toBe(true)
@@ -140,6 +184,8 @@ describe("CoreClient", () => {
     expect(core.designSystem).toBe(designSystemCapabilities)
     expect(core.managedDatabases).toBe(managedDatabaseCapabilities)
     expect(core.managedReleases).toBe(managedReleaseCapabilities)
+    expect(core.avatars).toBe(avatarCapabilities)
+    expect(core.githubApp).toBe(githubAppCapabilities)
     expect(Object.isFrozen(core.organization)).toBe(true)
     expect(Object.isFrozen(core.templates)).toBe(true)
     expect(Object.isFrozen(core.blocks)).toBe(true)
@@ -149,6 +195,8 @@ describe("CoreClient", () => {
     expect(Object.isFrozen(core.designSystem)).toBe(true)
     expect(Object.isFrozen(core.managedDatabases)).toBe(true)
     expect(Object.isFrozen(core.managedReleases)).toBe(true)
+    expect(Object.isFrozen(core.avatars)).toBe(true)
+    expect(Object.isFrozen(core.githubApp)).toBe(true)
     expect(core.organization.findForMember).toBe(
       secondCore.organization.findForMember
     )
@@ -176,6 +224,7 @@ describe("CoreClient", () => {
     const core: CoreClient = {
       ...testCoreClient,
       organization: {
+        ...testCoreClient.organization,
         findForMember: async (input) => {
           membershipCalls.push(input)
           return null
@@ -187,6 +236,7 @@ describe("CoreClient", () => {
         listOrganizationTemplatesForMember: async () => ({ templates: [] }),
       },
       blocks: {
+        ...testCoreClient.blocks,
         submitOrganizationBlockRevisionFromSource: async (input) => {
           blockCalls.push(input)
           return blockResult

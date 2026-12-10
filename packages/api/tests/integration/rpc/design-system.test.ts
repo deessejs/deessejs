@@ -21,7 +21,7 @@ import {
   user,
 } from "@workspace/database"
 import { DesignSystemRegistryItemV1 } from "@workspace/contracts/v1"
-import { testCoreClient } from "../../fixtures/core-client.js"
+import { createCoreClient } from "@workspace/core/client"
 import { serverEnv } from "@workspace/env/server"
 import {
   beginDesignSystemImageUploadCompletion,
@@ -206,7 +206,7 @@ describe("global Components and Sections publication", () => {
         user: { id: userId, role: "admin" },
         session: { activeOrganizationId: null },
         requestId: "design-system-test",
-        core: testCoreClient,
+        core: createCoreClient(),
       } as never
       const draftInput = {
         kind: "section" as const,
@@ -471,7 +471,7 @@ describe("global Components and Sections publication", () => {
         user: { id: userId, role: "admin" },
         session: { activeOrganizationId: null },
         requestId: "design-system-race-test",
-        core: testCoreClient,
+        core: createCoreClient(),
       } as never
       const created = await call(
         appRouter.admin.designSystem.create,
@@ -580,7 +580,7 @@ describe("global Components and Sections publication", () => {
         user: { id: userId, role: "admin" },
         session: { activeOrganizationId: null },
         requestId: "design-system-test",
-        core: testCoreClient,
+        core: createCoreClient(),
       } as never
       await expect(
         call(appRouter.admin.designSystem.list, undefined, { context })

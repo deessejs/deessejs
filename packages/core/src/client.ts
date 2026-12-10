@@ -7,6 +7,8 @@ import { projectInquiryCapabilities } from "./project-inquiries/index.js"
 import { designSystemCapabilities } from "./design-system/index.js"
 import { managedDatabaseCapabilities } from "./managed-databases/index.js"
 import { managedReleaseCapabilities } from "./managed-releases/index.js"
+import { avatarCapabilities } from "./avatars/index.js"
+import { githubAppCapabilities } from "./integrations/github-app/index.js"
 
 const coreCapabilities = Object.freeze({
   organization: organizationCapabilities,
@@ -18,6 +20,8 @@ const coreCapabilities = Object.freeze({
   designSystem: designSystemCapabilities,
   managedDatabases: managedDatabaseCapabilities,
   managedReleases: managedReleaseCapabilities,
+  avatars: avatarCapabilities,
+  githubApp: githubAppCapabilities,
 })
 
 export const createCoreClient = () =>
