@@ -1,21 +1,10 @@
 import { z } from "zod"
 import { serverEnv } from "@workspace/env/server"
 
-import {
-  authorizeManagedDatabaseProject,
-  getManagedDatabaseForCaller,
-  getManagedDatabaseOverviewForCaller,
-  listManagedDatabasesForCaller,
-  inspectManagedDatabaseRows,
-  inspectManagedDatabaseSchemas,
-  inspectManagedDatabaseTables,
-  createManagedDatabase as createManagedDatabaseUseCase,
-  retryManagedDatabaseProvisioning,
-  revealManagedDatabaseConnection,
-  deleteManagedDatabase as deleteManagedDatabaseUseCase,
-  restoreManagedDatabase as restoreManagedDatabaseUseCase,
-  type ManagedDatabaseOperation,
-  type ManagedDatabaseResource,
+import type { CoreClient } from "@workspace/core/client"
+import type {
+  ManagedDatabaseOperation,
+  ManagedDatabaseResource,
 } from "@workspace/core/managed-databases"
 import { base } from "../../base.js"
 import { authGuard } from "../../middleware/auth-middleware.js"
@@ -65,21 +54,23 @@ const errors = {
 }
 
 async function authorizeProject(
+  core: CoreClient,
   userId: string,
   projectId: string,
   requireManager = false
 ) {
-  const result = await authorizeManagedDatabaseProject({ userId, projectId, requireManager })
+  const result = await core.managedDatabases.authorizeManagedDatabaseProject({ userId, projectId, requireManager })
   return result.kind === "authorized" ? result.project : null
 }
 
 async function authorizeDatabase(
+  core: CoreClient,
   userId: string,
   projectId: string,
   databaseId: string,
   requireManager = false
 ) {
-  return getManagedDatabaseForCaller({ userId, projectId, databaseId, requireManager })
+  return core.managedDatabases.getManagedDatabaseForCaller({ userId, projectId, databaseId, requireManager })
 }
 
 const databaseList = base
@@ -87,7 +78,7 @@ const databaseList = base
   .errors(errors)
   .use(authGuard)
   .handler(async ({ context, input, errors: e }) => {
-    const result = await listManagedDatabasesForCaller({
+    const result = await context.core.managedDatabases.listManagedDatabasesForCaller({
       userId: context.user.id,
       projectId: input.projectId,
     })
@@ -122,13 +113,14 @@ const createDatabase = base
     if (!serverEnv.NEON_API_KEY || !serverEnv.NEON_DATABASE_ENCRYPTION_KEY)
       throw e.DATABASES_NOT_CONFIGURED()
     const project = await authorizeProject(
+      context.core,
       context.user.id,
       input.projectId,
       true
     )
     if (!project) throw e.MANAGEMENT_REQUIRED()
 
-    const creation = await createManagedDatabaseUseCase({
+    const creation = await context.core.managedDatabases.createManagedDatabase({
       projectId: input.projectId,
       environment: input.environment,
       name: input.name,
@@ -155,13 +147,14 @@ const deleteDatabase = base
   .handler(async ({ context, input, errors: e }) => {
     if (!serverEnv.NEON_API_KEY) throw e.DATABASES_NOT_CONFIGURED()
     const resource = await authorizeDatabase(
+      context.core,
       context.user.id,
       input.projectId,
       input.databaseId,
       true
     )
     if (!resource) throw e.MANAGEMENT_REQUIRED()
-    const result = await deleteManagedDatabaseUseCase({
+    const result = await context.core.managedDatabases.deleteManagedDatabase({
       resource,
       userId: context.user.id,
       idempotencyKey: input.idempotencyKey,
@@ -185,13 +178,14 @@ const retryProvisioning = base
     if (!serverEnv.NEON_API_KEY || !serverEnv.NEON_DATABASE_ENCRYPTION_KEY)
       throw e.DATABASES_NOT_CONFIGURED()
     const resource = await authorizeDatabase(
+      context.core,
       context.user.id,
       input.projectId,
       input.databaseId,
       true
     )
     if (!resource) throw e.MANAGEMENT_REQUIRED()
-    const result = await retryManagedDatabaseProvisioning({ resource })
+    const result = await context.core.managedDatabases.retryManagedDatabaseProvisioning({ resource })
     if (result.kind === "not-retryable" || result.kind === "missing-operation" || result.kind === "missing-resource") throw e.DATABASE_NOT_FOUND()
     if (result.kind === "failed") throw e.DATABASE_PROVISIONING_FAILED()
     return { database: safeDatabase(result.resource), operation: safeOperation(result.operation) }
@@ -208,9 +202,9 @@ const restoreDatabase = base
   .handler(async ({ context, input, errors: e }) => {
     if (!serverEnv.NEON_API_KEY || !serverEnv.NEON_DATABASE_ENCRYPTION_KEY)
       throw e.DATABASES_NOT_CONFIGURED()
-    const resource = await authorizeDatabase(context.user.id, input.projectId, input.databaseId, true)
+    const resource = await authorizeDatabase(context.core, context.user.id, input.projectId, input.databaseId, true)
     if (!resource) throw e.MANAGEMENT_REQUIRED()
-    const result = await restoreManagedDatabaseUseCase({
+    const result = await context.core.managedDatabases.restoreManagedDatabase({
       resource,
       userId: context.user.id,
       idempotencyKey: input.idempotencyKey,
@@ -235,7 +229,7 @@ const getDatabase = base
   .errors(errors)
   .use(authGuard)
   .handler(async ({ context, input, errors: e }) => {
-    const overview = await getManagedDatabaseOverviewForCaller({
+    const overview = await context.core.managedDatabases.getManagedDatabaseOverviewForCaller({
       userId: context.user.id,
       projectId: input.projectId,
       databaseId: input.databaseId,
@@ -258,13 +252,14 @@ const revealConnection = base
   .use(authGuard)
   .handler(async ({ context, input, errors: e }) => {
     const resource = await authorizeDatabase(
+      context.core,
       context.user.id,
       input.projectId,
       input.databaseId,
       true
     )
     if (!resource) throw e.MANAGEMENT_REQUIRED()
-    const result = await revealManagedDatabaseConnection({ resource, userId: context.user.id })
+    const result = await context.core.managedDatabases.revealManagedDatabaseConnection({ resource, userId: context.user.id })
     if (result.kind === "not-ready" || result.kind === "missing-credential") throw e.DATABASE_NOT_FOUND()
     return {
       runtime: { variableName: "DATABASE_URL", uri: result.runtimeUri },
@@ -282,12 +277,13 @@ const listSchemas = base
   .use(authGuard)
   .handler(async ({ context, input, errors: e }) => {
     const resource = await authorizeDatabase(
+      context.core,
       context.user.id,
       input.projectId,
       input.databaseId
     )
     if (!resource) throw e.DATABASE_NOT_FOUND()
-    const result = await inspectManagedDatabaseSchemas({ resource })
+    const result = await context.core.managedDatabases.inspectManagedDatabaseSchemas({ resource })
     if (result.kind === "not-ready") throw e.DATABASE_NOT_FOUND()
     return { schemas: result.schemas }
   })
@@ -304,12 +300,13 @@ const listTables = base
   .use(authGuard)
   .handler(async ({ context, input, errors: e }) => {
     const resource = await authorizeDatabase(
+      context.core,
       context.user.id,
       input.projectId,
       input.databaseId
     )
     if (!resource) throw e.DATABASE_NOT_FOUND()
-    const result = await inspectManagedDatabaseTables({ resource, schema: input.schema })
+    const result = await context.core.managedDatabases.inspectManagedDatabaseTables({ resource, schema: input.schema })
     if (result.kind === "not-ready") throw e.DATABASE_NOT_FOUND()
     return { tables: result.tables }
   })
@@ -329,12 +326,13 @@ const selectRows = base
   .use(authGuard)
   .handler(async ({ context, input, errors: e }) => {
     const resource = await authorizeDatabase(
+      context.core,
       context.user.id,
       input.projectId,
       input.databaseId
     )
     if (!resource) throw e.DATABASE_NOT_FOUND()
-    const result = await inspectManagedDatabaseRows({
+    const result = await context.core.managedDatabases.inspectManagedDatabaseRows({
       resource,
       schema: input.schema,
       table: input.table,

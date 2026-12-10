@@ -8,13 +8,7 @@ import { z } from "zod"
 import { adminProcedure } from "../middleware/admin-middleware.js"
 import { base } from "../base.js"
 import { checkProjectInquirySubmissionLimit } from "../middleware/rate-limit.js"
-import {
-  findProjectInquiryRecord,
-  listProjectInquiryRecords,
-  changeProjectInquiryStatus,
-  PROJECT_INQUIRY_STATUSES,
-  submitProjectInquiry,
-} from "@workspace/core/project-inquiries"
+import { PROJECT_INQUIRY_STATUSES } from "@workspace/core/project-inquiries"
 import { logger } from "../../constants/logger.js"
 
 const projectTypeSchema = z.enum(PROJECT_INQUIRY_PROJECT_TYPES)
@@ -61,7 +55,7 @@ export const submit = base
     },
   })
   .handler(async ({ input, context }) => {
-    const result = await submitProjectInquiry({
+    const result = await context.core.projectInquiries.submitProjectInquiry({
       submission: input,
       requestId: context.requestId,
       checkRateLimit: (email) => checkProjectInquirySubmissionLimit(email, context.headers),
@@ -95,8 +89,8 @@ const list = adminProcedure
     })
   )
   .output(adminInquiryList)
-  .handler(async ({ input }) => {
-    const rows = await listProjectInquiryRecords(input)
+  .handler(async ({ input, context }) => {
+    const rows = await context.core.projectInquiries.listProjectInquiryRecords(input)
     const hasMore = rows.length > input.limit
     return {
       inquiries: (hasMore ? rows.slice(0, input.limit) : rows).map(
@@ -109,8 +103,8 @@ const list = adminProcedure
 const getById = adminProcedure
   .input(z.object({ id: z.string().uuid() }))
   .output(adminInquiry)
-  .handler(async ({ input }) => {
-    const row = await findProjectInquiryRecord(input.id)
+  .handler(async ({ input, context }) => {
+    const row = await context.core.projectInquiries.findProjectInquiryRecord(input.id)
     if (!row) throw new ORPCError("NOT_FOUND")
     return serializeInquiry(row)
   })
@@ -129,7 +123,7 @@ const updateStatus = adminProcedure
     })
   )
   .handler(async ({ input, context }) => {
-    const row = await changeProjectInquiryStatus({
+    const row = await context.core.projectInquiries.changeProjectInquiryStatus({
       id: input.id,
       status: input.status,
       changedBy: context.user.id,

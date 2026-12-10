@@ -1,3 +1,28 @@
+import { inspectGitHubProjectConfig } from "./project-config.js"
+import { listGitHubInstallationRepositories } from "./repositories.js"
+import {
+  exchangeGitHubAuthorizationCode,
+  fetchGitHubUser,
+  getGitHubUserAccessToken,
+  saveGitHubUserConnection,
+} from "./user-connection.js"
+import {
+  createGitHubProject,
+  disconnectGitHubAppInstallation,
+  findGitHubAppWorkspaceByOrganizationId,
+  findGitHubAppWorkspaceForMember,
+  getGitHubAccountTokenExpiry,
+  getGitHubAppInstallation,
+  getGitHubInstallationId,
+  getGitHubProject,
+  getGitHubProjectChecks,
+  getGitHubProjects,
+  getLatestGitHubProjectCheck,
+  hasGitHubAccountConnection,
+  linkGitHubAppInstallation,
+  updateGitHubProjectDisplayName,
+} from "./workspaces.js"
+
 export {
   createGitHubInstallState,
   readGitHubInstallState,
@@ -42,3 +67,26 @@ export {
   disconnectGitHubAppInstallation,
   type GitHubAppWorkspace,
 } from "./workspaces.js"
+
+export const githubAppCapabilities = Object.freeze({
+  createGitHubProject,
+  disconnectGitHubAppInstallation,
+  exchangeGitHubAuthorizationCode,
+  fetchGitHubUser,
+  findGitHubAppWorkspaceByOrganizationId,
+  findGitHubAppWorkspaceForMember,
+  getGitHubAccountTokenExpiry,
+  getGitHubAppInstallation,
+  getGitHubInstallationId,
+  getGitHubProject,
+  getGitHubProjectChecks,
+  getGitHubProjects,
+  getGitHubUserAccessToken,
+  getLatestGitHubProjectCheck,
+  hasGitHubAccountConnection,
+  inspectGitHubProjectConfig,
+  linkGitHubAppInstallation,
+  listGitHubInstallationRepositories,
+  saveGitHubUserConnection,
+  updateGitHubProjectDisplayName,
+})

@@ -1,4 +1,5 @@
 import { Hono } from "hono"
+import { createCoreClient } from "@workspace/core/client"
 import { API_BASE_PATH, API_RPC_PATH } from "./constants/base-path.js"
 import {
   onError as onApiError,
@@ -10,6 +11,7 @@ import {
 import { appRouter, type AppRouter } from "./orpc/index.js"
 
 const api = new Hono<ApiEnv>().basePath(API_BASE_PATH)
+const core = createCoreClient()
 
 api.onError(onApiError)
 api.use("*", async (c, next) => {
@@ -23,8 +25,8 @@ api.use("/rpc/*", session())
 api.use("/github-app/*", session())
 api.use("/images/*", session())
 
-mountHttp(api)
-mountRpc(api)
+mountHttp(api, core)
+mountRpc(api, core)
 
 api.notFound((c) => {
   const body: {
@@ -43,5 +45,4 @@ api.notFound((c) => {
 })
 
 export { api, appRouter, type AppRouter }
-export { API_RPC_PATH, API_BASE_PATH }
-export { API_AUTH_PATH } from "./constants/base-path.js"
+export { API_AUTH_PATH, API_RPC_PATH, API_BASE_PATH }

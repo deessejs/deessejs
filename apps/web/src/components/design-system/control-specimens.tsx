@@ -13,7 +13,7 @@ import {
 import { Input } from "@workspace/ui/components/input"
 import { Label } from "@workspace/ui/components/label"
 import { Textarea } from "@workspace/ui/components/textarea"
-import { SpecimenPanel } from "./common"
+import { SourceLink, SourceNote, SpecimenPanel } from "./common"
 
 const buttonVariants = [
   "default",
@@ -64,8 +64,16 @@ export function ButtonSpecimen() {
           <Button variant="destructive" disabled>
             Delete unavailable
           </Button>
-          <Button className="focus-visible:ring-4">Tab to inspect focus</Button>
+          <Button>Tab to inspect focus</Button>
         </div>
+        <SourceNote>
+          The shared button focus treatment follows its control styles. Compare
+          its semantic color roles with the{" "}
+          <SourceLink href="/design-system/foundations/color">
+            color foundation
+          </SourceLink>
+          .
+        </SourceNote>
       </SpecimenPanel>
     </div>
   )

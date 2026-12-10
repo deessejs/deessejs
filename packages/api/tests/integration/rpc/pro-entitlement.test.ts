@@ -8,6 +8,7 @@
 import { randomUUID } from "node:crypto"
 import { eq } from "drizzle-orm"
 import { call } from "@orpc/server"
+import { createCoreClient } from "@workspace/core/client"
 import { describe, expect, inject, it } from "vitest"
 import { db } from "@workspace/database"
 import {
@@ -70,6 +71,7 @@ describe("organization Pro entitlement and public metadata", () => {
       user: { id: userId },
       session: { activeOrganizationId: orgA },
       requestId: "pro-entitlement-test",
+      core: createCoreClient(),
     } as never
 
     try {
@@ -203,6 +205,7 @@ describe("organization Pro entitlement and public metadata", () => {
         user: null,
         session: null,
         requestId: "pro-entitlement-anonymous-test",
+        core: createCoreClient(),
       }
       const anonymousTemplates = await call(
         appRouter.templates.list,

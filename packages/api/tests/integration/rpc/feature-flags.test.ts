@@ -3,6 +3,7 @@ import { and, eq, inArray } from "drizzle-orm"
 import { call } from "@orpc/server"
 import { afterEach, describe, expect, it, inject } from "vitest"
 import { auth } from "@workspace/deesse"
+import { createCoreClient } from "@workspace/core/client"
 import { db } from "@workspace/database"
 import {
   featureFlagState,
@@ -206,6 +207,7 @@ describe("feature flag pilot authorization", () => {
               user: staleAdminUser,
               session: adminSession,
               requestId: `${prefix}-stale-admin-preview`,
+              core: createCoreClient(),
             },
           }
         )

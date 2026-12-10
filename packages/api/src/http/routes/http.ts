@@ -4,20 +4,11 @@ import projectSchema from "@workspace/registry/schema/project/v1.json"
 import type { Context, Hono } from "hono"
 import { VERSION, MIN_SUPPORTED_VERSION } from "../../constants/version.js"
 import type { ApiEnv } from "../env.js"
+import type { CoreClient } from "@workspace/core/client"
 import { rateLimit } from "../middleware/rate-limit.js"
 import { mountGitHubAppSetup } from "./github-app.js"
-import {
-  cleanupAvatars,
-  resolveAvatarImageAccess,
-} from "@workspace/core/avatars"
 import { getAvatarStorage } from "@workspace/core/avatars/storage"
-import {
-  cleanupTemplateImageUploads,
-  resolveTemplateImageAccess,
-} from "@workspace/core/templates"
 import { checkApplicationDatabaseConnection } from "@workspace/core"
-import { cleanupExpiredDesignSystemPreviewUploads } from "@workspace/core/design-system"
-import { cleanupExpiredManagedReleaseUploads } from "@workspace/core/managed-releases/providers"
 import { mountBlogRoutes } from "./blog.js"
 import { mountChangelogRoutes } from "./changelog.js"
 import { mountRegistryRoutes } from "./registry.js"
@@ -50,9 +41,9 @@ async function streamImage(
  * direct HTTP route is a deliberate choice (a non-RPC endpoint);
  * most procedures belong in `orpc/routes/` and are grouped by context.
  */
-export const mountHttp = (api: Hono<ApiEnv>): void => {
-  mountMcpRoutes(api)
-  mountRegistryRoutes(api)
+export const mountHttp = (api: Hono<ApiEnv>, core: CoreClient): void => {
+  mountMcpRoutes(api, core)
+  mountRegistryRoutes(api, core)
   mountBlogRoutes(api)
   mountChangelogRoutes(api)
   // Liveness is cheap and returns 200 unless the process is dead.
@@ -102,10 +93,10 @@ export const mountHttp = (api: Hono<ApiEnv>): void => {
       return c.notFound()
     }
 
-    const avatar = await resolveAvatarImageAccess(objectId, viewer?.id)
+    const avatar = await core.avatars.resolveAvatarImageAccess(objectId, viewer?.id)
     if (avatar) return streamImage(c, avatar.objectKey, "private, no-store")
 
-    const templateImage = await resolveTemplateImageAccess(objectId, viewer?.id)
+    const templateImage = await core.templates.resolveTemplateImageAccess(objectId, viewer?.id)
     if (!templateImage) return c.notFound()
     return streamImage(
       c,
@@ -123,9 +114,9 @@ export const mountHttp = (api: Hono<ApiEnv>): void => {
       serverEnv.CRON_SECRET,
     )
     if (failure) return failure
-    const avatars = await cleanupAvatars(getAvatarStorage)
-    const templateImages = await cleanupTemplateImageUploads(getAvatarStorage)
-    const designSystemImages = await cleanupExpiredDesignSystemPreviewUploads({
+    const avatars = await core.avatars.cleanupAvatars(getAvatarStorage)
+    const templateImages = await core.templates.cleanupTemplateImageUploads(getAvatarStorage)
+    const designSystemImages = await core.designSystem.cleanupExpiredDesignSystemPreviewUploads({
       storage: getAvatarStorage(),
     })
     return c.json({ ...avatars, templateImages, designSystemImages })
@@ -138,8 +129,10 @@ export const mountHttp = (api: Hono<ApiEnv>): void => {
       serverEnv.CRON_SECRET,
     )
     if (failure) return failure
-    return c.json(await cleanupExpiredManagedReleaseUploads())
+    return c.json(
+      await core.managedReleases.cleanupExpiredManagedReleaseUploads()
+    )
   })
 
-  mountGitHubAppSetup(api)
+  mountGitHubAppSetup(api, core)
 }

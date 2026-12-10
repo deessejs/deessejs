@@ -8,6 +8,11 @@ export const COMPONENT_PAGES = [
   ["card", "Card", "Grouped content with a clear title and action."],
   ["carousel", "Carousel", "A keyboard-operable horizontal collection."],
   [
+    "code-block",
+    "Code block",
+    "Copyable code and terminal output with scroll, wrap, and syntax highlighting.",
+  ],
+  [
     "checkbox",
     "Checkbox",
     "Independent selections with checked and disabled states.",

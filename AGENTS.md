@@ -10,6 +10,8 @@ This repo is the **main app of the deessejs organization**: the monorepo that bu
 
 ## How you work here
 
+- **Start every DeesseJS session with DS Mode.** Before research, read-only investigation, architecture or design, Nuclino documentation or RFC authoring, implementation, verification, or requested PR lifecycle work, load `.agents/skills/deessejs-mode/SKILL.md` and follow its applicable route. This applies to documentation-only tasks as well as code changes.
+
 - **You read the file that owns a decision before you change it.** The map below tells you which file that is.
 - **You treat the invariants further down as constraints, not as suggestions.** Each one has already cost a production bug.
 - **You put new code where it belongs.** A new domain gets its own `packages/<domain>/`, not a folder inside a package that only half owns it.
@@ -29,7 +31,7 @@ Three sources, and when each one applies.
 
 **The code in this repository.** For anything about what this project does today. It is the ground truth, and when it disagrees with a document about it, the code wins and the gap is a finding to report.
 
-**Nuclino, for the decisions behind the code.** The RFCs, ADRs, technical designs and standing conventions live in the Nuclino workspace **DeesseJS** of the team **Nesalia Inc**. Reach for them when the reason behind a choice matters or a decision is not explained by code. Use the Nuclino search, browse and read capabilities available in the current session. Tool names vary by connector, so verify the available tools instead of assuming a name exists. The key collections are **RFCs**, **ADRs**, **Technical Designs**, **Engineering Conventions**, **Development Workflow**, **Testing and Database Delivery**, **Architecture Overview**, and the **Playbook: From AI-Generated Code to Production Software** chapters. If Nuclino cannot be accessed, report that limitation and do not invent the missing decision.
+**External decision context, when explicitly available.** Assume any hosted item could be deleted tomorrow. The repository and its tracked guidance must remain usable with no link, access, or recovery. Use source code as the ground truth for current behavior. A task may provide external decision context, or an available connector may expose relevant context, but neither is required to follow repository workflow. If a necessary decision is not recoverable from the task or tracked sources, state the gap rather than inventing it.
 
 **The web, for implementation patterns and version-sensitive facts.** Check current official documentation first, then use reliable engineering articles or other sources when they add practical guidance. Exa MCP is the preferred route when its search and fetch tools are exposed. Otherwise, use the web-search or browser capabilities actually available in the current session. Tool names differ between agents, so discover them instead of assuming fixed names. Record which sources you used. If the session has no web access, report that as a blocker and do not present an unverified pattern as current.
 
@@ -173,7 +175,7 @@ Gotchas that are not visible in the code:
 
 ## Git workflow
 
-This repo is staging-first: start from `staging`, work on a branch named `impl/{n}-{slug}`, `chore/{slug}` or `fix/{slug}`, and open the pull request against `staging`. Never push to `main`, never merge into it, and never bypass the branch protection. The progression from `staging` to `main` is a release action rather than a development one, and an agent never performs it: today the release workflow documents it as a human-driven promotion, and the decision to automate it once the required checks and the review have passed is recorded on Nuclino. A push to `staging` publishes the canary channel and a push to `main` publishes the latest one. A change that touches the published surface of a package needs a `.changeset/*.md` file. The repository-owned `/create-pr` skill follows this flow. The full guide, with the intent behind each rule and the files that implement it, is on Nuclino in the workspace **DeesseJS**, under the name **Git Workflow and Releases**.
+This repo is staging-first: start from `staging`, work on a branch named `impl/{n}-{slug}`, `chore/{slug}` or `fix/{slug}`, and open the pull request against `staging`. Never push to `main`, never merge into it, and never bypass the branch protection. The progression from `staging` to `main` is a release action rather than a development one, and an agent never performs it. A push to `staging` publishes the canary channel and a push to `main` publishes the latest one. A change that touches the published surface of a package needs a `.changeset/*.md` file. The repository-owned `/create-pr` skill follows this flow.
 
 ## Agent tooling
 
@@ -191,7 +193,7 @@ This repo is staging-first: start from `staging`, work on a branch named `impl/{
 | Cross-workspace dependency graph and canonical file map | `WORKSPACES.md` at the repo root                                              |
 | Product documentation                                   | `apps/docs/content/`                                                          |
 | Knowledge base                                          | `apps/web/content/knowledge-base/`                                            |
-| Internal decisions, RFCs, ADRs, technical designs       | The Nuclino workspace **DeesseJS**, described in "Where your facts come from" |
+| Internal decision records                              | Use the applicable tracked design guidance; any external system is a destination, not a workflow dependency |
 | Setup and usage notes                                   | `apps/*/README.md` and `packages/*/README.md`                                 |
 | Release history                                         | The `CHANGELOG.md` of each workspace that publishes, generated by changesets  |
 

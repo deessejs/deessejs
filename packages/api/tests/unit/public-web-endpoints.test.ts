@@ -25,13 +25,25 @@ const publishedRegistry = vi.hoisted(() => ({
   }),
 }))
 
-vi.mock("@workspace/core/design-system", () => ({
-  listPublishedRegistryItems: publishedRegistry.list,
-  getPublishedRegistryItem: publishedRegistry.get,
-}))
-import { apiHost as api } from "../../src/host.js"
 import { API_BASE_PATH } from "../../src/constants/base-path.js"
+import { Hono } from "hono"
+import type { CoreClient } from "@workspace/core/client"
+import type { ApiEnv } from "../../src/http/env.js"
+import { mountRegistryRoutes } from "../../src/http/routes/registry.js"
+import { testCoreClient } from "../fixtures/core-client.js"
+import { apiHost as api } from "../../src/host.js"
 import { serverEnv } from "@workspace/env/server"
+
+const registryCore: CoreClient = {
+  ...testCoreClient,
+  designSystem: {
+    ...testCoreClient.designSystem,
+    listPublishedRegistryItems: publishedRegistry.list,
+    getPublishedRegistryItem: publishedRegistry.get,
+  },
+}
+const registryApi = new Hono<ApiEnv>().basePath(API_BASE_PATH)
+mountRegistryRoutes(registryApi, registryCore)
 
 describe("public web HTTP endpoints", () => {
   beforeEach(() => {
@@ -40,7 +52,7 @@ describe("public web HTTP endpoints", () => {
   })
 
   it("serves the shadcn registry index as JSON", async () => {
-    const response = await api.request(`${API_BASE_PATH}/r/registry.json`)
+    const response = await registryApi.request(`${API_BASE_PATH}/r/registry.json`)
     expect(response.status).toBe(200)
     expect(response.headers.get("content-type")).toContain("application/json")
     const body = await response.json()
@@ -49,18 +61,18 @@ describe("public web HTTP endpoints", () => {
   })
 
   it("serves registry items and returns 404 for unknown items", async () => {
-    const response = await api.request(`${API_BASE_PATH}/r/button.json`)
+    const response = await registryApi.request(`${API_BASE_PATH}/r/button.json`)
     expect(response.status).toBe(200)
     expect((await response.json()).name).toBe("button")
-    const namespaced = await api.request(`${API_BASE_PATH}/r/components/button.json`)
+    const namespaced = await registryApi.request(`${API_BASE_PATH}/r/components/button.json`)
     expect(namespaced.status).toBe(200)
     expect((await namespaced.json()).name).toBe("button")
-    const missing = await api.request(`${API_BASE_PATH}/r/does-not-exist.json`)
+    const missing = await registryApi.request(`${API_BASE_PATH}/r/does-not-exist.json`)
     expect(missing.status).toBe(404)
     expect(await missing.text()).toBe("Not found")
-    expect((await api.request(`${API_BASE_PATH}/r/button/extra.json`)).status).toBe(404)
-    expect((await api.request(`${API_BASE_PATH}/r/button`)).status).toBe(404)
-    expect((await api.request(`${API_BASE_PATH}/r/sections/button.json`)).status).toBe(404)
+    expect((await registryApi.request(`${API_BASE_PATH}/r/button/extra.json`)).status).toBe(404)
+    expect((await registryApi.request(`${API_BASE_PATH}/r/button`)).status).toBe(404)
+    expect((await registryApi.request(`${API_BASE_PATH}/r/sections/button.json`)).status).toBe(404)
   })
 
   it("includes only the active published registry items in public discovery", async () => {
@@ -80,14 +92,14 @@ describe("public web HTTP endpoints", () => {
     }
     publishedRegistry.list.mockResolvedValue([item])
     publishedRegistry.get.mockResolvedValue(item)
-    const index = await api.request(`${API_BASE_PATH}/r/registry.json`)
+    const index = await registryApi.request(`${API_BASE_PATH}/r/registry.json`)
     expect(index.headers.get("cache-control")).toBe("no-store")
     expect((await index.json()).items.map((entry: { name: string }) => entry.name)).toContain("notice-card")
 
-    const current = await api.request(`${API_BASE_PATH}/r/sections/notice-card.json`)
+    const current = await registryApi.request(`${API_BASE_PATH}/r/sections/notice-card.json`)
     expect(current.headers.get("cache-control")).toBe("no-store")
     expect((await current.json()).type).toBe("registry:block")
-    const immutable = await api.request(`${API_BASE_PATH}/r/versions/sections/notice-card/1.json`)
+    const immutable = await registryApi.request(`${API_BASE_PATH}/r/versions/sections/notice-card/1.json`)
     expect(immutable.headers.get("cache-control")).toContain("immutable")
     expect((await immutable.json()).files).toHaveLength(2)
   })

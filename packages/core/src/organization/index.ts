@@ -1,3 +1,18 @@
+import {
+  findOrganizationForMember,
+  findOrganizationForMemberById,
+  findOrganizationsForMember,
+} from "./membership.js"
+import {
+  listOrganizationProSeatMemberIds,
+  listPendingInvitationsForEmail,
+  listPendingOrganizationInvitations,
+  setOrganizationProSeatAssignment,
+} from "./persistence.js"
+import { hasOrganizationProEntitlement } from "./entitlement.js"
+import { listOrganizationsWithPlansForMember } from "./plan-use-cases.js"
+import { provisionOrganization } from "./provisioning.js"
+
 export {
   findOrganizationForMember,
   findOrganizationForMemberById,
@@ -22,3 +37,24 @@ export {
 } from "./persistence.js"
 export { hasOrganizationProEntitlement, subscriptionGrantsPro } from "./entitlement.js"
 export { listOrganizationsWithPlansForMember } from "./plan-use-cases.js"
+
+export const organizationCapabilities = Object.freeze({
+  findForMember: ({ userId, slug }: { userId: string; slug: string }) =>
+    findOrganizationForMember(userId, slug),
+  listForMember: ({ userId }: { userId: string }) =>
+    findOrganizationsForMember(userId),
+  findOrganizationForMemberById: ({ userId, organizationId }: { userId: string; organizationId: string }) =>
+    findOrganizationForMemberById(userId, organizationId),
+  listOrganizationsWithPlansForMember: ({ userId }: { userId: string }) =>
+    listOrganizationsWithPlansForMember(userId),
+  hasOrganizationProEntitlement: ({ userId, organizationId }: { userId: string; organizationId: string }) =>
+    hasOrganizationProEntitlement(userId, organizationId),
+  listOrganizationProSeatMemberIds: (organizationId: string) =>
+    listOrganizationProSeatMemberIds(organizationId),
+  listPendingInvitationsForEmail: (email: string) =>
+    listPendingInvitationsForEmail(email),
+  listPendingOrganizationInvitations: (organizationId: string) =>
+    listPendingOrganizationInvitations(organizationId),
+  provisionOrganization,
+  setOrganizationProSeatAssignment,
+})

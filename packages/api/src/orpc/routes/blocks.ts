@@ -1,9 +1,8 @@
 import { z } from "zod"
-import { listPublishedBlocksForCaller, resolvePublishedBlockForCaller } from "@workspace/core/blocks"
 import { base } from "../base.js"
 
 export const list = base.handler(async ({ context }) => {
-  const rows = await listPublishedBlocksForCaller({
+  const rows = await context.core.blocks.listPublishedBlocksForCaller({
     ...(context.user?.id ? { userId: context.user.id } : {}),
     activeOrganizationId: context.session?.activeOrganizationId ?? null,
   })
@@ -19,7 +18,7 @@ export const resolve = base
     z.object({ organizationSlug: z.string().min(1), slug: z.string().min(1) })
   )
   .handler(async ({ input, context }) => {
-    const row = await resolvePublishedBlockForCaller({
+    const row = await context.core.blocks.resolvePublishedBlockForCaller({
       organizationSlug: input.organizationSlug,
       slug: input.slug,
       ...(context.user?.id ? { userId: context.user.id } : {}),
