@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { resolveRequireEmailVerification } from "../../../src/auth/organization/plugin.js"
+import { resolveRequireEmailVerification } from "../src/auth/organization/plugin.js"
 
 describe("resolveRequireEmailVerification", () => {
   it("returns true when raw is 'true'", () => {

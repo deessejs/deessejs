@@ -2,7 +2,7 @@ import { createSign, generateKeyPairSync } from "node:crypto"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client"
 import { inject } from "vitest"
-import { AUTH_ISSUER } from "@workspace/core/auth"
+import { AUTH_ISSUER } from "@workspace/deesse"
 import { serverEnv } from "@workspace/env/server"
 import { apiHost } from "../../src/host.js"
 

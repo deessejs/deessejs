@@ -1,4 +1,4 @@
-import type { Session, User } from "@workspace/core/auth"
+import type { Session, User } from "@workspace/deesse"
 
 /**
  * Hono environment shared by the API app.
@@ -11,7 +11,7 @@ import type { Session, User } from "@workspace/core/auth"
  *   - `middleware/request-id.ts` (requestId)
  *   - `middleware/session.ts`   (user, session)
  *
- * `user` and `session` use the types exported by `@workspace/core/auth`,
+ * `user` and `session` use the types exported by `@workspace/deesse`,
  * which are inferred from the configured auth instance so a change in
  * the session schema flows through without a manual edit here. The
  * exported `Session` also carries the organization plugin's

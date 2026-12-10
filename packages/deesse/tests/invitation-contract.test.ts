@@ -51,7 +51,7 @@ vi.mock("@workspace/database/queries/organization/provisioning", async (importOr
 }))
 
 const { createOrganizationPlugin, organizationPlugin } = await import(
-  "../../../src/auth/organization/plugin.js"
+  "../src/auth/organization/plugin.js"
 )
 
 /**

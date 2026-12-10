@@ -49,21 +49,6 @@
       "import": "./dist/admin/index.js",
       "default": "./dist/admin/index.js"
     },
-    "./auth": {
-      "types": "./dist/auth/index.d.ts",
-      "import": "./dist/auth/index.js",
-      "default": "./dist/auth/index.js"
-    },
-    "./auth/host-allowlist": {
-      "types": "./dist/auth/host-allowlist.d.ts",
-      "import": "./dist/auth/host-allowlist.js",
-      "default": "./dist/auth/host-allowlist.js"
-    },
-    "./auth/issuer": {
-      "types": "./dist/auth/issuer.d.ts",
-      "import": "./dist/auth/issuer.js",
-      "default": "./dist/auth/issuer.js"
-    },
     "./auth/types": {
       "types": "./dist/auth/types.d.ts",
       "import": "./dist/auth/types.js",
@@ -108,11 +93,6 @@
       "types": "./dist/auth/organization/roles.d.ts",
       "import": "./dist/auth/organization/roles.js",
       "default": "./dist/auth/organization/roles.js"
-    },
-    "./auth/stripe/config": {
-      "types": "./dist/auth/stripe/config.d.ts",
-      "import": "./dist/auth/stripe/config.js",
-      "default": "./dist/auth/stripe/config.js"
     },
     "./auth/stripe/route-guard": {
       "types": "./dist/auth/stripe/route-guard.d.ts",
@@ -182,12 +162,9 @@
     "test": "vitest",
     "test:run": "vitest run",
     "typecheck": "tsc --noEmit",
-    "auth:generate": "auth generate --config src/auth/index.ts --adapter drizzle --dialect postgresql --output ../database/src/schema/auth.ts --yes"
+    "auth:generate": "auth generate --config ../deesse/src/index.ts --adapter drizzle --dialect postgresql --output ../database/src/schema/auth.ts --yes"
   },
   "dependencies": {
-    "@better-auth/cimd": "catalog:",
-    "@better-auth/mcp": "catalog:",
-    "@better-auth/stripe": "catalog:",
     "@workspace/cache": "workspace:*",
     "@workspace/content": "workspace:*",
     "@workspace/contracts": "workspace:*",
@@ -197,8 +174,6 @@
     "@workspace/registry": "workspace:*",
     "@workspace/storage": "workspace:*",
     "better-auth": "catalog:",
-    "deesse": "workspace:*",
-    "stripe": "catalog:",
     "drizzle-orm": "catalog:",
     "postgres": "catalog:",
     "sharp": "catalog:",

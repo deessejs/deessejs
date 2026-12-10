@@ -2,7 +2,7 @@ import { stripe } from "@better-auth/stripe"
 import type { BetterAuthPlugin } from "better-auth"
 import Stripe from "stripe"
 
-import { authorizeOrganizationBilling } from "../organization/billing-authorization.js"
+import { authorizeOrganizationBilling } from "@workspace/core/auth/organization/billing-authorization"
 
 export type StripeBillingEnvironment = {
   STRIPE_SECRET_KEY?: string | undefined

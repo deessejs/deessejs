@@ -60,7 +60,8 @@
     "@workspace/registry": "workspace:*",
     "better-auth": "catalog:",
     "hono": "catalog:",
-    "zod": "catalog:"
+    "zod": "catalog:",
+    "@workspace/deesse": "workspace:*"
   },
   "devDependencies": {
     "@aws-sdk/client-s3": "catalog:",

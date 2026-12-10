@@ -66,7 +66,7 @@ vi.mock("hono/cors", async (importOriginal) => {
   }
 })
 
-import { auth } from "@workspace/core/auth"
+import { auth } from "@workspace/deesse"
 import { api as productApi } from "../../src/index.js"
 import { apiHost } from "../../src/host.js"
 

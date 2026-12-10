@@ -5,7 +5,7 @@ import { eq, inArray } from "drizzle-orm"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { inject } from "vitest"
 
-import { auth } from "@workspace/core/auth"
+import { auth } from "@workspace/deesse"
 import { db } from "@workspace/database"
 import {
   member,

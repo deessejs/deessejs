@@ -2,7 +2,7 @@ import { createHmac, randomUUID } from "node:crypto"
 import { and, eq, inArray } from "drizzle-orm"
 import { call } from "@orpc/server"
 import { afterEach, describe, expect, it, inject } from "vitest"
-import { auth } from "@workspace/core/auth"
+import { auth } from "@workspace/deesse"
 import { db } from "@workspace/database"
 import {
   featureFlagState,

@@ -64,6 +64,6 @@ pnpm lint
 
 - **Uses**: [`@workspace/env`](../env/README.md)
 - **Used by**: [`@workspace/core`](../core/README.md)
-- **Hosts**: the generated authentication schema, owned by the Core auth configuration
+- **Hosts**: the generated authentication schema, owned by `packages/deesse` auth configuration
 
 The conventions of this package are in [AGENTS.md](AGENTS.md).

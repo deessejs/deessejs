@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { createStripePlugin } from "../../../src/auth/stripe/config.js"
+import { createStripePlugin } from "../src/auth/stripe/config.js"
 
 describe("optional Stripe plugin configuration", () => {
   it("leaves Stripe disabled when all Stripe environment values are absent", () => {

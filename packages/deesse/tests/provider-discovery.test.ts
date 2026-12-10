@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
-import { AUTH_ISSUER, auth } from "../../src/auth/index.js"
-import { AUTH_BASE_PATH } from "../../src/auth/issuer.js"
+import { AUTH_ISSUER, auth } from "../src/index.js"
+import { AUTH_BASE_PATH } from "../src/auth/issuer.js"
 
 describe("OIDC provider discovery", () => {
   it("serves discovery at the configured issuer path", async () => {

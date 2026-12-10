@@ -41,7 +41,8 @@
     "react-hook-form": "catalog:",
     "sonner": "catalog:",
     "typescript": "catalog:",
-    "zod": "catalog:"
+    "zod": "catalog:",
+    "@workspace/deesse": "workspace:*"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "catalog:",

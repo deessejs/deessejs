@@ -28,7 +28,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import { inject } from "vitest"
 import { call } from "@orpc/server"
 
-import { auth } from "@workspace/core/auth"
+import { auth } from "@workspace/deesse"
 import { db } from "@workspace/database"
 import {
   invitation,

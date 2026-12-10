@@ -2,8 +2,8 @@ import { createHmac, randomUUID } from "node:crypto"
 import { afterEach, describe, expect, it } from "vitest"
 import { eq, inArray } from "drizzle-orm"
 
-import { auth } from "../../../src/auth/index.js"
-import { createOrganization } from "../../../src/auth/organization/create.js"
+import { auth } from "../../src/index.js"
+import { createOrganization } from "@workspace/core/auth/organization/create"
 import { db } from "@workspace/database"
 import {
   organization,
@@ -104,7 +104,7 @@ describe.skipIf(!HAS_DATABASE)("createOrganization", () => {
     const slug = uniqueId("acme")
     const actor = await createActor(slug)
 
-    const created = await createOrganization({
+    const created = await createOrganization({ auth,
       name: "Acme",
       slug,
       marker: actor.marker,
@@ -133,7 +133,7 @@ describe.skipIf(!HAS_DATABASE)("createOrganization", () => {
     const actor = await createActor(slug)
 
     await expect(
-      createOrganization({
+      createOrganization({ auth,
         name: "Acme",
         slug,
         marker: uniqueId("op"),
@@ -153,7 +153,7 @@ describe.skipIf(!HAS_DATABASE)("createOrganization", () => {
     await createActor(slug)
 
     await expect(
-      createOrganization({
+      createOrganization({ auth,
         name: "Acme",
         slug,
         marker: uniqueId("op"),

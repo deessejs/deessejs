@@ -1,10 +1,10 @@
 import { organization } from "better-auth/plugins"
 import { serverEnv } from "@workspace/env/server"
-import { sendInvitationEmail } from "./invitation.js"
+import { sendInvitationEmail } from "@workspace/core/auth/organization/invitation"
 import {
   beforeCreateOrganizationWithMarker,
   beforeUpdateOrganizationProtectingMarker,
-} from "./provisioning.js"
+} from "@workspace/core/auth/organization/provisioning"
 
 /**
  * Resolve and validate the `requireEmailVerificationOnInvitation`

@@ -5,7 +5,7 @@ import {
   createInsufficientScopeError,
 } from "better-auth/oauth2"
 import { HTTPException } from "hono/http-exception"
-import { AUTH_ISSUER, auth } from "@workspace/core/auth"
+import { AUTH_ISSUER, auth } from "@workspace/deesse"
 import { isCurrentGlobalAdmin as isCurrentGlobalAdminUser } from "@workspace/core/admin"
 import {
   createProductMcpHandler,

@@ -8,7 +8,7 @@
 import { createHmac, randomUUID } from "node:crypto"
 import { eq, inArray } from "drizzle-orm"
 import { describe, expect, inject, it } from "vitest"
-import { auth } from "@workspace/core/auth"
+import { auth } from "@workspace/deesse"
 import { db } from "@workspace/database"
 import {
   member,

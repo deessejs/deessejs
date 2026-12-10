@@ -2,7 +2,7 @@ import { createHmac, randomUUID } from "node:crypto"
 import { eq, inArray } from "drizzle-orm"
 import { afterEach, describe, expect, it, inject } from "vitest"
 
-import { auth } from "@workspace/core/auth"
+import { auth } from "@workspace/deesse"
 import { db, githubProject } from "@workspace/database"
 import { member, organization, session, user } from "@workspace/database/schema"
 

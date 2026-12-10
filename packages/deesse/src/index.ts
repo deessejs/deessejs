@@ -13,15 +13,15 @@ import { serverEnv } from "@workspace/env/server"
 import { sendAuthEmail, templates } from "@workspace/email"
 import { createDeesse, plugin as deessePlugin } from "deesse"
 import { admin as deesseAdmin } from "deesse/plugins/admin"
-import { HOST_ALLOWLIST } from "./host-allowlist.js"
+import { HOST_ALLOWLIST } from "./auth/host-allowlist.js"
 import {
   AUTH_BASE_PATH,
   createAuthIssuer,
   getAuthIssuerProtocol,
-} from "./issuer.js"
-import { organizationPlugin } from "./organization/plugin.js"
-import { createStripePlugin } from "./stripe/config.js"
-import { isPersonalSubscriptionRequest } from "./stripe/route-guard.js"
+} from "./auth/issuer.js"
+import { organizationPlugin } from "./auth/organization/plugin.js"
+import { createStripePlugin } from "./auth/stripe/config.js"
+import { isPersonalSubscriptionRequest } from "@workspace/core/auth/stripe/route-guard"
 
 const stripePlugin = createStripePlugin(serverEnv)
 

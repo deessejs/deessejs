@@ -1,10 +1,10 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest"
 
-let isHostAllowed: typeof import("../../src/auth/host-allowlist.js").isHostAllowed
+let isHostAllowed: typeof import("../src/auth/host-allowlist.js").isHostAllowed
 
 beforeAll(async () => {
   vi.stubEnv("NODE_ENV", "development")
-  const hostAllowlist = await import("../../src/auth/host-allowlist.js")
+  const hostAllowlist = await import("../src/auth/host-allowlist.js")
   isHostAllowed = hostAllowlist.isHostAllowed
 })
 

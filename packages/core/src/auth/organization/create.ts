@@ -1,4 +1,3 @@
-import { auth } from "../index.js"
 import { PROVISIONING_MARKER_KEY } from "./provisioning.js"
 
 /**
@@ -48,16 +47,6 @@ type OrganizationPluginApi = {
     headers: Headers
   }) => Promise<unknown>
 }
-
-// The plugin's endpoints are not on the type of `auth.api`, because the
-// configuration is annotated with the bare `BetterAuthOptions` and the
-// plugin augmentation is lost with it. This is the one assertion the
-// module exists to hold, and the answers are checked against the
-// declared shape below, so an upgrade that changes an endpoint's shape
-// fails here rather than producing a lie.
-// lint exception: Better Auth loses the plugin API augmentation through the shared options type; answers are validated below.
-// oxlint-disable-next-line typescript/no-unsafe-type-assertion
-const pluginApi = auth.api as unknown as OrganizationPluginApi
 
 /** Whether the value is a plain object. */
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -121,11 +110,17 @@ const toCreatedOrganization = (answer: unknown): CreatedOrganization => {
  * made it in the same statement that creates it.
  */
 export async function createOrganization(input: {
+  auth: { api: unknown }
   name: string
   slug: string
   marker: string
   headers: Headers
 }): Promise<CreatedOrganization> {
+  // The organization endpoint is contributed by the configured plugin and
+  // is absent from Better Auth's base API type. Keep that boundary assertion
+  // here and validate the endpoint response below.
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion
+  const pluginApi = input.auth.api as OrganizationPluginApi
   const answer = await pluginApi.createOrganization({
     body: {
       name: input.name,

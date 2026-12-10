@@ -9,7 +9,7 @@ import { inArray } from "drizzle-orm"
 import sharp from "sharp"
 import { afterAll, beforeAll, describe, expect, it, inject } from "vitest"
 
-import { auth } from "@workspace/core/auth"
+import { auth } from "@workspace/deesse"
 import { db } from "@workspace/database"
 import { session, storageObjects, user } from "@workspace/database/schema"
 

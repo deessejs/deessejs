@@ -1,7 +1,6 @@
-import type { User } from "../auth/index.js"
 import { findUserById } from "@workspace/database/queries/admin/users"
 
-export async function getCurrentAdminActor(userId: string): Promise<User | null> {
+export async function getCurrentAdminActor(userId: string) {
   const actor = await findUserById(userId)
   return actor?.role === "admin" ? actor : null
 }

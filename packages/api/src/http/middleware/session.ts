@@ -1,5 +1,5 @@
 import type { MiddlewareHandler } from "hono"
-import { auth } from "@workspace/core/auth"
+import { auth } from "@workspace/deesse"
 
 /**
  * Better Auth session middleware.

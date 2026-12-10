@@ -3,7 +3,7 @@ import {
   AUTH_BASE_PATH,
   createAuthIssuer,
   getAuthIssuerProtocol,
-} from "../../src/auth/issuer.js"
+} from "../src/auth/issuer.js"
 import { FIRST_PARTY_OIDC_CLIENT_FIXTURE } from "./fixtures/first-party-oidc-client.js"
 
 describe("first-party OIDC provider contract", () => {

@@ -280,6 +280,7 @@ const takeOver = async (
  * reconciles an interrupted one before it starts.
  */
 export async function provisionOrganization(input: {
+  auth: { api: unknown }
   userId: string
   name: string
   slug: string
@@ -326,6 +327,7 @@ export async function provisionOrganization(input: {
     let created: CreatedOrganization
     try {
       created = await createOrganizationWithPlugin({
+        auth: input.auth,
         name: input.name,
         slug: candidate,
         marker: operationId,
