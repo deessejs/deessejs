@@ -6,6 +6,7 @@ import {
   renderStaticPreviewMarkup,
   STATIC_PREVIEW_SANDBOX,
 } from "./static-preview-render"
+import { getButtonPreviewProvenance, type ButtonPreviewProfile } from "./button-preview-adapters"
 
 const subscribeToMount = () => () => {}
 const getClientMount = () => true
@@ -32,28 +33,32 @@ export function DesignSystemStaticPreview({
   label,
   revisionLabel,
   compact = false,
+  profile = "radix",
+  registryDependencies = [],
 }: {
   source: string
   label: string
   revisionLabel?: string
   compact?: boolean
+  profile?: ButtonPreviewProfile
+  registryDependencies?: string[]
 }) {
   const mounted = useSyncExternalStore(subscribeToMount, getClientMount, getServerMount)
   const result = useMemo(() => {
     if (!mounted) return { markup: null, error: null }
     try {
-      const markup = renderStaticPreviewMarkup(source)
+      const markup = renderStaticPreviewMarkup(source, profile, registryDependencies)
       const css = trustedStylesheet()
       return { markup: createStaticPreviewDocument(markup, css, compact), error: null }
     } catch (error) {
       return { markup: null, error: error instanceof Error ? error.message : "The visual preview is unavailable." }
     }
-  }, [source, compact, mounted])
+  }, [source, compact, mounted, profile, registryDependencies])
 
   return (
     <section className="min-w-0 overflow-hidden rounded-lg border bg-background" aria-label={label}>
       <header className="flex items-center justify-between border-b px-3 py-2 text-xs text-muted-foreground">
-        <span>{label}</span>
+        <span>{label} using {getButtonPreviewProvenance(profile)}</span>
         {revisionLabel && <span>{revisionLabel}</span>}
       </header>
       {!mounted ? (

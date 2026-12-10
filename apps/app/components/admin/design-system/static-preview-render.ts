@@ -1,61 +1,137 @@
 import * as ts from "typescript"
+import { getTrustedButtonPreview, type ButtonPreviewProfile } from "./button-preview-adapters"
 
 const ALLOWED_TAGS = new Set([
-  "article", "button", "div", "em", "footer", "h1", "h2", "h3", "h4",
-  "header", "label", "li", "main", "ol", "p", "section", "span",
-  "strong", "ul",
+  "article", "div", "em", "footer", "h1", "h2", "h3", "h4", "header", "label",
+  "li", "main", "ol", "p", "section", "span", "strong", "ul",
 ])
-const ALLOWED_ATTRIBUTES = new Set(["className", "title", "type", "disabled", "aria-label"])
+const ALLOWED_ATTRIBUTES = new Set(["title", "aria-label", "variant", "size", "type", "disabled"])
+const BUTTON_ALIAS = "@/components/ui/button"
 
 export const STATIC_PREVIEW_SANDBOX = ""
 
-function escapeText(value: string) {
+function escapeText(value: string): string {
   return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")
 }
 
-function escapeAttribute(value: string) {
+function escapeAttribute(value: string): string {
   return escapeText(value).replaceAll('"', "&quot;").replaceAll("'", "&#39;")
 }
 
 function findRoot(file: ts.SourceFile): ts.JsxElement | ts.JsxSelfClosingElement | undefined {
   let root: ts.JsxElement | ts.JsxSelfClosingElement | undefined
+  let count = 0
   const visit = (node: ts.Node): void => {
-    if (root) return
     if (ts.isReturnStatement(node) && node.expression && (ts.isJsxElement(node.expression) || ts.isJsxSelfClosingElement(node.expression))) {
-      root = node.expression
-      return
+      root ??= node.expression
+      count += 1
     }
     ts.forEachChild(node, visit)
   }
   visit(file)
+  if (count > 1) throw new Error("The preview supports one static JSX return.")
   return root
 }
 
-function renderAttribute(property: ts.JsxAttributeLike, file: ts.SourceFile): string {
-  if (!ts.isJsxAttribute(property)) throw new Error("Spread props are not rendered in the visual preview.")
-  const name = property.name.getText(file)
-  if (!ALLOWED_ATTRIBUTES.has(name)) throw new Error(`The preview does not accept the ${name} attribute.`)
-  if (name === "disabled" && !property.initializer) return " disabled"
-  if (!property.initializer || !ts.isStringLiteral(property.initializer)) {
-    throw new Error(`The ${name} preview attribute must be a static string.`)
-  }
-  let value = property.initializer.text
-  if (name === "className") {
-    const tokens = value.split(/\s+/).filter(Boolean)
-    if (tokens.some((token) => !/^[a-zA-Z0-9_:/.-]+$/.test(token))) {
-      throw new Error("Arbitrary class values are not rendered in the visual preview.")
+function findButtonName(file: ts.SourceFile, registryDependencies: string[]): string | null {
+  let localName: string | null = null
+  for (const statement of file.statements) {
+    if (!ts.isImportDeclaration(statement)) continue
+    if (!ts.isStringLiteral(statement.moduleSpecifier) || statement.moduleSpecifier.text !== BUTTON_ALIAS) {
+      throw new Error("The preview supports only the declared built-in Button import.")
     }
-    value = tokens.join(" ")
+    if (statement.importClause?.isTypeOnly || !statement.importClause?.namedBindings
+      || !ts.isNamedImports(statement.importClause.namedBindings)
+      || statement.importClause.namedBindings.elements.length !== 1) {
+      throw new Error("The preview supports only a named Button import from the built-in alias.")
+    }
+    for (const element of statement.importClause.namedBindings.elements) {
+      if (element.propertyName?.text !== "Button" && element.name.text !== "Button") continue
+      if (localName) throw new Error("The preview supports one imported Button binding.")
+      localName = element.name.text
+    }
   }
-  const htmlName = name === "className" ? "class" : name
-  return ` ${htmlName}="${escapeAttribute(value)}"`
+  if (localName && !registryDependencies.includes("button")) {
+    throw new Error("The Button preview requires registryDependencies to declare button.")
+  }
+  return localName
+}
+
+function attributeValue(property: ts.JsxAttribute, file: ts.SourceFile): string {
+  if (!property.initializer || !ts.isStringLiteral(property.initializer)) {
+    throw new Error(`${property.name.getText(file)} must be a static string in the preview.`)
+  }
+  return property.initializer.text
 }
 
 function renderAttributes(attributes: ts.JsxAttributes, file: ts.SourceFile): string {
-  return attributes.properties.map((property) => renderAttribute(property, file)).join("")
+  return attributes.properties.map((property) => {
+    if (!ts.isJsxAttribute(property)) throw new Error("Spread props are not rendered in the visual preview.")
+    const name = property.name.getText(file)
+    if (!ALLOWED_ATTRIBUTES.has(name) || name === "variant" || name === "size") {
+      throw new Error(`The preview does not accept the ${name} attribute here.`)
+    }
+    if (name === "disabled") return renderDisabledAttribute(property)
+    if (name === "type" && attributeValue(property, file) !== "button") {
+      throw new Error("Only type=button is supported in the non-interactive preview.")
+    }
+    return ` ${name}="${escapeAttribute(attributeValue(property, file))}"`
+  }).join("")
 }
 
-function renderNode(node: ts.JsxChild | ts.JsxElement | ts.JsxSelfClosingElement, file: ts.SourceFile): string {
+function renderButtonAttribute(property: ts.JsxAttributeLike, file: ts.SourceFile): string {
+  if (!ts.isJsxAttribute(property)) throw new Error("Button spread props are not supported in the preview.")
+  const name = property.name.getText(file)
+  if (!ALLOWED_ATTRIBUTES.has(name) || name === "variant" || name === "size") {
+    throw new Error(`The preview does not accept the ${name} attribute here.`)
+  }
+  if (name === "disabled") return renderDisabledAttribute(property)
+  const value = attributeValue(property, file)
+  if (name === "type" && value !== "button") throw new Error("Only type=button is supported in the non-interactive preview.")
+  return ` ${name}="${escapeAttribute(value)}"`
+}
+
+function renderDisabledAttribute(property: ts.JsxAttribute): string {
+  if (!property.initializer) return " disabled"
+  if (ts.isJsxExpression(property.initializer)
+    && (property.initializer.expression?.kind === ts.SyntaxKind.TrueKeyword
+      || property.initializer.expression?.kind === ts.SyntaxKind.FalseKeyword)) {
+    return property.initializer.expression.kind === ts.SyntaxKind.TrueKeyword ? " disabled" : ""
+  }
+  throw new Error("The disabled preview prop must be a static boolean.")
+}
+
+function renderButton(
+  tag: ts.JsxOpeningElement | ts.JsxSelfClosingElement,
+  children: readonly ts.JsxChild[],
+  file: ts.SourceFile,
+  profile: ButtonPreviewProfile,
+): string {
+  let variant = "default"
+  let size = "default"
+  const safeAttributes: string[] = []
+  for (const property of tag.attributes.properties) {
+    if (!ts.isJsxAttribute(property)) throw new Error("Button spread props are not supported in the preview.")
+    const name = property.name.getText(file)
+    if (name === "variant" || name === "size") {
+      const value = attributeValue(property, file)
+      if (name === "variant") variant = value
+      else size = value
+    } else {
+      safeAttributes.push(renderButtonAttribute(property, file))
+    }
+  }
+  const className = getTrustedButtonPreview(profile, variant, size)
+  const content = children.map((child) => renderNode(child, file, null, profile)).join("")
+  return `<button type="button" tabindex="-1" data-slot="button" data-variant="${escapeAttribute(variant)}" data-size="${escapeAttribute(size)}" class="${escapeAttribute(className)}"${safeAttributes.join("")}>${content}</button>`
+}
+
+function renderNode(
+  node: ts.JsxChild | ts.JsxElement | ts.JsxSelfClosingElement,
+  file: ts.SourceFile,
+  buttonName: string | null,
+  profile: ButtonPreviewProfile,
+): string {
   if (ts.isJsxText(node)) return escapeText(node.text.replace(/\s+/g, " "))
   if (ts.isJsxExpression(node)) {
     if (!node.expression || (!ts.isStringLiteral(node.expression) && !ts.isNumericLiteral(node.expression))) {
@@ -63,31 +139,37 @@ function renderNode(node: ts.JsxChild | ts.JsxElement | ts.JsxSelfClosingElement
     }
     return escapeText(node.expression.text)
   }
-  if (ts.isJsxFragment(node)) return node.children.map((child) => renderNode(child, file)).join("")
+  if (ts.isJsxFragment(node)) return node.children.map((child) => renderNode(child, file, buttonName, profile)).join("")
   if (ts.isJsxElement(node)) {
     const tag = node.openingElement.tagName.getText(file)
+    if (buttonName && tag === buttonName) return renderButton(node.openingElement, node.children, file, profile)
     if (!ALLOWED_TAGS.has(tag)) throw new Error(`The preview does not support <${tag}> yet.`)
     const attrs = renderAttributes(node.openingElement.attributes, file)
-    const children = node.children.map((child) => renderNode(child, file)).join("")
+    const children = node.children.map((child) => renderNode(child, file, buttonName, profile)).join("")
     return `<${tag}${attrs}>${children}</${tag}>`
   }
   if (ts.isJsxSelfClosingElement(node)) {
     const tag = node.tagName.getText(file)
+    if (buttonName && tag === buttonName) return renderButton(node, [], file, profile)
     if (!ALLOWED_TAGS.has(tag)) throw new Error(`The preview does not support <${tag}> yet.`)
     return `<${tag}${renderAttributes(node.attributes, file)}></${tag}>`
   }
   throw new Error("The preview contains unsupported JSX syntax.")
 }
 
-export function renderStaticPreviewMarkup(source: string): string {
+export function renderStaticPreviewMarkup(
+  source: string,
+  profile: ButtonPreviewProfile = "radix",
+  registryDependencies: string[] = [],
+): string {
   if (!source.trim()) throw new Error("Add TSX source to preview this item.")
   if (source.length > 131_072) throw new Error("Preview source is over the supported size limit.")
   const file = ts.createSourceFile("registry-preview.tsx", source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
   const root = findRoot(file)
   if (!root) throw new Error("A static JSX return is required for the visual preview.")
-  return renderNode(root, file)
+  return renderNode(root, file, findButtonName(file, registryDependencies), profile)
 }
 
 export function createStaticPreviewDocument(markup: string, css: string, compact: boolean): string {
-  return `<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'none'; connect-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src 'none'; media-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"><style>html,body{margin:0;min-height:100%;background:#fff;color:#161616;font-family:Arial,sans-serif}body{padding:${compact ? "12px" : "24px"}}${css}</style><main>${markup}</main>`
+  return `<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'none'; connect-src 'none'; img-src 'none'; style-src 'unsafe-inline'; font-src 'none'; media-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'"><style>html,body{margin:0;min-height:100%;background:#fff;color:#161616;font-family:Arial,sans-serif}body{padding:${compact ? "12px" : "24px"}}main{pointer-events:none}${css}</style><main inert>${markup}</main>`
 }

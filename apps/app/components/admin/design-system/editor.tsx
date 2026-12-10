@@ -88,11 +88,22 @@ export function DesignSystemEditor({
           onAddFile={editor.addFile}
           onRemoveFile={editor.removeFile}
         />
-        <DesignSystemStaticPreview
-          source={source}
-          label={`${editor.kind === "component" ? "Component" : "Section"} visual preview`}
-          revisionLabel={previewRevision}
-        />
+        <div className="grid min-w-0 gap-4">
+          <DesignSystemStaticPreview
+            source={source}
+            label={`${editor.kind === "component" ? "Component" : "Section"} visual preview`}
+            revisionLabel={previewRevision}
+            profile="radix"
+            registryDependencies={editor.value.registryItem.registryDependencies}
+          />
+          <DesignSystemStaticPreview
+            source={source}
+            label={`${editor.kind === "component" ? "Component" : "Section"} visual preview`}
+            revisionLabel={previewRevision}
+            profile="base-ui"
+            registryDependencies={editor.value.registryItem.registryDependencies}
+          />
+        </div>
       </div>
 
       {editor.review && (

@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto"
 import { serverEnv } from "@workspace/env/server"
+import { validateDesignSystemImportGraph } from "./import-graph.js"
 import {
   DesignSystemDraftInputV1,
   type DesignSystemDraftInputV1 as DraftInput,
@@ -13,6 +14,7 @@ export function parseDesignSystemDraft(value: unknown): DraftInput {
   assertRegistryKind(parsed)
   assertDependencyProfile(parsed)
   assertRegistryFiles(parsed)
+  validateDesignSystemImportGraph(parsed.registryItem.files, parsed.registryItem.registryDependencies)
   return parsed
 }
 
