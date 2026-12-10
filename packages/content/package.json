@@ -4,8 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "node scripts/generate-feeds.mjs && tsc",
-    "test": "node --test scripts/frontmatter-fields.test.mjs"
+    "build": "node scripts/generate-feeds.mjs && node scripts/generate-specimen-sources.mjs && tsc",
+    "test": "node --test scripts/frontmatter-fields.test.mjs scripts/generate-specimen-sources.test.mjs"
   },
   "dependencies": {
     "reading-time": "catalog:"
