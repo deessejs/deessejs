@@ -48,7 +48,7 @@ function PublishedFileTree({
   return <ul className="space-y-1">{nodes.map((node) => (
     <li key={node.name}>
       {node.fileIndex !== undefined
-        ? <a className="block rounded px-2 py-1 text-sm underline-offset-4 hover:underline" href={`#registry-source-${node.fileIndex}`}>{node.name}</a>
+        ? <Link className="block rounded px-2 py-1 text-sm underline-offset-4 hover:underline" href={`#registry-source-${node.fileIndex}`}>{node.name}</Link>
         : <details open><summary className="cursor-pointer px-2 py-1 text-sm font-medium">{node.name}/</summary><div className="ml-3 border-l pl-2"><PublishedFileTree nodes={node.children} /></div></details>}
       {node.fileIndex !== undefined && node.children.length > 0 && <div className="ml-3 border-l pl-2"><PublishedFileTree nodes={node.children} /></div>}
     </li>
