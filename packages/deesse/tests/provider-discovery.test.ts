@@ -34,7 +34,7 @@ describe("OIDC provider discovery", () => {
     expect(pluginIds.filter((id) => id === "admin")).toHaveLength(1)
     expect(pluginIds).toEqual(expect.arrayContaining([
       "jwt",
-      "mcp",
+      "oauth-provider",
       "cimd",
       "device-authorization",
       "bearer",

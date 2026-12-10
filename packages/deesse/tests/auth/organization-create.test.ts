@@ -1,6 +1,14 @@
 import { createHmac, randomUUID } from "node:crypto"
-import { afterEach, describe, expect, it } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 import { eq, inArray } from "drizzle-orm"
+
+vi.mock("@workspace/database", async (importOriginal) => {
+  if (process.env.TEST_DATABASE_URL || process.env.DATABASE_URL) return importOriginal()
+
+  const { drizzle } = await import("drizzle-orm/postgres-js")
+  const schema = await import("@workspace/database/schema")
+  return { db: drizzle.mock({ schema }) }
+})
 
 import { auth } from "../../src/index.js"
 import { createOrganization } from "@workspace/core/auth/organization/create"
