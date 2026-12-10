@@ -1,3 +1,5 @@
+import { submitOrganizationBlockRevisionFromSource } from "./use-cases.js"
+
 export {
   createOfficialBlock,
   createOrganizationBlock,
@@ -15,3 +17,7 @@ export {
   rejectBlockPublication,
   submitOrganizationBlockRevision,
 } from "./persistence.js"
+
+export const blockCapabilities = Object.freeze({
+  submitOrganizationBlockRevisionFromSource,
+})

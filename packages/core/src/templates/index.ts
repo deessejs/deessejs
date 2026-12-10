@@ -1,3 +1,5 @@
+import { listOrganizationTemplatesForMember } from "./organization-use-cases.js"
+
 export {
   archiveOrganizationTemplate,
   archivePlatformTemplate,
@@ -65,3 +67,7 @@ export {
   listOrganizationTemplatesForMember,
   submitOrganizationTemplate,
 } from "./organization-use-cases.js"
+
+export const templateCapabilities = Object.freeze({
+  listOrganizationTemplatesForMember,
+})
