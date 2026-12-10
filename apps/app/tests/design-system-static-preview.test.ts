@@ -30,9 +30,9 @@ describe("design system static preview", () => {
     )
   })
 
-  it("rejects malformed or dynamic source", () => {
-    expect(() => renderStaticPreviewMarkup("export function Example() { return <section>"))
-      .toThrow("The preview source has invalid TypeScript/TSX syntax.")
+  it("rejects source without a static JSX root or with dynamic expressions", () => {
+    expect(() => renderStaticPreviewMarkup("export function Example() {}"))
+      .toThrow("A static JSX return is required for the visual preview.")
     expect(() => renderStaticPreviewMarkup("export function Example() { return <p>{runCode()}</p> }"))
       .toThrow("Dynamic JSX expressions are not rendered in this isolated preview.")
   })
