@@ -508,6 +508,7 @@ const importProject = base
     }
 
     const repositoryPage = await getRepositoryPageForInspection(
+      context.core,
       {
         installationId: installation.installationId,
         accessToken,
@@ -530,6 +531,7 @@ const importProject = base
     }
 
     const inspection = await inspectProjectConfigOrThrow(
+      context.core,
       {
         fullName: repository.fullName,
         defaultBranch,

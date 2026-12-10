@@ -1,6 +1,7 @@
 import { ORPCError } from "@orpc/server"
 import { z } from "zod"
 import { serverEnv } from "@workspace/env/server"
+import type { CoreClient } from "@workspace/core/client"
 import { mailer, subscribeToPlaybookUpdates, templates } from "@workspace/email"
 import { base } from "../base.js"
 import { logger } from "../../constants/logger.js"
@@ -109,14 +110,26 @@ export const signup = base
         ...(signupId ? { idempotencyKey: `playbook-pdf/${signupId}` } : {}),
       })
     } catch {
-      await updateSendOutcome(signupId, "unknown", null, requestId)
+      await updateSendOutcome(
+        context.core,
+        signupId,
+        "unknown",
+        null,
+        requestId
+      )
       logger.warn("playbook_email_send_unknown", { requestId })
       throw new ORPCError("EMAIL_SEND_FAILED", { status: 502 })
     }
 
     if ("error" in sendResult) {
       const outcome = sendResult.outcome === "unknown" ? "unknown" : "failed"
-      await updateSendOutcome(signupId, outcome, null, requestId)
+      await updateSendOutcome(
+        context.core,
+        signupId,
+        outcome,
+        null,
+        requestId
+      )
       if (outcome === "unknown") {
         logger.warn("playbook_email_send_unknown", { requestId })
         throw new ORPCError("EMAIL_SEND_FAILED", { status: 502 })
@@ -130,6 +143,7 @@ export const signup = base
     }
 
     await updateSendOutcome(
+      context.core,
       signupId,
       "accepted",
       sendResult.providerId ?? null,
@@ -139,6 +153,7 @@ export const signup = base
   })
 
 async function updateSendOutcome(
+  core: CoreClient,
   id: string | undefined,
   outcome: "accepted" | "failed" | "unknown",
   providerEmailId: string | null,
@@ -146,7 +161,7 @@ async function updateSendOutcome(
 ) {
   if (!id) return
   try {
-    await context.core.playbook.recordPlaybookEmailOutcome({
+    await core.playbook.recordPlaybookEmailOutcome({
       id,
       emailStatus: outcome,
       providerEmailId,
