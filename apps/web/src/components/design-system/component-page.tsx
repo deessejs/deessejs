@@ -44,9 +44,17 @@ import {
   SidebarSpecimen,
   TableSpecimen,
 } from "./conversation-specimens"
+import { CodeBlockSpecimen } from "./code-block-specimen"
 import type { ComponentSlug } from "./data"
 import { getComponentUsage } from "./component-usage"
-import { CatalogCode } from "@/components/catalog/catalog-code"
+import {
+  CodeBlock,
+  CodeBlockActions,
+  CodeBlockContent,
+  CodeBlockCopyButton,
+  CodeBlockHeader,
+  CodeBlockTitle,
+} from "@workspace/ui/components/code-block"
 
 const specimens = {
   accordion: AccordionSpecimen,
@@ -57,6 +65,7 @@ const specimens = {
   button: ButtonSpecimen,
   card: CardSpecimen,
   carousel: CarouselSpecimen,
+  "code-block": CodeBlockSpecimen,
   checkbox: CheckboxSpecimen,
   collapsible: CollapsibleSpecimen,
   command: CommandSpecimen,
@@ -95,7 +104,9 @@ export function ComponentSpecimenPage({ slug }: { slug: ComponentSlug }) {
 
   return (
     <div className="min-w-0 space-y-8">
-      <Specimen />
+      <div className="min-w-0 overflow-x-clip">
+        <Specimen />
+      </div>
       <section
         aria-labelledby="component-usage-heading"
         className="min-w-0 space-y-3"
@@ -108,7 +119,15 @@ export function ComponentSpecimenPage({ slug }: { slug: ComponentSlug }) {
             Copy this example and adapt it to your project.
           </p>
         </div>
-        <CatalogCode snippet={code} />
+        <CodeBlock>
+          <CodeBlockHeader>
+            <CodeBlockTitle>{slug}.tsx</CodeBlockTitle>
+            <CodeBlockActions>
+              <CodeBlockCopyButton value={code} />
+            </CodeBlockActions>
+          </CodeBlockHeader>
+          <CodeBlockContent>{code}</CodeBlockContent>
+        </CodeBlock>
       </section>
     </div>
   )
