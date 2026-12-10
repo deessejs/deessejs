@@ -2,15 +2,16 @@ import { memoryAdapter } from "@better-auth/memory-adapter"
 import { createORPCClient } from "@orpc/client"
 import { RPCLink } from "@orpc/client/fetch"
 import { os, type RouterClient } from "@orpc/server"
-import { jwt, username } from "better-auth/plugins"
+import { username } from "better-auth/plugins"
+import { nextCookies } from "better-auth/next-js"
 import { Hono } from "hono"
 import { z } from "zod"
 import { describe, expect, it, vi } from "vitest"
 import { createDeesse, plugin } from "../src/index.js"
+import { admin as deesseAdmin } from "../src/plugins/admin/index.js"
 import { createClient, deesseServer } from "../src/react.js"
 import type { AnyPlugin, BetterAuthServerInstance, DatabaseAdapter, DeesseDatabaseCapabilities, DeesseDatabaseService, DeesseRequestContext } from "../src/types.js"
 import { toNextJsHandler } from "../src/next.js"
-import { createDeesseNext } from "../src/next.js"
 
 type RequestContext = DeesseRequestContext<never, DeesseDatabaseCapabilities, { id: string }>
 const base = os.$context<RequestContext>()
@@ -274,7 +275,7 @@ describe("Deesse runtime composition", () => {
     expect(initializeSchema).not.toHaveBeenCalled()
   })
 
-  it("keeps native extensions in one ordered list and adds Next cookies only in the Next integration", () => {
+  it("orders Deesse plugin contributions before native auth plugins and keeps explicit Next cookies last", () => {
     const database = {
       database: { capabilities: { transactions: true as const } } as unknown as DeesseDatabaseService,
       authAdapter: memoryAdapter({ user: [], session: [], account: [], verification: [] }),
@@ -285,29 +286,55 @@ describe("Deesse runtime composition", () => {
       auth: {
         baseURL: "http://localhost",
         secret: "deesse-auth-contribution-secret-long-enough",
-        plugins: [jwt()],
+        jwt: {},
       },
       plugins: [contributing()],
     })
     expect((app.auth.options.plugins as { id: string }[]).map(({ id }) => id)).toEqual([
-      "jwt",
       "username",
+      "jwt",
     ])
     expect(app.auth.api).toHaveProperty("isUsernameAvailable")
+    expect(app.auth.options.plugins?.map(({ id }) => id)).not.toContain("next-cookies")
+  })
 
-    const nextApp = createDeesseNext({
+  it("adds Better Auth Admin only when the Deesse Admin plugin is selected, exactly once and before native auth plugins", () => {
+    const database = {
+      database: { capabilities: { transactions: true as const } } as unknown as DeesseDatabaseService,
+      authAdapter: memoryAdapter({ user: [], session: [], account: [], verification: [] }),
+    } satisfies DatabaseAdapter
+    const defaults = createDeesse({
       database,
       auth: {
         baseURL: "http://localhost",
-        secret: "deesse-next-cookie-integration-secret-long-enough",
+        secret: "deesse-admin-defaults-test-secret-long-enough",
+        plugins: [],
       },
     })
-    expect((nextApp.auth.options.plugins as { id: string }[]).map(({ id }) => id)).toEqual([
-      "next-cookies",
-    ])
+    const defaultIds = defaults.auth.options.plugins?.map(({ id }) => id) ?? []
+    expect(defaultIds).not.toContain("admin")
+    expect(defaultIds).not.toContain("mcp")
+    expect(defaultIds).not.toContain("cimd")
+    expect(defaultIds).not.toContain("api-key")
+    expect(defaultIds).not.toContain("next-cookies")
+
+    const withAdmin = createDeesse({
+      database,
+      auth: {
+        baseURL: "http://localhost",
+        secret: "deesse-admin-opt-in-test-secret-long-enough",
+        jwt: {},
+        plugins: [username(), nextCookies()],
+      },
+      plugins: [deesseAdmin({ defaultRole: "user", adminRoles: ["admin"] })],
+    })
+    const ids = withAdmin.auth.options.plugins?.map(({ id }) => id) ?? []
+    expect(ids[0]).toBe("admin")
+    expect(ids.filter((id) => id === "admin")).toHaveLength(1)
+    expect(ids).toEqual(["admin", "jwt", "username", "next-cookies"])
   })
 
-  it("adds MCP and CIMD together only when their typed capability is configured", () => {
+  it("adds MCP and CIMD together only when auth.mcp is configured", () => {
     const database = {
       database: { capabilities: { transactions: true as const } } as unknown as DeesseDatabaseService,
       authAdapter: memoryAdapter({ user: [], session: [], account: [], verification: [] }),
@@ -316,27 +343,22 @@ describe("Deesse runtime composition", () => {
       database,
       auth: {
         baseURL: "http://localhost",
-        secret: "deesse-mcp-capability-test-secret-long-enough",
-        capabilities: {
-          mcp: {
-            options: {
-              resource: "http://localhost:3001/api/v1/mcp",
-              loginPage: "/oauth/login",
-              consentPage: "/oauth/consent",
-              scopes: ["openid", "profile"],
-            },
-            cimd: {
-              fetchClientMetadataResource: async () => new Response("{}"),
-              metadataProfile: "mcp-2026-07-28",
-            },
+        secret: "deesse-mcp-options-test-secret-long-enough",
+        mcp: {
+          options: {
+            resource: "http://localhost:3001/api/v1/mcp",
+            loginPage: "/oauth/login",
+            consentPage: "/oauth/consent",
+            scopes: ["openid", "profile"],
+          },
+          cimd: {
+            fetchClientMetadataResource: async () => new Response("{}"),
+            metadataProfile: "mcp-2026-07-28",
           },
         },
       },
     })
-    expect((app.auth.options.plugins as { id: string }[]).map(({ id }) => id)).toEqual([
-      "mcp",
-      "cimd",
-    ])
+    expect((app.auth.options.plugins as { id: string }[]).map(({ id }) => id)).toEqual(["mcp", "cimd"])
   })
 
   it("rejects duplicate native Better Auth plugin IDs", () => {
@@ -350,7 +372,7 @@ describe("Deesse runtime composition", () => {
       auth: {
         baseURL: "http://localhost",
         secret: "deesse-api-key-duplicate-test-secret-long-enough",
-        capabilities: { apiKey: apiKeyPlugin },
+        apiKey: apiKeyPlugin,
         plugins: [apiKeyPlugin],
       },
     })).toThrow("Duplicate Better Auth plugin id: api-key")
@@ -366,13 +388,11 @@ describe("Deesse runtime composition", () => {
       auth: {
         baseURL: "http://localhost",
         secret: "deesse-mcp-required-routes-secret-long-enough",
-        capabilities: {
-          mcp: {
-            options: {
-              resource: "http://localhost:3001/api/v1/mcp",
-            } as import("@better-auth/mcp").McpOptions,
-            cimd: { fetchClientMetadataResource: async () => new Response("{}") },
-          },
+        mcp: {
+          options: {
+            resource: "http://localhost:3001/api/v1/mcp",
+          } as import("@better-auth/mcp").McpOptions,
+          cimd: { fetchClientMetadataResource: async () => new Response("{}") },
         },
       },
     })).toThrow("MCP auth requires a resource, loginPage, and consentPage")

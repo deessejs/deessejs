@@ -1,9 +1,9 @@
-import { betterAuth } from "better-auth"
+import { betterAuth, type BetterAuthPlugin } from "better-auth"
 import { cimd } from "@better-auth/cimd"
 import { mcp } from "@better-auth/mcp"
 import { createRouterClient } from "@orpc/server"
 import { RPCHandler } from "@orpc/server/fetch"
-import { admin as betterAuthAdmin, bearer, deviceAuthorization, jwt } from "better-auth/plugins"
+import { bearer, deviceAuthorization, jwt } from "better-auth/plugins"
 import { Hono, type Context, type Env, type Handler } from "hono"
 import { DEESSE_AUTH_PATH, pathFromBaseURL as baseURLPathname, resolveDeessePaths } from "./paths.js"
 import type { AnyRouter, BetterAuthOptions, DeesseDatabaseSchema, DeesseFetchHandler, DeesseFieldDefinition, DeesseModelDefinition, DeesseServerApi, PluginContribution } from "./types.js"
@@ -188,44 +188,44 @@ export function createRuntime(options: RuntimeOptions): {
   const schema = composeDatabaseSchema(contributions)
   options.database.initializeSchema?.(schema)
   const serverPlugins = contributions.flatMap(({ contribution }) => contribution.auth?.serverPlugins ?? [])
-  const capabilities = options.auth.capabilities ?? {}
-  const capabilityPlugins = []
-  if (capabilities.jwt) capabilityPlugins.push(jwt(capabilities.jwt))
-  if (capabilities.mcp) {
-    const { options: mcpOptions, cimd: cimdOptions } = capabilities.mcp
+  const {
+    jwt: jwtOptions,
+    mcp: mcpConfiguration,
+    deviceAuthorization: deviceAuthorizationOptions,
+    bearer: bearerOptions,
+    apiKey: apiKeyPlugin,
+    ...betterAuthOptions
+  } = options.auth
+  const optionPlugins: BetterAuthPlugin[] = []
+  if (jwtOptions) optionPlugins.push(jwt(jwtOptions))
+  if (mcpConfiguration) {
+    const { options: mcpOptions, cimd: cimdOptions } = mcpConfiguration
     if (!mcpOptions.resource || !mcpOptions.loginPage || !mcpOptions.consentPage) {
       throw new Error("MCP auth requires a resource, loginPage, and consentPage")
     }
     if (typeof cimdOptions.fetchClientMetadataResource !== "function") {
       throw new Error("MCP auth requires a CIMD metadata resource fetcher")
     }
-    capabilityPlugins.push(mcp(mcpOptions), cimd(cimdOptions))
+    optionPlugins.push(mcp(mcpOptions), cimd(cimdOptions))
   }
-  if (capabilities.deviceAuthorization) {
-    capabilityPlugins.push(deviceAuthorization(capabilities.deviceAuthorization))
+  if (deviceAuthorizationOptions) {
+    optionPlugins.push(deviceAuthorization(deviceAuthorizationOptions))
   }
-  if (capabilities.bearer) capabilityPlugins.push(bearer(capabilities.bearer))
-  if (capabilities.apiKey) {
-    if (capabilities.apiKey.id !== "api-key") throw new Error("auth.capabilities.apiKey must be a native Better Auth api-key plugin")
-    capabilityPlugins.push(capabilities.apiKey)
+  if (bearerOptions) optionPlugins.push(bearer(bearerOptions))
+  if (apiKeyPlugin) {
+    if (apiKeyPlugin.id !== "api-key") throw new Error("auth.apiKey must be a native Better Auth api-key plugin")
+    optionPlugins.push(apiKeyPlugin)
   }
-  if (capabilities.admin) capabilityPlugins.push(betterAuthAdmin(capabilities.admin))
   const router = { ...applicationRouter, ...pluginRouters } as AnyRouter
-  const { capabilities: _capabilities, ...betterAuthOptions } = options.auth
-  void _capabilities
   const nativeAuthPlugins = [
-    ...capabilityPlugins,
-    ...(options.auth.plugins ?? []),
     ...serverPlugins,
-    ...(options.integrationPlugins ?? []),
+    ...optionPlugins,
+    ...(options.auth.plugins ?? []),
   ]
   const pluginIds = new Set<string>()
   for (const authPlugin of nativeAuthPlugins) {
     if (pluginIds.has(authPlugin.id)) throw new Error(`Duplicate Better Auth plugin id: ${authPlugin.id}`)
     pluginIds.add(authPlugin.id)
-  }
-  if (!options.integrationPlugins?.length && pluginIds.has("next-cookies")) {
-    throw new Error("Better Auth nextCookies must be installed through createDeesseNext()")
   }
   const authOptions = {
     ...betterAuthOptions,

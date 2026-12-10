@@ -6,13 +6,14 @@ import { describe, expect, it } from "vitest"
 const repositoryRoot = resolve(fileURLToPath(new URL("../../../", import.meta.url)))
 
 describe("admin integration ownership", () => {
-  it("keeps Admin UI ownership app-side while exposing only the native Admin auth capability", async () => {
-    const files = ["apps/deesse/src/index.ts", "apps/deesse/src/runtime.ts", "apps/deesse/src/types.ts"]
+  it("keeps Admin opt-in through the real Deesse plugin and the UI ownership app-side", async () => {
+    const files = ["packages/deesse/src/index.ts", "apps/deesse/src/runtime.ts", "apps/deesse/src/types.ts"]
     const sources = await Promise.all(files.map((file) => readFile(resolve(repositoryRoot, file), "utf8")))
 
-    expect(sources.join("\n")).toMatch(/admin\?: AdminOptions \| false/)
-    expect(sources.join("\n")).toMatch(/capabilities\.admin/)
-    expect(sources.join("\n")).not.toMatch(/deesse\/plugins\/admin/)
+    expect(sources[0]).toMatch(/admin as deesseAdmin from "deesse\/plugins\/admin"/)
+    expect(sources[0]).toMatch(/plugins:\s*\[deesseAdmin\(/)
+    expect(sources[2]).not.toMatch(/auth\.capabilities|admin\?:/)
+    expect(sources[1]).not.toMatch(/betterAuthAdmin|admin\(/)
 
     const internalFiles = await readFile(resolve(repositoryRoot, "apps/deesse/src/internal/authorization/admin-access.ts"), "utf8").catch(() => null)
     expect(internalFiles).toBeNull()

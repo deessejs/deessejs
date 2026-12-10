@@ -2,4 +2,4 @@
 "deesse": minor
 ---
 
-Add typed native auth capabilities and a Next-specific runtime composition that appends Better Auth `nextCookies()` last without adding it to non-Next runtimes.
+Add directly typed native auth plugin options and preserve native Deesse plugin ordering, including the Next product's final `nextCookies()` plugin.

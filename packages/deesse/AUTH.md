@@ -1,10 +1,10 @@
-# Product authentication in Core
+# Product authentication composition
 
 Core owns the first-party Better Auth configuration, plugins, and auth-adjacent organization policy. It composes one Better Auth instance through Deesse and the Deesse Drizzle adapter. The product API owns the HTTP routes and request/session binding.
 
 ## Runtime composition
 
-`packages/deesse/src/index.ts` assembles exactly one Deesse runtime through `createDeesseNext()`, exports the same Better Auth instance as `auth`, and exports auth types inferred from that runtime. `createDeesseNext()` adds `nextCookies()` last; plain `createDeesse()` does not install it. `packages/deesse/src/auth/capabilities.ts` configures the native JWT, MCP/CIMD, device authorization, bearer, and Admin capabilities. `auth/plugins.ts` contains the remaining native organization and optional Stripe Better Auth plugin objects. The configuration preserves session cookies, providers, email callbacks, roles, scopes, issuer, and host checks.
+`packages/deesse/src/index.ts` assembles exactly one Deesse runtime through `createDeesse()`, exports the same Better Auth instance as `auth`, and exports auth types inferred from that runtime. `src/auth/plugin-options.ts` supplies the product's typed JWT, paired MCP/CIMD, device authorization, and bearer options directly on the `auth` object. `src/auth/plugins.ts` contains the native organization and optional Stripe plugins, with Better Auth `nextCookies()` last for this Next product. The genuine Deesse Admin plugin is selected once in the composition entry; it is not an auth default. The configuration preserves session cookies, providers, email callbacks, roles, scopes, issuer, and host checks. `src/database.ts` composes the existing Database-owned Drizzle client with the native Deesse Drizzle adapter; its `authAdapter` is the Better Auth adapter member of the same shared database contract, not a second database.
 
 `packages/api/src/host.ts` mounts Deesse at the full API auth and RPC paths. Deesse handles the auth path. Its RPC path forwards once to the based product Hono app in `packages/api/src/index.ts`; all product HTTP routes remain owned by that app. The API imports Core but does not import Database.
 
