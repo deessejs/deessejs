@@ -22,6 +22,9 @@ const config: StorybookConfig = {
       resolve: {
         alias: {
           // Keep the app header's routing deterministic in Storybook.
+          "@/lib/app-config": fileURLToPath(
+            new URL("../stories/mocks/app-config.ts", import.meta.url)
+          ),
           "next/link": fileURLToPath(
             new URL("../stories/mocks/next-link.tsx", import.meta.url)
           ),
