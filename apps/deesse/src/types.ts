@@ -1,6 +1,6 @@
 import { betterAuth, type BetterAuthOptions } from "better-auth"
 import type { BetterAuthPlugin } from "better-auth"
-import type { BearerOptions, DeviceAuthorizationOptions, JwtOptions } from "better-auth/plugins"
+import type { BearerOptions, DeviceAuthorizationPluginOptions, JwtOptions } from "better-auth/plugins"
 import type { McpOptions } from "@better-auth/mcp"
 import type { CimdOptions } from "@better-auth/cimd"
 import type { BetterAuthClientPlugin } from "better-auth/client"
@@ -111,7 +111,7 @@ export type DeesseAuthPluginOptions = {
   jwt?: JwtOptions
   /** MCP and CIMD are enabled together; the native MCP options require resource, loginPage, and consentPage. */
   mcp?: { options: McpOptions; cimd: CimdOptions }
-  deviceAuthorization?: DeviceAuthorizationOptions
+  deviceAuthorization?: DeviceAuthorizationPluginOptions
   bearer?: BearerOptions
   /** Supply a native @better-auth/api-key plugin instance. It is absent unless configured. */
   apiKey?: BetterAuthPlugin

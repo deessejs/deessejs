@@ -3,7 +3,7 @@ import type { DeesseAuthPluginOptions } from "deesse"
 import { serverEnv } from "@workspace/env/server"
 import { AUTH_ISSUER } from "./issuer.js"
 
-export const authPluginOptions = {
+export const authPluginOptions: DeesseAuthPluginOptions = {
   jwt: {
     jwt: { issuer: AUTH_ISSUER },
     disableSettingJwtHeader: true,
@@ -24,5 +24,4 @@ export const authPluginOptions = {
   },
   deviceAuthorization: { verificationUri: "/device" },
   bearer: {},
-  admin: { defaultRole: "user", adminRoles: ["admin"] },
-} satisfies DeesseAuthPluginOptions
+}
