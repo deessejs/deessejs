@@ -1,14 +1,10 @@
 import { ORPCError } from "@orpc/server"
 import { z } from "zod"
-import {
-  createOfficialBlock,
-  listOfficialBlockPublications,
-} from "@workspace/core/blocks"
 import { createGitHubTemplateSourceAdapter } from "@workspace/registry"
 import { adminProcedure } from "../../middleware/admin-middleware.js"
 
-export const listOfficial = adminProcedure.handler(async () => {
-  const rows = await listOfficialBlockPublications()
+export const listOfficial = adminProcedure.handler(async ({ context }) => {
+  const rows = await context.core.blocks.listOfficialBlockPublications()
   return {
     blocks: rows.map((row) => ({
       ...row,
@@ -32,7 +28,7 @@ export const createOfficial = adminProcedure
     })
   )
   .handler(async ({ input, context }) => {
-    const result = await createOfficialBlock({
+    const result = await context.core.blocks.createOfficialBlock({
       userId: context.user.id,
       slug: input.slug,
       name: input.name,

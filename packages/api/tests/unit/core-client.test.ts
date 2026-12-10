@@ -26,7 +26,16 @@ describe("CoreClient", () => {
       "listOrganizationTemplatesForMember",
     ])
     expect(Object.keys(core.blocks)).toEqual([
+      "approveBlockPublication",
+      "createOfficialBlock",
+      "createOrganizationBlock",
+      "listOfficialBlockPublications",
+      "listOrganizationBlockPublications",
+      "listPendingBlockPublications",
+      "listPublishedBlocksForCaller",
       "submitOrganizationBlockRevisionFromSource",
+      "rejectBlockPublication",
+      "resolvePublishedBlockForCaller",
     ])
     expect(Object.keys(core.playbook)).toEqual([
       "listPlaybookSignups",
@@ -80,6 +89,15 @@ describe("CoreClient", () => {
         listOrganizationTemplatesForMember: async () => ({ templates: [] }),
       },
       blocks: {
+        approveBlockPublication: async () => ({ kind: "not-pending" }),
+        createOfficialBlock: async () => ({ kind: "invalid-repository" }),
+        createOrganizationBlock: async () => ({ kind: "forbidden" }),
+        listOfficialBlockPublications: async () => [],
+        listOrganizationBlockPublications: async () => [],
+        listPendingBlockPublications: async () => [],
+        listPublishedBlocksForCaller: async () => [],
+        rejectBlockPublication: async () => null,
+        resolvePublishedBlockForCaller: async () => null,
         submitOrganizationBlockRevisionFromSource: async (input) => {
           blockCalls.push(input)
           return blockResult

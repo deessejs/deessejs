@@ -4,10 +4,6 @@ import type { CoreClient } from "@workspace/core/client"
 import {
   createGitHubTemplateSourceAdapter,
 } from "@workspace/registry"
-import {
-  createOrganizationBlock,
-  listOrganizationBlockPublications,
-} from "@workspace/core/blocks"
 import { authGuard } from "../../middleware/auth-middleware.js"
 import { base } from "../../base.js"
 
@@ -26,7 +22,7 @@ export const list = base
       context.user.id,
       input.organizationSlug
     )
-    const rows = await listOrganizationBlockPublications(org.id)
+    const rows = await context.core.blocks.listOrganizationBlockPublications(org.id)
     return {
       blocks: rows.map((row) => ({
         ...row,
@@ -51,7 +47,7 @@ export const create = base
   )
   .use(authGuard)
   .handler(async ({ input, context }) => {
-    const result = await createOrganizationBlock({
+    const result = await context.core.blocks.createOrganizationBlock({
       userId: context.user.id,
       organizationSlug: input.organizationSlug,
       slug: input.slug,
