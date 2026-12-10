@@ -1,3 +1,4 @@
+import type { BetterAuthPlugin } from "better-auth"
 import type { BetterAuthOptions, BetterAuthServerInstance, DatabaseAdapter, DeesseApiOptions, PluginOutput, ZodType } from "./types.js"
 import type { DeessePaths } from "./paths.js"
 import type { Context, Env, Handler } from "hono"
@@ -15,6 +16,7 @@ export type RuntimePlugin = {
 export type RuntimeOptions = {
   database: DatabaseAdapter
   auth: BetterAuthOptions
+  authPluginsAfter?: readonly BetterAuthPlugin[]
   authInstance?: BetterAuthServerInstance
   paths?: DeessePaths
   api?: DeesseApiOptions

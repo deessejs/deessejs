@@ -1,3 +1,5 @@
+import { serverEnv } from "@workspace/env/server"
+
 /**
  * Better Auth basePath. It must match the Hono `/auth/*` mount under the
  * API base path. The auth configuration cannot import it from the API workspace
@@ -12,6 +14,8 @@ export const AUTH_BASE_PATH = "/api/v1/auth"
 export function createAuthIssuer(apiBaseUrl: string): string {
   return new URL(AUTH_BASE_PATH, apiBaseUrl).toString()
 }
+
+export const AUTH_ISSUER = createAuthIssuer(serverEnv.API_BASE_URL)
 
 /** Use the issuer's scheme when Better Auth builds request-derived URLs. */
 export function getAuthIssuerProtocol(issuer: string): "http" | "https" {

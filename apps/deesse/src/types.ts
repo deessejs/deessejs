@@ -205,8 +205,13 @@ export type PluginAuthSchema<TPlugins extends readonly AnyPlugin[]> = Contributi
   ? TContribution extends { auth: { schema: infer TSchema extends object } } ? TSchema : never
   : never
 export type DeesseAuthSchema<TPlugins extends readonly AnyPlugin[]> = MergeContributionObjects<PluginAuthSchema<TPlugins>>
-export type ComposedBetterAuthOptions<TAuth extends BetterAuthOptions, TPlugins extends readonly AnyPlugin[]> =
-  Omit<TAuth, "plugins"> & { plugins: Array<AppAuthPlugin<TAuth> | PluginAuthServerPlugin<TPlugins>> }
+export type ComposedBetterAuthOptions<
+  TAuth extends BetterAuthOptions,
+  TPlugins extends readonly AnyPlugin[],
+  TAuthPluginsAfter extends readonly BetterAuthPlugin[] = readonly [],
+> = Omit<TAuth, "plugins"> & {
+  plugins: Array<AppAuthPlugin<TAuth> | PluginAuthServerPlugin<TPlugins> | TAuthPluginsAfter[number]>
+}
 
 export type DeesseApiOptions = { router?: AnyRouter; [key: string]: unknown }
 
@@ -240,9 +245,11 @@ export type DeesseConfig<
   TAuthOptions extends DeesseBetterAuthOptions,
   TApiOptions extends DeesseApiOptions = DeesseApiOptions,
   TPlugins extends readonly AnyPlugin[] = readonly [],
+  TAuthPluginsAfter extends readonly BetterAuthPlugin[] = readonly [],
 > = {
   database: TDatabaseAdapter
   auth: TAuthOptions
+  authPluginsAfter?: TAuthPluginsAfter
   authInstance?: BetterAuthServerInstance
   paths?: import("./paths.js").DeessePaths
   api?: TApiOptions

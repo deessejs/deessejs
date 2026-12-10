@@ -19,11 +19,6 @@
       "import": "./dist/queries/admin/users.js",
       "default": "./dist/queries/admin/users.js"
     },
-    "./queries/auth/adapter": {
-      "types": "./dist/queries/auth/adapter.d.ts",
-      "import": "./dist/queries/auth/adapter.js",
-      "default": "./dist/queries/auth/adapter.js"
-    },
     "./queries/avatars/cleanup": {
       "types": "./dist/queries/avatars/cleanup.d.ts",
       "import": "./dist/queries/avatars/cleanup.js",
@@ -191,10 +186,6 @@
     }
   },
   "types": "./dist/index.d.ts",
-  "peerDependencies": {
-    "better-auth": "catalog:",
-    "deesse": "workspace:*"
-  },
   "scripts": {
     "lint": "pnpm --dir ../../ exec oxlint --config .oxlintrc.json packages/database --deny-warnings",
     "build": "tsc",
@@ -209,14 +200,11 @@
     "db:check": "drizzle-kit check"
   },
   "dependencies": {
-    "@deessejs/drizzle-adapter": "workspace:*",
     "@workspace/env": "workspace:*",
     "drizzle-orm": "catalog:",
     "postgres": "catalog:"
   },
   "devDependencies": {
-    "better-auth": "catalog:",
-    "deesse": "workspace:*",
     "@types/node": "catalog:",
     "@workspace/typescript-config": "workspace:*",
     "dotenv": "catalog:",

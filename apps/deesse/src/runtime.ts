@@ -190,9 +190,9 @@ export function createRuntime(options: RuntimeOptions): {
     ...options.auth,
     basePath: paths.auth,
     database: options.database.authAdapter,
-    plugins: [...(options.auth.plugins ?? []), ...serverPlugins],
+    plugins: [...(options.auth.plugins ?? []), ...serverPlugins, ...(options.authPluginsAfter ?? [])],
   }
-  if (options.authInstance && (serverPlugins.length || options.auth.plugins?.length)) {
+  if (options.authInstance && (serverPlugins.length || options.auth.plugins?.length || options.authPluginsAfter?.length)) {
     throw new Error("An injected Better Auth instance cannot be combined with configured auth plugins")
   }
   const auth = options.authInstance ?? betterAuth(authOptions)

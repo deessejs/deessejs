@@ -2,7 +2,7 @@ import { memoryAdapter } from "@better-auth/memory-adapter"
 import { createORPCClient } from "@orpc/client"
 import { RPCLink } from "@orpc/client/fetch"
 import { os, type RouterClient } from "@orpc/server"
-import { username } from "better-auth/plugins"
+import { bearer, jwt, username } from "better-auth/plugins"
 import { Hono } from "hono"
 import { z } from "zod"
 import { describe, expect, it, vi } from "vitest"
@@ -284,10 +284,16 @@ describe("Deesse runtime composition", () => {
       auth: {
         baseURL: "http://localhost",
         secret: "deesse-auth-contribution-secret-long-enough",
+        plugins: [jwt()],
       },
+      authPluginsAfter: [bearer()],
       plugins: [contributing()],
     })
-    expect((app.auth.options.plugins as { id: string }[]).map(({ id }) => id)).toContain("username")
+    expect((app.auth.options.plugins as { id: string }[]).map(({ id }) => id)).toEqual([
+      "jwt",
+      "username",
+      "bearer",
+    ])
     expect(app.auth.api).toHaveProperty("isUsernameAvailable")
   })
 

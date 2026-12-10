@@ -1,3 +1,4 @@
+import type { BetterAuthPlugin } from "better-auth"
 import type { AnyRouter, BetterAuthOptions, DeesseConfig, ZodInput, ZodType } from "./types.js"
 import type { AnyPlugin, ApiRouter, BetterAuthInstance, ComposedBetterAuthOptions, DeesseDatabaseAdapterContract, DeesseInstance, PluginOutput } from "./types.js"
 import { createRuntime } from "./runtime.js"
@@ -29,12 +30,13 @@ export function createDeesse<
   TAuth extends BetterAuthOptions,
   TApi extends { router?: AnyRouter } = Record<never, never>,
   const TPlugins extends readonly AnyPlugin[] = readonly [],
->(options: DeesseConfig<TDatabase, TAuth, TApi, TPlugins>): DeesseInstance<
-  TDatabase, BetterAuthInstance<ComposedBetterAuthOptions<TAuth, TPlugins>>, ApiRouter<TApi, TPlugins>, TPlugins
+  const TAuthPluginsAfter extends readonly BetterAuthPlugin[] = readonly [],
+>(options: DeesseConfig<TDatabase, TAuth, TApi, TPlugins, TAuthPluginsAfter>): DeesseInstance<
+  TDatabase, BetterAuthInstance<ComposedBetterAuthOptions<TAuth, TPlugins, TAuthPluginsAfter>>, ApiRouter<TApi, TPlugins>, TPlugins
 > {
   return createRuntime(options as unknown as RuntimeOptions) as unknown as DeesseInstance<
     TDatabase,
-    BetterAuthInstance<ComposedBetterAuthOptions<TAuth, TPlugins>>,
+    BetterAuthInstance<ComposedBetterAuthOptions<TAuth, TPlugins, TAuthPluginsAfter>>,
     ApiRouter<TApi, TPlugins>,
     TPlugins
   >

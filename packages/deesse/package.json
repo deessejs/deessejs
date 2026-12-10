@@ -32,11 +32,13 @@
     "@better-auth/cimd": "catalog:",
     "@better-auth/mcp": "catalog:",
     "@better-auth/stripe": "catalog:",
+    "@deessejs/drizzle-adapter": "workspace:*",
     "@workspace/core": "workspace:*",
     "@workspace/database": "workspace:*",
     "@workspace/email": "workspace:*",
     "@workspace/env": "workspace:*",
     "better-auth": "catalog:",
+    "drizzle-orm": "catalog:",
     "deesse": "workspace:*",
     "stripe": "catalog:"
   },
@@ -46,7 +48,6 @@
     "@workspace/vitest-config": "workspace:*",
     "@better-auth/drizzle-adapter": "catalog:",
     "auth": "catalog:",
-    "drizzle-orm": "catalog:",
     "postgres": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
