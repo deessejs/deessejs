@@ -1,2 +1,2 @@
-export { ButtonShowcase } from "../../../../../../packages/content/src/shadcn-registry/specimens/button-showcase"
-export { HeroSection } from "../../../../../../packages/content/src/shadcn-registry/specimens/hero-section"
+export { ButtonShowcase } from "@workspace/content/registry/specimens/button-showcase"
+export { HeroSection } from "@workspace/content/registry/specimens/hero-section"

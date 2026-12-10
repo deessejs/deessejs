@@ -8,10 +8,16 @@
     "test": "node --test scripts/frontmatter-fields.test.mjs scripts/generate-specimen-sources.test.mjs"
   },
   "dependencies": {
+    "@workspace/ui": "workspace:*",
     "reading-time": "catalog:"
+  },
+  "peerDependencies": {
+    "react": "catalog:"
   },
   "devDependencies": {
     "@workspace/typescript-config": "workspace:*",
+    "@types/react": "catalog:",
+    "react": "catalog:",
     "typescript": "catalog:"
   },
   "exports": {
