@@ -1,3 +1,4 @@
+import type { BetterAuthPlugin } from "better-auth"
 import { cimd } from "@better-auth/cimd"
 import { fetchClientMetadataResource } from "@better-auth/cimd/node"
 import { mcp } from "@better-auth/mcp"
@@ -8,7 +9,7 @@ import { AUTH_ISSUER } from "./issuer.js"
 import { organizationPlugin } from "./organization/plugin.js"
 import { stripePlugin } from "./config.js"
 
-export const nativeAuthPluginsBefore = [
+export const nativeAuthPluginsBefore: BetterAuthPlugin[] = [
   jwt({ jwt: { issuer: AUTH_ISSUER }, disableSettingJwtHeader: true }),
   mcp({
     resource: serverEnv.MCP_RESOURCE_URL,
@@ -21,10 +22,10 @@ export const nativeAuthPluginsBefore = [
   cimd({ fetchClientMetadataResource, metadataProfile: "mcp-2026-07-28" }),
   deviceAuthorization({ verificationUri: "/device" }),
   bearer(),
-] as const
+]
 
-export const nativeAuthPluginsAfter = [
+export const nativeAuthPluginsAfter: BetterAuthPlugin[] = [
   organizationPlugin,
   ...(stripePlugin ? [stripePlugin] : []),
   nextCookies(),
-] as const
+]
