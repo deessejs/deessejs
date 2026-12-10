@@ -20,10 +20,10 @@ type Args = {
   registryDependencies?: string[]
 }
 
-export type RegistryCatalogueItem = {
+export type RegistryCatalogueItem<T extends "registry:ui" | "registry:block" = "registry:ui" | "registry:block"> = {
   $schema: "https://ui.shadcn.com/schema/registry-item.json"
   name: string
-  type: "registry:ui" | "registry:block"
+  type: T
   title: string
   description: string
   dependencies: string[]
@@ -31,7 +31,7 @@ export type RegistryCatalogueItem = {
   files: {
     path: string
     content: string
-    type: "registry:ui"
+    type: T
     target: string
   }[]
 }
@@ -48,7 +48,7 @@ export type RegistryCatalogueItem = {
  * Multi-file `registry:block` items will get a sibling helper
  * in V2.
  */
-export function registryItem(args: Args): RegistryCatalogueItem {
+export function registryItem<T extends "registry:ui" | "registry:block" = "registry:ui">(args: Args & { type?: T }): RegistryCatalogueItem<T> {
   return {
     $schema: "https://ui.shadcn.com/schema/registry-item.json",
     name: args.name,
@@ -68,7 +68,7 @@ export function registryItem(args: Args): RegistryCatalogueItem {
   }
 }
 
-export function registryBlock(args: Omit<Args, "type">): RegistryCatalogueItem {
+export function registryBlock(args: Omit<Args, "type">): RegistryCatalogueItem<"registry:block"> {
   return registryItem({
     ...args,
     type: "registry:block",
