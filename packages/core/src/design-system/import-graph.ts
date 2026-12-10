@@ -13,46 +13,90 @@ export function validateDesignSystemImportGraph(files: SourceFile[], registryDep
 
   for (const file of files) {
     if (!isCodeFile(file.path)) continue
-    const source = ts.createSourceFile(file.path, file.content, ts.ScriptTarget.Latest, true, scriptKind(file.path))
-    const inspect = (node: ts.Node): void => {
-      if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) {
-        if (node.moduleSpecifier) {
-          if (!ts.isStringLiteral(node.moduleSpecifier)) {
-            throw importError(file.path, "has a non-literal module specifier")
-          }
-          const target = resolveImport(file.path, node.moduleSpecifier.text, paths, registryDependencies)
-          if (target) edges.push({ from: file.path, to: target })
-        }
-      } else if (ts.isImportTypeNode(node)) {
-        if (!ts.isLiteralTypeNode(node.argument) || !ts.isStringLiteral(node.argument.literal)) {
-          throw importError(file.path, "has an unsupported non-literal type import")
-        }
-        const target = resolveImport(file.path, node.argument.literal.text, paths, registryDependencies)
-        if (target) edges.push({ from: file.path, to: target })
-      } else if (ts.isImportEqualsDeclaration(node)) {
-        throw importError(file.path, "uses unsupported import-equals syntax")
-      } else if (ts.isCallExpression(node)) {
-        if (node.expression.kind === ts.SyntaxKind.ImportKeyword) {
-          throw importError(file.path, "uses unsupported dynamic import()")
-        }
-        if (ts.isIdentifier(node.expression) && node.expression.text === "require") {
-          throw importError(file.path, "uses unsupported require()")
-        }
-        if (ts.isPropertyAccessExpression(node.expression) && node.expression.name.text === "require") {
-          throw importError(file.path, "uses unsupported require()")
-        }
-        if (ts.isElementAccessExpression(node.expression)
-          && ts.isStringLiteral(node.expression.argumentExpression)
-          && node.expression.argumentExpression.text === "require") {
-          throw importError(file.path, "uses unsupported require()")
-        }
-      }
-      ts.forEachChild(node, inspect)
-    }
-    inspect(source)
+    edges.push(...collectFileImportEdges(file, paths, registryDependencies))
   }
 
   rejectCycles(edges)
+}
+
+function collectFileImportEdges(file: SourceFile, paths: Set<string>, registryDependencies: string[]): ImportEdge[] {
+  const source = ts.createSourceFile(file.path, file.content, ts.ScriptTarget.Latest, true, scriptKind(file.path))
+  const edges: ImportEdge[] = []
+  const visit = (node: ts.Node): void => {
+    collectNodeImportEdge(node, file.path, paths, registryDependencies, edges)
+    ts.forEachChild(node, visit)
+  }
+  visit(source)
+  return edges
+}
+
+function collectNodeImportEdge(
+  node: ts.Node,
+  importer: string,
+  paths: Set<string>,
+  registryDependencies: string[],
+  edges: ImportEdge[],
+): void {
+  if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) {
+    addStaticModuleEdge(node.moduleSpecifier, importer, paths, registryDependencies, edges)
+  } else if (ts.isImportTypeNode(node)) {
+    addTypeImportEdge(node, importer, paths, registryDependencies, edges)
+  } else if (ts.isImportEqualsDeclaration(node)) {
+    throw importError(importer, "uses unsupported import-equals syntax")
+  } else if (ts.isCallExpression(node)) {
+    assertSupportedCall(node, importer)
+  }
+}
+
+function addStaticModuleEdge(
+  specifierNode: ts.Expression | undefined,
+  importer: string,
+  paths: Set<string>,
+  registryDependencies: string[],
+  edges: ImportEdge[],
+): void {
+  if (!specifierNode) return
+  if (!ts.isStringLiteral(specifierNode)) throw importError(importer, "has a non-literal module specifier")
+  addResolvedEdge(specifierNode.text, importer, paths, registryDependencies, edges)
+}
+
+function addTypeImportEdge(
+  node: ts.ImportTypeNode,
+  importer: string,
+  paths: Set<string>,
+  registryDependencies: string[],
+  edges: ImportEdge[],
+): void {
+  if (!ts.isLiteralTypeNode(node.argument) || !ts.isStringLiteral(node.argument.literal)) {
+    throw importError(importer, "has an unsupported non-literal type import")
+  }
+  addResolvedEdge(node.argument.literal.text, importer, paths, registryDependencies, edges)
+}
+
+function addResolvedEdge(
+  specifier: string,
+  importer: string,
+  paths: Set<string>,
+  registryDependencies: string[],
+  edges: ImportEdge[],
+): void {
+  const target = resolveImport(importer, specifier, paths, registryDependencies)
+  if (target) edges.push({ from: importer, to: target })
+}
+
+function assertSupportedCall(node: ts.CallExpression, importer: string): void {
+  if (node.expression.kind === ts.SyntaxKind.ImportKeyword) {
+    throw importError(importer, "uses unsupported dynamic import()")
+  }
+  if (isRequireCall(node.expression)) throw importError(importer, "uses unsupported require()")
+}
+
+function isRequireCall(expression: ts.Expression): boolean {
+  if (ts.isIdentifier(expression)) return expression.text === "require"
+  if (ts.isPropertyAccessExpression(expression)) return expression.name.text === "require"
+  return ts.isElementAccessExpression(expression)
+    && ts.isStringLiteral(expression.argumentExpression)
+    && expression.argumentExpression.text === "require"
 }
 
 function isCodeFile(path: string): boolean {
@@ -69,31 +113,46 @@ function resolveImport(
   paths: Set<string>,
   registryDependencies: string[],
 ): string | null {
-  if (specifier === BUTTON_ALIAS) {
-    if (!registryDependencies.includes("button")) {
-      throw new Error(`${importer}: ${specifier} requires registryDependencies to declare button.`)
-    }
-    return null
+  if (specifier === BUTTON_ALIAS) return validateButtonDependency(importer, specifier, registryDependencies)
+  assertLocalImportSpecifier(importer, specifier)
+  const stem = resolveLocalImportPath(importer, specifier)
+  return requireUniqueImport(importer, specifier, importCandidates(stem, specifier), paths)
+}
+
+function validateButtonDependency(importer: string, specifier: string, registryDependencies: string[]): null {
+  if (!registryDependencies.includes("button")) {
+    throw new Error(`${importer}: ${specifier} requires registryDependencies to declare button.`)
   }
-  if (!specifier.startsWith("./") && !specifier.startsWith("../")) {
+  return null
+}
+
+function assertLocalImportSpecifier(importer: string, specifier: string): void {
+  const isRelative = specifier.startsWith("./") || specifier.startsWith("../")
+  if (!isRelative) {
     throw new Error(`${importer}: unsupported import ${specifier}; only item-local imports and the declared Button alias are supported.`)
   }
   if (specifier.includes("\\") || specifier.includes(":") || specifier.includes("?") || specifier.includes("#")) {
     throw new Error(`${importer}: unsafe local import ${specifier}.`)
   }
+}
 
+function resolveLocalImportPath(importer: string, specifier: string): string {
   const base = importer.split("/").slice(0, -1)
-  for (const segment of specifier.split("/")) {
-    if (segment === "" || segment === ".") continue
-    if (segment === "..") {
-      if (base.length === 0) throw new Error(`${importer}: import ${specifier} traverses outside this registry item.`)
-      base.pop()
-    } else {
-      base.push(segment)
-    }
+  for (const segment of specifier.split("/")) resolvePathSegment(importer, specifier, base, segment)
+  return base.join("/")
+}
+
+function resolvePathSegment(importer: string, specifier: string, base: string[], segment: string): void {
+  if (segment === "" || segment === ".") return
+  if (segment !== "..") {
+    base.push(segment)
+    return
   }
-  const stem = base.join("/")
-  const candidates = importCandidates(stem, specifier)
+  if (base.length === 0) throw new Error(`${importer}: import ${specifier} traverses outside this registry item.`)
+  base.pop()
+}
+
+function requireUniqueImport(importer: string, specifier: string, candidates: string[], paths: Set<string>): string | null {
   const matches = candidates.filter((candidate) => paths.has(candidate))
   if (matches.length === 0) throw new Error(`${importer}: import ${specifier} does not resolve to a declared registry file.`)
   if (matches.length > 1) throw new Error(`${importer}: import ${specifier} is ambiguous: ${matches.join(", ")}.`)
@@ -110,7 +169,7 @@ function importCandidates(stem: string, specifier: string): string[] {
     if (explicitExtension === ".cjs") exact.push(`${stem.slice(0, -4)}.cts`)
     return exact
   }
-  if (/\.[^/]+$/.test(specifier)) {
+  if (specifier.lastIndexOf(".") > specifier.lastIndexOf("/")) {
     throw new Error(`Unsupported import extension in ${specifier}; source imports must resolve to TS, TSX, JS, or JSX files.`)
   }
   return [...CODE_EXTENSIONS.map((extension) => `${stem}${extension}`), ...CODE_EXTENSIONS.map((extension) => `${stem}/index${extension}`)]

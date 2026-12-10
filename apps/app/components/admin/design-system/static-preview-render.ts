@@ -36,25 +36,32 @@ function findRoot(file: ts.SourceFile): ts.JsxElement | ts.JsxSelfClosingElement
 function findButtonName(file: ts.SourceFile, registryDependencies: string[]): string | null {
   let localName: string | null = null
   for (const statement of file.statements) {
-    if (!ts.isImportDeclaration(statement)) continue
-    if (!ts.isStringLiteral(statement.moduleSpecifier) || statement.moduleSpecifier.text !== BUTTON_ALIAS) {
-      throw new Error("The preview supports only the declared built-in Button import.")
-    }
-    if (statement.importClause?.isTypeOnly || !statement.importClause?.namedBindings
-      || !ts.isNamedImports(statement.importClause.namedBindings)
-      || statement.importClause.namedBindings.elements.length !== 1) {
-      throw new Error("The preview supports only a named Button import from the built-in alias.")
-    }
-    for (const element of statement.importClause.namedBindings.elements) {
-      if (element.propertyName?.text !== "Button" && element.name.text !== "Button") continue
-      if (localName) throw new Error("The preview supports one imported Button binding.")
-      localName = element.name.text
-    }
+    const importedName = readButtonImport(statement)
+    if (!importedName) continue
+    if (localName) throw new Error("The preview supports one imported Button binding.")
+    localName = importedName
   }
   if (localName && !registryDependencies.includes("button")) {
     throw new Error("The Button preview requires registryDependencies to declare button.")
   }
   return localName
+}
+
+function readButtonImport(statement: ts.Statement): string | null {
+  if (!ts.isImportDeclaration(statement)) return null
+  if (!ts.isStringLiteral(statement.moduleSpecifier) || statement.moduleSpecifier.text !== BUTTON_ALIAS) {
+    throw new Error("The preview supports only the declared built-in Button import.")
+  }
+  const clause = statement.importClause
+  if (!clause || clause.isTypeOnly || !clause.namedBindings || !ts.isNamedImports(clause.namedBindings)
+    || clause.namedBindings.elements.length !== 1) {
+    throw new Error("The preview supports only a named Button import from the built-in alias.")
+  }
+  const element = clause.namedBindings.elements[0]
+  if (!element || (element.propertyName?.text !== "Button" && element.name.text !== "Button")) {
+    throw new Error("The preview import must bind Button from the built-in alias.")
+  }
+  return element.name.text
 }
 
 function attributeValue(property: ts.JsxAttribute, file: ts.SourceFile): string {
@@ -133,28 +140,57 @@ function renderNode(
   profile: ButtonPreviewProfile,
 ): string {
   if (ts.isJsxText(node)) return escapeText(node.text.replace(/\s+/g, " "))
-  if (ts.isJsxExpression(node)) {
-    if (!node.expression || (!ts.isStringLiteral(node.expression) && !ts.isNumericLiteral(node.expression))) {
-      throw new Error("Dynamic JSX expressions are not rendered in this isolated preview.")
-    }
-    return escapeText(node.expression.text)
-  }
-  if (ts.isJsxFragment(node)) return node.children.map((child) => renderNode(child, file, buttonName, profile)).join("")
-  if (ts.isJsxElement(node)) {
-    const tag = node.openingElement.tagName.getText(file)
-    if (buttonName && tag === buttonName) return renderButton(node.openingElement, node.children, file, profile)
-    if (!ALLOWED_TAGS.has(tag)) throw new Error(`The preview does not support <${tag}> yet.`)
-    const attrs = renderAttributes(node.openingElement.attributes, file)
-    const children = node.children.map((child) => renderNode(child, file, buttonName, profile)).join("")
-    return `<${tag}${attrs}>${children}</${tag}>`
-  }
-  if (ts.isJsxSelfClosingElement(node)) {
-    const tag = node.tagName.getText(file)
-    if (buttonName && tag === buttonName) return renderButton(node, [], file, profile)
-    if (!ALLOWED_TAGS.has(tag)) throw new Error(`The preview does not support <${tag}> yet.`)
-    return `<${tag}${renderAttributes(node.attributes, file)}></${tag}>`
-  }
+  if (ts.isJsxExpression(node)) return renderJsxExpression(node)
+  if (ts.isJsxFragment(node)) return renderChildren(node.children, file, buttonName, profile)
+  if (ts.isJsxElement(node)) return renderElement(node, file, buttonName, profile)
+  if (ts.isJsxSelfClosingElement(node)) return renderSelfClosingElement(node, file, buttonName, profile)
   throw new Error("The preview contains unsupported JSX syntax.")
+}
+
+function renderJsxExpression(node: ts.JsxExpression): string {
+  if (!node.expression || (!ts.isStringLiteral(node.expression) && !ts.isNumericLiteral(node.expression))) {
+    throw new Error("Dynamic JSX expressions are not rendered in this isolated preview.")
+  }
+  return escapeText(node.expression.text)
+}
+
+function renderChildren(
+  children: readonly ts.JsxChild[],
+  file: ts.SourceFile,
+  buttonName: string | null,
+  profile: ButtonPreviewProfile,
+): string {
+  return children.map((child) => renderNode(child, file, buttonName, profile)).join("")
+}
+
+function renderElement(
+  node: ts.JsxElement,
+  file: ts.SourceFile,
+  buttonName: string | null,
+  profile: ButtonPreviewProfile,
+): string {
+  const tag = node.openingElement.tagName.getText(file)
+  if (buttonName && tag === buttonName) return renderButton(node.openingElement, node.children, file, profile)
+  assertAllowedTag(tag)
+  const attrs = renderAttributes(node.openingElement.attributes, file)
+  const children = renderChildren(node.children, file, buttonName, profile)
+  return `<${tag}${attrs}>${children}</${tag}>`
+}
+
+function renderSelfClosingElement(
+  node: ts.JsxSelfClosingElement,
+  file: ts.SourceFile,
+  buttonName: string | null,
+  profile: ButtonPreviewProfile,
+): string {
+  const tag = node.tagName.getText(file)
+  if (buttonName && tag === buttonName) return renderButton(node, [], file, profile)
+  assertAllowedTag(tag)
+  return `<${tag}${renderAttributes(node.attributes, file)}></${tag}>`
+}
+
+function assertAllowedTag(tag: string): void {
+  if (!ALLOWED_TAGS.has(tag)) throw new Error(`The preview does not support <${tag}> yet.`)
 }
 
 export function renderStaticPreviewMarkup(
