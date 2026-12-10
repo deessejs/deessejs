@@ -48,11 +48,13 @@ export type RegistryCatalogueItem<T extends "registry:ui" | "registry:block" = "
  * Multi-file `registry:block` items will get a sibling helper
  * in V2.
  */
-export function registryItem<T extends "registry:ui" | "registry:block" = "registry:ui">(args: Args & { type?: T }): RegistryCatalogueItem<T> {
+function buildRegistryItem<T extends "registry:ui" | "registry:block">(
+  args: Omit<Args, "type"> & { type: T },
+): RegistryCatalogueItem<T> {
   return {
     $schema: "https://ui.shadcn.com/schema/registry-item.json",
     name: args.name,
-    type: args.type ?? "registry:ui",
+    type: args.type,
     title: args.title,
     description: args.description,
     dependencies: args.dependencies ?? [],
@@ -61,15 +63,21 @@ export function registryItem<T extends "registry:ui" | "registry:block" = "regis
       {
         path: args.path ?? `components/marketing/${args.name}.tsx`,
         content: rewriteImports(args.source),
-        type: args.type ?? "registry:ui",
+        type: args.type,
         target: args.target,
       },
     ],
   }
 }
 
-export function registryBlock(args: Omit<Args, "type">): RegistryCatalogueItem<"registry:block"> {
-  return registryItem({
+export function registryItem(args: Omit<Args, "type">): RegistryCatalogueItem<"registry:ui"> {
+  return buildRegistryItem({ ...args, type: "registry:ui" })
+}
+
+export function registryBlock(
+  args: Omit<Args, "type">,
+): RegistryCatalogueItem<"registry:block"> {
+  return buildRegistryItem({
     ...args,
     type: "registry:block",
     path: `components/sections/${args.name}.tsx`,
