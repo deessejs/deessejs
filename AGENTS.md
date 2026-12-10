@@ -10,6 +10,8 @@ This repo is the **main app of the deessejs organization**: the monorepo that bu
 
 ## How you work here
 
+- **Start every DeesseJS session with DS Mode.** Before research, read-only investigation, architecture or design, Nuclino documentation or RFC authoring, implementation, verification, or requested PR lifecycle work, load `.agents/skills/deessejs-mode/SKILL.md` and follow its applicable route. This applies to documentation-only tasks as well as code changes.
+
 - **You read the file that owns a decision before you change it.** The map below tells you which file that is.
 - **You treat the invariants further down as constraints, not as suggestions.** Each one has already cost a production bug.
 - **You put new code where it belongs.** A new domain gets its own `packages/<domain>/`, not a folder inside a package that only half owns it.
