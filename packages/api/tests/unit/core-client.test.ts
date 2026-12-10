@@ -4,6 +4,7 @@ import { createCoreClient, type CoreClient } from "@workspace/core/client"
 import { organizationCapabilities } from "@workspace/core/organization"
 import { blockCapabilities } from "@workspace/core/blocks"
 import { templateCapabilities } from "@workspace/core/templates"
+import { playbookCapabilities } from "@workspace/core/playbook"
 import { appRouter } from "../../src/orpc/index.js"
 
 describe("CoreClient", () => {
@@ -11,7 +12,12 @@ describe("CoreClient", () => {
     const core = createCoreClient()
     const secondCore = createCoreClient()
 
-    expect(Object.keys(core)).toEqual(["organization", "templates", "blocks"])
+    expect(Object.keys(core)).toEqual([
+      "organization",
+      "templates",
+      "blocks",
+      "playbook",
+    ])
     expect(Object.keys(core.organization)).toEqual([
       "findForMember",
       "listForMember",
@@ -22,15 +28,22 @@ describe("CoreClient", () => {
     expect(Object.keys(core.blocks)).toEqual([
       "submitOrganizationBlockRevisionFromSource",
     ])
+    expect(Object.keys(core.playbook)).toEqual([
+      "listPlaybookSignups",
+      "recordPlaybookEmailOutcome",
+      "recordPlaybookSignup",
+    ])
     expect(createCoreClient.length).toBe(0)
     expect(core).not.toBe(secondCore)
     expect(Object.isFrozen(core)).toBe(true)
     expect(core.organization).toBe(organizationCapabilities)
     expect(core.templates).toBe(templateCapabilities)
     expect(core.blocks).toBe(blockCapabilities)
+    expect(core.playbook).toBe(playbookCapabilities)
     expect(Object.isFrozen(core.organization)).toBe(true)
     expect(Object.isFrozen(core.templates)).toBe(true)
     expect(Object.isFrozen(core.blocks)).toBe(true)
+    expect(Object.isFrozen(core.playbook)).toBe(true)
     expect(core.organization.findForMember).toBe(
       secondCore.organization.findForMember
     )
@@ -71,6 +84,11 @@ describe("CoreClient", () => {
           blockCalls.push(input)
           return blockResult
         },
+      },
+      playbook: {
+        listPlaybookSignups: async () => [],
+        recordPlaybookEmailOutcome: async () => undefined,
+        recordPlaybookSignup: async () => null,
       },
     }
     const contextFor = (userId: string) =>

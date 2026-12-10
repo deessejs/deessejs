@@ -1,11 +1,6 @@
 import { ORPCError } from "@orpc/server"
 import { z } from "zod"
 import { serverEnv } from "@workspace/env/server"
-import {
-  listPlaybookSignups,
-  recordPlaybookEmailOutcome,
-  recordPlaybookSignup,
-} from "@workspace/core/playbook"
 import { mailer, subscribeToPlaybookUpdates, templates } from "@workspace/email"
 import { base } from "../base.js"
 import { logger } from "../../constants/logger.js"
@@ -72,7 +67,7 @@ export const signup = base
 
     let signupId: string | undefined
     try {
-      const created = await recordPlaybookSignup({
+      const created = await context.core.playbook.recordPlaybookSignup({
         email,
         requestId,
         consentMarketing: input.consentMarketing ?? null,
@@ -151,7 +146,7 @@ async function updateSendOutcome(
 ) {
   if (!id) return
   try {
-    await recordPlaybookEmailOutcome({
+    await context.core.playbook.recordPlaybookEmailOutcome({
       id,
       emailStatus: outcome,
       providerEmailId,
@@ -187,8 +182,8 @@ const signupList = adminProcedure
       nextOffset: z.number().int().nullable(),
     })
   )
-  .handler(async ({ input }) => {
-    const rows = await listPlaybookSignups(input)
+  .handler(async ({ input, context }) => {
+    const rows = await context.core.playbook.listPlaybookSignups(input)
     const hasMore = rows.length > input.limit
     return {
       signups: (hasMore ? rows.slice(0, input.limit) : rows).map((row) => ({

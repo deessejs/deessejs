@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { call } from "@orpc/server"
 
+import type { CoreClient } from "@workspace/core/client"
 import { signup } from "../../src/orpc/routes/playbook.js"
 import type { BaseContext } from "../../src/orpc/base-context.js"
 import { testCoreClient } from "../fixtures/core-client.js"
@@ -49,12 +50,6 @@ vi.mock("@workspace/email", () => ({
 
 vi.mock("@workspace/env/server", () => ({ serverEnv: envMock }))
 
-vi.mock("@workspace/core/playbook", () => ({
-  listPlaybookSignups: listSignups,
-  recordPlaybookSignup: recordSignup,
-  recordPlaybookEmailOutcome: recordOutcome,
-}))
-
 vi.mock("../../src/orpc/middleware/rate-limit.js", () => ({
   checkEmailDedup,
   checkIpLimit,
@@ -71,6 +66,15 @@ vi.mock("../../src/constants/logger.js", () => ({
  */
 let caseIndex = 0
 
+const playbookCoreClient = {
+  ...testCoreClient,
+  playbook: {
+    listPlaybookSignups: listSignups,
+    recordPlaybookSignup: recordSignup,
+    recordPlaybookEmailOutcome: recordOutcome,
+  },
+} satisfies CoreClient
+
 const contextFor = (): BaseContext => {
   caseIndex += 1
   return {
@@ -80,7 +84,7 @@ const contextFor = (): BaseContext => {
     user: null,
     session: null,
     requestId: `req_test_${caseIndex}`,
-    core: testCoreClient,
+    core: playbookCoreClient,
   }
 }
 

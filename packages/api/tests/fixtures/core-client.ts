@@ -13,4 +13,9 @@ export const testCoreClient: CoreClient = {
       kind: "forbidden",
     }),
   },
+  playbook: {
+    listPlaybookSignups: async () => [],
+    recordPlaybookEmailOutcome: async () => undefined,
+    recordPlaybookSignup: async () => null,
+  },
 }
