@@ -23,11 +23,13 @@ const publishedRegistry = vi.hoisted(() => ({
     categories: string[]
     files: Array<{ path: string; type: "registry:ui" | "registry:component" | "registry:lib" | "registry:hook" | "registry:file" | "registry:page" | "registry:block" | "registry:theme" | "registry:style" | "registry:base" | "registry:item"; content: string; target?: string }>
   }),
+  entries: vi.fn(async () => [] as Array<Record<string, unknown>>),
 }))
 
 vi.mock("@workspace/core/design-system", () => ({
   listPublishedRegistryItems: publishedRegistry.list,
   getPublishedRegistryItem: publishedRegistry.get,
+  listPublishedDesignSystemEntries: publishedRegistry.entries,
 }))
 import { api } from "../../src/index.js"
 import { API_BASE_PATH } from "../../src/constants/base-path.js"
@@ -37,6 +39,7 @@ describe("public web HTTP endpoints", () => {
   beforeEach(() => {
     publishedRegistry.list.mockResolvedValue([])
     publishedRegistry.get.mockResolvedValue(null)
+    publishedRegistry.entries.mockResolvedValue([])
   })
 
   it("serves the shadcn registry index as JSON", async () => {
@@ -80,6 +83,17 @@ describe("public web HTTP endpoints", () => {
     }
     publishedRegistry.list.mockResolvedValue([item])
     publishedRegistry.get.mockResolvedValue(item)
+    publishedRegistry.entries.mockResolvedValue([{
+      kind: "component",
+      slug: item.name,
+      name: item.name,
+      type: item.type,
+      version: 1,
+      metadata: { title: item.title, description: item.description, category: "marketing", tags: [], sortOrder: 1 },
+      registryItem: item,
+      previewPath: null,
+      contentDigest: "a".repeat(64),
+    }])
     const index = await api.request(`${API_BASE_PATH}/r/registry.json`)
     expect(index.headers.get("cache-control")).toBe("no-store")
     expect((await index.json()).items.map((entry: { name: string }) => entry.name)).toContain("notice-card")
