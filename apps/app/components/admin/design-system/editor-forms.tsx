@@ -12,62 +12,11 @@ import {
 import { Textarea } from "@workspace/ui/components/textarea"
 import type { DesignSystemDraftInputV1 } from "@workspace/contracts/v1"
 import { SourceCodeEditor } from "@/components/admin/design-system/source-code-editor"
+import { SourceTree, buildSourceTree } from "@/components/admin/design-system/source-tree"
 
 type Kind = "component" | "section"
 type Metadata = DesignSystemDraftInputV1["metadata"]
 type RegistryType = DesignSystemDraftInputV1["registryItem"]["type"]
-type SourceTreeNode = { name: string; fileIndex?: number; children: SourceTreeNode[] }
-
-function buildSourceTree(files: DesignSystemDraftInputV1["registryItem"]["files"]): SourceTreeNode[] {
-  const root: SourceTreeNode = { name: "", children: [] }
-  for (const [fileIndex, file] of files.entries()) {
-    let children = root.children
-    const segments = file.path.split("/")
-    for (const [index, name] of segments.entries()) {
-      let node = children.find((entry) => entry.name === name)
-      if (!node) {
-        node = { name, children: [] }
-        children.push(node)
-      }
-      if (index === segments.length - 1) node.fileIndex = fileIndex
-      children = node.children
-    }
-  }
-  const sort = (nodes: SourceTreeNode[]) => {
-    nodes.sort((a, b) => {
-      const aIsFile = a.fileIndex !== undefined
-      const bIsFile = b.fileIndex !== undefined
-      return Number(aIsFile) - Number(bIsFile) || a.name.localeCompare(b.name)
-    })
-    nodes.forEach((node) => sort(node.children))
-  }
-  sort(root.children)
-  return root.children
-}
-
-function SourceTree({
-  nodes,
-  files,
-  activeFile,
-  onSelectFile,
-}: {
-  nodes: SourceTreeNode[]
-  files: DesignSystemDraftInputV1["registryItem"]["files"]
-  activeFile: number
-  onSelectFile: (index: number) => void
-}) {
-  return <ul className="space-y-1">{nodes.map((node) => (
-    <li key={node.name}>
-      {node.fileIndex !== undefined ? (
-        <Button type="button" aria-current={activeFile === node.fileIndex ? "true" : undefined} variant={activeFile === node.fileIndex ? "secondary" : "ghost"} size="sm" className="max-w-full justify-start overflow-hidden text-ellipsis" onClick={() => { if (node.fileIndex !== undefined) onSelectFile(node.fileIndex) }}>
-          {files[node.fileIndex]?.path.split("/").at(-1)}
-        </Button>
-      ) : <span className="px-2 text-sm font-medium">{node.name}/</span>}
-      {node.children.length > 0 && <div className="ml-3 border-l pl-2"><SourceTree nodes={node.children} files={files} activeFile={activeFile} onSelectFile={onSelectFile} /></div>}
-    </li>
-  ))}</ul>
-}
-
 export function MetadataFields({
   metadata,
   slug,
@@ -87,7 +36,7 @@ export function MetadataFields({
     <section className="grid gap-4 rounded-lg border p-4 md:grid-cols-2">
       <div className="flex items-center gap-2 text-sm md:col-span-2">
         <span className="font-medium">Registry type</span>
-        <span className="rounded-full border px-2 py-0.5">{kind === "component" ? "registry:ui" : "registry:block"}</span>
+        <span className="rounded-full border px-2 py-0.5">{kind === "component" ? "registry:ui or registry:component" : "registry:block"}</span>
       </div>
       <label className="flex flex-col gap-1 text-sm">
         Title

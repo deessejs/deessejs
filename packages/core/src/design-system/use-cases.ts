@@ -61,51 +61,84 @@ function parseDraft(value: unknown): DesignSystemDraftInputV1 {
   }
 }
 
+type RegistryDependencyGraph = {
+  visited: Set<string>
+  active: string[]
+  targets: Set<string>
+}
+
 async function validateRegistryDependencyGraph(root: RegistryItem): Promise<void> {
-  const visited = new Set<string>()
-  const active: string[] = []
-  const targets = new Set<string>()
-  const visit = async (item: RegistryItem, key: string, depth: number): Promise<void> => {
-    if (active.includes(key)) {
-      throw new DesignSystemUseCaseError("bad-request", `Registry dependency cycle: ${[...active, key].join(" -> ")}.`)
-    }
-    if (visited.has(key)) return
-    if (depth > 8) throw new DesignSystemUseCaseError("bad-request", "Registry dependencies cannot exceed eight items of depth.")
-    if (visited.size >= 64) throw new DesignSystemUseCaseError("bad-request", "Registry dependencies cannot exceed 64 unique items.")
-    visited.add(key)
-    active.push(key)
-    try {
-      for (const file of item.files) {
-        if (!file.target) continue
-        const target = file.target.normalize("NFC")
-        if (targets.has(target)) {
-          throw new DesignSystemUseCaseError("bad-request", `Registry dependency target collision at ${target}.`)
-        }
-        targets.add(target)
+  await visitRegistryDependency(root, "draft", 0, {
+    visited: new Set(),
+    active: [],
+    targets: new Set(),
+  })
+}
+
+async function visitRegistryDependency(
+  item: RegistryItem,
+  key: string,
+  depth: number,
+  graph: RegistryDependencyGraph,
+): Promise<void> {
+  assertDependencyCycle(key, graph.active)
+  if (graph.visited.has(key)) return
+  assertDependencyBounds(depth, graph.visited.size)
+  graph.visited.add(key)
+  graph.active.push(key)
+  try {
+    addDependencyTargets(item, graph.targets)
+    const addresses = item.registryDependencies
+      .filter((dependency) => dependency !== "button")
+      .map(parseDependencyAddress)
+    for (const address of addresses) {
+      const dependencyItem = await getPublishedRegistryItem(address)
+      if (!dependencyItem) {
+        throw new DesignSystemUseCaseError("bad-request", `Published registry dependency ${address.key} was not found.`)
       }
-      for (const dependency of item.registryDependencies) {
-        if (dependency === "button") continue
-        let address: ReturnType<typeof parseFirstPartyRegistryDependency>
-        try {
-          address = parseFirstPartyRegistryDependency(dependency)
-        } catch (error) {
-          throw new DesignSystemUseCaseError("bad-request", error instanceof Error ? error.message : "Invalid registry dependency.")
-        }
-        const dependencyItem = await getPublishedRegistryItem(address)
-        if (!dependencyItem) {
-          throw new DesignSystemUseCaseError("bad-request", `Published registry dependency ${address.key} was not found.`)
-        }
-        const dependencyKind = dependencyItem.type === "registry:block" ? "section" : "component"
-        if (dependencyKind !== address.kind) {
-          throw new DesignSystemUseCaseError("bad-request", `Published registry dependency ${address.key} has a kind mismatch.`)
-        }
-        await visit(dependencyItem, address.key, depth + 1)
-      }
-    } finally {
-      active.pop()
+      assertDependencyKind(dependencyItem, address.kind, address.key)
+      await visitRegistryDependency(dependencyItem, address.key, depth + 1, graph)
     }
+  } finally {
+    graph.active.pop()
   }
-  await visit(root, "draft", 0)
+}
+
+function assertDependencyCycle(key: string, active: string[]): void {
+  if (active.includes(key)) {
+    throw new DesignSystemUseCaseError("bad-request", `Registry dependency cycle: ${[...active, key].join(" -> ")}.`)
+  }
+}
+
+function assertDependencyBounds(depth: number, visitedCount: number): void {
+  if (depth > 8) throw new DesignSystemUseCaseError("bad-request", "Registry dependencies cannot exceed eight items of depth.")
+  if (visitedCount >= 64) throw new DesignSystemUseCaseError("bad-request", "Registry dependencies cannot exceed 64 unique items.")
+}
+
+function addDependencyTargets(item: RegistryItem, targets: Set<string>): void {
+  for (const file of item.files) {
+    if (!file.target) continue
+    const target = file.target.normalize("NFC")
+    if (targets.has(target)) {
+      throw new DesignSystemUseCaseError("bad-request", `Registry dependency target collision at ${target}.`)
+    }
+    targets.add(target)
+  }
+}
+
+function parseDependencyAddress(value: string): ReturnType<typeof parseFirstPartyRegistryDependency> {
+  try {
+    return parseFirstPartyRegistryDependency(value)
+  } catch (error) {
+    throw new DesignSystemUseCaseError("bad-request", error instanceof Error ? error.message : "Invalid registry dependency.")
+  }
+}
+
+function assertDependencyKind(item: RegistryItem, expected: "component" | "section", key: string): void {
+  const actual = item.type === "registry:block" ? "section" : "component"
+  if (actual !== expected) {
+    throw new DesignSystemUseCaseError("bad-request", `Published registry dependency ${key} has a kind mismatch.`)
+  }
 }
 
 function mapWriteStatus(

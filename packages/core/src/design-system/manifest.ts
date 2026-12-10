@@ -54,26 +54,31 @@ export type FirstPartyRegistryDependency = {
 }
 
 export function parseFirstPartyRegistryDependency(value: string): FirstPartyRegistryDependency {
-  let url: URL
-  try {
-    url = new URL(value)
-  } catch {
-    throw new Error("Registry dependencies must be the built-in Button or a pinned DeesseJS version URL.")
-  }
+  const url = parseRegistryDependencyUrl(value)
+  if (!isTrustedRegistryUrl(url)) throw invalidRegistryDependency()
   const match = /^\/(?:api\/v[1-9][0-9]*\/)?r\/versions\/(components|sections)\/([a-z0-9]+(?:-[a-z0-9]+)*)\/([1-9][0-9]*)\.json$/.exec(url.pathname)
-  if (
-    url.origin !== serverEnv.API_BASE_URL || url.username || url.password ||
-    url.search || url.hash || !match
-  ) {
-    throw new Error("Registry dependencies must be the built-in Button or a pinned DeesseJS version URL.")
-  }
+  if (!match) throw invalidRegistryDependency()
   const version = Number(match[3])
   const kind = match[1] === "components" ? "component" : "section"
   const slug = match[2]
-  if (!Number.isSafeInteger(version) || !slug) {
-    throw new Error("Registry dependencies must be the built-in Button or a pinned DeesseJS version URL.")
-  }
+  if (!Number.isSafeInteger(version) || !slug) throw invalidRegistryDependency()
   return { kind, slug, version, key: `${kind}:${slug}@${version}` }
+}
+
+function parseRegistryDependencyUrl(value: string): URL {
+  try {
+    return new URL(value)
+  } catch {
+    throw invalidRegistryDependency()
+  }
+}
+
+function isTrustedRegistryUrl(url: URL): boolean {
+  return url.origin === serverEnv.API_BASE_URL && !url.username && !url.password && !url.search && !url.hash
+}
+
+function invalidRegistryDependency(): Error {
+  return new Error("Registry dependencies must be the built-in Button or a pinned DeesseJS version URL.")
 }
 
 function assertRegistryFiles(input: DraftInput): void {
