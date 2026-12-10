@@ -36,18 +36,6 @@ export type CreatedOrganization = {
  * organization and the creator's role are what the application needs,
  * and nothing else.
  */
-type OrganizationPluginApi = {
-  createOrganization: (input: {
-    body: {
-      name: string
-      slug: string
-      metadata?: Record<string, unknown>
-      keepCurrentActiveOrganization: boolean
-    }
-    headers: Headers
-  }) => Promise<unknown>
-}
-
 /** Whether the value is a plain object. */
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value)
@@ -116,12 +104,19 @@ export async function createOrganization(input: {
   marker: string
   headers: Headers
 }): Promise<CreatedOrganization> {
-  // The organization endpoint is contributed by the configured plugin and
-  // is absent from Better Auth's base API type. Keep that boundary assertion
-  // here and validate the endpoint response below.
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-  const pluginApi = input.auth.api as OrganizationPluginApi
-  const answer = await pluginApi.createOrganization({
+  const api = input.auth.api
+  if (
+    typeof api !== "object" ||
+    api === null ||
+    !("createOrganization" in api) ||
+    typeof api.createOrganization !== "function"
+  ) {
+    throw new Error("The configured organization plugin has no create endpoint.")
+  }
+
+  // The configured organization plugin contributes this endpoint at runtime,
+  // but Better Auth's base API type cannot describe plugin-added endpoints.
+  const answer: unknown = await Reflect.apply(api.createOrganization, api, [{
     body: {
       name: input.name,
       slug: input.slug,
@@ -129,6 +124,6 @@ export async function createOrganization(input: {
       keepCurrentActiveOrganization: true,
     },
     headers: input.headers,
-  })
+  }])
   return toCreatedOrganization(answer)
 }
