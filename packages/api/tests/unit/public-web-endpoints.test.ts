@@ -83,17 +83,6 @@ describe("public web HTTP endpoints", () => {
     }
     publishedRegistry.list.mockResolvedValue([item])
     publishedRegistry.get.mockResolvedValue(item)
-    publishedRegistry.entries.mockResolvedValue([{
-      kind: "component",
-      slug: item.name,
-      name: item.name,
-      type: item.type,
-      version: 1,
-      metadata: { title: item.title, description: item.description, category: "marketing", tags: [], sortOrder: 1 },
-      registryItem: item,
-      previewPath: null,
-      contentDigest: "a".repeat(64),
-    }])
     const index = await api.request(`${API_BASE_PATH}/r/registry.json`)
     expect(index.headers.get("cache-control")).toBe("no-store")
     expect((await index.json()).items.map((entry: { name: string }) => entry.name)).toContain("notice-card")
@@ -120,6 +109,17 @@ describe("public web HTTP endpoints", () => {
     }
     publishedRegistry.list.mockResolvedValue([item])
     publishedRegistry.get.mockResolvedValue(item)
+    publishedRegistry.entries.mockResolvedValue([{
+      kind: "component",
+      slug: item.name,
+      name: item.name,
+      type: item.type,
+      version: 1,
+      metadata: { title: item.title, description: item.description, category: "marketing", tags: [], sortOrder: 1 },
+      registryItem: item,
+      previewPath: null,
+      contentDigest: "a".repeat(64),
+    }])
     const catalogue = await api.request(`${API_BASE_PATH}/r/design-system.json`)
     expect((await catalogue.json()).items[0]).toMatchObject({ kind: "component", type: "registry:component" })
     const current = await api.request(`${API_BASE_PATH}/r/components/call-to-action.json`)

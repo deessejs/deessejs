@@ -86,26 +86,38 @@ function assertRegistryFiles(input: DraftInput): void {
   const targets = new Set<string>()
   let totalBytes = 0
   for (const file of input.registryItem.files) {
-    const path = assertSafePath(file.path, "Registry file paths")
-    if (file.path !== path) throw new Error("Registry file paths must use normalized Unicode.")
-    if (paths.has(path)) throw new Error("Registry file paths must be unique after normalization.")
-    paths.add(path)
-    if (file.target) {
-      const target = assertSafeTarget(file.target)
-      if (file.target !== target) throw new Error("Registry file targets must use normalized Unicode.")
-      if (targets.has(target)) throw new Error("Registry file targets must be unique after normalization.")
-      targets.add(target)
-    }
+    registerRegistryFile(file, paths, targets)
     totalBytes += Buffer.byteLength(file.content, "utf8")
   }
-  for (const path of paths) {
-    if ([...paths].some((candidate) => candidate !== path && candidate.startsWith(`${path}/`))) {
-      throw new Error("Registry file paths cannot use a file as a directory.")
-    }
-  }
+  assertNoFileDirectoryCollisions(paths)
   if (totalBytes > MAX_SOURCE_BYTES) throw new Error("Registry source exceeds the 256 KiB limit.")
   if (input.kind === "section" && !input.registryItem.files.some((file) => file.path.endsWith(".tsx"))) {
     throw new Error("A Section must contain TSX source.")
+  }
+}
+
+function registerRegistryFile(
+  file: DraftInput["registryItem"]["files"][number],
+  paths: Set<string>,
+  targets: Set<string>,
+): void {
+  const path = assertSafePath(file.path, "Registry file paths")
+  if (file.path !== path) throw new Error("Registry file paths must use normalized Unicode.")
+  if (paths.has(path)) throw new Error("Registry file paths must be unique after normalization.")
+  paths.add(path)
+  if (!file.target) return
+  const target = assertSafeTarget(file.target)
+  if (file.target !== target) throw new Error("Registry file targets must use normalized Unicode.")
+  if (targets.has(target)) throw new Error("Registry file targets must be unique after normalization.")
+  targets.add(target)
+}
+
+function assertNoFileDirectoryCollisions(paths: Set<string>): void {
+  for (const path of paths) {
+    const conflictsWithDirectory = [...paths].some((candidate) =>
+      candidate !== path && candidate.startsWith(`${path}/`)
+    )
+    if (conflictsWithDirectory) throw new Error("Registry file paths cannot use a file as a directory.")
   }
 }
 
