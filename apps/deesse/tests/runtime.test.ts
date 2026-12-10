@@ -313,6 +313,7 @@ describe("Deesse runtime composition", () => {
     })
     const defaultIds = defaults.auth.options.plugins?.map(({ id }) => String(id)) ?? []
     expect(defaultIds).not.toContain("admin")
+    expect(defaultIds).not.toContain("jwt")
     expect(defaultIds).not.toContain("oauth-provider")
     expect(defaultIds).not.toContain("cimd")
     expect(defaultIds).not.toContain("api-key")
@@ -418,7 +419,7 @@ describe("Deesse runtime composition", () => {
           cimd: { fetchClientMetadataResource: async () => new Response("{}") },
         },
       },
-    })).toThrow("MCP auth requires auth.jwt")
+    })).toThrow("MCP auth requires auth.jwt with an explicit jwt.jwt.issuer")
   })
 
   it("serializes invalid oRPC input and keeps request users isolated", async () => {

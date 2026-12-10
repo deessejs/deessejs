@@ -156,7 +156,9 @@ function mcpAuthPlugins(
   if (typeof cimdOptions.fetchClientMetadataResource !== "function") {
     throw new Error("MCP auth requires a CIMD metadata resource fetcher")
   }
-  if (!hasJwtPlugin) throw new Error("MCP auth requires auth.jwt")
+  if (!hasJwtPlugin) {
+    throw new Error("MCP auth requires auth.jwt with an explicit jwt.jwt.issuer for the public auth URL")
+  }
 
   return [mcp(options), cimd(cimdOptions)]
 }
