@@ -278,7 +278,7 @@ describe("Deesse runtime composition", () => {
   it("orders Deesse plugin contributions before native auth plugins and keeps explicit Next cookies last", () => {
     const database = {
       database: { capabilities: { transactions: true as const } } as unknown as DeesseDatabaseService,
-      authAdapter: memoryAdapter({ user: [], session: [], account: [], verification: [] }),
+      authAdapter: memoryAdapter({ user: [], session: [], account: [], verification: [], jwks: [] }),
     } satisfies DatabaseAdapter
     const contributing = plugin({ id: "auth-extension", handler: () => ({ auth: { serverPlugins: [username()] } }) })
     const app = createDeesse({
@@ -286,7 +286,7 @@ describe("Deesse runtime composition", () => {
       auth: {
         baseURL: "http://localhost",
         secret: "deesse-auth-contribution-secret-long-enough",
-        jwt: {},
+        jwt: { jwt: { issuer: "http://localhost" } },
       },
       plugins: [contributing()],
     })
@@ -295,13 +295,13 @@ describe("Deesse runtime composition", () => {
       "jwt",
     ])
     expect(app.auth.api).toHaveProperty("isUsernameAvailable")
-    expect(app.auth.options.plugins?.map(({ id }) => id)).not.toContain("next-cookies")
+    expect(app.auth.options.plugins?.map(({ id }) => String(id))).not.toContain("next-cookies")
   })
 
   it("adds Better Auth Admin only when the Deesse Admin plugin is selected, exactly once and before native auth plugins", () => {
     const database = {
       database: { capabilities: { transactions: true as const } } as unknown as DeesseDatabaseService,
-      authAdapter: memoryAdapter({ user: [], session: [], account: [], verification: [] }),
+      authAdapter: memoryAdapter({ user: [], session: [], account: [], verification: [], jwks: [] }),
     } satisfies DatabaseAdapter
     const defaults = createDeesse({
       database,
@@ -311,9 +311,9 @@ describe("Deesse runtime composition", () => {
         plugins: [],
       },
     })
-    const defaultIds = defaults.auth.options.plugins?.map(({ id }) => id) ?? []
+    const defaultIds = defaults.auth.options.plugins?.map(({ id }) => String(id)) ?? []
     expect(defaultIds).not.toContain("admin")
-    expect(defaultIds).not.toContain("mcp")
+    expect(defaultIds).not.toContain("oauth-provider")
     expect(defaultIds).not.toContain("cimd")
     expect(defaultIds).not.toContain("api-key")
     expect(defaultIds).not.toContain("next-cookies")
@@ -323,12 +323,12 @@ describe("Deesse runtime composition", () => {
       auth: {
         baseURL: "http://localhost",
         secret: "deesse-admin-opt-in-test-secret-long-enough",
-        jwt: {},
+        jwt: { jwt: { issuer: "http://localhost" } },
         plugins: [username(), nextCookies()],
       },
       plugins: [deesseAdmin({ defaultRole: "user", adminRoles: ["admin"] })],
     })
-    const ids = withAdmin.auth.options.plugins?.map(({ id }) => id) ?? []
+    const ids = withAdmin.auth.options.plugins?.map(({ id }) => String(id)) ?? []
     expect(ids[0]).toBe("admin")
     expect(ids.filter((id) => id === "admin")).toHaveLength(1)
     expect(ids).toEqual(["admin", "jwt", "username", "next-cookies"])
@@ -358,7 +358,7 @@ describe("Deesse runtime composition", () => {
         },
       },
     })
-    expect((app.auth.options.plugins as { id: string }[]).map(({ id }) => id)).toEqual(["mcp", "cimd"])
+    expect((app.auth.options.plugins as { id: string }[]).map(({ id }) => id)).toEqual(["oauth-provider", "cimd"])
   })
 
   it("rejects duplicate native Better Auth plugin IDs", () => {

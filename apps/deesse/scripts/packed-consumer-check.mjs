@@ -104,6 +104,7 @@ try {
     "@types/react": await catalogVersion("@types/react"),
     "@types/react-dom": await catalogVersion("@types/react-dom"),
     "@orpc/server": await catalogVersion("@orpc/server"),
+    "@better-auth/oauth-provider": await catalogVersion("@better-auth/oauth-provider"),
     "better-auth": await catalogVersion("better-auth"),
     "deesse": `file:${path.relative(consumerDir, deesseTarball)}`,
     "@deessejs/drizzle-adapter": `file:${path.relative(consumerDir, adapterTarball)}`,

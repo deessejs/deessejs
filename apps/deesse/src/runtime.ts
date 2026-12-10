@@ -143,6 +143,56 @@ function pathFromBaseURL(baseURL: BetterAuthOptions["baseURL"]): string | undefi
   return baseURLPathname(configuredURL)
 }
 
+function mcpAuthPlugins(configuration: RuntimeOptions["auth"]["mcp"]): BetterAuthPlugin[] {
+  if (!configuration) return []
+
+  const { options, cimd: cimdOptions } = configuration
+  if (!options.resource || !options.loginPage || !options.consentPage) {
+    throw new Error("MCP auth requires a resource, loginPage, and consentPage")
+  }
+  if (typeof cimdOptions.fetchClientMetadataResource !== "function") {
+    throw new Error("MCP auth requires a CIMD metadata resource fetcher")
+  }
+
+  return [mcp(options), cimd(cimdOptions)]
+}
+
+function authOptionPlugins(auth: RuntimeOptions["auth"]): {
+  plugins: BetterAuthPlugin[]
+  options: BetterAuthOptions
+} {
+  const {
+    jwt: jwtOptions,
+    mcp: mcpConfiguration,
+    deviceAuthorization: deviceAuthorizationOptions,
+    bearer: bearerOptions,
+    apiKey: apiKeyPlugin,
+    plugins: configuredPlugins,
+    ...options
+  } = auth
+
+  const plugins: BetterAuthPlugin[] = [
+    ...(jwtOptions ? [jwt(jwtOptions)] : []),
+    ...mcpAuthPlugins(mcpConfiguration),
+    ...(deviceAuthorizationOptions ? [deviceAuthorization(deviceAuthorizationOptions)] : []),
+    ...(bearerOptions ? [bearer(bearerOptions)] : []),
+  ]
+  if (apiKeyPlugin) {
+    if (apiKeyPlugin.id !== "api-key") throw new Error("auth.apiKey must be a native Better Auth api-key plugin")
+    plugins.push(apiKeyPlugin)
+  }
+
+  return { plugins: [...plugins, ...(configuredPlugins ?? [])], options }
+}
+
+function assertUniqueAuthPluginIds(plugins: readonly BetterAuthPlugin[]): void {
+  const pluginIds = new Set<string>()
+  for (const authPlugin of plugins) {
+    if (pluginIds.has(authPlugin.id)) throw new Error(`Duplicate Better Auth plugin id: ${authPlugin.id}`)
+    pluginIds.add(authPlugin.id)
+  }
+}
+
 function assertAuthPath(options: BetterAuthOptions, authPath: string, injected: boolean): void {
   const baseURLPath = pathFromBaseURL(options.baseURL)
   if (options.basePath !== undefined && options.basePath !== authPath) {
@@ -188,45 +238,13 @@ export function createRuntime(options: RuntimeOptions): {
   const schema = composeDatabaseSchema(contributions)
   options.database.initializeSchema?.(schema)
   const serverPlugins = contributions.flatMap(({ contribution }) => contribution.auth?.serverPlugins ?? [])
-  const {
-    jwt: jwtOptions,
-    mcp: mcpConfiguration,
-    deviceAuthorization: deviceAuthorizationOptions,
-    bearer: bearerOptions,
-    apiKey: apiKeyPlugin,
-    ...betterAuthOptions
-  } = options.auth
-  const optionPlugins: BetterAuthPlugin[] = []
-  if (jwtOptions) optionPlugins.push(jwt(jwtOptions))
-  if (mcpConfiguration) {
-    const { options: mcpOptions, cimd: cimdOptions } = mcpConfiguration
-    if (!mcpOptions.resource || !mcpOptions.loginPage || !mcpOptions.consentPage) {
-      throw new Error("MCP auth requires a resource, loginPage, and consentPage")
-    }
-    if (typeof cimdOptions.fetchClientMetadataResource !== "function") {
-      throw new Error("MCP auth requires a CIMD metadata resource fetcher")
-    }
-    optionPlugins.push(mcp(mcpOptions), cimd(cimdOptions))
-  }
-  if (deviceAuthorizationOptions) {
-    optionPlugins.push(deviceAuthorization(deviceAuthorizationOptions))
-  }
-  if (bearerOptions) optionPlugins.push(bearer(bearerOptions))
-  if (apiKeyPlugin) {
-    if (apiKeyPlugin.id !== "api-key") throw new Error("auth.apiKey must be a native Better Auth api-key plugin")
-    optionPlugins.push(apiKeyPlugin)
-  }
+  const { plugins: optionPlugins, options: betterAuthOptions } = authOptionPlugins(options.auth)
   const router = { ...applicationRouter, ...pluginRouters } as AnyRouter
   const nativeAuthPlugins = [
     ...serverPlugins,
     ...optionPlugins,
-    ...(options.auth.plugins ?? []),
   ]
-  const pluginIds = new Set<string>()
-  for (const authPlugin of nativeAuthPlugins) {
-    if (pluginIds.has(authPlugin.id)) throw new Error(`Duplicate Better Auth plugin id: ${authPlugin.id}`)
-    pluginIds.add(authPlugin.id)
-  }
+  assertUniqueAuthPluginIds(nativeAuthPlugins)
   const authOptions = {
     ...betterAuthOptions,
     basePath: paths.auth,
