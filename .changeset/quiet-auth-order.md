@@ -1,5 +1,5 @@
 ---
-"deesse": patch
+"deesse": minor
 ---
 
-Add an explicit native Better Auth plugin slot after Deesse plugin contributions so applications can preserve required plugin ordering without wrapping Better Auth plugins as Deesse plugins.
+Add typed native auth capabilities and a Next-specific runtime composition that appends Better Auth `nextCookies()` last without adding it to non-Next runtimes.

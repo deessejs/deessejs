@@ -1,5 +1,8 @@
 import { betterAuth, type BetterAuthOptions } from "better-auth"
 import type { BetterAuthPlugin } from "better-auth"
+import type { AdminOptions, BearerOptions, DeviceAuthorizationOptions, JwtOptions } from "better-auth/plugins"
+import type { McpOptions } from "@better-auth/mcp"
+import type { CimdOptions } from "@better-auth/cimd"
 import type { BetterAuthClientPlugin } from "better-auth/client"
 import type { AnyRouter, RouterClient } from "@orpc/server"
 import type { ErrorInstance } from "@deessejs/errors"
@@ -103,7 +106,22 @@ export type DatabaseAdapter<TSchema extends DeesseDatabaseSchema = never, TCapab
   DeesseDatabaseAdapter<TSchema, TCapabilities>
 export type CapabilitiesOf<TAdapter extends DeesseDatabaseAdapterContract> = TAdapter["database"]["capabilities"]
 
-export type DeesseBetterAuthOptions = BetterAuthOptions
+export type DeesseAuthCapabilities = {
+  /** Adds Better Auth's JWT/JWKS plugin with these native options. */
+  jwt?: JwtOptions | false
+  /** MCP and CIMD are enabled together; the native MCP options require resource, loginPage, and consentPage. */
+  mcp?: { options: McpOptions; cimd: CimdOptions }
+  deviceAuthorization?: DeviceAuthorizationOptions | false
+  bearer?: BearerOptions | false
+  /** Supply a native @better-auth/api-key plugin instance. It is absent unless configured. */
+  apiKey?: BetterAuthPlugin
+  /** Adds Better Auth Admin once. Deesse Admin page components remain app-owned. */
+  admin?: AdminOptions | false
+}
+
+export type DeesseBetterAuthOptions = BetterAuthOptions & {
+  capabilities?: DeesseAuthCapabilities
+}
 export type BetterAuthServerInstance = {
   readonly handler: (request: Request) => Promise<Response>
   readonly fetch: (request: Request) => Promise<Response>
@@ -195,6 +213,17 @@ type ExtensionContribution<TContribution> = TContribution extends { extensions: 
   : never
 
 export type AppAuthPlugin<TAuth extends BetterAuthOptions> = NonNullable<TAuth["plugins"]>[number]
+type CapabilityValue<TAuth, TKey extends keyof DeesseAuthCapabilities> = TAuth extends { capabilities?: infer TCapabilities }
+  ? TKey extends keyof TCapabilities ? TCapabilities[TKey] : never
+  : never
+type EnabledCapability<TValue> = Exclude<TValue, false | undefined>
+type AuthCapabilityPlugins<TAuth> =
+  ([EnabledCapability<CapabilityValue<TAuth, "jwt">>] extends [never] ? never : ReturnType<typeof import("better-auth/plugins").jwt>) |
+  ([EnabledCapability<CapabilityValue<TAuth, "mcp">>] extends [never] ? never : ReturnType<typeof import("@better-auth/mcp").mcp> | ReturnType<typeof import("@better-auth/cimd").cimd>) |
+  ([EnabledCapability<CapabilityValue<TAuth, "deviceAuthorization">>] extends [never] ? never : ReturnType<typeof import("better-auth/plugins").deviceAuthorization>) |
+  ([EnabledCapability<CapabilityValue<TAuth, "bearer">>] extends [never] ? never : ReturnType<typeof import("better-auth/plugins").bearer>) |
+  EnabledCapability<CapabilityValue<TAuth, "apiKey">> |
+  ([EnabledCapability<CapabilityValue<TAuth, "admin">>] extends [never] ? never : ReturnType<typeof import("better-auth/plugins").admin>)
 export type PluginAuthServerPlugin<TPlugins extends readonly AnyPlugin[]> = ContributionOf<TPlugins> extends infer TContribution
   ? TContribution extends { auth: { serverPlugins: readonly (infer TPlugin)[] } } ? Extract<TPlugin, BetterAuthPlugin> : never
   : never
@@ -208,9 +237,9 @@ export type DeesseAuthSchema<TPlugins extends readonly AnyPlugin[]> = MergeContr
 export type ComposedBetterAuthOptions<
   TAuth extends BetterAuthOptions,
   TPlugins extends readonly AnyPlugin[],
-  TAuthPluginsAfter extends readonly BetterAuthPlugin[] = readonly [],
-> = Omit<TAuth, "plugins"> & {
-  plugins: Array<AppAuthPlugin<TAuth> | PluginAuthServerPlugin<TPlugins> | TAuthPluginsAfter[number]>
+  TIntegrationPlugins extends readonly BetterAuthPlugin[] = readonly [],
+> = Omit<TAuth, "plugins" | "capabilities"> & {
+  plugins: Array<AppAuthPlugin<TAuth> | AuthCapabilityPlugins<TAuth> | PluginAuthServerPlugin<TPlugins> | TIntegrationPlugins[number]>
 }
 
 export type DeesseApiOptions = { router?: AnyRouter; [key: string]: unknown }
@@ -245,11 +274,9 @@ export type DeesseConfig<
   TAuthOptions extends DeesseBetterAuthOptions,
   TApiOptions extends DeesseApiOptions = DeesseApiOptions,
   TPlugins extends readonly AnyPlugin[] = readonly [],
-  TAuthPluginsAfter extends readonly BetterAuthPlugin[] = readonly [],
 > = {
   database: TDatabaseAdapter
   auth: TAuthOptions
-  authPluginsAfter?: TAuthPluginsAfter
   authInstance?: BetterAuthServerInstance
   paths?: import("./paths.js").DeessePaths
   api?: TApiOptions

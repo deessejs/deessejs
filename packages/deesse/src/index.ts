@@ -1,16 +1,14 @@
-import { createDeesse } from "deesse"
-import { admin as deesseAdmin } from "deesse/plugins/admin"
+import { createDeesseNext } from "deesse/next"
 import { authDatabase } from "./auth/database.js"
 import { authConfig } from "./auth/config.js"
-import { nativeAuthPluginsAfter, nativeAuthPluginsBefore } from "./auth/plugins.js"
+import { authCapabilities } from "./auth/capabilities.js"
+import { authPlugins } from "./auth/plugins.js"
 import { AUTH_BASE_PATH } from "./auth/issuer.js"
 
-export const deesse = createDeesse({
+export const deesse = createDeesseNext({
   database: authDatabase,
-  auth: { ...authConfig, plugins: [...nativeAuthPluginsBefore] },
-  authPluginsAfter: nativeAuthPluginsAfter,
+  auth: { ...authConfig, capabilities: authCapabilities, plugins: authPlugins },
   paths: { auth: AUTH_BASE_PATH },
-  plugins: [deesseAdmin({ defaultRole: "user", adminRoles: ["admin"], pages: [] })],
 })
 
 export const auth = deesse.auth

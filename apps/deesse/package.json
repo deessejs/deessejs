@@ -74,6 +74,8 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@better-auth/cimd": "catalog:",
+    "@better-auth/mcp": "catalog:",
     "@deessejs/errors": "catalog:",
     "@deessejs/fp": "catalog:",
     "@orpc/client": "catalog:",

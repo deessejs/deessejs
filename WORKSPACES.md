@@ -105,7 +105,7 @@ Reading the graph:
 
 | Question | Read this first |
 |---|---|
-| How is product authentication configured? | `packages/deesse/src/auth/config.ts` and `packages/deesse/src/auth/plugins.ts`, assembled in `packages/deesse/src/index.ts` |
+| How is product authentication configured? | `packages/deesse/src/auth/config.ts`, `packages/deesse/src/auth/capabilities.ts`, and `packages/deesse/src/auth/plugins.ts`, assembled in `packages/deesse/src/index.ts` |
 | Which hosts does the auth handler accept? | `packages/deesse/src/auth/host-allowlist.ts` |
 | What does the database schema look like? | `packages/database/src/schema/` |
 | Where is the API URL prefix defined? | `packages/api/src/constants/base-path.ts` |

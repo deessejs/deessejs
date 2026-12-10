@@ -4,7 +4,7 @@ Core owns the first-party Better Auth configuration, plugins, and auth-adjacent 
 
 ## Runtime composition
 
-`packages/deesse/src/index.ts` exports the Deesse runtime as `deesse`, the same Better Auth instance as `auth`, and the inferred product auth types. The auth plugin order is deliberate, and `nextCookies()` remains last. The configuration preserves the current session, cookies, providers, email callbacks, organization and device flows, admin roles, and MCP settings.
+`packages/deesse/src/index.ts` assembles exactly one Deesse runtime through `createDeesseNext()`, exports the same Better Auth instance as `auth`, and exports auth types inferred from that runtime. `createDeesseNext()` adds `nextCookies()` last; plain `createDeesse()` does not install it. `packages/deesse/src/auth/capabilities.ts` configures the native JWT, MCP/CIMD, device authorization, bearer, and Admin capabilities. `auth/plugins.ts` contains the remaining native organization and optional Stripe Better Auth plugin objects. The configuration preserves session cookies, providers, email callbacks, roles, scopes, issuer, and host checks.
 
 `packages/api/src/host.ts` mounts Deesse at the full API auth and RPC paths. Deesse handles the auth path. Its RPC path forwards once to the based product Hono app in `packages/api/src/index.ts`; all product HTTP routes remain owned by that app. The API imports Core but does not import Database.
 
