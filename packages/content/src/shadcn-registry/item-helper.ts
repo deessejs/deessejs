@@ -14,6 +14,8 @@ type Args = {
    */
   source: string
   target: string
+  type?: "registry:ui" | "registry:block"
+  path?: string
   dependencies?: string[]
   registryDependencies?: string[]
 }
@@ -21,7 +23,7 @@ type Args = {
 export type RegistryCatalogueItem = {
   $schema: "https://ui.shadcn.com/schema/registry-item.json"
   name: string
-  type: "registry:ui"
+  type: "registry:ui" | "registry:block"
   title: string
   description: string
   dependencies: string[]
@@ -57,11 +59,19 @@ export function registryItem(args: Args): RegistryCatalogueItem {
     registryDependencies: args.registryDependencies ?? [],
     files: [
       {
-        path: `components/marketing/${args.name}.tsx`,
+        path: args.path ?? `components/marketing/${args.name}.tsx`,
         content: rewriteImports(args.source),
-        type: "registry:ui" as const,
+        type: args.type ?? "registry:ui",
         target: args.target,
       },
     ],
   }
+}
+
+export function registryBlock(args: Omit<Args, "type">): RegistryCatalogueItem {
+  return registryItem({
+    ...args,
+    type: "registry:block",
+    path: `components/sections/${args.name}.tsx`,
+  })
 }
