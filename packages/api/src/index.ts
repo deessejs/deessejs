@@ -45,4 +45,5 @@ api.notFound((c) => {
 })
 
 export { api, appRouter, type AppRouter }
-export { API_AUTH_PATH, API_RPC_PATH, API_BASE_PATH }
+export { API_RPC_PATH, API_BASE_PATH }
+export { API_AUTH_PATH } from "./constants/base-path.js"
