@@ -1,7 +1,6 @@
 import { command } from "@/lib/command.js"
 import { CliError } from "@/errors/index.js"
-import { signedInToken } from "@/commands/organization/shared.js"
-import { createAuthenticatedORPCClient } from "@/api/client.js"
+import type { ORPCClient } from "@/api/client.js"
 import {
   commandOutput,
   json,
@@ -32,8 +31,7 @@ type ProjectAddOptions = {
   verbose?: boolean
 }
 
-type AuthenticatedClient = ReturnType<typeof createAuthenticatedORPCClient>
-type RepositoryOperations = AuthenticatedClient["githubApp"]["repositories"]
+type RepositoryOperations = ORPCClient["githubApp"]["repositories"]
 type Inspection = Awaited<
   ReturnType<RepositoryOperations["inspectConfiguration"]>
 >
@@ -193,13 +191,14 @@ const output = commandOutput<
 export const projectAddCommand = command({
   name: "add",
   output,
+  authRequired: true,
   handler: async (
-    _invocation: Invocation,
+    context: Invocation,
     options: ProjectAddOptions
   ) => {
     const fullName = normalizeRepository(options.repository)
-    const client = createAuthenticatedORPCClient(signedInToken())
     try {
+      const client = context.orpc
       const { repository, page } = await findRepository(
         client,
         options.organization,
