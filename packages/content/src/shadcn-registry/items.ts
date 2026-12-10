@@ -15,8 +15,6 @@
 import { badge } from "./items/badge.js"
 import { button } from "./items/button.js"
 import { input } from "./items/input.js"
-import { buttonShowcase } from "./items/button-showcase.js"
-import { heroSection } from "./items/hero-section.js"
 import type { RegistryCatalogueItem } from "./item-helper.js"
 
 const blocks: Record<string, RegistryCatalogueItem> = {}
@@ -26,9 +24,8 @@ export const ITEMS = {
     button,
     input,
     badge,
-    "button-showcase": buttonShowcase,
   },
-  blocks: { "hero-centered": heroSection },
+  blocks,
 } as const
 
 export { isShipped } from "./is-shipped.js"
