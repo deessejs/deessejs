@@ -78,6 +78,8 @@ describe("design system static preview", () => {
   })
 
   it("rejects source without a static JSX root or with dynamic expressions", () => {
+    expect(() => renderStaticPreviewMarkup("export function Example() { return <section>"))
+      .toThrow("must be valid static TSX")
     expect(() => renderStaticPreviewMarkup("export function Example() {}"))
       .toThrow("component with one static JSX return")
     expect(() => renderStaticPreviewMarkup("export function Example() { if (true) return <p>A</p>; return <p>B</p> }"))

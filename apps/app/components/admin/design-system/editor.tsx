@@ -48,7 +48,7 @@ function EditorSupplementaryPanels({
   onRollback,
 }: {
   review: EditorState["review"]
-  initial?: DesignSystemEditorData
+  initial: DesignSystemEditorData | undefined
   busy: boolean
   onRollback: EditorState["rollback"]
 }) {
@@ -64,10 +64,12 @@ function VisualPreviews({
   editor,
   source,
   revisionLabel,
+  registryDependencies,
 }: {
   editor: EditorState
   source: string
   revisionLabel: string
+  registryDependencies: string[]
 }) {
   const label = `${getKindLabel(editor.kind)} visual preview`
 
@@ -78,14 +80,14 @@ function VisualPreviews({
         label={label}
         revisionLabel={revisionLabel}
         profile="radix"
-        registryDependencies={editor.value?.registryItem.registryDependencies}
+        registryDependencies={registryDependencies}
       />
       <DesignSystemStaticPreview
         source={source}
         label={label}
         revisionLabel={revisionLabel}
         profile="base-ui"
-        registryDependencies={editor.value?.registryItem.registryDependencies}
+        registryDependencies={registryDependencies}
       />
     </div>
   )
@@ -164,7 +166,12 @@ export function DesignSystemEditor({
           onRemoveFile={editor.removeFile}
         />
         <div className="grid min-w-0 gap-4">
-          <VisualPreviews editor={editor} source={source} revisionLabel={previewRevision} />
+          <VisualPreviews
+            editor={editor}
+            source={source}
+            revisionLabel={previewRevision}
+            registryDependencies={editor.value.registryItem.registryDependencies}
+          />
         </div>
       </div>
 

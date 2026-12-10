@@ -227,7 +227,8 @@ export function renderStaticPreviewMarkup(
   if (!source.trim()) throw new Error("Add TSX source to preview this item.")
   if (source.length > 131_072) throw new Error("Preview source is over the supported size limit.")
   const file = ts.createSourceFile("registry-preview.tsx", source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
-  if (file.parseDiagnostics.length > 0) {
+  const parseDiagnostics: unknown = Reflect.get(file, "parseDiagnostics")
+  if (!Array.isArray(parseDiagnostics) || parseDiagnostics.length > 0) {
     throw new Error("The preview source must be valid static TSX.")
   }
   const root = findRoot(file)
