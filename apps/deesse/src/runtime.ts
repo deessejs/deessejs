@@ -190,7 +190,7 @@ export function createRuntime(options: RuntimeOptions): {
   const serverPlugins = contributions.flatMap(({ contribution }) => contribution.auth?.serverPlugins ?? [])
   const capabilities = options.auth.capabilities ?? {}
   const capabilityPlugins = []
-  if (capabilities.jwt && capabilities.jwt !== false) capabilityPlugins.push(jwt(capabilities.jwt))
+  if (capabilities.jwt) capabilityPlugins.push(jwt(capabilities.jwt))
   if (capabilities.mcp) {
     const { options: mcpOptions, cimd: cimdOptions } = capabilities.mcp
     if (!mcpOptions.resource || !mcpOptions.loginPage || !mcpOptions.consentPage) {
@@ -201,15 +201,15 @@ export function createRuntime(options: RuntimeOptions): {
     }
     capabilityPlugins.push(mcp(mcpOptions), cimd(cimdOptions))
   }
-  if (capabilities.deviceAuthorization && capabilities.deviceAuthorization !== false) {
+  if (capabilities.deviceAuthorization) {
     capabilityPlugins.push(deviceAuthorization(capabilities.deviceAuthorization))
   }
-  if (capabilities.bearer && capabilities.bearer !== false) capabilityPlugins.push(bearer(capabilities.bearer))
+  if (capabilities.bearer) capabilityPlugins.push(bearer(capabilities.bearer))
   if (capabilities.apiKey) {
     if (capabilities.apiKey.id !== "api-key") throw new Error("auth.capabilities.apiKey must be a native Better Auth api-key plugin")
     capabilityPlugins.push(capabilities.apiKey)
   }
-  if (capabilities.admin && capabilities.admin !== false) capabilityPlugins.push(betterAuthAdmin(capabilities.admin))
+  if (capabilities.admin) capabilityPlugins.push(betterAuthAdmin(capabilities.admin))
   const router = { ...applicationRouter, ...pluginRouters } as AnyRouter
   const { capabilities: _capabilities, ...betterAuthOptions } = options.auth
   void _capabilities
