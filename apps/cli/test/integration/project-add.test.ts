@@ -72,7 +72,12 @@ describe("project add command", () => {
         defaultBranch: repository.defaultBranch,
       },
       commitSha: "a".repeat(40),
-      configuration: { status: "valid", formatVersion: 1, pathCount: 3, aliasCount: 1 },
+      configuration: {
+        status: "valid",
+        formatVersion: 1,
+        pathCount: 3,
+        aliasCount: 1,
+      },
     })
     mockImportRepository.mockReset().mockResolvedValue({
       projectId: "project-id-1",
@@ -88,12 +93,18 @@ describe("project add command", () => {
 
   async function run(flags: string[] = []) {
     await projectAddCommand.parseAsync(
-      ["--organization", "acme-workspace", "--repository", "acme/storefront", ...flags],
+      [
+        "--organization",
+        "acme-workspace",
+        "--repository",
+        "acme/storefront",
+        ...flags,
+      ],
       { from: "user" }
     )
   }
 
-  it("searches installation pages, previews the inspected SHA, and imports that same SHA", async () => {
+  it("searches pages, previews the inspected SHA, and imports that same SHA", async () => {
     await run(["--yes", "--json"])
 
     expect(mockListRepositories).toHaveBeenNthCalledWith(1, {
@@ -151,10 +162,53 @@ describe("project add command", () => {
       message: expect.stringContaining("explicit confirmation"),
     })
     expect(mockImportRepository).not.toHaveBeenCalled()
+    expect(stderr.join("")).not.toContain("Import this repository?")
+  })
+
+  it("reports when the repository is outside this installation", async () => {
+    mockListRepositories.mockResolvedValue({
+      totalCount: 0,
+      page: 1,
+      perPage: 30,
+      repositories: [],
+    })
+
+    await run(["--yes", "--json"])
+
+    expect(JSON.parse(stdout.join(""))).toMatchObject({
+      ok: false,
+      message: expect.stringContaining(
+        "was not found in the organization's GitHub App installation"
+      ),
+    })
+    expect(mockInspectConfiguration).not.toHaveBeenCalled()
+    expect(mockImportRepository).not.toHaveBeenCalled()
+  })
+
+  it("rejects an invalid inspected configuration before asking to import", async () => {
+    mockInspectConfiguration.mockResolvedValue({
+      repository: {
+        id: repository.id,
+        fullName: repository.fullName,
+        defaultBranch: repository.defaultBranch,
+      },
+      commitSha: "a".repeat(40),
+      configuration: { status: "invalid" },
+    })
+
+    await run(["--yes", "--json"])
+
+    expect(JSON.parse(stdout.join(""))).toMatchObject({
+      ok: false,
+      message: expect.stringContaining("configuration is not valid"),
+    })
+    expect(mockImportRepository).not.toHaveBeenCalled()
   })
 
   it("stops when the configuration changed after inspection", async () => {
-    mockImportRepository.mockRejectedValue({ code: "GITHUB_PROJECT_CONFIG_CHANGED" })
+    mockImportRepository.mockRejectedValue({
+      code: "GITHUB_PROJECT_CONFIG_CHANGED",
+    })
 
     await run(["--yes", "--json"])
 

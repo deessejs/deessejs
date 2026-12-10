@@ -32,10 +32,10 @@ type ProjectAddOptions = {
   verbose?: boolean
 }
 
+type AuthenticatedClient = ReturnType<typeof createAuthenticatedORPCClient>
+type RepositoryOperations = AuthenticatedClient["githubApp"]["repositories"]
 type Inspection = Awaited<
-  ReturnType<
-    ReturnType<typeof createAuthenticatedORPCClient>["githubApp"]["repositories"]["inspectConfiguration"]
-  >
+  ReturnType<RepositoryOperations["inspectConfiguration"]>
 >
 
 const projectError = (error: unknown): CliError => {
@@ -98,8 +98,10 @@ const projectError = (error: unknown): CliError => {
       "The repository does not have a default branch.",
       "Set a default branch on GitHub, then retry."
     )
-  if (code === "GITHUB_REPOSITORIES_UNAVAILABLE" ||
-      code === "GITHUB_PROJECT_CONFIG_UNAVAILABLE")
+  if (
+    code === "GITHUB_REPOSITORIES_UNAVAILABLE" ||
+    code === "GITHUB_PROJECT_CONFIG_UNAVAILABLE"
+  )
     return new CliError(
       "network_error",
       "GitHub repository data could not be loaded.",
@@ -147,7 +149,7 @@ function confirmImport(): Promise<boolean> {
 }
 
 async function findRepository(
-  client: ReturnType<typeof createAuthenticatedORPCClient>,
+  client: AuthenticatedClient,
   organization: string,
   fullName: string
 ) {
@@ -273,7 +275,9 @@ export const projectAddCommand = command({
     }
   },
 })
-  .description("Import an existing GitHub repository as an organization project")
+  .description(
+    "Import an existing GitHub repository as an organization project"
+  )
   .requiredOption("--organization <slug>", "organization slug")
   .requiredOption("--repository <owner/name>", "GitHub repository")
   .option("--yes", "confirm and import without an interactive prompt")
