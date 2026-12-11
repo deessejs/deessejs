@@ -182,6 +182,7 @@
     "drizzle-orm": "catalog:",
     "postgres": "catalog:",
     "sharp": "catalog:",
+    "typescript": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {
@@ -191,7 +192,6 @@
     "@better-auth/drizzle-adapter": "catalog:",
     "auth": "catalog:",
     "oxlint": "catalog:",
-    "typescript": "catalog:",
     "vitest": "catalog:"
   }
 }

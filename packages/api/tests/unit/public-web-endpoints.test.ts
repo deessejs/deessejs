@@ -4,24 +4,24 @@ const publishedRegistry = vi.hoisted(() => ({
   list: vi.fn(async () => [] as Array<{
     $schema: "https://ui.shadcn.com/schema/registry-item.json"
     name: string
-    type: "registry:ui" | "registry:block"
+    type: "registry:ui" | "registry:component" | "registry:block"
     title: string
     description: string
     dependencies: string[]
     registryDependencies: string[]
     categories: string[]
-    files: Array<{ path: string; type: "registry:ui" | "registry:component" | "registry:lib" | "registry:hook" | "registry:file"; content: string; target?: string }>
+    files: Array<{ path: string; type: "registry:ui" | "registry:component" | "registry:lib" | "registry:hook" | "registry:file" | "registry:page" | "registry:block" | "registry:theme" | "registry:style" | "registry:base" | "registry:item"; content: string; target?: string }>
   }>),
   get: vi.fn(async () => null as null | {
     $schema: "https://ui.shadcn.com/schema/registry-item.json"
     name: string
-    type: "registry:ui" | "registry:block"
+    type: "registry:ui" | "registry:component" | "registry:block"
     title: string
     description: string
     dependencies: string[]
     registryDependencies: string[]
     categories: string[]
-    files: Array<{ path: string; type: "registry:ui" | "registry:component" | "registry:lib" | "registry:hook" | "registry:file"; content: string; target?: string }>
+    files: Array<{ path: string; type: "registry:ui" | "registry:component" | "registry:lib" | "registry:hook" | "registry:file" | "registry:page" | "registry:block" | "registry:theme" | "registry:style" | "registry:base" | "registry:item"; content: string; target?: string }>
   }),
 }))
 
@@ -34,12 +34,15 @@ import { testCoreClient } from "../fixtures/core-client.js"
 import { apiHost as api } from "../../src/host.js"
 import { serverEnv } from "@workspace/env/server"
 
+const publishedEntries = vi.fn(testCoreClient.designSystem.listPublishedDesignSystemEntries)
+
 const registryCore: CoreClient = {
   ...testCoreClient,
   designSystem: {
     ...testCoreClient.designSystem,
     listPublishedRegistryItems: publishedRegistry.list,
     getPublishedRegistryItem: publishedRegistry.get,
+    listPublishedDesignSystemEntries: publishedEntries,
   },
 }
 const registryApi = new Hono<ApiEnv>().basePath(API_BASE_PATH)
@@ -49,6 +52,7 @@ describe("public web HTTP endpoints", () => {
   beforeEach(() => {
     publishedRegistry.list.mockResolvedValue([])
     publishedRegistry.get.mockResolvedValue(null)
+    publishedEntries.mockResolvedValue([])
   })
 
   it("serves the shadcn registry index as JSON", async () => {
@@ -102,6 +106,38 @@ describe("public web HTTP endpoints", () => {
     const immutable = await registryApi.request(`${API_BASE_PATH}/r/versions/sections/notice-card/1.json`)
     expect(immutable.headers.get("cache-control")).toContain("immutable")
     expect((await immutable.json()).files).toHaveLength(2)
+  })
+
+  it("serves a one-file registry:component Component through component routes", async () => {
+    const item = {
+      $schema: "https://ui.shadcn.com/schema/registry-item.json" as const,
+      name: "call-to-action",
+      type: "registry:component" as const,
+      title: "Call to action",
+      description: "A one-file composition.",
+      dependencies: [],
+      registryDependencies: ["button"],
+      categories: ["marketing"],
+      files: [{ path: "registry/default/call-to-action.tsx", type: "registry:component" as const, target: "@components/call-to-action.tsx", content: "export function CallToAction() {}" }],
+    }
+    publishedRegistry.list.mockResolvedValue([item])
+    publishedRegistry.get.mockResolvedValue(item)
+    publishedEntries.mockResolvedValue([{
+      kind: "component",
+      slug: item.name,
+      name: item.name,
+      type: item.type,
+      version: 1,
+      metadata: { title: item.title, description: item.description, category: "marketing", tags: [], sortOrder: 1 },
+      registryItem: item,
+      previewPath: null,
+      contentDigest: "a".repeat(64),
+    }])
+    const catalogue = await registryApi.request(`${API_BASE_PATH}/r/design-system.json`)
+    expect((await catalogue.json()).items[0]).toMatchObject({ kind: "component", type: "registry:component" })
+    const current = await registryApi.request(`${API_BASE_PATH}/r/components/call-to-action.json`)
+    expect(current.status).toBe(200)
+    expect((await current.json()).type).toBe("registry:component")
   })
 
   it("serves the blog RSS with canonical links and cache headers", async () => {

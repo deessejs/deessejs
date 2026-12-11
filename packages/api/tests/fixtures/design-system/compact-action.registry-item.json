@@ -12,7 +12,7 @@
       "path": "registry/default/compact-action.tsx",
       "type": "registry:ui",
       "target": "@ui/compact-action.tsx",
-      "content": "import type { ComponentProps } from 'react'\n\nexport function CompactAction(props: ComponentProps<'button'>) {\n  return <button {...props} className=\"rounded-md px-3 py-2 text-sm\" />\n}\n"
+      "content": "type CompactActionProps = { disabled?: boolean; type?: 'button' | 'submit' | 'reset' }\n\nexport function CompactAction(props: CompactActionProps) {\n  return <button type={props.type} disabled={props.disabled} className=\"rounded-md px-3 py-2 text-sm\" />\n}\n"
     }
   ]
 }

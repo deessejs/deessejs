@@ -20,7 +20,7 @@ export default async function SectionsPage({
 }) {
   const query = (await searchParams).q?.trim().toLowerCase() ?? ""
   const publishedItems = (await getPublishedDesignSystemItems()).filter(
-    (item) => item.type === "registry:block"
+    (item) => item.kind === "section"
   )
   const dynamicItems = publishedItems.filter((item) =>
     `${item.title} ${item.description} ${item.name} ${item.categories.join(" ")}`
