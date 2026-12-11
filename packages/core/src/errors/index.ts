@@ -5,7 +5,10 @@ import {
 } from "@workspace/contracts/v1"
 import { z } from "zod"
 
-type CoreErrorFactory<S extends z.ZodType> = ErrorFactory<z.input<S>, z.output<S>>
+type CoreErrorFactory<S extends z.ZodType> = ErrorFactory<
+  Extract<z.input<S>, Record<string, unknown>>,
+  Extract<z.output<S>, Record<string, unknown>>
+>
 
 const rootFields = z.object({ failure: failureDescriptorSchema })
 const domainFields = rootFields.extend({ domain: z.literal("domain") })
