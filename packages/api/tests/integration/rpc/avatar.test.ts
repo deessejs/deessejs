@@ -203,6 +203,10 @@ describe.skipIf(!POSTGRES_READY)("avatar API integration", () => {
       stranger.cookie
     )
     expect(crossUserComplete.status).toBe(404)
+    expect(crossUserComplete.body.json).toMatchObject({
+      code: "AVATAR_UPLOAD_NOT_FOUND",
+      message: "Avatar upload was not found.",
+    })
 
     const avatar = await createdAvatar(owner)
     const objectId = lastPathSegment(avatar.imageUrl)
@@ -255,6 +259,10 @@ describe.skipIf(!POSTGRES_READY)("avatar API integration", () => {
       viewer.cookie
     )
     expect(deniedUpload.status).toBe(403)
+    expect(deniedUpload.body.json).toMatchObject({
+      code: "AVATAR_ACCESS_DENIED",
+      message: "Avatar access denied.",
+    })
 
     const avatar = await createdAvatar(owner, org.slug)
     const adminAvatar = await createdAvatar(admin, org.slug)
@@ -294,6 +302,7 @@ describe.skipIf(!POSTGRES_READY)("avatar API integration", () => {
     storageFake.failPut = true
     const failed = await rpc(["profile", "avatar", "complete"], { uploadId }, failingActor.cookie)
     expect(failed.status).toBe(500)
+    expect(failed.body.json).toMatchObject({ code: "INTERNAL_SERVER_ERROR" })
 
     const [uploadRow] = await db.select().from(storageUploads).where(eq(storageUploads.id, uploadId))
     const [objectRow] = await db.select().from(storageObjects).where(eq(storageObjects.id, uploadRow.objectId))
@@ -301,5 +310,40 @@ describe.skipIf(!POSTGRES_READY)("avatar API integration", () => {
     expect(uploadRow.state).toBe("delete_pending")
     expect(objectRow.state).toBe("delete_pending")
     expect(avatarRow).toBeUndefined()
+  })
+
+  it("answers a staged upload whose stored size differs with AVATAR_UPLOAD_INVALID", async () => {
+    const actor = await createActor()
+    const upload = await rpc(
+      ["profile", "avatar", "createUpload"],
+      { contentType: "image/png", byteSize: png.byteLength },
+      actor.cookie
+    )
+    expect(upload.status).toBe(200)
+    const { uploadId, uploadUrl } = upload.body.json as { uploadId: string; uploadUrl: string }
+    storageFake.objects.set(decodeURIComponent(lastPathSegment(uploadUrl)), Buffer.concat([png, Buffer.from([0])]))
+
+    const rejected = await rpc(["profile", "avatar", "complete"], { uploadId }, actor.cookie)
+    expect(rejected.status).toBe(400)
+    expect(rejected.body.json).toMatchObject({
+      code: "AVATAR_UPLOAD_INVALID",
+      message: "Avatar image is invalid.",
+    })
+  })
+
+  it("keeps an unsupported image on the generic redacted 500 path, as on main", async () => {
+    const actor = await createActor()
+    const upload = await rpc(
+      ["profile", "avatar", "createUpload"],
+      { contentType: "image/png", byteSize: png.byteLength },
+      actor.cookie
+    )
+    expect(upload.status).toBe(200)
+    const { uploadId, uploadUrl } = upload.body.json as { uploadId: string; uploadUrl: string }
+    storageFake.objects.set(decodeURIComponent(lastPathSegment(uploadUrl)), Buffer.alloc(png.byteLength))
+
+    const rejected = await rpc(["profile", "avatar", "complete"], { uploadId }, actor.cookie)
+    expect(rejected.status).toBe(500)
+    expect(rejected.body.json).toMatchObject({ code: "INTERNAL_SERVER_ERROR" })
   })
 })

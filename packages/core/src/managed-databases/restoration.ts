@@ -1,3 +1,4 @@
+import { CoreInternalError } from "../errors/index.js"
 import { randomUUID } from "node:crypto"
 import {
   abandonManagedDatabaseRestore,
@@ -152,7 +153,7 @@ async function startRestore(resource: ManagedDatabaseResource, userId: string, i
 }
 
 async function verifyRestore(resource: ManagedDatabaseResource, preparation: RestorePreparation) {
-  if (!resource.providerProjectId || !resource.providerBranchId) throw new Error("Stored Neon project metadata is incomplete")
+  if (!resource.providerProjectId || !resource.providerBranchId) throw new CoreInternalError("Stored Neon project metadata is incomplete")
   const exists = await neonProjectExists(resource.providerProjectId)
   let restoredBranches = exists ? await listNeonBranchIds(resource.providerProjectId, resource.providerBranchId) : null
   if (!exists && preparation.recoveryExpired) throw new RestoreExpiredUncertainError("Recovery expired and project activity is unconfirmed")
@@ -169,11 +170,11 @@ async function verifyRestore(resource: ManagedDatabaseResource, preparation: Res
     preparation.claimUpdatedAt = postStarted.updatedAt
     restoredBranches = await recoverNeonProject(resource.providerProjectId)
   }
-  if (!restoredBranches?.includes(resource.providerBranchId)) throw new Error("The stored Neon branch was not present after recovery")
+  if (!restoredBranches?.includes(resource.providerBranchId)) throw new CoreInternalError("The stored Neon branch was not present after recovery")
   const credentials = await listManagedDatabaseCredentials({ databaseId: resource.id, purposes: ["application", "application_unpooled"] })
   const runtimeCredential = credentials.find((credential) => credential.purpose === "application")
   const migrationCredential = credentials.find((credential) => credential.purpose === "application_unpooled")
-  if (!runtimeCredential || !migrationCredential) throw new Error("Stored Neon connections are incomplete")
+  if (!runtimeCredential || !migrationCredential) throw new CoreInternalError("Stored Neon connections are incomplete")
   await Promise.all([
     listDatabaseSchemas(decryptDatabaseUri(runtimeCredential.encryptedUri)),
     listDatabaseSchemas(decryptDatabaseUri(migrationCredential.encryptedUri)),

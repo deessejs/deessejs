@@ -15,7 +15,7 @@ import {
   type RunningEvent,
 } from "@/output/lifecycle.js"
 import { printJson } from "@/output/index.js"
-import { CliError } from "@/errors/index.js"
+import { isCliError, exitCode } from "@/errors/index.js"
 import { createAuthenticatedORPCClient, orpc } from "@/api/client.js"
 import { signedInToken } from "@/commands/organization/shared.js"
 
@@ -127,7 +127,7 @@ export function command<A extends unknown[], S, F, C, P>(
         advance("failure")
         io.stop()
         render(output.failure, { kind: "rejection", error })
-        process.exitCode = error instanceof CliError ? error.exitCode() : 1
+        process.exitCode = isCliError(error) ? exitCode() : 1
         return
       }
       advance(outcome.status)

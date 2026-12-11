@@ -36,6 +36,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@deessejs/errors": "catalog:",
     "@better-auth/drizzle-adapter": "catalog:",
     "@better-auth/mcp": "catalog:",
     "@orpc/client": "catalog:",

@@ -1,7 +1,7 @@
 import { ORPCError } from "@orpc/client"
 import { describe, it, expect } from "vitest"
 
-import { networkError } from "../../src/errors/index.js"
+import { isCliError, networkError } from "../../src/errors/index.js"
 import { normaliseError } from "../../src/api/index.js"
 
 /**
@@ -24,8 +24,10 @@ describe("normaliseError", () => {
     const result = normaliseError(e)
     expect(result).toBeInstanceOf(Error)
     expect(result.name).toBe("CliError")
-    expect((result as { code: string }).code).toBe("network_error")
-    expect((result as { hint?: string }).hint).toBe("fetch failed")
+    expect(isCliError(result)).toBe(true)
+    if (!isCliError(result)) throw new Error("expected a CLI error")
+    expect(result.fields.code).toBe("network_error")
+    expect(result.fields.hint).toBe("fetch failed")
   })
 
   it("propagates an ORPCError unchanged", () => {
@@ -71,6 +73,8 @@ describe("normaliseError", () => {
     // dependency explicit so a refactor that drops networkError would
     // surface here.
     const e = networkError("x")
-    expect(e.code).toBe("network_error")
+    expect(isCliError(e)).toBe(true)
+    if (!isCliError(e)) throw new Error("expected a CLI error")
+    expect(e.fields.code).toBe("network_error")
   })
 })

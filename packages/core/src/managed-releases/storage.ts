@@ -1,3 +1,4 @@
+import { CoreInternalError } from "../errors/index.js"
 import { createR2Storage } from "@workspace/storage"
 import { serverEnv } from "@workspace/env/server"
 
@@ -6,7 +7,7 @@ let stores: ReleaseStores | undefined
 let injectedStores: ReleaseStores | undefined
 
 function requireStorageValue(value: string | undefined): string {
-  if (!value) throw new Error("Managed template release storage is not configured.")
+  if (!value) throw new CoreInternalError("Managed template release storage is not configured.")
   return value
 }
 

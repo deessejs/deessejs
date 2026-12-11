@@ -1,4 +1,4 @@
-import { CliError } from "@/errors/index.js"
+import { makeCliError, type CliError } from "@/errors/index.js"
 
 /**
  * Build a parse_error. The default message describes a generic
@@ -9,4 +9,4 @@ import { CliError } from "@/errors/index.js"
 export const parseError = (
   detail: string,
   message: string = "templates endpoint returned malformed data"
-): CliError => new CliError("parse_error", message, detail)
+): CliError => makeCliError("parse_error", message, detail)

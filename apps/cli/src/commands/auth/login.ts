@@ -55,7 +55,7 @@ const output = commandOutput<
   rejection: {
     json: (e) => {
       const err = cliError(e)
-      return json({ ok: false, code: err.code, message: err.message })
+      return json({ ok: false, code: err.fields.code, message: err.message })
     },
     text: (e) => diagnostic(formatError(cliError(e))),
   },

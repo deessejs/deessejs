@@ -1,3 +1,4 @@
+import { CoreInternalError } from "../../errors/index.js"
 import {
   createCipheriv,
   createDecipheriv,
@@ -26,10 +27,10 @@ const DEFAULT_ACCESS_TOKEN_TTL_SECONDS = 8 * 60 * 60
 
 function encryptionKey(): Buffer {
   const value = serverEnv.GITHUB_APP_TOKEN_ENCRYPTION_KEY
-  if (!value) throw new Error("GitHub token encryption key is not configured")
+  if (!value) throw new CoreInternalError("GitHub token encryption key is not configured")
   const key = Buffer.from(value, "base64")
   if (key.length !== 32) {
-    throw new Error("GitHub token encryption key must contain 32 bytes")
+    throw new CoreInternalError("GitHub token encryption key must contain 32 bytes")
   }
   return key
 }
@@ -53,10 +54,10 @@ export function decryptGitHubToken(encrypted: string): string {
   const [version, ivValue, tagValue, ciphertextValue, extra] =
     encrypted.split(".")
   if (version !== "v1") {
-    throw new Error("Stored GitHub token has an unsupported format")
+    throw new CoreInternalError("Stored GitHub token has an unsupported format")
   }
   if (!ivValue || !tagValue || !ciphertextValue || extra !== undefined) {
-    throw new Error("Stored GitHub token has an unsupported format")
+    throw new CoreInternalError("Stored GitHub token has an unsupported format")
   }
   const decipher = createDecipheriv(
     "aes-256-gcm",
@@ -73,7 +74,7 @@ export function decryptGitHubToken(encrypted: string): string {
 async function readTokenResponse(response: Response) {
   const parsed = githubTokenResponse.safeParse(await response.json())
   if (!response.ok || !parsed.success || !parsed.data.access_token) {
-    throw new Error("GitHub OAuth token request failed")
+    throw new CoreInternalError("GitHub OAuth token request failed")
   }
   return parsed.data
 }
@@ -84,7 +85,7 @@ export async function exchangeGitHubAuthorizationCode(input: {
   redirectUri: string
 }) {
   if (!serverEnv.GITHUB_APP_CLIENT_ID || !serverEnv.GITHUB_APP_CLIENT_SECRET) {
-    throw new Error("GitHub App OAuth credentials are not configured")
+    throw new CoreInternalError("GitHub App OAuth credentials are not configured")
   }
   const body = new URLSearchParams({
     client_id: serverEnv.GITHUB_APP_CLIENT_ID,
@@ -114,10 +115,10 @@ export async function fetchGitHubUser(accessToken: string) {
     },
     cache: "no-store",
   })
-  if (!response.ok) throw new Error("GitHub user profile could not be fetched")
+  if (!response.ok) throw new CoreInternalError("GitHub user profile could not be fetched")
   const parsed = githubUserProfile.safeParse(await response.json())
   if (!parsed.success)
-    throw new Error("GitHub returned an invalid user profile")
+    throw new CoreInternalError("GitHub returned an invalid user profile")
   return parsed.data
 }
 
@@ -154,7 +155,7 @@ export async function getGitHubUserAccessToken(
   userId: string
 ): Promise<string> {
   const connection = await findGitHubUserConnection(userId)
-  if (!connection) throw new Error("GitHub account is not connected")
+  if (!connection) throw new CoreInternalError("GitHub account is not connected")
 
   const now = Date.now()
   if (
@@ -173,12 +174,12 @@ export async function getGitHubUserAccessToken(
     !clientId ||
     !clientSecret
   ) {
-    throw new Error(
+    throw new CoreInternalError(
       "GitHub authorization expired. Reconnect your GitHub account."
     )
   }
   if (existingRefreshExpiresAt.getTime() <= now) {
-    throw new Error(
+    throw new CoreInternalError(
       "GitHub authorization expired. Reconnect your GitHub account."
     )
   }

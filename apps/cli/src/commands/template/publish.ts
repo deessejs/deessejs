@@ -9,7 +9,7 @@ import {
   type Invocation,
   messageOf,
 } from "@/output/lifecycle.js"
-import { CliError } from "@/errors/index.js"
+import { isCliError } from "@/errors/index.js"
 import { formatError } from "@/output/index.js"
 import { publishManagedRelease } from "@/utils/publish-release.js"
 
@@ -44,7 +44,7 @@ const output = commandOutput<
       }),
     text: (e) =>
       diagnostic(
-        e instanceof CliError ? formatError(e) : "Error: " + messageOf(e)
+        isCliError(e) ? formatError(e) : "Error: " + messageOf(e)
       ),
   },
 })

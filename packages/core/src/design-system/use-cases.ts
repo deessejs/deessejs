@@ -28,6 +28,13 @@ import {
   parseFirstPartyRegistryDependency,
   parseDesignSystemDraft,
 } from "./manifest.js"
+import {
+  createFailureDescriptor,
+  DesignSystemAccessDeniedError,
+  DesignSystemConflictError,
+  DesignSystemInputInvalidError,
+  DesignSystemNotFoundError,
+} from "../errors/index.js"
 
 export type DesignSystemUseCaseErrorCode =
   | "forbidden"
@@ -35,26 +42,35 @@ export type DesignSystemUseCaseErrorCode =
   | "conflict"
   | "bad-request"
 
-export class DesignSystemUseCaseError extends Error {
-  constructor(
-    readonly code: DesignSystemUseCaseErrorCode,
-    message?: string
-  ) {
-    super(message ?? code)
-    this.name = "DesignSystemUseCaseError"
-  }
+export function DesignSystemUseCaseError(
+  code: DesignSystemUseCaseErrorCode,
+  message?: string,
+) {
+  const category = code === "forbidden" ? "forbidden"
+    : code === "not-found" ? "not-found"
+      : code === "conflict" ? "conflict" : "bad-request"
+  const failure = createFailureDescriptor({
+    id: `design-system.${code}`,
+    category,
+    safeMessage: message ?? code,
+  })
+  const fields = { failure, domain: "domain" as const, family: "design-system" as const }
+  if (code === "forbidden") return DesignSystemAccessDeniedError({ ...fields, code: "DESIGN_SYSTEM_ACCESS_DENIED" })
+  if (code === "not-found") return DesignSystemNotFoundError({ ...fields, code: "DESIGN_SYSTEM_NOT_FOUND" })
+  if (code === "conflict") return DesignSystemConflictError({ ...fields, code: "DESIGN_SYSTEM_CONFLICT" })
+  return DesignSystemInputInvalidError({ ...fields, code: "DESIGN_SYSTEM_INPUT_INVALID" })
 }
 
 async function requireGlobalAdmin(actorId: string): Promise<void> {
   if (!(await isGlobalAdmin(actorId)))
-    throw new DesignSystemUseCaseError("forbidden")
+    throw DesignSystemUseCaseError("forbidden")
 }
 
 function parseDraft(value: unknown): DesignSystemDraftInputV1 {
   try {
     return parseDesignSystemDraft(value)
   } catch (error) {
-    throw new DesignSystemUseCaseError(
+    throw DesignSystemUseCaseError(
       "bad-request",
       error instanceof Error ? error.message : "Invalid registry item."
     )
@@ -94,7 +110,7 @@ async function visitRegistryDependency(
     for (const address of addresses) {
       const dependencyItem = await getPublishedRegistryItem(address)
       if (!dependencyItem) {
-        throw new DesignSystemUseCaseError("bad-request", `Published registry dependency ${address.key} was not found.`)
+        throw DesignSystemUseCaseError("bad-request", `Published registry dependency ${address.key} was not found.`)
       }
       assertDependencyKind(dependencyItem, address.kind, address.key)
       await visitRegistryDependency(dependencyItem, address.key, depth + 1, graph)
@@ -106,13 +122,13 @@ async function visitRegistryDependency(
 
 function assertDependencyCycle(key: string, active: string[]): void {
   if (active.includes(key)) {
-    throw new DesignSystemUseCaseError("bad-request", `Registry dependency cycle: ${[...active, key].join(" -> ")}.`)
+    throw DesignSystemUseCaseError("bad-request", `Registry dependency cycle: ${[...active, key].join(" -> ")}.`)
   }
 }
 
 function assertDependencyBounds(depth: number, visitedCount: number): void {
-  if (depth > 8) throw new DesignSystemUseCaseError("bad-request", "Registry dependencies cannot exceed eight items of depth.")
-  if (visitedCount >= 64) throw new DesignSystemUseCaseError("bad-request", "Registry dependencies cannot exceed 64 unique items.")
+  if (depth > 8) throw DesignSystemUseCaseError("bad-request", "Registry dependencies cannot exceed eight items of depth.")
+  if (visitedCount >= 64) throw DesignSystemUseCaseError("bad-request", "Registry dependencies cannot exceed 64 unique items.")
 }
 
 function addDependencyTargets(item: RegistryItem, targets: Set<string>): void {
@@ -120,7 +136,7 @@ function addDependencyTargets(item: RegistryItem, targets: Set<string>): void {
     if (!file.target) continue
     const target = file.target.normalize("NFC")
     if (targets.has(target)) {
-      throw new DesignSystemUseCaseError("bad-request", `Registry dependency target collision at ${target}.`)
+      throw DesignSystemUseCaseError("bad-request", `Registry dependency target collision at ${target}.`)
     }
     targets.add(target)
   }
@@ -130,14 +146,14 @@ function parseDependencyAddress(value: string): ReturnType<typeof parseFirstPart
   try {
     return parseFirstPartyRegistryDependency(value)
   } catch (error) {
-    throw new DesignSystemUseCaseError("bad-request", error instanceof Error ? error.message : "Invalid registry dependency.")
+    throw DesignSystemUseCaseError("bad-request", error instanceof Error ? error.message : "Invalid registry dependency.")
   }
 }
 
 function assertDependencyKind(item: RegistryItem, expected: "component" | "section", key: string): void {
   const actual = item.type === "registry:block" ? "section" : "component"
   if (actual !== expected) {
-    throw new DesignSystemUseCaseError("bad-request", `Published registry dependency ${key} has a kind mismatch.`)
+    throw DesignSystemUseCaseError("bad-request", `Published registry dependency ${key} has a kind mismatch.`)
   }
 }
 
@@ -150,10 +166,10 @@ function mapWriteStatus(
     | "version-not-found"
     | "not-reviewed"
 ): never {
-  if (status === "forbidden") throw new DesignSystemUseCaseError("forbidden")
+  if (status === "forbidden") throw DesignSystemUseCaseError("forbidden")
   if (status === "not-found" || status === "version-not-found")
-    throw new DesignSystemUseCaseError("not-found")
-  throw new DesignSystemUseCaseError(
+    throw DesignSystemUseCaseError("not-found")
+  throw DesignSystemUseCaseError(
     "conflict",
     status === "stale-draft"
       ? "The draft changed. Validate and publish the current revision."
@@ -203,7 +219,7 @@ export async function getAdminDesignSystemItem(
 ) {
   await requireGlobalAdmin(actorId)
   const row = await getDesignSystemItem(itemId)
-  if (!row) throw new DesignSystemUseCaseError("not-found")
+  if (!row) throw DesignSystemUseCaseError("not-found")
   return {
     item: row.item,
     draft: row.draft
@@ -249,7 +265,7 @@ export async function createAdminDesignSystemDraft(
     Object.keys(ITEMS.blocks).includes(draft.slug) ||
     RESERVED_DESIGN_SYSTEM_SLUGS.has(draft.slug)
   ) {
-    throw new DesignSystemUseCaseError(
+    throw DesignSystemUseCaseError(
       "conflict",
       "This slug is already used by the static registry catalogue."
     )
@@ -267,7 +283,7 @@ export async function createAdminDesignSystemDraft(
   })
   if (result.status === "forbidden") mapWriteStatus(result.status)
   if (result.status === "duplicate")
-    throw new DesignSystemUseCaseError(
+    throw DesignSystemUseCaseError(
       "conflict",
       "An item with this slug already exists."
     )
@@ -292,7 +308,7 @@ export async function saveAdminDesignSystemDraft(
 ) {
   await requireGlobalAdmin(actorId)
   const identity = await getDesignSystemItemIdentity(input.itemId)
-  if (!identity) throw new DesignSystemUseCaseError("not-found")
+  if (!identity) throw DesignSystemUseCaseError("not-found")
   const draft = parseDraft({
     kind: identity.kind,
     slug: identity.slug,
@@ -303,7 +319,7 @@ export async function saveAdminDesignSystemDraft(
   await validateRegistryDependencyGraph(draft.registryItem)
   if (draft.previewImageObjectId) {
     const image = await getDesignSystemImageObject({ itemId: input.itemId, objectId: draft.previewImageObjectId })
-    if (!image) throw new DesignSystemUseCaseError("bad-request", "The preview image is not a completed upload owned by this item.")
+    if (!image) throw DesignSystemUseCaseError("bad-request", "The preview image is not a completed upload owned by this item.")
   }
   const contentDigest = designSystemContentDigest(draft)
   const result = await saveDesignSystemDraft({
@@ -318,7 +334,7 @@ export async function saveAdminDesignSystemDraft(
   })
   if (result.status === "forbidden") mapWriteStatus(result.status)
   if (result.status === "stale")
-    throw new DesignSystemUseCaseError(
+    throw DesignSystemUseCaseError(
       "conflict",
       "The draft revision changed. Reload before saving."
     )
@@ -334,9 +350,9 @@ export async function validateAdminDesignSystemDraft(
 ) {
   await requireGlobalAdmin(actorId)
   const row = await getDesignSystemItem(input.itemId)
-  if (!row) throw new DesignSystemUseCaseError("not-found")
+  if (!row) throw DesignSystemUseCaseError("not-found")
   if (!row.draft || row.draft.revision !== input.expectedRevision) {
-    throw new DesignSystemUseCaseError(
+    throw DesignSystemUseCaseError(
       "conflict",
       "The draft revision changed. Reload before reviewing."
     )
@@ -351,11 +367,11 @@ export async function validateAdminDesignSystemDraft(
   await validateRegistryDependencyGraph(draft.registryItem)
   if (draft.previewImageObjectId) {
     const image = await getDesignSystemImageObject({ itemId: input.itemId, objectId: draft.previewImageObjectId })
-    if (!image) throw new DesignSystemUseCaseError("bad-request", "The preview image is not a completed upload owned by this item.")
+    if (!image) throw DesignSystemUseCaseError("bad-request", "The preview image is not a completed upload owned by this item.")
   }
   const contentDigest = designSystemContentDigest(draft)
   if (contentDigest !== row.draft.contentDigest) {
-    throw new DesignSystemUseCaseError(
+    throw DesignSystemUseCaseError(
       "conflict",
       "The draft digest is inconsistent. Save it again before reviewing."
     )
@@ -375,7 +391,7 @@ export async function reviewAdminDesignSystemDraft(
 ) {
   const validated = await validateAdminDesignSystemDraft(actorId, input)
   if (validated.contentDigest !== input.contentDigest) {
-    throw new DesignSystemUseCaseError("conflict", "The reviewed digest does not match the saved draft.")
+    throw DesignSystemUseCaseError("conflict", "The reviewed digest does not match the saved draft.")
   }
   const result = await createDesignSystemReview({
     actorId,
@@ -384,7 +400,7 @@ export async function reviewAdminDesignSystemDraft(
   })
   if (result.status === "forbidden") mapWriteStatus(result.status)
   if (result.status === "not-found") mapWriteStatus(result.status)
-  if (result.status === "stale") throw new DesignSystemUseCaseError("conflict", "The draft changed before the review was recorded.")
+  if (result.status === "stale") throw DesignSystemUseCaseError("conflict", "The draft changed before the review was recorded.")
   return { ...result, reviewedAt: result.reviewedAt.toISOString() }
 }
 
@@ -403,7 +419,7 @@ export async function publishAdminDesignSystemDraft(
     expectedRevision: input.expectedRevision,
   })
   if (reviewed.contentDigest !== input.contentDigest) {
-    throw new DesignSystemUseCaseError(
+    throw DesignSystemUseCaseError(
       "conflict",
       "The reviewed content digest does not match the current draft."
     )

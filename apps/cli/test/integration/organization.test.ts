@@ -433,7 +433,7 @@ describe("organization commands", () => {
         "org_private",
         "tok_org_test"
       )
-    ).rejects.toMatchObject({ code: "organization_not_found" })
+    ).rejects.toMatchObject({ fields: { code: "organization_not_found" } })
   })
 
   it("creates through the authenticated provisioning client with a proposed slug", async () => {
@@ -738,11 +738,11 @@ describe("organization commands", () => {
       organizationErrorFromCode("TEMPLATE_GITHUB_SOURCE_INVALID")?.message
     ).toContain("public GitHub")
     expect(
-      organizationErrorFromCode("TEMPLATE_GITHUB_FETCH_FAILED")?.code
+      organizationErrorFromCode("TEMPLATE_GITHUB_FETCH_FAILED")?.fields.code
     ).toBe("network_error")
-    expect(organizationErrorFromCode("ORGANIZATION_ACCESS_DENIED")?.code).toBe(
-      "organization_not_found"
-    )
+    expect(
+      organizationErrorFromCode("ORGANIZATION_ACCESS_DENIED")?.fields.code
+    ).toBe("organization_not_found")
   })
 
   it("parses repeated labels when add options precede the organization slug", async () => {

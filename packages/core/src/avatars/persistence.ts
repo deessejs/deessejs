@@ -2,6 +2,7 @@ import { deleteAvatarObjectRow, deleteAvatarStorageObject as deleteAvatarStorage
 import { deleteAvatarUploadRow, listExpiredAvatarObjects as listExpiredAvatarObjectsRows, listExpiredAvatarUploads as listExpiredAvatarUploadsRows, markAvatarObjectForCleanupNow, markAvatarUploadForCleanup } from "@workspace/database/queries/avatars/cleanup"
 import { findOrganizationAvatar as findOrganizationAvatarRow, findUserAvatar as findUserAvatarRow, withAvatarPromotionTransaction, removeOrganizationAvatarReference, removeUserAvatarReference } from "@workspace/database/queries/avatars/references"
 import { hasManagingRole } from "@workspace/auth/organization/roles"
+import { createAvatarAccessDeniedError, createAvatarUploadNotFoundError } from "../errors/index.js"
 
 export interface AvatarUpload {
   id: string
@@ -24,10 +25,10 @@ export async function getAvatarUpload(input: { uploadId: string; userId: string;
 export async function getAvatarObjectKey(objectId: string): Promise<{ objectKey: string } | null> { return findAvatarObjectKey(objectId) }
 export async function promoteAvatarUpload(input: { target: { kind: "user"; userId: string } | { kind: "organization"; organizationId: string; userId: string }; uploadId: string; objectId: string; byteSize: number; verifiedAt: Date }): Promise<void> {
   return withAvatarPromotionTransaction(async (transaction) => {
-    if (!(await transaction.lockPendingUpload(input.uploadId))) throw new Error("AVATAR_UPLOAD_NOT_FOUND")
+    if (!(await transaction.lockPendingUpload(input.uploadId))) throw createAvatarUploadNotFoundError()
     if (input.target.kind === "organization") {
       const role = await transaction.lockOrganizationRole(input.target.userId, input.target.organizationId)
-      if (!role || !hasManagingRole(role)) throw new Error("AVATAR_ACCESS_DENIED")
+      if (!role || !hasManagingRole(role)) throw createAvatarAccessDeniedError()
     }
     await transaction.promote({
       target: input.target.kind === "user"

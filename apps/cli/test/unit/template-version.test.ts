@@ -64,7 +64,7 @@ describe("local template version bump", () => {
     await expect(
       bumpLocalTemplateVersion(directory, release)
     ).rejects.toMatchObject({
-      hint: expect.stringContaining("cannot be incremented"),
+      fields: { hint: expect.stringContaining("cannot be incremented") },
     })
     await expect(readFile(join(directory, "deesse-template.json"))).resolves.toEqual(before)
   })
@@ -75,7 +75,9 @@ describe("local template version bump", () => {
     await expect(
       bumpLocalTemplateVersion(directory, "patch")
     ).rejects.toMatchObject({
-      hint: expect.stringContaining('cannot read "deesse-template.json"'),
+      fields: {
+        hint: expect.stringContaining('cannot read "deesse-template.json"'),
+      },
     })
   })
 })

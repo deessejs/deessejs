@@ -268,8 +268,9 @@ describe("organization template init output", () => {
       },
       directRepository: null,
     })
+    const { makeCliError } = await import("../../src/errors/index.js")
     resolveManagedTemplateInstallationPlan.mockRejectedValue(
-      new (await import("../../src/errors/index.js")).CliError(
+      makeCliError(
         "template_invalid",
         "Paid template unavailable",
         "the active organization must have a Pro subscription and an assigned seat for your account"
@@ -303,8 +304,9 @@ describe("organization template init output", () => {
       },
       directRepository: null,
     })
+    const { makeCliError } = await import("../../src/errors/index.js")
     getActiveOrganizationId.mockRejectedValue(
-      new (await import("../../src/errors/index.js")).CliError(
+      makeCliError(
         "auth_required",
         "Your CLI session has expired."
       )

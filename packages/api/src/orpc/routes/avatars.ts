@@ -34,26 +34,6 @@ const uploadInput = AvatarUploadRequestV1
 const uploadOutput = AvatarUploadResponseV1
 const avatarOutput = AvatarImageV1
 
-const rethrowAvatarError = (
-  error: unknown,
-  errors: {
-    AVATAR_UPLOAD_INVALID: () => Error
-    AVATAR_UPLOAD_NOT_FOUND: () => Error
-    AVATAR_ACCESS_DENIED: () => Error
-  }
-): never => {
-  if (error instanceof Error && error.message === "AVATAR_UPLOAD_INVALID") {
-    throw errors.AVATAR_UPLOAD_INVALID()
-  }
-  if (error instanceof Error && error.message === "AVATAR_UPLOAD_NOT_FOUND") {
-    throw errors.AVATAR_UPLOAD_NOT_FOUND()
-  }
-  if (error instanceof Error && error.message === "AVATAR_ACCESS_DENIED") {
-    throw errors.AVATAR_ACCESS_DENIED()
-  }
-  throw error
-}
-
 const get = base
   .errors(avatarErrors)
   .use(authGuard)
@@ -67,35 +47,27 @@ const createUpload = base
   .errors(avatarErrors)
   .use(authGuard)
   .output(uploadOutput)
-  .handler(async ({ context, input, errors }) => {
-    try {
-      return await context.core.avatars.createAvatarUpload(
-        { kind: "user", userId: context.user.id },
-        input.contentType,
-        input.byteSize,
-        getAvatarStorage
-      )
-    } catch (error) {
-      return rethrowAvatarError(error, errors)
-    }
-  })
+  .handler(({ context, input }) =>
+    context.core.avatars.createAvatarUpload(
+      { kind: "user", userId: context.user.id },
+      input.contentType,
+      input.byteSize,
+      getAvatarStorage
+    )
+  )
 
 const complete = base
   .input(AvatarCompleteRequestV1)
   .errors(avatarErrors)
   .use(authGuard)
   .output(AvatarCompleteResponseV1)
-  .handler(async ({ context, input, errors }) => {
-    try {
-      const avatar = await context.core.avatars.completeAvatarUpload(
-        { kind: "user", userId: context.user.id },
-        input.uploadId,
-        getAvatarStorage
-      )
-      return { imageUrl: avatarImageUrl(avatar.objectId) }
-    } catch (error) {
-      return rethrowAvatarError(error, errors)
-    }
+  .handler(async ({ context, input }) => {
+    const avatar = await context.core.avatars.completeAvatarUpload(
+      { kind: "user", userId: context.user.id },
+      input.uploadId,
+      getAvatarStorage
+    )
+    return { imageUrl: avatarImageUrl(avatar.objectId) }
   })
 
 const remove = base
@@ -135,20 +107,16 @@ const organizationCreateUpload = base
     if (!organization || !hasManagingRole(organization.role)) {
       throw errors.AVATAR_ACCESS_DENIED()
     }
-    try {
-      return await context.core.avatars.createAvatarUpload(
-        {
-          kind: "organization",
-          organizationId: organization.id,
-          userId: context.user.id,
-        },
-        input.contentType,
-        input.byteSize,
-        getAvatarStorage
-      )
-    } catch (error) {
-      return rethrowAvatarError(error, errors)
-    }
+    return context.core.avatars.createAvatarUpload(
+      {
+        kind: "organization",
+        organizationId: organization.id,
+        userId: context.user.id,
+      },
+      input.contentType,
+      input.byteSize,
+      getAvatarStorage
+    )
   })
 
 const organizationComplete = base
@@ -166,20 +134,16 @@ const organizationComplete = base
     if (!organization || !hasManagingRole(organization.role)) {
       throw errors.AVATAR_ACCESS_DENIED()
     }
-    try {
-      const avatar = await context.core.avatars.completeAvatarUpload(
-        {
-          kind: "organization",
-          organizationId: organization.id,
-          userId: context.user.id,
-        },
-        input.uploadId,
-        getAvatarStorage
-      )
-      return { imageUrl: avatarImageUrl(avatar.objectId) }
-    } catch (error) {
-      return rethrowAvatarError(error, errors)
-    }
+    const avatar = await context.core.avatars.completeAvatarUpload(
+      {
+        kind: "organization",
+        organizationId: organization.id,
+        userId: context.user.id,
+      },
+      input.uploadId,
+      getAvatarStorage
+    )
+    return { imageUrl: avatarImageUrl(avatar.objectId) }
   })
 
 const organizationRemove = base

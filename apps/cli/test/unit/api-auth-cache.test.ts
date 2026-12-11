@@ -43,6 +43,7 @@ vi.mock("@workspace/contracts/v1", () => {
     safeParse: (value: unknown) => ({ success: true, data: value }),
   }
   return {
+    failureDescriptorSchema: { parse: (value: unknown) => value },
     CommunityTemplateV1: schema,
     CommunityTemplatesListResponseV1: schema,
     TemplateV1: schema,

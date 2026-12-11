@@ -1,3 +1,7 @@
+import {
+  CoreInternalError,
+  createManagedReleaseArchiveInvalidError,
+} from "../errors/index.js"
 import { createHash } from "node:crypto"
 import { Readable } from "node:stream"
 import {
@@ -8,10 +12,6 @@ import {
   finalizeManagedReleaseUpload,
   type ManagedReleaseUpload,
 } from "./persistence.js"
-
-export class ManagedReleaseArchiveValidationError extends Error {
-  constructor(readonly reason: "digest" | "descriptor") { super(reason) }
-}
 
 type ReleaseObjectStore = {
   getObject(key: string): Promise<{ body: Readable | undefined }>
@@ -26,13 +26,13 @@ type ReleaseObjectStore = {
 }
 
 async function readArchive(body: Readable | undefined): Promise<Uint8Array> {
-  if (!body) throw new Error("The uploaded archive is missing.")
+  if (!body) throw new CoreInternalError("The uploaded archive is missing.")
   const chunks: Buffer[] = []
   let size = 0
   for await (const chunk of body) {
     const bytes = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk as Uint8Array)
     size += bytes.byteLength
-    if (size > MAX_MANAGED_ARCHIVE_BYTES) throw new Error("The uploaded archive exceeds the limit.")
+    if (size > MAX_MANAGED_ARCHIVE_BYTES) throw new CoreInternalError("The uploaded archive exceeds the limit.")
     chunks.push(bytes)
   }
   return new Uint8Array(Buffer.concat(chunks))
@@ -49,7 +49,7 @@ export async function finalizeManagedReleaseUploadFromStaging(input: {
   const bytes = await readArchive(staged.body)
   const digest = createHash("sha256").update(bytes).digest("hex")
   if (bytes.byteLength !== input.upload.archiveSize || digest !== input.upload.digest) {
-    throw new ManagedReleaseArchiveValidationError("digest")
+    throw createManagedReleaseArchiveInvalidError("digest")
   }
   const inspected = await inspectManagedReleaseArchive({
     archive: bytes,
@@ -57,7 +57,7 @@ export async function finalizeManagedReleaseUploadFromStaging(input: {
     version: input.upload.version,
   })
   if (inspected.descriptorDigest !== input.upload.descriptorDigest) {
-    throw new ManagedReleaseArchiveValidationError("descriptor")
+    throw createManagedReleaseArchiveInvalidError("descriptor")
   }
 
   const sealedKeys: string[] = []

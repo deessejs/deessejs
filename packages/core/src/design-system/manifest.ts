@@ -1,3 +1,4 @@
+import { CoreInternalError } from "../errors/index.js"
 import { createHash } from "node:crypto"
 import { serverEnv } from "@workspace/env/server"
 import { validateDesignSystemImportGraph } from "./import-graph.js"
@@ -19,13 +20,13 @@ export function parseDesignSystemDraft(value: unknown): DraftInput {
 }
 
 function assertDraftMetadata(input: DraftInput): void {
-  if (input.registryItem.name !== input.slug) throw new Error("Registry item name must match the item slug.")
+  if (input.registryItem.name !== input.slug) throw new CoreInternalError("Registry item name must match the item slug.")
   if (input.registryItem.title !== input.metadata.title || input.registryItem.description !== input.metadata.description) {
-    throw new Error("Registry item title and description must match the version metadata.")
+    throw new CoreInternalError("Registry item title and description must match the version metadata.")
   }
   const categories = [input.metadata.category, ...input.metadata.tags]
   if (JSON.stringify(input.registryItem.categories) !== JSON.stringify(categories)) {
-    throw new Error("Registry item categories must match the version category and tags.")
+    throw new CoreInternalError("Registry item categories must match the version category and tags.")
   }
 }
 
@@ -34,14 +35,14 @@ function assertRegistryKind(input: DraftInput): void {
     ? new Set(["registry:ui", "registry:component"])
     : new Set(["registry:block"])
   if (!allowedTypes.has(input.registryItem.type)) {
-    throw new Error("Registry item type does not match the item kind.")
+    throw new CoreInternalError("Registry item type does not match the item kind.")
   }
 }
 
 function assertDependencyProfile(input: DraftInput): void {
   const { dependencies, devDependencies, registryDependencies } = input.registryItem
   if (dependencies.length > 0 || (devDependencies?.length ?? 0) > 0) {
-    throw new Error("This registry profile does not allow npm package dependencies.")
+    throw new CoreInternalError("This registry profile does not allow npm package dependencies.")
   }
   for (const dependency of registryDependencies) {
     if (dependency !== "button") parseFirstPartyRegistryDependency(dependency)
@@ -88,7 +89,7 @@ function hasNoQueryOrHash(url: URL): boolean {
 }
 
 function invalidRegistryDependency(): Error {
-  return new Error("Registry dependencies must be the built-in Button or a pinned DeesseJS version URL.")
+  return new CoreInternalError("Registry dependencies must be the built-in Button or a pinned DeesseJS version URL.")
 }
 
 function assertRegistryFiles(input: DraftInput): void {
@@ -100,9 +101,9 @@ function assertRegistryFiles(input: DraftInput): void {
     totalBytes += Buffer.byteLength(file.content, "utf8")
   }
   assertNoFileDirectoryCollisions(paths)
-  if (totalBytes > MAX_SOURCE_BYTES) throw new Error("Registry source exceeds the 256 KiB limit.")
+  if (totalBytes > MAX_SOURCE_BYTES) throw new CoreInternalError("Registry source exceeds the 256 KiB limit.")
   if (input.kind === "section" && !input.registryItem.files.some((file) => file.path.endsWith(".tsx"))) {
-    throw new Error("A Section must contain TSX source.")
+    throw new CoreInternalError("A Section must contain TSX source.")
   }
 }
 
@@ -112,13 +113,13 @@ function registerRegistryFile(
   targets: Set<string>,
 ): void {
   const path = assertSafePath(file.path, "Registry file paths")
-  if (file.path !== path) throw new Error("Registry file paths must use normalized Unicode.")
-  if (paths.has(path)) throw new Error("Registry file paths must be unique after normalization.")
+  if (file.path !== path) throw new CoreInternalError("Registry file paths must use normalized Unicode.")
+  if (paths.has(path)) throw new CoreInternalError("Registry file paths must be unique after normalization.")
   paths.add(path)
   if (!file.target) return
   const target = assertSafeTarget(file.target)
-  if (file.target !== target) throw new Error("Registry file targets must use normalized Unicode.")
-  if (targets.has(target)) throw new Error("Registry file targets must be unique after normalization.")
+  if (file.target !== target) throw new CoreInternalError("Registry file targets must use normalized Unicode.")
+  if (targets.has(target)) throw new CoreInternalError("Registry file targets must be unique after normalization.")
   targets.add(target)
 }
 
@@ -127,7 +128,7 @@ function assertNoFileDirectoryCollisions(paths: Set<string>): void {
     const conflictsWithDirectory = [...paths].some((candidate) =>
       candidate !== path && candidate.startsWith(`${path}/`)
     )
-    if (conflictsWithDirectory) throw new Error("Registry file paths cannot use a file as a directory.")
+    if (conflictsWithDirectory) throw new CoreInternalError("Registry file paths cannot use a file as a directory.")
   }
 }
 
@@ -141,7 +142,7 @@ function assertPathIsSafe(path: string, label: string): void {
   const hasUnsafeCharacter = path.startsWith("/") || path.includes("\\") || path.includes(":") || hasControlCharacter(path)
   const hasUnsafeSegment = path.split("/").some((part) => part === ".." || part === "" || part === ".")
   if (!path || hasUnsafeCharacter || hasUnsafeSegment) {
-    throw new Error(`${label} must be safe relative paths.`)
+    throw new CoreInternalError(`${label} must be safe relative paths.`)
   }
 }
 
@@ -157,7 +158,7 @@ function assertSafeTarget(target: string): string {
   const normalized = target.normalize("NFC")
   const placeholder = ["@components/", "@ui/", "@lib/", "@hooks/"].find((prefix) => normalized.startsWith(prefix))
   const path = placeholder ? normalized.slice(placeholder.length) : normalized.startsWith("~/") ? normalized.slice(2) : normalized
-  if (!path) throw new Error("Registry file targets must include a file path.")
+  if (!path) throw new CoreInternalError("Registry file targets must include a file path.")
   assertSafePath(path, "Registry file targets")
   return normalized
 }

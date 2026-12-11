@@ -14,6 +14,11 @@ import {
 } from "@workspace/auth/organization/provisioning"
 import type { ProvisioningOperation } from "@workspace/auth/organization/provisioning"
 import { organizationSlugCandidatesFromSlug } from "@workspace/auth/organization/policy"
+import {
+  createOrganizationCreateFailedError,
+  createOrganizationCreateInProgressError,
+  createOrganizationSlugInvalidError,
+} from "../errors/index.js"
 
 /**
  * The provisioning of an organization.
@@ -53,24 +58,6 @@ const IN_FLIGHT_OPERATION_INDEX =
 
 /** The SQLSTATE the database raises when the guard refuses an insert. */
 const SUPERSEDED_SQLSTATE = "D0001"
-
-/** The failures the flow reports, and the codes the procedure declares. */
-export type ProvisioningFailureCode =
-  | "ORGANIZATION_NAME_INVALID"
-  | "ORGANIZATION_SLUG_INVALID"
-  | "ORGANIZATION_CREATE_IN_PROGRESS"
-  | "ORGANIZATION_CREATE_FAILED"
-
-/** A failure the flow reports, carrying the code the procedure declares. */
-export class OrganizationProvisioningError extends Error {
-  readonly code: ProvisioningFailureCode
-
-  constructor(code: ProvisioningFailureCode, message: string) {
-    super(message)
-    this.name = "OrganizationProvisioningError"
-    this.code = code
-  }
-}
 
 /** Whether the value is a plain object. */
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -237,10 +224,7 @@ const takeOver = async (
   const staleBefore = new Date(Date.now() - PROVISIONING_LEASE_MS)
   if (inFlight.updatedAt.getTime() >= staleBefore.getTime()) {
     // The attempt is running, or its recovery is running.
-    throw new OrganizationProvisioningError(
-      "ORGANIZATION_CREATE_IN_PROGRESS",
-      "An organization is already being created for this account."
-    )
+    throw createOrganizationCreateInProgressError()
   }
 
   if (inFlight.status === PROVISIONING_STATUS.pending) {
@@ -250,10 +234,7 @@ const takeOver = async (
     // other attempt starts while the reconciliation runs.
     const fenced = await fenceStalePendingOperation(inFlight.id, staleBefore)
     if (!fenced) {
-      throw new OrganizationProvisioningError(
-        "ORGANIZATION_CREATE_IN_PROGRESS",
-        "An organization is already being created for this account."
-      )
+      throw createOrganizationCreateInProgressError()
     }
   } else {
     // The operation was fenced out already and its recovery is stale.
@@ -261,10 +242,7 @@ const takeOver = async (
     // holds the recovery at a time.
     const claimed = await claimStaleRecovery(inFlight.id, staleBefore)
     if (!claimed) {
-      throw new OrganizationProvisioningError(
-        "ORGANIZATION_CREATE_IN_PROGRESS",
-        "An organization is already being created for this account."
-      )
+      throw createOrganizationCreateInProgressError()
     }
   }
 
@@ -288,10 +266,7 @@ export async function provisionOrganization(input: {
   const candidates = organizationSlugCandidatesFromSlug(input.slug)
   const firstCandidate = candidates[0]
   if (firstCandidate === undefined) {
-    throw new OrganizationProvisioningError(
-      "ORGANIZATION_SLUG_INVALID",
-      "That organization slug cannot be used."
-    )
+    throw createOrganizationSlugInvalidError()
   }
 
   const adopted = await takeOver(input.userId)
@@ -312,10 +287,7 @@ export async function provisionOrganization(input: {
       codeOf(error) === "23505" &&
       constraintOf(error) === IN_FLIGHT_OPERATION_INDEX
     ) {
-      throw new OrganizationProvisioningError(
-        "ORGANIZATION_CREATE_IN_PROGRESS",
-        "An organization is already being created for this account."
-      )
+      throw createOrganizationCreateInProgressError()
     }
     throw error
   }
@@ -349,10 +321,7 @@ export async function provisionOrganization(input: {
           PROVISIONING_STATUS.pending,
           PROVISIONING_STATUS.superseded
         )
-        throw new OrganizationProvisioningError(
-          "ORGANIZATION_CREATE_IN_PROGRESS",
-          "An organization is already being created for this account."
-        )
+        throw createOrganizationCreateInProgressError()
       }
 
       await compensate(operationId, candidate)
@@ -361,10 +330,7 @@ export async function provisionOrganization(input: {
         PROVISIONING_STATUS.pending,
         PROVISIONING_STATUS.failed
       )
-      throw new OrganizationProvisioningError(
-        "ORGANIZATION_CREATE_FAILED",
-        "The organization could not be created."
-      )
+      throw createOrganizationCreateFailedError()
     }
 
     await transitionOperation(
@@ -380,8 +346,5 @@ export async function provisionOrganization(input: {
     PROVISIONING_STATUS.pending,
     PROVISIONING_STATUS.failed
   )
-  throw new OrganizationProvisioningError(
-    "ORGANIZATION_CREATE_FAILED",
-    "The organization could not be created."
-  )
+  throw createOrganizationCreateFailedError()
 }

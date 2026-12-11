@@ -1,3 +1,4 @@
+import { CoreInternalError } from "../errors/index.js"
 import { mailer, templates } from "@workspace/email"
 import { serverEnv } from "@workspace/env/server"
 
@@ -57,7 +58,7 @@ export async function sendProjectInquiryEmails(
     deliveries.map(async ({ kind, send }) => {
       try {
         const result = await send()
-        if ("error" in result) throw new Error(result.error)
+        if ("error" in result) throw new CoreInternalError(result.error)
       } catch (error) {
         onFailure(error, {
           requestId,
