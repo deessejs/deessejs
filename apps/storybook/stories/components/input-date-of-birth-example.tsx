@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useMemo, useState } from "react"
 import { enGB, enUS, fr, de } from "react-day-picker/locale"
 import { CalendarIcon } from "lucide-react"
 import { Button } from "@workspace/ui/components/button"
@@ -35,7 +35,18 @@ function dateToDateOnly(value: Date) {
 export function DateOfBirthExample() {
   const [dateOnly, setDateOnly] = useState("")
   const [open, setOpen] = useState(false)
-  const language = Intl.DateTimeFormat().resolvedOptions().locale
+  const language = useMemo(
+    () => Intl.DateTimeFormat().resolvedOptions().locale,
+    []
+  )
+  const dateFormatter = useMemo(
+    () =>
+      new Intl.DateTimeFormat(language, {
+        dateStyle: "long",
+        timeZone: "UTC",
+      }),
+    [language]
+  )
   const locale = getCalendarLocale(language)
   const selectedDate = dateOnlyToDate(dateOnly)
   const today = new Date()
@@ -43,10 +54,7 @@ export function DateOfBirthExample() {
   const error = dateOnly ? null : "Enter a date of birth."
 
   const displayDate = selectedDate
-    ? new Intl.DateTimeFormat(language, {
-        dateStyle: "long",
-        timeZone: "UTC",
-      }).format(new Date(`${dateOnly}T00:00:00Z`))
+    ? dateFormatter.format(new Date(`${dateOnly}T00:00:00Z`))
     : null
 
   return (
