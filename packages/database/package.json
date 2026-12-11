@@ -104,6 +104,11 @@
       "import": "./dist/queries/managed-databases/restores.js",
       "default": "./dist/queries/managed-databases/restores.js"
     },
+    "./queries/managed-vercel-projects": {
+      "types": "./dist/queries/managed-vercel-projects.d.ts",
+      "import": "./dist/queries/managed-vercel-projects.js",
+      "default": "./dist/queries/managed-vercel-projects.js"
+    },
     "./queries/managed-releases/lifecycle": {
       "types": "./dist/queries/managed-releases/lifecycle.d.ts",
       "import": "./dist/queries/managed-releases/lifecycle.js",

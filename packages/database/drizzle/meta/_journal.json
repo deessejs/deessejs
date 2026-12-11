@@ -218,6 +218,13 @@
       "when": 1796816052687,
       "tag": "0031_striped_loners",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1797004395865,
+      "tag": "0032_cultured_sugar_man",
+      "breakpoints": true
     }
   ]
 }

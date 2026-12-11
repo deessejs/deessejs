@@ -32,6 +32,7 @@ describe("CoreClient", () => {
       "managedReleases",
       "avatars",
       "githubApp",
+      "managedVercelProjects",
     ])
     expect(Object.keys(core.organization)).toEqual([
       "findForMember",
