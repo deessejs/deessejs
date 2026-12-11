@@ -61,7 +61,7 @@ describe("public web HTTP endpoints", () => {
     expect(response.headers.get("content-type")).toContain("application/json")
     const body = await response.json()
     expect(body.name).toBe("deessejs")
-    expect(body.items.map((item: { name: string }) => item.name)).toEqual(["button", "input", "badge"])
+    expect(body.items.map((item: { name: string }) => item.name)).toEqual(["button", "input", "badge", "gtgg"])
   })
 
   it("serves registry items and returns 404 for unknown items", async () => {

@@ -18,6 +18,7 @@ type Args = {
   path?: string
   dependencies?: string[]
   registryDependencies?: string[]
+  categories?: string[]
 }
 
 export type RegistryCatalogueItem<T extends "registry:ui" | "registry:block" = "registry:ui" | "registry:block"> = {
@@ -28,6 +29,7 @@ export type RegistryCatalogueItem<T extends "registry:ui" | "registry:block" = "
   description: string
   dependencies: string[]
   registryDependencies: string[]
+  categories?: string[]
   files: {
     path: string
     content: string
@@ -59,6 +61,7 @@ function buildRegistryItem<T extends "registry:ui" | "registry:block">(
     description: args.description,
     dependencies: args.dependencies ?? [],
     registryDependencies: args.registryDependencies ?? [],
+    ...(args.categories ? { categories: args.categories } : {}),
     files: [
       {
         path: args.path ?? `components/marketing/${args.name}.tsx`,
