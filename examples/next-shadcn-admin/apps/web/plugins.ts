@@ -1,5 +1,5 @@
-import { admin } from "deesse/plugins/admin"
+import { admin, type AdminPluginRegistration } from "deesse/plugins/admin"
 import { blogPlugin } from "deesse/plugins/blog"
 import { blogAdminPages } from "deesse/plugins/blog/admin"
 
-export const plugins = [blogPlugin(), admin({ pages: [...blogAdminPages] })] as const
+export const plugins: readonly [ReturnType<typeof blogPlugin>, AdminPluginRegistration] = [blogPlugin(), admin({ pages: [...blogAdminPages] })] as const

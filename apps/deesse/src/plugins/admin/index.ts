@@ -181,3 +181,5 @@ export type AdminPluginOutput = ReturnType<typeof definition.handler>
 export const admin = Object.assign((options: AdminOptions = {}) => {
   return createAdminPlugin(options)
 }, { definition })
+
+export type AdminPluginRegistration = ReturnType<typeof admin>
