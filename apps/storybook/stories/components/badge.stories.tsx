@@ -4,7 +4,7 @@ import { Badge } from "@workspace/ui/components/badge"
 const meta = {
   title: "Components/Badge",
   component: Badge,
-  tags: ["autodocs"],
+  tags: ["!autodocs"],
 } satisfies Meta<typeof Badge>
 export default meta
 type Story = StoryObj<typeof meta>

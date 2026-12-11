@@ -25,6 +25,9 @@ const config: StorybookConfig = {
           "@/lib/app-config": fileURLToPath(
             new URL("../stories/mocks/app-config.ts", import.meta.url)
           ),
+          "next/image": fileURLToPath(
+            new URL("../stories/mocks/next-image.tsx", import.meta.url)
+          ),
           "next/link": fileURLToPath(
             new URL("../stories/mocks/next-link.tsx", import.meta.url)
           ),
