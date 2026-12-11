@@ -55,10 +55,13 @@ export function resolveDeessePaths(paths: DeessePaths = {}): ResolvedDeessePaths
 /** Resolve the stable public issuer from trusted configuration, never request headers. */
 export function resolveDeesseIssuer(publicOrigin: string, authPath: string): string {
   const origin = new URL(publicOrigin)
-  if (origin.protocol !== "http:" && origin.protocol !== "https:") {
+  const isHttpOrigin = origin.protocol === "http:" || origin.protocol === "https:"
+  if (!isHttpOrigin) {
     throw new Error("Deesse public origin must use HTTP or HTTPS")
   }
-  if (origin.username || origin.password || origin.pathname !== "/" || origin.search || origin.hash) {
+  const hasCredentials = Boolean(origin.username || origin.password)
+  const hasQueryOrFragment = Boolean(origin.search || origin.hash)
+  if (hasCredentials || origin.pathname !== "/" || hasQueryOrFragment) {
     throw new Error("Deesse public origin must be an origin without credentials, path, query, or fragment")
   }
   const path = validatePath("auth", authPath)

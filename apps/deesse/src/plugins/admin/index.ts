@@ -1,7 +1,7 @@
 import { admin as betterAuthAdmin } from "better-auth/plugins"
 import type { ComponentType, ReactNode } from "react"
 import { plugin, type PluginContribution } from "../../index.js"
-import { z } from "zod"
+import { z, type ZodType } from "zod"
 import { AdminOverview } from "./overview.js"
 
 export type AdminPageAccess = "allow" | "unauthenticated" | "forbidden"
@@ -43,7 +43,21 @@ export function adminPage<TPage extends AdminPageDefinition>(page: TPage): TPage
   return page
 }
 
-const adminOptionsSchema = z.object({
+type ParsedAdminOptions = {
+  pages: AdminPageDefinition[]
+  overview?: AdminOverviewDefinition | false
+  defaultRole: string
+  adminRoles: string[]
+}
+
+export type AdminOptions = {
+  pages?: AdminPageDefinition[]
+  overview?: AdminOverviewDefinition | false
+  defaultRole?: string
+  adminRoles?: string[]
+}
+
+const adminOptionsSchema: ZodType<ParsedAdminOptions, AdminOptions> = z.object({
   pages: z.array(z.custom<AdminPageDefinition>()).default([]),
   overview: z.union([z.custom<AdminOverviewDefinition>(), z.literal(false)]).optional(),
   defaultRole: z.string().default("user"),
@@ -91,8 +105,6 @@ const definition = {
   args: adminOptionsSchema,
   handler,
 } as const
-
-export type AdminOptions = z.input<typeof adminOptionsSchema>
 
 export function createAdminPages(options: AdminOptions = {}): readonly AdminPageDefinition[] {
   const parsed = adminOptionsSchema.parse(options)

@@ -207,7 +207,14 @@ function issuerProtocol(issuer: string): "http" | "https" {
 
 function validateExplicitIssuer(issuer: string): string {
   const url = new URL(issuer)
-  if ((url.protocol !== "http:" && url.protocol !== "https:") || url.username || url.password || url.search || url.hash) {
+  const isHttpIssuer = url.protocol === "http:" || url.protocol === "https:"
+  if (!isHttpIssuer) {
+    throw new Error("Better Auth JWT issuer must be an HTTP or HTTPS URL without credentials, query, or fragment")
+  }
+  if (url.username || url.password) {
+    throw new Error("Better Auth JWT issuer must be an HTTP or HTTPS URL without credentials, query, or fragment")
+  }
+  if (url.search || url.hash) {
     throw new Error("Better Auth JWT issuer must be an HTTP or HTTPS URL without credentials, query, or fragment")
   }
   return issuer

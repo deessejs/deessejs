@@ -111,6 +111,26 @@ type NativeBanFieldAbsentByDefault = AssertFalse<"banned" extends keyof NativeUs
 type WrappedBanFieldAbsentByDefault = AssertFalse<"banned" extends keyof WrappedUserWithoutSchemaPlugins ? true : false>
 type NativeOrganizationFieldAbsentByDefault = AssertFalse<"activeOrganizationId" extends keyof NativeSessionWithoutSchemaPlugins ? true : false>
 type WrappedOrganizationFieldAbsentByDefault = AssertFalse<"activeOrganizationId" extends keyof WrappedSessionWithoutSchemaPlugins ? true : false>
+export type AuthInferenceAssertions = [
+  NativeJwtEndpointPresent,
+  WrappedJwtEndpointPresent,
+  NativeJwtEndpointAbsentByDefault,
+  WrappedJwtEndpointAbsentByDefault,
+  NativeRolePresent,
+  WrappedRolePresent,
+  NativeAdminFieldsPresent,
+  WrappedAdminFieldsPresent,
+  NativeOrganizationFieldPresent,
+  WrappedOrganizationFieldPresent,
+  NativeUserInferenceMatches,
+  WrappedSessionInferenceMatches,
+  NativeRoleAbsentByDefault,
+  WrappedRoleAbsentByDefault,
+  NativeBanFieldAbsentByDefault,
+  WrappedBanFieldAbsentByDefault,
+  NativeOrganizationFieldAbsentByDefault,
+  WrappedOrganizationFieldAbsentByDefault,
+]
 const contextualOs = os.$context<DeesseRequestContext<typeof adapterSchema>>()
 const inferredPluginOs = createPluginApi(adapterSchema)
 const inferredPluginRouter = inferredPluginOs.router({
