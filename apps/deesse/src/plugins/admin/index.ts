@@ -1,6 +1,6 @@
 import { admin as betterAuthAdmin } from "better-auth/plugins"
 import type { ComponentType, ReactNode } from "react"
-import { plugin } from "../../index.js"
+import { plugin, type ConfiguredRegistration } from "../../index.js"
 import { z, type ZodType } from "zod"
 import { AdminOverview } from "./overview.js"
 
@@ -178,8 +178,10 @@ const createAdminPlugin = plugin(definition)
 
 export type AdminPluginOutput = ReturnType<typeof definition.handler>
 
-export const admin = Object.assign((options: AdminOptions = {}) => {
+export type AdminPluginRegistration = ConfiguredRegistration<typeof definition>
+
+export type AdminPluginFactory = ((options?: AdminOptions) => AdminPluginRegistration) & { readonly definition: typeof definition }
+
+export const admin: AdminPluginFactory = Object.assign((options: AdminOptions = {}) => {
   return createAdminPlugin(options)
 }, { definition })
-
-export type AdminPluginRegistration = ReturnType<typeof admin>

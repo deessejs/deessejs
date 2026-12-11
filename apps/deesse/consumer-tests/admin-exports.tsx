@@ -18,3 +18,8 @@ const runtime = createDeesse({
 
 const page = <AdminPage runtime={runtime} path="/" signInPath="/login" />
 void page
+
+type Assert<T extends true> = T
+type AssertFalse<T extends false> = T
+type PositiveGetSessionInference = Assert<"getSession" extends keyof typeof runtime.auth.api ? true : false>
+type NegativeUnknownEndpointInference = AssertFalse<"notAnEndpoint" extends keyof typeof runtime.auth.api ? true : false>
