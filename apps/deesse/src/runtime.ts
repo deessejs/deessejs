@@ -7,23 +7,24 @@ import { bearer, deviceAuthorization, jwt } from "better-auth/plugins"
 import { Hono, type Context, type Env, type Handler } from "hono"
 import { DEESSE_AUTH_PATH, pathFromBaseURL as baseURLPathname, resolveDeesseIssuer, resolveDeessePaths } from "./paths.js"
 import type { AnyPlugin, AnyRouter, ApiRouter, BetterAuthInstance, BetterAuthOptions, ComposedBetterAuthOptions, DeesseApiOptions, DeesseAuthPluginOptions, DeesseBetterAuthOptions, DeesseDatabaseAdapterContract, DeesseDatabaseSchema, DeesseFieldDefinition, DeesseInstance, DeesseModelDefinition, DeesseServerApi, PluginContribution, PluginOutputRegistry } from "./types.js"
-import type { DeesseMountOptions, RuntimeOptions, RuntimePlugin } from "./runtime-types.js"
+import type { DeesseMountOptions, RuntimeOptions } from "./runtime-types.js"
 
-function orderedPlugins(plugins: readonly RuntimePlugin[]): readonly RuntimePlugin[] {
-  const byId = new Map<string, RuntimePlugin>()
+function orderedPlugins<TPlugin extends AnyPlugin>(plugins: readonly TPlugin[]): readonly TPlugin[] {
+  const byId = new Map<string, TPlugin>()
   for (const item of plugins) {
     if (byId.has(item.id)) throw new Error(`Duplicate Deesse plugin id: ${item.id}`)
     byId.set(item.id, item)
   }
 
-  const ordered: RuntimePlugin[] = []
+  const ordered: TPlugin[] = []
   const visiting = new Set<string>()
   const visited = new Set<string>()
   const visit = (item: RuntimePlugin): void => {
     if (visited.has(item.id)) return
     if (visiting.has(item.id)) throw new Error(`Deesse plugin dependency cycle at: ${item.id}`)
     visiting.add(item.id)
-    for (const required of item.definition.requires ?? []) {
+    const requiredPlugins = "requires" in item.definition ? item.definition.requires : undefined
+    for (const required of requiredPlugins ?? []) {
       const dependency = byId.get(required)
       if (!dependency) throw new Error(`Plugin ${item.id} requires missing plugin ${required}`)
       visit(dependency)
@@ -36,14 +37,14 @@ function orderedPlugins(plugins: readonly RuntimePlugin[]): readonly RuntimePlug
   return ordered
 }
 
-function parsePluginArgs(item: RuntimePlugin): unknown {
+function parsePluginArgs(item: AnyPlugin): unknown {
   if (!("args" in item)) return undefined
-  const schema = item.definition.args
+  const schema = "args" in item.definition ? item.definition.args : undefined
   if (!schema) throw new Error(`Plugin ${item.id} has args but no Zod schema`)
   return schema.parse(item.args)
 }
 
-function contributionOf(item: RuntimePlugin, parsedArgs: unknown): PluginContribution {
+function contributionOf(item: AnyPlugin, parsedArgs: unknown): PluginContribution {
   const handler = item.definition.handler as unknown as (args?: unknown) => PluginContribution
   return "args" in item ? handler(parsedArgs) : handler()
 }
@@ -304,7 +305,8 @@ export function createRuntime<
   const auth: BetterAuthInstance<ComposedBetterAuthOptions<TAuth, TPlugins>> = options.authInstance
     ?? betterAuth<ComposedBetterAuthOptions<TAuth, TPlugins>>(authOptions)
   const getRequestContext = async (headers: Headers, request?: Request, host?: Readonly<Record<string, unknown>>) => {
-    const session = await auth.api.getSession({ headers })
+    const getSession = (auth.api as { getSession: (input: { headers: Headers }) => Promise<{ session: object; user: object } | null> }).getSession
+    const session = await getSession({ headers })
     return {
       database: options.database.database,
       request,
