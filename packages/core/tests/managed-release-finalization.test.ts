@@ -67,7 +67,15 @@ describe("managed release finalization use case", () => {
       targetId: "template-1",
       publishedBy: "user-1",
       ...storage,
-    })).rejects.toMatchObject({ reason: "digest" })
+    })).rejects.toMatchObject({
+      fields: {
+        code: "MANAGED_RELEASE_ARCHIVE_INVALID",
+        failure: {
+          category: "bad-request",
+          safeMessage: "Uploaded archive size or digest does not match the publish request.",
+        },
+      },
+    })
     expect(storage.sealed.putObject).not.toHaveBeenCalled()
     expect(persistFinalize).not.toHaveBeenCalled()
     expect(storage.staging.deleteObject).not.toHaveBeenCalled()
