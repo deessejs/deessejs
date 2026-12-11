@@ -5,7 +5,7 @@ import { eq, inArray } from "drizzle-orm"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { inject } from "vitest"
 
-import { auth } from "@workspace/deesse"
+import { deesse } from "@workspace/deesse"
 import { db } from "@workspace/database"
 import {
   member,
@@ -71,7 +71,7 @@ const uniqueId = (prefix: string) =>
 const createdUsers: string[] = []
 const createdOrganizations: string[] = []
 
-const authSecret = async () => (await auth.$context).options.secret
+const authSecret = async () => (await deesse.auth.$context).options.secret
 const cookieFor = async (token: string) => {
   const signature = createHmac("sha256", await authSecret())
     .update(token)

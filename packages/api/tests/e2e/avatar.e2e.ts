@@ -9,7 +9,7 @@ import { inArray } from "drizzle-orm"
 import sharp from "sharp"
 import { afterAll, beforeAll, describe, expect, it, inject } from "vitest"
 
-import { auth } from "@workspace/deesse"
+import { deesse } from "@workspace/deesse"
 import { db } from "@workspace/database"
 import { session, storageObjects, user } from "@workspace/database/schema"
 
@@ -36,7 +36,7 @@ const s3 = () => {
 }
 
 const cookieFor = async (token: string) => {
-  const signature = createHmac("sha256", (await auth.$context).options.secret)
+  const signature = createHmac("sha256", (await deesse.auth.$context).options.secret)
     .update(token)
     .digest("base64")
   return `better-auth.session_token=${encodeURIComponent(`${token}.${signature}`)}`

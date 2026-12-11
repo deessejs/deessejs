@@ -1,4 +1,4 @@
-import type { Session, User } from "@workspace/deesse"
+import type { Session, User } from "@workspace/deesse/auth/types"
 
 /**
  * Hono environment shared by the API app.

@@ -4,30 +4,36 @@ DeesseJS core and its typed React client. This PR adds the first bounded Postgre
 
 ## Executable runtime slice
 
-`createDeesse()` validates plugin IDs and dependency edges, orders root-level plugins, and invokes each handler once during composition. It creates Better Auth from one ordered native plugin list, the typed auth options, and the supplied database adapter, composes application and plugin routers, and exposes a Hono Fetch handler. Deesse plugin contributions are first, followed by native plugins enabled through typed auth fields (`jwt`, paired `mcp`/CIMD, device authorization, bearer, and opt-in `apiKey`), then the native `auth.plugins` array in its declared order. Duplicate Better Auth plugin IDs fail during composition. The optional Deesse Admin behavior is contributed only by explicitly selecting `deesse/plugins/admin`'s `admin()` plugin. A Next host may supply Better Auth's native `nextCookies()` as the last `auth.plugins` entry at construction time; generic composition does not add it. Better Auth and oRPC use `/api/auth` and `/api/rpc` by default. Each HTTP RPC request resolves its Better Auth session and passes the actual request, headers, user, and session into the oRPC context. The composed router remains internal and is the single source for HTTP dispatch and direct server calls. No migration or database write is performed during startup.
+`createDeesse()` validates plugin IDs and dependency edges, orders root-level plugins, and invokes each handler once during composition. It creates Better Auth from one ordered native plugin list, the typed auth options, and the supplied database adapter, composes application and plugin routers, and exposes a Hono Fetch handler. Deesse plugin contributions are first, followed by native plugins enabled through typed auth fields (`jwt`, paired `mcp`/CIMD, device authorization, bearer, and opt-in `apiKey`), then the native `auth.plugins` array in its declared order. Duplicate Better Auth plugin IDs fail during composition. The optional Deesse Admin behavior is contributed only by explicitly selecting `deesse/plugins/admin`'s `admin()` plugin. A Next host may supply Better Auth's native `nextCookies()` as the last `auth.plugins` entry at construction time; generic composition does not add it. `paths.apiPrefix` derives auth and RPC mounts as `/auth` and `/rpc`; the default prefix remains `/api`. Each HTTP RPC request resolves its Better Auth session and passes the actual request, headers, user, and session into the oRPC context. The composed router remains internal and is the single source for HTTP dispatch and direct server calls. No migration or database write is performed during startup.
 
-Set `paths: { auth, rpc }` on `createDeesse()` to change both server mounts. For a custom auth path, provide an explicit Better Auth `baseURL`; an origin-only URL uses the configured path, while a URL with a path must match the auth mount. Pass the same `paths` option to `createClient()` so the Better Auth and oRPC clients use matching endpoints. Paths must be absolute URL pathnames with no trailing slash, query, or fragment, and the auth and RPC paths cannot overlap.
+Set `publicOrigin` and `paths: { apiPrefix }` on `createDeesse()` to resolve one stable issuer and derive the auth and RPC mounts. For the product's `/api/v1` prefix, the auth mount is `/api/v1/auth`; `runtime.issuer` is the configured public origin plus that resolved path. The issuer is built from trusted construction-time configuration, never request headers. Existing explicit `paths.auth` and `paths.rpc` overrides remain supported and validated. For a custom auth path, provide a matching Better Auth `baseURL`; an origin-only URL uses the configured path, while a URL with a path must match the auth mount. Pass the same `paths` option to `createClient()` so the Better Auth and oRPC clients use matching endpoints. Paths must be absolute URL pathnames with no trailing slash, query, or fragment, and the auth and RPC paths cannot overlap.
 
 An application that already owns Better Auth can pass that instance as `authInstance`; Deesse reuses it and does not construct another instance. The supplied instance's effective base path, including any path in `options.baseURL`, must match the configured auth path. A custom path also requires an explicit `baseURL` on the supplied instance so Deesse can validate it. Configured auth plugins cannot be combined with an injected instance because they must be installed when Better Auth is constructed.
 
 ### Typed native auth options
 
-The framework's first party option names are typed directly on `auth`. The names `jwt`, `mcp`, `deviceAuthorization`, `bearer`, and `apiKey` do not collide with the installed Better Auth 1.7.25 `BetterAuthOptions`; native Better Auth continues to own `session` and `plugins`. Omit an option to leave its plugin out. In particular, JWT is not installed by generic framework defaults: it creates JWT/JWKS behavior and requires security-sensitive issuer/key configuration, so it is added only when `auth.jwt` is explicitly supplied. MCP also requires that explicit JWT configuration and fails during composition if it is missing; the framework does not invent an issuer or endpoint. The first-party product opts in through `authPluginOptions`, using its existing `AUTH_ISSUER` and JWT header policy. `mcp` contains both the native MCP options and the required CIMD configuration, so MCP and CIMD are enabled together or both omitted. The plugin order is Deesse contributions first, then typed fields in the order above (MCP followed by CIMD), then `auth.plugins` in its declared order. `nextCookies()` must be the final native plugin when supplied. It is not inserted by generic composition.
+The framework's first party option names are typed directly on `auth`. The names `jwt`, `mcp`, `deviceAuthorization`, `bearer`, and `apiKey` do not collide with the installed Better Auth 1.7.25 `BetterAuthOptions`; native Better Auth continues to own `session` and `plugins`. Omit an option to leave its plugin out. JWT is not installed by generic framework defaults: it creates JWT/JWKS behavior and is added only when `auth.jwt` is explicitly supplied. MCP also requires an explicit JWT option and a canonical issuer, supplied by `publicOrigin` or an explicit matching `jwt.jwt.issuer`; composition fails when either is missing. The first party runtime sets the issuer from its trusted API origin and the actual resolved auth path, while preserving the existing JWT header policy. `mcp` contains both the native MCP options and required CIMD configuration, so MCP and CIMD are enabled together or both omitted. The plugin order is Deesse contributions first, then typed fields (MCP followed by CIMD), then `auth.plugins` in its declared order. `nextCookies()` must be the final native plugin when supplied. It is not inserted by generic composition.
 
 ```ts
 import { createDeesse, type DatabaseAdapter, type DeesseBetterAuthOptions } from "deesse"
 
 declare const database: DatabaseAdapter
 const auth = {
-  baseURL: "https://api.example.com/api/auth",
+  baseURL: "https://api.example.com",
   secret: process.env.BETTER_AUTH_SECRET!,
   session: { expiresIn: 60 * 60 * 24 * 7, updateAge: 60 * 60 * 24 },
-  jwt: { jwt: { issuer: "https://api.example.com/api/auth" }, disableSettingJwtHeader: true },
+  jwt: { disableSettingJwtHeader: true },
   deviceAuthorization: { verificationUri: "/device" },
   bearer: {},
 } satisfies DeesseBetterAuthOptions
 
-export const runtime = createDeesse({ database, auth })
+export const runtime = createDeesse({
+  database,
+  auth,
+  publicOrigin: "https://api.example.com",
+  paths: { apiPrefix: "/api/v1" },
+})
+export const issuer = runtime.issuer
 ```
 
 This non-Next configuration installs JWT, device authorization, and bearer. It has no MCP/CIMD, API-key, Admin, or `nextCookies` plugin. The session cookie remains Better Auth's normal session cookie; JWT is separate and does not replace that session. Admin is not an auth default: it appears only when the explicit Deesse `admin()` plugin is selected.
@@ -44,10 +50,10 @@ import type { DatabaseAdapter, DeesseBetterAuthOptions } from "deesse"
 
 declare const database: DatabaseAdapter
 const auth = {
-  baseURL: "https://api.example.com/api/auth",
+  baseURL: "https://api.example.com",
   secret: process.env.BETTER_AUTH_SECRET!,
   session: { expiresIn: 60 * 60 * 24 * 7, updateAge: 60 * 60 * 24 },
-  jwt: { jwt: { issuer: "https://api.example.com/api/auth" }, disableSettingJwtHeader: true },
+  jwt: { disableSettingJwtHeader: true },
   mcp: {
     options: {
       resource: "https://api.example.com/api/v1/mcp",
@@ -65,6 +71,8 @@ const auth = {
 export const runtime = createDeesse({
   database,
   auth,
+  publicOrigin: "https://api.example.com",
+  paths: { apiPrefix: "/api/v1" },
   plugins: [deesseAdmin({ defaultRole: "user", adminRoles: ["admin"] })],
 })
 export const { GET, POST } = toNextJsHandler(runtime)

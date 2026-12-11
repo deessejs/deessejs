@@ -1,5 +1,4 @@
 import { stripe } from "@better-auth/stripe"
-import type { BetterAuthPlugin } from "better-auth"
 import Stripe from "stripe"
 
 import { authorizeOrganizationBilling } from "@workspace/core/auth/organization/billing-authorization"
@@ -24,7 +23,7 @@ const REQUIRED_STRIPE_CONFIGURATION = [
  */
 export function createStripePlugin(
   env: StripeBillingEnvironment
-): BetterAuthPlugin | null {
+): ReturnType<typeof stripe> | null {
   if (REQUIRED_STRIPE_CONFIGURATION.some((key) => !env[key])) return null
 
   const secretKey = env.STRIPE_SECRET_KEY

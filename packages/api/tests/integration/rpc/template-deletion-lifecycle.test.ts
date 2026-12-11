@@ -5,7 +5,7 @@
 import { createHmac, randomUUID } from "node:crypto"
 import { eq, inArray } from "drizzle-orm"
 import { afterEach, describe, expect, inject, it } from "vitest"
-import { auth } from "@workspace/deesse"
+import { deesse } from "@workspace/deesse"
 import { db } from "@workspace/database"
 import type { ObjectStorage } from "@workspace/storage"
 import { setManagedReleaseStorageForTests } from "@workspace/core/managed-releases/storage"
@@ -37,7 +37,7 @@ const fakeStore: ObjectStorage = {
   async putObject() {},
 }
 
-const authSecret = async () => (await auth.$context).options.secret
+const authSecret = async () => (await deesse.auth.$context).options.secret
 
 async function actor(role: "user" | "admin" = "user") {
   const id = `template-delete-user-${randomUUID()}`

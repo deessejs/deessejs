@@ -623,6 +623,32 @@ describe("Deesse runtime composition", () => {
     })).toThrow("cannot be combined with configured auth plugins")
   })
 
+  it("rejects a Better Auth JWT issuer that disagrees with the canonical resolved issuer", () => {
+    const database = {
+      database: { capabilities: { transactions: true as const } } as unknown as DeesseDatabaseService,
+      authAdapter: memoryAdapter({ user: [], session: [], account: [], verification: [] }),
+    } satisfies DatabaseAdapter
+
+    expect(() => createDeesse({
+      database,
+      auth: {
+        baseURL: "http://localhost",
+        secret: "deesse-issuer-test-secret-long-enough",
+        jwt: { jwt: { issuer: "https://other.example.test/api/v2/auth" } },
+      },
+      publicOrigin: "https://api.example.test",
+      paths: { apiPrefix: "/api/v2" },
+    })).toThrow("Better Auth JWT issuer must match the configured Deesse issuer https://api.example.test/api/v2/auth")
+    expect(() => createDeesse({
+      database,
+      auth: {
+        baseURL: "http://localhost",
+        secret: "deesse-issuer-test-secret-long-enough",
+        jwt: { jwt: { issuer: "ftp://auth.example.test" } },
+      },
+    })).toThrow("Better Auth JWT issuer must be an HTTP or HTTPS URL")
+  })
+
   it("can leave RPC ownership with the host without resolving an unused Deesse session", async () => {
     const database = {
       database: { capabilities: { transactions: true as const } } as unknown as DeesseDatabaseService,

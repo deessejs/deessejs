@@ -1,11 +1,9 @@
 import { fetchClientMetadataResource } from "@better-auth/cimd/node"
 import type { DeesseAuthPluginOptions } from "deesse"
 import { serverEnv } from "@workspace/env/server"
-import { AUTH_ISSUER } from "./issuer.js"
 
 export const authPluginOptions: DeesseAuthPluginOptions = {
   jwt: {
-    jwt: { issuer: AUTH_ISSUER },
     disableSettingJwtHeader: true,
   },
   mcp: {

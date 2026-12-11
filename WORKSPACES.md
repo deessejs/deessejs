@@ -108,7 +108,7 @@ Reading the graph:
 | How is product authentication configured? | `packages/deesse/src/auth/config.ts`, `packages/deesse/src/auth/plugin-options.ts`, and `packages/deesse/src/auth/plugins.ts`, assembled in `packages/deesse/src/index.ts` |
 | Which hosts does the auth handler accept? | `packages/deesse/src/auth/host-allowlist.ts` |
 | What does the database schema look like? | `packages/database/src/schema/` |
-| Where is the API URL prefix defined? | `packages/api/src/constants/base-path.ts` |
+| Where is the product API URL prefix defined? | `packages/deesse/src/api-prefix.ts`; API transport path aliases are in `packages/api/src/constants/base-path.ts` |
 | What shape does a template entry have on the wire? | `packages/contracts/src/v1/` |
 | What is the author-side template descriptor contract? | `packages/registry/src/v1/` |
 | Which templates does the runtime catalog serve? | `packages/database` rows read by `packages/api/src/orpc/routes/template/catalog.ts`; GitHub snapshots are acquired through `packages/core/templates` and its GitHub integration. |

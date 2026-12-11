@@ -2,7 +2,7 @@ import { createHmac, randomUUID } from "node:crypto"
 import { and, eq, inArray } from "drizzle-orm"
 import { call } from "@orpc/server"
 import { afterEach, describe, expect, it, inject } from "vitest"
-import { auth } from "@workspace/deesse"
+import { deesse } from "@workspace/deesse"
 import { createCoreClient } from "@workspace/core/client"
 import { db } from "@workspace/database"
 import {
@@ -66,7 +66,7 @@ async function createActor(role: "admin" | "user") {
     expiresAt: new Date(Date.now() + 60 * 60 * 1000),
     activeOrganizationId: null,
   })
-  const secret = (await auth.$context).options.secret
+  const secret = (await deesse.auth.$context).options.secret
   const signature = createHmac("sha256", secret).update(token).digest("base64")
   return `${SESSION_COOKIE_NAME}=${encodeURIComponent(`${token}.${signature}`)}`
 }

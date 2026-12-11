@@ -16,6 +16,7 @@ export type RuntimeOptions = {
   database: DatabaseAdapter
   auth: DeesseBetterAuthOptions
   authInstance?: BetterAuthServerInstance
+  publicOrigin?: string
   paths?: DeessePaths
   api?: DeesseApiOptions
   plugins?: readonly RuntimePlugin[]

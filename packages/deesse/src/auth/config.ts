@@ -4,7 +4,6 @@ import { serverEnv } from "@workspace/env/server"
 import { sendAuthEmail, templates } from "@workspace/email"
 import { isPersonalSubscriptionRequest } from "@workspace/core/auth/stripe/route-guard"
 import { HOST_ALLOWLIST } from "./host-allowlist.js"
-import { AUTH_BASE_PATH, AUTH_ISSUER, getAuthIssuerProtocol } from "./issuer.js"
 import { createStripePlugin } from "./stripe/config.js"
 
 export const stripePlugin = createStripePlugin(serverEnv)
@@ -40,11 +39,10 @@ function logEmailFailure(flow: string, userId: string, error: string): void {
 
 // Keep Better Auth's deeply inferred literal options out of this module's
 // declaration surface. The native instance is inferred from createDeesse;
-// API-facing product user/session fields are maintained in auth/types.ts.
+// auth/types.ts exposes its native $Infer session and user shapes.
 export const authConfig: BetterAuthOptions = {
   baseURL: {
     allowedHosts: [...HOST_ALLOWLIST],
-    protocol: getAuthIssuerProtocol(AUTH_ISSUER),
     // Fallback used only when a direct `auth.api.X()` call doesn't forward
     // request headers and no host can be resolved from `x-forwarded-host` /
     // `host` / request URL. Production requests always arrive with a `host`
@@ -58,7 +56,6 @@ export const authConfig: BetterAuthOptions = {
         ? "http://localhost:3000"
         : "https://app.deessejs.com",
   },
-  basePath: AUTH_BASE_PATH,
   ...(stripePlugin
     ? {
         hooks: {

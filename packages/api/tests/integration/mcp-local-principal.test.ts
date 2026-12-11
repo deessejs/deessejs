@@ -2,11 +2,13 @@ import { createSign, generateKeyPairSync } from "node:crypto"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client"
 import { inject } from "vitest"
-import { AUTH_ISSUER } from "@workspace/deesse"
+import { deesse } from "@workspace/deesse"
 import { serverEnv } from "@workspace/env/server"
 import { apiHost } from "../../src/host.js"
 
 const POSTGRES_READY = inject("postgres:ready") === true
+const canonicalIssuer = deesse.issuer
+if (!canonicalIssuer) throw new Error("MCP test runtime requires a configured Deesse public origin")
 const resource = new URL(serverEnv.MCP_RESOURCE_URL)
 const signingKey = generateKeyPairSync("rsa", { modulusLength: 2048 })
 const publicJwk = {
@@ -21,7 +23,7 @@ const encode = (value: unknown) =>
 const signAccessToken = (scope: string) => {
   const header = encode({ alg: "RS256", kid: publicJwk.kid, typ: "at+jwt" })
   const payload = encode({
-    iss: AUTH_ISSUER,
+    iss: canonicalIssuer,
     aud: serverEnv.MCP_RESOURCE_URL,
     sub: "pr724-local-synthetic-principal",
     azp: "pr724-local-test-client",
@@ -67,7 +69,7 @@ describe.skipIf(!POSTGRES_READY)("MCP authorization with a local synthetic princ
     const originalFetch = globalThis.fetch
     vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = input instanceof Request ? input.url : String(input)
-      if (url === `${AUTH_ISSUER}/jwks`) {
+      if (url === `${canonicalIssuer}/jwks`) {
         return Response.json({ keys: [publicJwk] })
       }
       return originalFetch(input, init)

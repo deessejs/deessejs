@@ -69,7 +69,7 @@ pnpm lint
 
 - The API owns all product routes and its based oRPC router. `src/host.ts` owns outer middleware, the Deesse auth mount and a single RPC-path adapter into this API app.
 - The catalog reads persisted template rows and repository snapshots. Template source policy and provider operations live in `@workspace/core`; the API retains request checks, role enforcement and wire error mapping.
-- The Better Auth mount has to stay aligned with `AUTH_BASE_PATH` in `@workspace/deesse`. A mismatch makes every auth URL return 404 in production.
+- The Better Auth mount is derived from the product `API_PREFIX` and the resolved Deesse runtime paths. `API_AUTH_PATH` must stay aligned with `deesse.paths.auth`; a mismatch makes every auth URL return 404 in production.
 - If an API feature needs to send email, delegate delivery and templates to [`@workspace/email`](../email/README.md). Do not add a provider client or template to the API; the API guide describes the ownership boundary.
 
 ## Related

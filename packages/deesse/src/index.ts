@@ -4,15 +4,13 @@ import { databaseAdapter } from "./database.js"
 import { authConfig } from "./auth/config.js"
 import { authPluginOptions } from "./auth/plugin-options.js"
 import { authPlugins } from "./auth/plugins.js"
-import { AUTH_BASE_PATH } from "./auth/issuer.js"
+import { API_PREFIX } from "./api-prefix.js"
+import { serverEnv } from "@workspace/env/server"
 
 export const deesse = createDeesse({
   database: databaseAdapter,
-  auth: { ...authConfig, ...authPluginOptions, plugins: authPlugins },
-  paths: { auth: AUTH_BASE_PATH },
+  auth: { ...authConfig, ...authPluginOptions, plugins: [...authPlugins] },
+  publicOrigin: serverEnv.API_BASE_URL,
+  paths: { apiPrefix: API_PREFIX },
   plugins: [deesseAdmin({ defaultRole: "user", adminRoles: ["admin"] })],
 })
-
-export const auth = deesse.auth
-export { AUTH_ISSUER } from "./auth/issuer.js"
-export type { Session, User } from "./auth/types.js"

@@ -1,14 +1,16 @@
 import { betterAuth, type BetterAuthOptions } from "better-auth"
 import { createAuthClient, type ReactAuthClient } from "better-auth/react"
 import { os, type InferRouterOutputs, type RouterClient } from "@orpc/server"
-import { organization, username } from "better-auth/plugins"
+import { admin as betterAuthAdmin, jwt as betterAuthJwt, organization, username } from "better-auth/plugins"
 import { inferAdditionalFields, organizationClient, usernameClient } from "better-auth/client/plugins"
 import { z } from "zod"
 import { createDeesse, createPluginApi, plugin, type CapabilitiesOf, type ComposedBetterAuthOptions, type ComposedDatabaseSchema, type DatabaseAdapter, type DeesseAuthAdapter, type DeesseConfig, type DeesseDatabaseAdapter, type DeesseDatabaseResult, type DeesseDatabaseSchema, type DeesseDatabaseService, type DeesseFieldDefinition, type DeesseInstance, type DeesseJsonValue, type DeesseModelResult, type DeesseModelRow, type DeessePluginContributionRegistry, type DeesseRequestContext, type DeesseServerApiRouter, type PluginExtension } from "deesse"
 import { createClient, deesseServer, type DeesseServer } from "deesse/react"
+import { admin as deesseAdmin } from "deesse/plugins/admin"
 
 type Equal<T, U> = (<V>() => V extends T ? 1 : 2) extends (<V>() => V extends U ? 1 : 2) ? true : false
 type Assert<T extends true> = T
+type AssertFalse<T extends false> = T
 
 // @ts-expect-error defaults must match the declared field type
 const invalidFieldDefault: DeesseFieldDefinition = { type: "string", default: 42 }
@@ -75,6 +77,40 @@ const auth = {
 } satisfies BetterAuthOptions
 const orgClient = organizationClient()
 const minimalApp = createDeesse({ database, auth })
+const nativeAuthInference = betterAuth({ plugins: [betterAuthAdmin(), betterAuthJwt(), organization()] })
+const wrappedAuthInference = createDeesse({
+  database,
+  auth: { jwt: {}, plugins: [organization()] },
+  plugins: [deesseAdmin()],
+})
+const nativeAuthWithoutSchemaPlugins = betterAuth({ plugins: [] })
+const wrappedAuthWithoutSchemaPlugins = createDeesse({ database, auth: { plugins: [] } })
+type NativeUserWithPlugins = typeof nativeAuthInference.$Infer.Session.user
+type WrappedUserWithPlugins = typeof wrappedAuthInference.auth.$Infer.Session.user
+type NativeSessionWithPlugins = typeof nativeAuthInference.$Infer.Session.session
+type WrappedSessionWithPlugins = typeof wrappedAuthInference.auth.$Infer.Session.session
+type NativeUserWithoutSchemaPlugins = typeof nativeAuthWithoutSchemaPlugins.$Infer.Session.user
+type WrappedUserWithoutSchemaPlugins = typeof wrappedAuthWithoutSchemaPlugins.auth.$Infer.Session.user
+type NativeSessionWithoutSchemaPlugins = typeof nativeAuthWithoutSchemaPlugins.$Infer.Session.session
+type WrappedSessionWithoutSchemaPlugins = typeof wrappedAuthWithoutSchemaPlugins.auth.$Infer.Session.session
+type NativeJwtEndpointPresent = Assert<"getToken" extends keyof typeof nativeAuthInference.api ? true : false>
+type WrappedJwtEndpointPresent = Assert<"getToken" extends keyof typeof wrappedAuthInference.auth.api ? true : false>
+type NativeJwtEndpointAbsentByDefault = AssertFalse<"getToken" extends keyof typeof nativeAuthWithoutSchemaPlugins.api ? true : false>
+type WrappedJwtEndpointAbsentByDefault = AssertFalse<"getToken" extends keyof typeof wrappedAuthWithoutSchemaPlugins.auth.api ? true : false>
+type NativeRolePresent = Assert<"role" extends keyof NativeUserWithPlugins ? true : false>
+type WrappedRolePresent = Assert<"role" extends keyof WrappedUserWithPlugins ? true : false>
+type NativeAdminFieldsPresent = Assert<"banned" extends keyof NativeUserWithPlugins ? true : false>
+type WrappedAdminFieldsPresent = Assert<"banned" extends keyof WrappedUserWithPlugins ? true : false>
+type NativeOrganizationFieldPresent = Assert<"activeOrganizationId" extends keyof NativeSessionWithPlugins ? true : false>
+type WrappedOrganizationFieldPresent = Assert<"activeOrganizationId" extends keyof WrappedSessionWithPlugins ? true : false>
+type NativeUserInferenceMatches = Assert<Equal<WrappedUserWithPlugins, NativeUserWithPlugins>>
+type WrappedSessionInferenceMatches = Assert<Equal<WrappedSessionWithPlugins, NativeSessionWithPlugins>>
+type NativeRoleAbsentByDefault = AssertFalse<"role" extends keyof NativeUserWithoutSchemaPlugins ? true : false>
+type WrappedRoleAbsentByDefault = AssertFalse<"role" extends keyof WrappedUserWithoutSchemaPlugins ? true : false>
+type NativeBanFieldAbsentByDefault = AssertFalse<"banned" extends keyof NativeUserWithoutSchemaPlugins ? true : false>
+type WrappedBanFieldAbsentByDefault = AssertFalse<"banned" extends keyof WrappedUserWithoutSchemaPlugins ? true : false>
+type NativeOrganizationFieldAbsentByDefault = AssertFalse<"activeOrganizationId" extends keyof NativeSessionWithoutSchemaPlugins ? true : false>
+type WrappedOrganizationFieldAbsentByDefault = AssertFalse<"activeOrganizationId" extends keyof WrappedSessionWithoutSchemaPlugins ? true : false>
 const contextualOs = os.$context<DeesseRequestContext<typeof adapterSchema>>()
 const inferredPluginOs = createPluginApi(adapterSchema)
 const inferredPluginRouter = inferredPluginOs.router({

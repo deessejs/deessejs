@@ -1,12 +1,5 @@
-import type { auth } from "../index.js"
+import type { deesse } from "../index.js"
 
-export type Session = typeof auth.$Infer.Session.session & {
-  activeOrganizationId?: string | null
-}
+export type Session = typeof deesse.auth.$Infer.Session.session
 
-export type User = typeof auth.$Infer.Session.user & {
-  role: string | null
-  banned: boolean | null
-  banReason: string | null
-  banExpires: Date | null
-}
+export type User = typeof deesse.auth.$Infer.Session.user

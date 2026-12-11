@@ -14,7 +14,7 @@ import {
   PRODUCT_MCP_TOOL_POLICIES,
 } from "@workspace/mcp"
 import { serverEnv } from "@workspace/env/server"
-import { AUTH_ISSUER } from "@workspace/deesse"
+import { deesse } from "@workspace/deesse"
 import { apiHost as api } from "../../src/host.js"
 import { API_BASE_PATH } from "../../src/constants/base-path.js"
 import { appRouter } from "../../src/orpc/index.js"
@@ -77,7 +77,8 @@ describe("MCP HTTP route", () => {
   const canonicalPath = resourceUrl.pathname
   const metadataPath = `/.well-known/oauth-protected-resource${canonicalPath}`
   const apiMetadataPath = `${API_BASE_PATH}${metadataPath}`
-  const issuer = AUTH_ISSUER
+  const issuer = deesse.issuer
+  if (!issuer) throw new Error("MCP test runtime requires a configured Deesse public origin")
   const testIssuer = "https://auth.example.test"
   const testResource = "https://app.example.test/mcp"
   const { privateKey, publicKey } = generateKeyPairSync("rsa", {
@@ -158,6 +159,7 @@ describe("MCP HTTP route", () => {
   })
 
   it("serves RFC 9728 metadata with the supported read scopes", async () => {
+    expect(new URL(issuer).pathname).toBe(deesse.paths.auth)
     const response = await api.request(apiMetadataPath)
 
     expect(response.status).toBe(200)

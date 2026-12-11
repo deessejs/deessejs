@@ -1,6 +1,5 @@
 import { deesse } from "@workspace/deesse"
 import { serverEnv } from "@workspace/env/server"
-import { API_AUTH_PATH, API_RPC_PATH } from "./constants/base-path.js"
 import { api as productApi } from "./index.js"
 import { isHostAllowed } from "@workspace/deesse/auth/host-allowlist"
 import { Hono, type Context } from "hono"
@@ -42,7 +41,6 @@ const forwardToProductApi = (context: Context<ApiEnv>) => {
 }
 
 deesse.mount(apiHost, {
-  paths: { auth: API_AUTH_PATH, rpc: API_RPC_PATH },
   rpcHandler: forwardToProductApi,
 })
 apiHost.all("*", forwardToProductApi)

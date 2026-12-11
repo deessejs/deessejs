@@ -14,10 +14,15 @@
       "import": "./dist/auth/host-allowlist.js",
       "default": "./dist/auth/host-allowlist.js"
     },
-    "./auth/issuer": {
-      "types": "./dist/auth/issuer.d.ts",
-      "import": "./dist/auth/issuer.js",
-      "default": "./dist/auth/issuer.js"
+    "./auth/types": {
+      "types": "./dist/auth/types.d.ts",
+      "import": "./dist/auth/types.js",
+      "default": "./dist/auth/types.js"
+    },
+    "./api-prefix": {
+      "types": "./dist/api-prefix.d.ts",
+      "import": "./dist/api-prefix.js",
+      "default": "./dist/api-prefix.js"
     }
   },
   "types": "./dist/index.d.ts",

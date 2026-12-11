@@ -273,6 +273,7 @@ export type DeesseConfig<
   database: TDatabaseAdapter
   auth: TAuthOptions
   authInstance?: BetterAuthServerInstance
+  publicOrigin?: string
   paths?: import("./paths.js").DeessePaths
   api?: TApiOptions
   plugins?: TPlugins
@@ -322,6 +323,8 @@ export type DeesseInstance<
   readonly auth: TAuth
   readonly api: DeesseServerApi<TApiRouter extends AnyRouter ? TApiRouter : never>
   readonly plugins: PluginOutputRegistry<TPlugins>
+  readonly paths: import("./paths.js").ResolvedDeessePaths
+  readonly issuer: string | undefined
   readonly handler: DeesseFetchHandler
   readonly mount: <TEnv extends import("hono").Env>(host: import("hono").Hono<TEnv>, options?: import("./runtime-types.js").DeesseMountOptions<TEnv>) => void
 }

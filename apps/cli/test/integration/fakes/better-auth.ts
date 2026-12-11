@@ -20,7 +20,7 @@ import type { AddressInfo } from "node:net"
  *   GET  /api/v1/auth/get-session
  *
  * The base path /api/v1/auth/ matches the real Better Auth
- * mount (see packages/core/src/auth/index.ts AUTH_BASE_PATH). The
+ * mount (see packages/deesse/src/api-prefix.ts and the Deesse runtime paths). The
  * CLI's createCliAuthClient reads baseURL from the
  * DEESSEJS_API_URL env var; tests set it to
  * `http://localhost:${port}` before launching the commands.

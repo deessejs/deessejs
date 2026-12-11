@@ -5,7 +5,7 @@ import { GET, OPTIONS, POST } from "../app/api/[[...route]]/route"
 import { serverEnv } from "@workspace/env/server"
 import { api as productApi } from "@workspace/api"
 import { API_AUTH_PATH, API_BASE_PATH, API_RPC_PATH } from "@workspace/api/base-path"
-import { auth } from "@workspace/deesse"
+import { deesse } from "@workspace/deesse"
 import {
   createGitHubInstallState,
   createGitHubOAuthState,
@@ -171,7 +171,7 @@ describe("RFC v213 first-party composition acceptance matrix", () => {
 
   it("routes session reads through the catch-all without creating a session", async () => {
     const response = await GET(request("/api/v1/auth/get-session"))
-    const productResponse = await auth.handler(request("/api/v1/auth/get-session"))
+    const productResponse = await deesse.auth.handler(request("/api/v1/auth/get-session"))
 
     expect(response.status).toBe(200)
     expect(response.status).toBe(productResponse.status)
@@ -260,7 +260,7 @@ describe("RFC v213 first-party composition acceptance matrix", () => {
       }
 
       const catchAllSignIn = await POST(postJsonRequest(signInPath, signInBody))
-      const productSignIn = await auth.handler(
+      const productSignIn = await deesse.auth.handler(
         postJsonRequest(signInPath, signInBody),
       )
       expect(catchAllSignIn.status).toBe(200)
@@ -300,7 +300,7 @@ describe("RFC v213 first-party composition acceptance matrix", () => {
       const repeatedCatchAllSession = await GET(
         request(sessionPath, "GET", { headers: { cookie: catchAllCookie } }),
       )
-      const productSession = await auth.handler(
+      const productSession = await deesse.auth.handler(
         request(sessionPath, "GET", { headers: { cookie: catchAllCookie } }),
       )
       expect(catchAllSession.status).toBe(200)
@@ -316,7 +316,7 @@ describe("RFC v213 first-party composition acceptance matrix", () => {
       const catchAllSignOut = await POST(
         postJsonRequest(signOutPath, {}, { cookie: catchAllCookie }),
       )
-      const productSignOut = await auth.handler(
+      const productSignOut = await deesse.auth.handler(
         postJsonRequest(signOutPath, {}, { cookie: productCookie }),
       )
       expect(catchAllSignOut.status).toBe(200)
@@ -333,7 +333,7 @@ describe("RFC v213 first-party composition acceptance matrix", () => {
       const signedOutSession = await GET(
         request(sessionPath, "GET", { headers: { cookie: catchAllCookie } }),
       )
-      const baselineSignedOutSession = await auth.handler(
+      const baselineSignedOutSession = await deesse.auth.handler(
         request(sessionPath, "GET", { headers: { cookie: productCookie } }),
       )
       expect(signedOutSession.status).toBe(200)

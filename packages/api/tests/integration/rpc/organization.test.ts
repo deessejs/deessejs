@@ -28,7 +28,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import { inject } from "vitest"
 import { call } from "@orpc/server"
 
-import { auth } from "@workspace/deesse"
+import { deesse } from "@workspace/deesse"
 import { createCoreClient } from "@workspace/core/client"
 import { db } from "@workspace/database"
 import {
@@ -145,7 +145,7 @@ afterEach(async () => {
  * a cookie the server rejects, which is a confusing way to fail.
  */
 const authSecret = async (): Promise<string> => {
-  const context = await auth.$context
+  const context = await deesse.auth.$context
   return context.options.secret
 }
 

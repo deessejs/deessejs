@@ -1,12 +1,15 @@
-export const DEESSE_AUTH_PATH = "/api/auth"
-export const DEESSE_RPC_PATH = "/api/rpc"
+export const DEESSE_API_PREFIX = "/api"
+export const DEESSE_AUTH_PATH = `${DEESSE_API_PREFIX}/auth`
+export const DEESSE_RPC_PATH = `${DEESSE_API_PREFIX}/rpc`
 
 export type DeessePaths = {
+  readonly apiPrefix?: string
   readonly auth?: string
   readonly rpc?: string
 }
 
 export type ResolvedDeessePaths = {
+  readonly apiPrefix: `/${string}`
   readonly auth: `/${string}`
   readonly rpc: `/${string}`
 }
@@ -37,12 +40,27 @@ function validatePath(name: string, path: string): `/${string}` {
 }
 
 export function resolveDeessePaths(paths: DeessePaths = {}): ResolvedDeessePaths {
+  const apiPrefix = validatePath("API prefix", paths.apiPrefix ?? DEESSE_API_PREFIX)
   const resolved = {
-    auth: validatePath("auth", paths.auth ?? DEESSE_AUTH_PATH),
-    rpc: validatePath("RPC", paths.rpc ?? DEESSE_RPC_PATH),
+    apiPrefix,
+    auth: validatePath("auth", paths.auth ?? `${apiPrefix}/auth`),
+    rpc: validatePath("RPC", paths.rpc ?? `${apiPrefix}/rpc`),
   }
   if (resolved.auth === resolved.rpc || resolved.auth.startsWith(`${resolved.rpc}/`) || resolved.rpc.startsWith(`${resolved.auth}/`)) {
     throw new Error("Deesse auth and RPC paths must not overlap")
   }
   return resolved
+}
+
+/** Resolve the stable public issuer from trusted configuration, never request headers. */
+export function resolveDeesseIssuer(publicOrigin: string, authPath: string): string {
+  const origin = new URL(publicOrigin)
+  if (origin.protocol !== "http:" && origin.protocol !== "https:") {
+    throw new Error("Deesse public origin must use HTTP or HTTPS")
+  }
+  if (origin.username || origin.password || origin.pathname !== "/" || origin.search || origin.hash) {
+    throw new Error("Deesse public origin must be an origin without credentials, path, query, or fragment")
+  }
+  const path = validatePath("auth", authPath)
+  return new URL(path, origin.origin).toString()
 }

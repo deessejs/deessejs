@@ -1,4 +1,4 @@
-import type { Session, User } from "@workspace/deesse"
+import type { Session, User } from "@workspace/deesse/auth/types"
 import type { CoreClient } from "@workspace/core/client"
 
 // Context populated by the Hono session middleware in packages/api/src/index.ts.
