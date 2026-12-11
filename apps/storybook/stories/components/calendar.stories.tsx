@@ -61,15 +61,7 @@ export const MultipleDates: Story = {
 
 export const DisabledDates: Story = {
   name: "Disabled dates",
-  render: () => (
-    <Calendar
-      mode="single"
-      defaultMonth={new Date(2026, 5, 1)}
-      selected={new Date(2026, 5, 15)}
-      disabled={{ dayOfWeek: [0, 6] }}
-      aria-label="Weekdays only calendar"
-    />
-  ),
+  render: () => <DisabledDatesCalendar />,
 }
 
 function SingleDateCalendar({
@@ -129,6 +121,23 @@ function MultipleDatesCalendar() {
       selected={selected}
       onSelect={setSelected}
       aria-label="Choose multiple dates"
+    />
+  )
+}
+
+function DisabledDatesCalendar() {
+  const [selected, setSelected] = useState<Date | undefined>(
+    () => new Date(2026, 5, 15)
+  )
+
+  return (
+    <Calendar
+      mode="single"
+      defaultMonth={new Date(2026, 5, 1)}
+      selected={selected}
+      onSelect={setSelected}
+      disabled={{ dayOfWeek: [0, 6] }}
+      aria-label="Weekdays only calendar"
     />
   )
 }
