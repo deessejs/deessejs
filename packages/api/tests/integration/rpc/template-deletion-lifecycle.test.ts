@@ -27,15 +27,16 @@ const createdOrganizations: string[] = []
 const createdTemplates: string[] = []
 const createdPublications: string[] = []
 const createdReleases: string[] = []
-const fakeStore: ObjectStorage = {
+const fakeStorage: ObjectStorage = {
   async copyObject() {},
   async createDownloadUrl({ key }) { return `https://r2.invalid/${key}` },
   async createUploadUrl({ key }) { return `https://upload.invalid/${key}` },
   async deleteObject() {},
-  async getObject() { return { body: undefined } },
+  async getObject() { return {} },
   async headObject() { return {} },
   async putObject() {},
 }
+const fakeReleaseStorage = { staging: fakeStorage, sealed: fakeStorage }
 
 const authSecret = async () => (await deesse.auth.$context).options.secret
 
@@ -462,6 +463,7 @@ describe("permanent template draft deletion", () => {
       expect(first.status).toBe(200)
       expect(retry.status).toBe(200)
 
+      setManagedReleaseStorageForTests(fakeReleaseStorage)
       const list = await rpc(["templates", "list"], null)
       expect(list.status).toBe(200)
       expect(list.body.json).toEqual(
@@ -484,7 +486,7 @@ describe("permanent template draft deletion", () => {
         .from(managedReleases)
         .where(eq(managedReleases.id, releaseId))
       expect(retainedRelease).toEqual({ id: releaseId, status: "ready" })
-      setManagedReleaseStorageForTests({ staging: fakeStore, sealed: fakeStore })
+      setManagedReleaseStorageForTests(fakeReleaseStorage)
       const adminList = await rpc(["admin", "templates", "list"], null, admin.cookie)
       expect(
         (adminList.body.json as { templates: Array<{ id: string }> }).templates
