@@ -26,6 +26,24 @@ function parseProject(value: unknown) {
   return projectSchema.safeParse(value)
 }
 
+function isOwnedEmptyProject(
+  project: z.infer<typeof projectSchema> | null,
+  input: {
+    teamId: string
+    name: string
+    createRequestedAt: Date
+    ownerId: string
+  }
+): project is z.infer<typeof projectSchema> {
+  if (!project) return false
+  if (project.accountId !== input.teamId) return false
+  if (project.name !== input.name) return false
+  if (project.createdAt < input.createRequestedAt.getTime()) return false
+  if (project.creator?.uid !== input.ownerId) return false
+  if (project.gitRepository !== null) return false
+  return true
+}
+
 /** Small server-only REST adapter. Its inputs are credentials and trusted IDs only. */
 export function createVercelProjectAdapter(input: {
   token?: string
@@ -46,6 +64,7 @@ export function createVercelProjectAdapter(input: {
           "Content-Type": "application/json",
           ...init?.headers,
         },
+        signal: init?.signal ?? AbortSignal.timeout(10_000),
         cache: "no-store",
       })
     } catch {
@@ -75,7 +94,7 @@ export function createVercelProjectAdapter(input: {
       body: JSON.stringify({ name, framework: null }),
     })
     const parsed = parseProject(raw)
-    if (!parsed.success || parsed.data.accountId !== input.teamId || parsed.data.gitRepository != null) {
+    if (!parsed.success || parsed.data.name !== name || parsed.data.accountId !== input.teamId || parsed.data.gitRepository != null) {
       throw new VercelProjectError("unavailable")
     }
     return { id: parsed.data.id, name: parsed.data.name, teamId: parsed.data.accountId }
@@ -98,13 +117,13 @@ export function createVercelProjectAdapter(input: {
       if (!input.token || !input.teamId) throw new VercelProjectError("unconfigured")
       const ownerId = await creatorId()
       let existing = await find(inputProject.name)
-      if (existing) {
-        const owned = existing.accountId === input.teamId &&
-          existing.name === inputProject.name &&
-          existing.createdAt >= inputProject.createRequestedAt.getTime() &&
-          existing.creator?.uid === ownerId &&
-          existing.gitRepository === null
-        if (!owned) throw new VercelProjectError("collision")
+      if (existing !== null) {
+        if (!isOwnedEmptyProject(existing, {
+          teamId: input.teamId,
+          name: inputProject.name,
+          createRequestedAt: inputProject.createRequestedAt,
+          ownerId,
+        })) throw new VercelProjectError("collision")
         return { id: existing.id, name: existing.name, teamId: existing.accountId }
       }
 
@@ -116,11 +135,12 @@ export function createVercelProjectAdapter(input: {
         // Reconcile only an exact, same-team, same-operator project created
         // after this durable operation began and with no Git source attached.
         existing = await find(inputProject.name)
-        if (!existing || existing.accountId !== input.teamId ||
-          existing.name !== inputProject.name ||
-          existing.createdAt < inputProject.createRequestedAt.getTime() ||
-          existing.creator?.uid !== ownerId ||
-          existing.gitRepository !== null) {
+        if (!isOwnedEmptyProject(existing, {
+          teamId: input.teamId,
+          name: inputProject.name,
+          createRequestedAt: inputProject.createRequestedAt,
+          ownerId,
+        })) {
           throw new VercelProjectError("collision")
         }
         return { id: existing.id, name: existing.name, teamId: existing.accountId }

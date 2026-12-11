@@ -26,14 +26,15 @@ export async function recordManagedVercelProject(input: {
   projectId: string
   updatedAt: Date
 }): Promise<void> {
-  await db.update(managedVercelProject).set({
+  const [row] = await db.update(managedVercelProject).set({
     vercelProjectId: input.projectId,
     state: "ready",
     updatedAt: input.updatedAt,
   }).where(and(
     eq(managedVercelProject.id, input.id),
     eq(managedVercelProject.vercelTeamId, input.teamId)
-  ))
+  )).returning({ id: managedVercelProject.id })
+  if (!row) throw new Error("Hosting mapping could not be persisted")
 }
 
 export async function setManagedVercelProjectState(input: {

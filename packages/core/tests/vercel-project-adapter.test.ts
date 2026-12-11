@@ -4,6 +4,7 @@ import { createVercelProjectAdapter } from "../src/integrations/vercel/projects.
 const requestedAt = new Date(1_000)
 const teamId = "team_operator"
 const name = "deesse-project-uuid"
+type FakeRequest = string | URL | Request
 
 function response(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -24,7 +25,7 @@ const ownedProject = {
 describe("Vercel project adapter", () => {
   it("creates one empty project in the configured operator team", async () => {
     const calls: Array<{ url: string; init?: RequestInit }> = []
-    const fetcher = vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
+    const fetcher = vi.fn(async (url: FakeRequest, init?: RequestInit) => {
       const requestUrl = String(url)
       calls.push({ url: requestUrl, init })
       if (requestUrl.endsWith("/v2/user")) return response({ user: { id: "operator-user" } })
@@ -43,7 +44,7 @@ describe("Vercel project adapter", () => {
 
   it("reconciles an uncertain create only to the same operator's exact empty project", async () => {
     let lookup = 0
-    const fetcher = vi.fn(async (url: string | URL | Request) => {
+    const fetcher = vi.fn(async (url: FakeRequest) => {
       const requestUrl = String(url)
       if (requestUrl.endsWith("/v2/user")) return response({ user: { id: "operator-user" } })
       if (requestUrl.includes("/v9/projects/")) {
@@ -67,7 +68,7 @@ describe("Vercel project adapter", () => {
       releaseLookups = resolve
     })
     let createAttempts = 0
-    const fetcher = vi.fn(async (url: string | URL | Request) => {
+    const fetcher = vi.fn(async (url: FakeRequest) => {
       const requestUrl = String(url)
       if (requestUrl.endsWith("/v2/user")) return response({ user: { id: "operator-user" } })
       if (requestUrl.includes("/v9/projects/")) {
@@ -98,7 +99,7 @@ describe("Vercel project adapter", () => {
   })
 
   it("stops on an unrelated project collision without creating or adopting it", async () => {
-    const fetcher = vi.fn(async (url: string | URL | Request) => {
+    const fetcher = vi.fn(async (url: FakeRequest) => {
       const requestUrl = String(url)
       if (requestUrl.endsWith("/v2/user")) return response({ user: { id: "operator-user" } })
       if (requestUrl.includes("/v9/projects/")) return response({ ...ownedProject, createdAt: 900 })
