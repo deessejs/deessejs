@@ -6,9 +6,32 @@ const meta = {
   title: "Components/Button",
   component: Button,
   tags: ["autodocs"],
+  argTypes: {
+    variant: {
+      control: "select",
+      options: ["default", "secondary", "outline", "ghost", "destructive", "link"],
+      description: "Visual treatment of the button.",
+    },
+    size: {
+      control: "select",
+      options: ["default", "sm", "lg", "icon"],
+      description: "Button dimensions and padding.",
+    },
+    disabled: { control: "boolean", description: "Prevents interaction." },
+    children: { control: "text", name: "Label", description: "Visible button text." },
+  },
 } satisfies Meta<typeof Button>
 export default meta
 type Story = StoryObj<typeof meta>
+export const Playground: Story = {
+  args: {
+    variant: "default",
+    size: "default",
+    disabled: false,
+    children: "Save changes",
+  },
+}
+
 export const Variants: Story = {
   render: () => (
     <div className="flex flex-wrap items-center gap-2">
