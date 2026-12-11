@@ -57,7 +57,7 @@ const invitationSummary = z.object({
 })
 
 /** OAuth identity is supplied only by the verified MCP request boundary. */
-const mcpOrganizationsGuard = base.middleware(async ({ context, next }) => {
+const mcpOrganizationsGuard = base.use(async ({ context, next }) => {
   const identity = context.mcpIdentity
   if (!identity?.userId || !identity.scopes.includes("organizations:read")) {
     throw new ORPCError("FORBIDDEN")

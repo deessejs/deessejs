@@ -1338,6 +1338,9 @@ importers:
 
   packages/api:
     dependencies:
+      '@deessejs/errors':
+        specifier: 'catalog:'
+        version: 3.0.0
       '@better-auth/drizzle-adapter':
         specifier: 'catalog:'
         version: 1.7.25(@better-auth/core@1.7.25(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.5(zod@4.4.3))(jose@6.2.3)(kysely@0.29.2)(nanostores@1.4.0))(@better-auth/utils@0.5.1)(drizzle-orm@0.45.2(@types/pg@8.20.0)(@upstash/redis@1.41.1)(kysely@0.29.2)(pg@8.22.0)(postgres@3.4.9))
