@@ -65,4 +65,17 @@ describe("subscribeToNewsletter", () => {
     await expect(subscribeToNewsletter({ email: "person@example.com" })).resolves.toBe("unavailable")
     expect(mocks.create).not.toHaveBeenCalled()
   })
+
+  it("fails closed when newsletter topic configuration is missing", async () => {
+    mocks.env.RESEND_NEWSLETTER_TOPIC_ID = ""
+    await expect(subscribeToNewsletter({ email: "person@example.com" })).resolves.toBe("unavailable")
+    expect(mocks.get).not.toHaveBeenCalled()
+    mocks.env.RESEND_NEWSLETTER_TOPIC_ID = "newsletter-topic"
+  })
+
+  it("fails closed when provider state cannot be retrieved", async () => {
+    mocks.get.mockRejectedValue(new Error("provider error"))
+    await expect(subscribeToNewsletter({ email: "person@example.com" })).resolves.toBe("unavailable")
+    expect(mocks.create).not.toHaveBeenCalled()
+  })
 })
