@@ -1,4 +1,4 @@
-import type { AnyPlugin, DeesseBetterAuthOptions, DatabaseAdapter, DeesseApiOptions, DeesseDatabaseAdapterContract, DeesseConfig, PluginOutput, ZodType } from "./types.js"
+import type { AnyPlugin, DeesseBetterAuthOptions, DatabaseAdapter, DeesseApiOptions, DeesseDatabaseAdapterContract, DeesseConfig, ExternalBetterAuth, PluginOutput, ZodType } from "./types.js"
 import type { DeessePaths } from "./paths.js"
 import type { Context, Env, Handler } from "hono"
 
@@ -17,7 +17,9 @@ export type RuntimeOptions<
   TAuth extends DeesseBetterAuthOptions = DeesseBetterAuthOptions,
   TApi extends DeesseApiOptions = DeesseApiOptions,
   TPlugins extends readonly AnyPlugin[] = readonly AnyPlugin[],
-> = DeesseConfig<TDatabase, TAuth, TApi, TPlugins>
+> = DeesseConfig<TDatabase, TAuth, TApi, TPlugins> & {
+  readonly authInstance?: ExternalBetterAuth
+}
 
 export type DeesseHost = { readonly handler: (request: Request) => Promise<Response> }
 

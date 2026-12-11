@@ -295,12 +295,39 @@ export type DeesseConfig<
 > = {
   database: TDatabaseAdapter
   auth: TAuthOptions
-  authInstance?: BetterAuthInstance<ComposedBetterAuthOptions<TAuthOptions, TPlugins>>
   publicOrigin?: string
   paths?: import("./paths.js").DeessePaths
   api?: TApiOptions
   plugins?: TPlugins
 }
+
+/**
+ * A Better Auth instance that the application constructed and Deesse reuses as is. Deesse reads its
+ * options for the base path and base URL checks and calls its handler; its own type is returned unchanged.
+ * Its plugins are not constrained here: a configured Deesse or auth plugin is rejected by the runtime.
+ */
+export type ExternalBetterAuth = {
+  readonly options: BetterAuthOptions
+  readonly api: object
+  readonly handler: (request: Request) => Promise<Response>
+}
+
+/** The `createDeesse` input when the application supplies its own Better Auth instance. */
+export type DeesseConfigWithAuthInstance<
+  TDatabaseAdapter extends DeesseDatabaseAdapterContract,
+  TAuthOptions extends DeesseBetterAuthOptions,
+  TApiOptions extends DeesseApiOptions,
+  TPlugins extends readonly AnyPlugin[],
+  TAuthInstance extends ExternalBetterAuth,
+> = DeesseConfig<TDatabaseAdapter, TAuthOptions, TApiOptions, TPlugins> & {
+  readonly authInstance: TAuthInstance
+}
+
+/** The auth value the runtime holds: the supplied instance, or the one Deesse composes from its options. */
+export type DeesseRuntimeAuth<
+  TAuthOptions extends DeesseBetterAuthOptions,
+  TPlugins extends readonly AnyPlugin[],
+> = ExternalBetterAuth | BetterAuthInstance<ComposedBetterAuthOptions<TAuthOptions, TPlugins>>
 
 type PluginRouter<TPlugin> = PluginOutputOf<TPlugin> extends { api: { router: infer TRouter extends AnyRouter } }
   ? TRouter
@@ -346,9 +373,10 @@ export type DeesseInstance<
   TAuthOptions extends DeesseBetterAuthOptions,
   TApi,
   TPlugins extends readonly AnyPlugin[] = readonly [],
+  TAuthInstance = BetterAuthInstance<ComposedBetterAuthOptions<TAuthOptions, TPlugins>>,
 > = {
   readonly database: DeesseDatabaseService<ComposedDatabaseSchema<TAdapter, TPlugins>, CapabilitiesOf<TAdapter>>
-  readonly auth: BetterAuthInstance<ComposedBetterAuthOptions<TAuthOptions, TPlugins>>
+  readonly auth: TAuthInstance
   readonly api: DeesseServerApi<ApiRouter<TApi, TPlugins> extends AnyRouter ? ApiRouter<TApi, TPlugins> : never>
   readonly plugins: PluginOutputRegistry<TPlugins>
   readonly paths: import("./paths.js").ResolvedDeessePaths
