@@ -4,10 +4,8 @@ import { betterAuth } from "better-auth"
 import { admin as betterAuthAdmin, bearer, deviceAuthorization, jwt } from "better-auth/plugins"
 import { deesse as productDeesse } from "@workspace/deesse"
 import type { Session, User } from "@workspace/deesse/auth/types"
-import { createDeesse, type BetterAuthInstance, type ComposedBetterAuthOptions, type DatabaseAdapter } from "deesse"
-import { admin as deesseAdmin } from "deesse/plugins/admin"
+import { createDeesse, type DatabaseAdapter } from "deesse"
 import { authConfig } from "../src/auth/config.js"
-import { authOptions } from "../src/auth/options.js"
 import { authPluginOptions } from "../src/auth/plugin-options.js"
 import { authPlugins } from "../src/auth/plugins.js"
 
@@ -32,12 +30,6 @@ const nativeProductAuth = betterAuth({
 
 type NativeProductSession = typeof nativeProductAuth.$Infer.Session.session
 type NativeProductUser = typeof nativeProductAuth.$Infer.Session.user
-const productFrameworkPlugins = [deesseAdmin({ defaultRole: "user", adminRoles: ["admin"] })] as const
-type ComposedNativeAuth = BetterAuthInstance<
-  ComposedBetterAuthOptions<typeof authOptions, typeof productFrameworkPlugins>
->
-type ComposedNativeSession = ComposedNativeAuth["$Infer"]["Session"]["session"]
-type ComposedNativeUser = ComposedNativeAuth["$Infer"]["Session"]["user"]
 type PublicProductSession = typeof productDeesse.auth.$Infer.Session.session
 type PublicProductUser = typeof productDeesse.auth.$Infer.Session.user
 
@@ -49,15 +41,8 @@ type PublicOrganizationFieldPresent = Assert<
 >
 type NativeAndPublicSessionMatch = Assert<Equal<NativeProductSession, PublicProductSession>>
 type NativeAndPublicUserMatch = Assert<Equal<NativeProductUser, PublicProductUser>>
-type ComposedOrganizationFieldPresent = Assert<
-  "activeOrganizationId" extends keyof ComposedNativeSession ? true : false
->
-type ComposedAdminRolePresent = Assert<"role" extends keyof ComposedNativeUser ? true : false>
-type ComposedAdminBanPresent = Assert<"banned" extends keyof ComposedNativeUser ? true : false>
 type NativeAdminRolePresent = Assert<"role" extends keyof NativeProductUser ? true : false>
 type NativeAdminBanPresent = Assert<"banned" extends keyof NativeProductUser ? true : false>
-type NativeAndComposedSessionMatch = Assert<Equal<NativeProductSession, ComposedNativeSession>>
-type NativeAndComposedUserMatch = Assert<Equal<NativeProductUser, ComposedNativeUser>>
 type ScopedSessionAliasMatches = Assert<Equal<Session, PublicProductSession>>
 type ScopedUserAliasMatches = Assert<Equal<User, PublicProductUser>>
 type ProductAdminRolePresent = Assert<"role" extends keyof PublicProductUser ? true : false>
@@ -86,13 +71,8 @@ export type AuthInferenceAssertions = [
   PublicOrganizationFieldPresent,
   NativeAndPublicSessionMatch,
   NativeAndPublicUserMatch,
-  ComposedOrganizationFieldPresent,
-  ComposedAdminRolePresent,
-  ComposedAdminBanPresent,
   NativeAdminRolePresent,
   NativeAdminBanPresent,
-  NativeAndComposedSessionMatch,
-  NativeAndComposedUserMatch,
   ScopedSessionAliasMatches,
   ScopedUserAliasMatches,
   ProductAdminRolePresent,

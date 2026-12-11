@@ -7,12 +7,7 @@ import { serverEnv } from "@workspace/env/server"
 
 const productPlugins = [deesseAdmin({ defaultRole: "user", adminRoles: ["admin"] })] as const
 
-export const deesse = createDeesse<
-  typeof databaseAdapter,
-  typeof authOptions,
-  Record<never, never>,
-  typeof productPlugins
->({
+export const deesse = createDeesse({
   database: databaseAdapter,
   auth: authOptions,
   publicOrigin: serverEnv.API_BASE_URL,
