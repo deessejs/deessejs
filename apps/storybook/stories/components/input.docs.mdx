@@ -1,0 +1,21 @@
+import { Canvas, Meta } from "@storybook/addon-docs/blocks"
+import * as InputStories from "./input.stories"
+import * as InputCompositionStories from "./input-compositions.stories"
+
+<Meta of={InputStories} />
+
+# Input
+
+Use the Input primitive by itself for straightforward text entry. The compositions below combine it with other workspace primitives for common fields that need additional behavior.
+
+## Phone number
+
+Choose a country calling code, then enter or paste a number. Pasting a recognized international prefix selects its country. The shared `+1` prefix requires an explicit choice between Canada and the United States.
+
+<Canvas of={InputCompositionStories.PhoneNumber} meta={InputCompositionStories} />
+
+## Website
+
+Enter a complete `http://` or `https://` URL. The example checks URL structure locally and never visits the address.
+
+<Canvas of={InputCompositionStories.Website} meta={InputCompositionStories} />
