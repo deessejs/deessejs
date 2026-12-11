@@ -1,0 +1,41 @@
+import { Canvas, Controls, Meta } from "@storybook/addon-docs/blocks"
+import * as CalendarStories from "./calendar.stories"
+
+<Meta of={CalendarStories} />
+
+# Calendar
+
+Use the Calendar to select one or more dates or to show unavailable days.
+
+## Single date
+
+Select a date and adjust the calendar layout with the controls.
+
+<Canvas of={CalendarStories.SingleDate} />
+<Controls
+  of={CalendarStories.SingleDate}
+  include={[
+    "buttonVariant",
+    "captionLayout",
+    "numberOfMonths",
+    "showOutsideDays",
+  ]}
+/>
+
+## Date range
+
+Select a start and end date. The example displays two months for easier range selection.
+
+<Canvas of={CalendarStories.DateRange} />
+
+## Multiple dates
+
+Select several individual dates.
+
+<Canvas of={CalendarStories.MultipleDates} />
+
+## Disabled dates
+
+Weekend dates are disabled while weekdays remain selectable.
+
+<Canvas of={CalendarStories.DisabledDates} />
