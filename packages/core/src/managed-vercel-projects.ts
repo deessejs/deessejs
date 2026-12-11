@@ -12,8 +12,10 @@ export async function provisionManagedVercelProject(input: {
 }): Promise<ManagedVercelProvisioningResult> {
   const teamId = serverEnv.VERCEL_TEAM_ID
   const adapter = createVercelProjectAdapter({
-    token: serverEnv.VERCEL_API_TOKEN,
-    teamId,
+    ...(serverEnv.VERCEL_API_TOKEN
+      ? { token: serverEnv.VERCEL_API_TOKEN }
+      : {}),
+    ...(teamId ? { teamId } : {}),
   })
   const now = new Date()
   const operationKey = `managed-vercel:${input.organizationId}:${input.projectId}`
