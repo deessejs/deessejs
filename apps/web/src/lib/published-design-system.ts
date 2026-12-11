@@ -3,6 +3,8 @@ import { GIT_DESIGN_SYSTEM_ENTRIES, type GitDesignSystemEntry } from "@workspace
 import { apiBaseUrl } from "./preview-urls"
 
 export type PublishedDesignSystemItem = Omit<GitDesignSystemEntry, "registryItem"> & {
+  title: string
+  description: string
   files: GitDesignSystemEntry["registryItem"]["files"]
   categories: string[]
   previewImageUrl: string | null
