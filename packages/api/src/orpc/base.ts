@@ -1,4 +1,5 @@
 import { is } from "@deessejs/errors"
+import type { ORPCErrorOptions } from "@orpc/client"
 import { ORPCError, os } from "@orpc/server"
 import { failureDescriptorSchema } from "@workspace/contracts/v1"
 import { DeesseError } from "@workspace/core/errors"
@@ -20,15 +21,10 @@ const errorCompatibility = os.middleware(async ({ next }) => {
     if (!is(cause, DeesseError)) throw cause
 
     const failure = failureDescriptorSchema.parse(cause.fields.failure)
-    const options = {
-      ...(failure.safeMessage ? { message: failure.safeMessage } : {}),
-      ...(Object.keys(failure.safeData).length
-        ? { data: failure.safeData }
-        : {}),
-    }
-    throw new ORPCError(categoryToOrpcCode[failure.category], {
-      ...options,
-    })
+    const options: ORPCErrorOptions<Record<string, unknown> | undefined> = {}
+    if (failure.safeMessage) options.message = failure.safeMessage
+    if (Object.keys(failure.safeData).length) options.data = failure.safeData
+    throw new ORPCError(categoryToOrpcCode[failure.category], options)
   }
 })
 
