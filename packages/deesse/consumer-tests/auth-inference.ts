@@ -1,15 +1,16 @@
 import { cimd } from "@better-auth/cimd"
 import { mcp } from "@better-auth/mcp"
-import { betterAuth } from "better-auth"
+import { betterAuth, type Auth as BetterAuthAuth } from "better-auth"
 import { admin as betterAuthAdmin, bearer, deviceAuthorization, jwt } from "better-auth/plugins"
 import { deesse as productDeesse } from "@workspace/deesse"
 import type { Session, User } from "@workspace/deesse/auth/types"
-import { createDeesse, type BetterAuthInstance, type ComposedBetterAuthOptions, type DatabaseAdapter } from "deesse"
+import { createDeesse, type BetterAuthInstance, type ComposedBetterAuthOptions, type DatabaseAdapter, type PluginOutputOf } from "deesse"
 import { admin as deesseAdmin } from "deesse/plugins/admin"
 import { authOptions } from "../src/auth/options.js"
 import { authConfig } from "../src/auth/config.js"
 import { authPluginOptions } from "../src/auth/plugin-options.js"
 import { authPlugins } from "../src/auth/plugins.js"
+import { authOptions as productAuthOptions } from "../src/auth/options.js"
 import { databaseAdapter } from "../src/database.js"
 import { API_PREFIX } from "../src/api-prefix.js"
 
@@ -32,6 +33,11 @@ const nativeProductAuth = betterAuth({
   ],
 })
 
+const nativeProductOptionsAuth = betterAuth({
+  ...authConfig,
+  plugins: productAuthOptions.plugins,
+})
+
 const configuredProductPlugins = [deesseAdmin({ defaultRole: "user", adminRoles: ["admin"] })] as const
 const configuredDeesse = createDeesse({
   database: databaseAdapter,
@@ -43,11 +49,19 @@ const configuredDeesse = createDeesse({
 
 type NativeProductSession = typeof nativeProductAuth.$Infer.Session.session
 type NativeProductUser = typeof nativeProductAuth.$Infer.Session.user
+type ProductOptionsSession = typeof nativeProductOptionsAuth.$Infer.Session.session
+type ProductOptionsUser = typeof nativeProductOptionsAuth.$Infer.Session.user
 type ComposedNativeAuth = BetterAuthInstance<
   ComposedBetterAuthOptions<typeof authOptions, typeof configuredProductPlugins>
 >
 type ComposedNativeSession = ComposedNativeAuth["$Infer"]["Session"]["session"]
 type ComposedNativeUser = ComposedNativeAuth["$Infer"]["Session"]["user"]
+type AdminPluginOutput = PluginOutputOf<(typeof configuredProductPlugins)[number]>
+type AdminNativePlugin = AdminPluginOutput extends { auth: { serverPlugins: readonly (infer TPlugin)[] } }
+  ? TPlugin
+  : never
+type AdminNativeAuth = BetterAuthAuth<{ plugins: [AdminNativePlugin] }>
+type AdminContributionUser = AdminNativeAuth["$Infer"]["Session"]["user"]
 type ConfiguredSession = typeof configuredDeesse.auth.$Infer.Session.session
 type ConfiguredUser = typeof configuredDeesse.auth.$Infer.Session.user
 type PublicProductSession = typeof productDeesse.auth.$Infer.Session.session
@@ -68,6 +82,10 @@ type NativeAndConfiguredSessionMatch = Assert<Equal<NativeProductSession, Config
 type NativeAndConfiguredUserMatch = Assert<Equal<NativeProductUser, ConfiguredUser>>
 type NativeAdminRolePresent = Assert<"role" extends keyof NativeProductUser ? true : false>
 type NativeAdminBanPresent = Assert<"banned" extends keyof NativeProductUser ? true : false>
+type ProductOptionsOrganizationPresent = Assert<"activeOrganizationId" extends keyof ProductOptionsSession ? true : false>
+type ProductOptionsAdminRolePresent = Assert<"role" extends keyof ProductOptionsUser ? true : false>
+type AdminContributionRolePresent = Assert<"role" extends keyof AdminContributionUser ? true : false>
+type AdminContributionBanPresent = Assert<"banned" extends keyof AdminContributionUser ? true : false>
 type ScopedSessionAliasMatches = Assert<Equal<Session, PublicProductSession>>
 type ScopedUserAliasMatches = Assert<Equal<User, PublicProductUser>>
 type ProductAdminRolePresent = Assert<"role" extends keyof PublicProductUser ? true : false>
@@ -108,6 +126,10 @@ export type AuthInferenceAssertions = [
   NativeAndConfiguredUserMatch,
   NativeAdminRolePresent,
   NativeAdminBanPresent,
+  ProductOptionsOrganizationPresent,
+  ProductOptionsAdminRolePresent,
+  AdminContributionRolePresent,
+  AdminContributionBanPresent,
   ScopedSessionAliasMatches,
   ScopedUserAliasMatches,
   ProductAdminRolePresent,
