@@ -14,9 +14,29 @@ import {
   releaseDesignSystemImageUploadCompletion,
 } from "@workspace/database/queries/design-system/items"
 import type { ObjectStorage } from "@workspace/storage"
+import {
+  createFailureDescriptor,
+  DesignSystemAccessDeniedError,
+  DesignSystemInputInvalidError,
+  DesignSystemNotFoundError,
+} from "../errors/index.js"
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024
 const ACCEPTED_TYPES = new Set(["image/jpeg", "image/png", "image/webp"])
+
+function designSystemImageError(
+  kind: "forbidden" | "not-found" | "invalid",
+): Error {
+  const failure = createFailureDescriptor({
+    id: `design-system.${kind}`,
+    category: kind === "forbidden" ? "forbidden" : kind === "not-found" ? "not-found" : "bad-request",
+    safeMessage: kind === "invalid" ? "DESIGN_SYSTEM_IMAGE_INVALID" : "",
+  })
+  const fields = { failure, domain: "domain" as const, family: "design-system" as const }
+  if (kind === "forbidden") return DesignSystemAccessDeniedError({ ...fields, code: "DESIGN_SYSTEM_ACCESS_DENIED" })
+  if (kind === "not-found") return DesignSystemNotFoundError({ ...fields, code: "DESIGN_SYSTEM_NOT_FOUND" })
+  return DesignSystemInputInvalidError({ ...fields, code: "DESIGN_SYSTEM_INPUT_INVALID" })
+}
 
 type UploadRow = Extract<
   Awaited<ReturnType<typeof beginDesignSystemImageUploadCompletion>>,
@@ -25,13 +45,13 @@ type UploadRow = Extract<
 
 async function readUploadBytes(storage: ObjectStorage, key: string) {
   const result = await storage.getObject(key)
-  if (!result.body) throw new Error("DESIGN_SYSTEM_IMAGE_INVALID")
+  if (!result.body) throw designSystemImageError("invalid")
   const chunks: Buffer[] = []
   let length = 0
   for await (const part of result.body) {
     const chunk = Buffer.isBuffer(part) ? part : Buffer.from(part)
     length += chunk.length
-    if (length > MAX_IMAGE_BYTES) throw new Error("DESIGN_SYSTEM_IMAGE_INVALID")
+    if (length > MAX_IMAGE_BYTES) throw designSystemImageError("invalid")
     chunks.push(chunk)
   }
   return Buffer.concat(chunks)
@@ -69,7 +89,7 @@ async function normalizePreviewImage(
     metadata.contentType !== upload.expectedContentType ||
     metadata.contentLength > MAX_IMAGE_BYTES
   ) {
-    throw new Error("DESIGN_SYSTEM_IMAGE_INVALID")
+    throw designSystemImageError("invalid")
   }
   const image = sharp(await readUploadBytes(storage, upload.stagedKey), {
     failOn: "warning",
@@ -81,11 +101,11 @@ async function normalizePreviewImage(
     detectedImageType(dimensions.format) !== upload.expectedContentType ||
     !validImageDimensions(dimensions)
   ) {
-    throw new Error("DESIGN_SYSTEM_IMAGE_INVALID")
+    throw designSystemImageError("invalid")
   }
   const normalized = await image.autoOrient().webp().toBuffer()
   if (normalized.length < 1 || normalized.length > MAX_IMAGE_BYTES)
-    throw new Error("DESIGN_SYSTEM_IMAGE_INVALID")
+    throw designSystemImageError("invalid")
   return normalized
 }
 
@@ -154,7 +174,7 @@ export async function createDesignSystemPreviewUpload(input: {
     input.byteSize < 1 ||
     input.byteSize > MAX_IMAGE_BYTES
   ) {
-    throw new Error("DESIGN_SYSTEM_IMAGE_INVALID")
+    throw designSystemImageError("invalid")
   }
   const nonce = randomUUID()
   const stagedKey = `design-system/staging/${nonce}`
@@ -170,8 +190,8 @@ export async function createDesignSystemPreviewUpload(input: {
     expectedByteSize: input.byteSize,
     expiresAt,
   })
-  if (upload.status === "forbidden") throw new Error("DESIGN_SYSTEM_FORBIDDEN")
-  if (upload.status === "not-found") throw new Error("DESIGN_SYSTEM_NOT_FOUND")
+  if (upload.status === "forbidden") throw designSystemImageError("forbidden")
+  if (upload.status === "not-found") throw designSystemImageError("not-found")
   const uploadUrl = await input.storage.createUploadUrl({
     key: stagedKey,
     contentType: input.contentType,
@@ -202,16 +222,16 @@ export async function completeDesignSystemPreviewUpload(input: {
     retryBefore: new Date(now.getTime() - 60 * 60 * 1000),
   })
   if (completion.status === "forbidden")
-    throw new Error("DESIGN_SYSTEM_FORBIDDEN")
+    throw designSystemImageError("forbidden")
   if (completion.status !== "claimed")
-    throw new Error("DESIGN_SYSTEM_IMAGE_NOT_FOUND")
+    throw designSystemImageError("not-found")
   const { upload, claimedAt } = completion
   if (upload.objectId !== input.objectId) {
     await releaseDesignSystemImageUploadCompletion({
       uploadId: input.uploadId,
       claimedAt,
     })
-    throw new Error("DESIGN_SYSTEM_IMAGE_NOT_FOUND")
+    throw designSystemImageError("not-found")
   }
   let normalizedUploaded = false
   let completed = false
@@ -235,9 +255,9 @@ export async function completeDesignSystemPreviewUpload(input: {
       claimedAt,
     })
     if (result.status === "forbidden")
-      throw new Error("DESIGN_SYSTEM_FORBIDDEN")
+      throw designSystemImageError("forbidden")
     if (result.status !== "completed")
-      throw new Error("DESIGN_SYSTEM_IMAGE_NOT_FOUND")
+      throw designSystemImageError("not-found")
     completed = true
     if (await removeObject(input.storage, upload.stagedKey)) {
       await markCompletedDesignSystemImageStageDeleted({
@@ -270,19 +290,19 @@ export async function createDesignSystemPreviewLink(input: {
   storage: ObjectStorage
 }) {
   if (!(await isGlobalAdmin(input.actorId)))
-    throw new Error("DESIGN_SYSTEM_FORBIDDEN")
+    throw designSystemImageError("forbidden")
   const item = await getDesignSystemItem(input.itemId)
   if (
     !item?.draft ||
     item.draft.revision !== input.expectedRevision ||
     !item.draft.previewImageObjectId
   )
-    throw new Error("DESIGN_SYSTEM_IMAGE_NOT_FOUND")
+    throw designSystemImageError("not-found")
   const image = await getDesignSystemImageObject({
     itemId: input.itemId,
     objectId: item.draft.previewImageObjectId,
   })
-  if (!image) throw new Error("DESIGN_SYSTEM_IMAGE_NOT_FOUND")
+  if (!image) throw designSystemImageError("not-found")
   return {
     previewUrl: await input.storage.createDownloadUrl({
       key: image.key,

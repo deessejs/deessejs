@@ -4,7 +4,6 @@ import type { CoreClient } from "@workspace/core/client"
 import { MyOrganizationsListResponseV1 } from "@workspace/contracts/v1"
 import {
   OrganizationProvisioningError,
-  OrganizationProSeatAssignmentError,
 } from "@workspace/core/organization"
 import { hasManagingRole } from "@workspace/auth/organization/roles"
 import {
@@ -244,27 +243,11 @@ export const setProSeatAssignment = base
   })
   .output(z.object({ assigned: z.boolean() }))
   .handler(async ({ context, input }) => {
-    try {
-      await context.core.organization.setOrganizationProSeatAssignment({
-        organizationId: context.organization.id,
-        memberId: input.memberId,
-        assigned: input.assigned,
-      })
-    } catch (error) {
-      if (error instanceof OrganizationProSeatAssignmentError) {
-        if (error.reason === "member_not_found") throw new ORPCError("NOT_FOUND")
-        if (error.reason === "subscription_required") {
-          throw new ORPCError("PRECONDITION_FAILED", {
-            message: "An active Pro subscription is required to assign seats.",
-          })
-        }
-        throw new ORPCError("PRECONDITION_FAILED", {
-          message:
-            "All purchased Pro seats are assigned. Add seat capacity in billing first.",
-        })
-      }
-      throw error
-    }
+    await context.core.organization.setOrganizationProSeatAssignment({
+      organizationId: context.organization.id,
+      memberId: input.memberId,
+      assigned: input.assigned,
+    })
     return { assigned: input.assigned }
   })
 

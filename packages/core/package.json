@@ -24,6 +24,11 @@
       "import": "./dist/client.js",
       "default": "./dist/client.js"
     },
+    "./errors": {
+      "types": "./dist/errors/index.d.ts",
+      "import": "./dist/errors/index.js",
+      "default": "./dist/errors/index.js"
+    },
     "./managed-releases": {
       "types": "./dist/managed-releases/index.d.ts",
       "import": "./dist/managed-releases/index.js",
@@ -119,6 +124,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@deessejs/errors": "catalog:",
     "@workspace/auth": "workspace:*",
     "@workspace/cache": "workspace:*",
     "@workspace/content": "workspace:*",

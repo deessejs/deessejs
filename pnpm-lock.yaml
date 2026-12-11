@@ -1599,6 +1599,9 @@ importers:
 
   packages/core:
     dependencies:
+      '@deessejs/errors':
+        specifier: 'catalog:'
+        version: 3.0.0
       '@workspace/auth':
         specifier: workspace:*
         version: link:../auth

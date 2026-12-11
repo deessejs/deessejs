@@ -1,6 +1,5 @@
 import { ORPCError } from "@orpc/server"
 import { z } from "zod"
-import { DesignSystemUseCaseError } from "@workspace/core/design-system"
 import {
   DesignSystemDraftInputV1,
   DesignSystemPublishInputV1,
@@ -36,41 +35,8 @@ const designSystemActorProcedure = base.use(async ({ context, next }) => {
   return next({ context: { ...context, designSystemActorId: actorId } })
 })
 
-function toUseCaseOrpcError(error: DesignSystemUseCaseError) {
-  const codes = {
-    forbidden: "FORBIDDEN",
-    "not-found": "NOT_FOUND",
-    conflict: "CONFLICT",
-    "bad-request": "BAD_REQUEST",
-  } as const
-  return new ORPCError(codes[error.code], { message: error.message })
-}
-
-function toImageOrpcError(error: unknown) {
-  if (!(error instanceof Error)) return null
-  if (error.message === "DESIGN_SYSTEM_FORBIDDEN")
-    return new ORPCError("FORBIDDEN")
-  if (
-    ["DESIGN_SYSTEM_NOT_FOUND", "DESIGN_SYSTEM_IMAGE_NOT_FOUND"].includes(
-      error.message
-    )
-  ) {
-    return new ORPCError("NOT_FOUND")
-  }
-  if (error.message === "DESIGN_SYSTEM_IMAGE_INVALID") {
-    return new ORPCError("BAD_REQUEST", { message: error.message })
-  }
-  return null
-}
-
 function runUseCase<T>(operation: () => Promise<T>): Promise<T> {
-  return operation().catch((error: unknown) => {
-    if (error instanceof DesignSystemUseCaseError)
-      throw toUseCaseOrpcError(error)
-    const mapped = toImageOrpcError(error)
-    if (mapped) throw mapped
-    throw error
-  })
+  return operation()
 }
 
 export const list = designSystemActorProcedure.handler(({ context }) =>

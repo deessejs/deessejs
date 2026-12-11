@@ -29,7 +29,6 @@ export {
   listOrganizationSubscriptions,
   listPendingInvitationsForEmail,
   listPendingOrganizationInvitations,
-  OrganizationProSeatAssignmentError,
   setOrganizationProSeatAssignment,
   type OrganizationSubscription,
   type PendingAccountInvitation,
