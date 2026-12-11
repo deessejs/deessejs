@@ -52,8 +52,8 @@ catalogs:
       specifier: ^0.2.11
       version: 0.2.11
     '@deessejs/errors':
-      specifier: ^1.1.1
-      version: 1.1.1
+      specifier: 3.0.0
+      version: 3.0.0
     '@deessejs/fp':
       specifier: ^5.0.1
       version: 5.0.1
@@ -539,8 +539,8 @@ importers:
   apps/cli:
     dependencies:
       '@deessejs/errors':
-        specifier: ^1.1.1
-        version: 1.1.1
+        specifier: 'catalog:'
+        version: 3.0.0
       '@deessejs/fp':
         specifier: ^5.0.1
         version: 5.0.1
@@ -668,7 +668,7 @@ importers:
     dependencies:
       '@deessejs/errors':
         specifier: 'catalog:'
-        version: 1.1.1
+        version: 3.0.0
       '@deessejs/fp':
         specifier: 'catalog:'
         version: 5.0.1
@@ -729,7 +729,7 @@ importers:
         version: 1.7.25(@better-auth/core@1.7.25(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.5(zod@4.6.5))(jose@6.2.3)(kysely@0.29.2)(nanostores@1.4.0))(@better-auth/utils@0.5.1)(drizzle-orm@0.45.2(@types/pg@8.20.0)(@upstash/redis@1.41.1)(kysely@0.29.2)(pg@8.22.0)(postgres@3.4.9))
       '@deessejs/errors':
         specifier: 'catalog:'
-        version: 1.1.1
+        version: 3.0.0
       '@deessejs/fp':
         specifier: 'catalog:'
         version: 5.0.1
@@ -2658,8 +2658,9 @@ packages:
     resolution: {integrity: sha512-IchNf6dN4tHoMFIn/7OE8LWZ19Y6q/67Bmf6vnGREv8RSbBVb9LPJxEcnwrcwX6ixSvaiGoomAUvu4YSxXrVgw==}
     engines: {node: '>=12'}
 
-  '@deessejs/errors@1.1.1':
-    resolution: {integrity: sha512-iq9ei2OgoGqpuO37c7Mp4EBIFOZsyueGQLgavSwUKtExu0oSElWCzTcF568XUWRVAjrjlxWD8vcDyLRFPYSIZQ==}
+  '@deessejs/errors@3.0.0':
+    resolution: {integrity: sha512-xRnb3H26zOlLXSnTnYqCwQKKgCeJsD5tfKm+2fvbC+kO8Szt5bRuBPBxxEXieSfT69SFE0SvLgc5pP6WSMVlCQ==}
+    engines: {node: '>=24.0.0'}
 
   '@deessejs/fp@5.0.1':
     resolution: {integrity: sha512-7/PTC5S40To1D0iJV22js0buI3aymO9lrLJN5GOkwQb8O0aSIQKNDik58KyhsYtKW5DdnSnUs4k91dxTuoFGFg==}
@@ -12884,7 +12885,7 @@ snapshots:
     dependencies:
       '@jridgewell/trace-mapping': 0.3.9
 
-  '@deessejs/errors@1.1.1':
+  '@deessejs/errors@3.0.0':
     dependencies:
       '@standard-schema/spec': 1.1.0
 
