@@ -1,4 +1,5 @@
 import { admin as betterAuthAdmin } from "better-auth/plugins"
+import type { AdminOptions as BetterAuthAdminOptions } from "better-auth/plugins"
 import type { ComponentType, ReactNode } from "react"
 import { plugin, type PluginContribution } from "../../index.js"
 import { z, type ZodType } from "zod"
@@ -57,6 +58,12 @@ export type AdminOptions = {
   adminRoles?: string[] | undefined
 }
 
+type NativeAdminPlugin = ReturnType<typeof betterAuthAdmin<BetterAuthAdminOptions>>
+type AdminHandlerOutput = PluginContribution & {
+  readonly auth: { readonly serverPlugins: readonly [NativeAdminPlugin] }
+  readonly pages: readonly AdminPageDefinition[]
+}
+
 const adminOptionsSchema: ZodType<ParsedAdminOptions, AdminOptions> = z.object({
   pages: z.array(z.custom<AdminPageDefinition>()).default([]),
   overview: z.union([z.custom<AdminOverviewDefinition>(), z.literal(false)]).optional(),
@@ -90,14 +97,14 @@ function composePages(configuredPages: readonly AdminPageDefinition[], overview?
   return Object.freeze(pages.map((page) => Object.freeze(page as AdminPageDefinition)))
 }
 
-const handler = ({ pages, overview, defaultRole, adminRoles }: ParsedAdminOptions) => {
+const handler: (args: ParsedAdminOptions) => AdminHandlerOutput = ({ pages, overview, defaultRole, adminRoles }) => {
   const contribution = {
     auth: {
       serverPlugins: [betterAuthAdmin({ defaultRole, adminRoles })] as const,
     },
     pages: composePages(pages, overview),
   }
-  return contribution satisfies PluginContribution & { readonly pages: readonly AdminPageDefinition[] }
+  return contribution satisfies AdminHandlerOutput
 }
 
 type AdminDefinition = {
