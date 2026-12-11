@@ -281,6 +281,59 @@ export const createAvatarAccessDeniedError = () =>
     declaredCode: "AVATAR_ACCESS_DENIED",
   })
 
+const organizationProvisioningFields = organizationFields.extend({
+  code: z.enum([
+    "ORGANIZATION_SLUG_INVALID",
+    "ORGANIZATION_CREATE_IN_PROGRESS",
+    "ORGANIZATION_CREATE_FAILED",
+  ]),
+})
+export const OrganizationProvisioningError: CoreErrorFactory<typeof organizationProvisioningFields> = error({
+  name: "OrganizationProvisioningError",
+  fields: organizationProvisioningFields,
+  inherits: OrganizationError,
+  message: ({ failure }) => failure.safeMessage,
+})
+
+export const createOrganizationSlugInvalidError = () =>
+  OrganizationProvisioningError({
+    failure: createFailureDescriptor({
+      id: "organization.slug-invalid",
+      category: "bad-request",
+      safeMessage: "That organization slug cannot be used.",
+    }),
+    domain: "domain",
+    family: "organization",
+    code: "ORGANIZATION_SLUG_INVALID",
+    declaredCode: "ORGANIZATION_SLUG_INVALID",
+  })
+
+export const createOrganizationCreateInProgressError = () =>
+  OrganizationProvisioningError({
+    failure: createFailureDescriptor({
+      id: "organization.create-in-progress",
+      category: "conflict",
+      safeMessage: "An organization is already being created for this account.",
+    }),
+    domain: "domain",
+    family: "organization",
+    code: "ORGANIZATION_CREATE_IN_PROGRESS",
+    declaredCode: "ORGANIZATION_CREATE_IN_PROGRESS",
+  })
+
+export const createOrganizationCreateFailedError = () =>
+  OrganizationProvisioningError({
+    failure: createFailureDescriptor({
+      id: "organization.create-failed",
+      category: "unavailable",
+      safeMessage: "The organization could not be created.",
+    }),
+    domain: "domain",
+    family: "organization",
+    code: "ORGANIZATION_CREATE_FAILED",
+    declaredCode: "ORGANIZATION_CREATE_FAILED",
+  })
+
 const managedReleaseFields = domainFields.extend({ family: z.literal("managed-release") })
 export const ManagedReleaseError: CoreErrorFactory<typeof managedReleaseFields> = error({
   name: "ManagedReleaseError",

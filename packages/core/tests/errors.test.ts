@@ -15,7 +15,12 @@ import {
   DeesseError,
   DesignSystemAccessDeniedError,
   DesignSystemError,
+  createOrganizationCreateFailedError,
+  createOrganizationCreateInProgressError,
+  createOrganizationSlugInvalidError,
   DomainError,
+  OrganizationError,
+  OrganizationProvisioningError,
 } from "../src/errors/index.js"
 
 describe("Core business errors", () => {
@@ -59,6 +64,24 @@ describe("Core business errors", () => {
       expect(is(error, AvatarError)).toBe(true)
       expect(is(error, DomainError)).toBe(true)
       expect(error.fields.code).toBe(code)
+    }
+  })
+
+  it("builds typed organization provisioning failures with their declared messages", () => {
+    const cases = [
+      [createOrganizationSlugInvalidError(), "ORGANIZATION_SLUG_INVALID", "That organization slug cannot be used."],
+      [createOrganizationCreateInProgressError(), "ORGANIZATION_CREATE_IN_PROGRESS", "An organization is already being created for this account."],
+      [createOrganizationCreateFailedError(), "ORGANIZATION_CREATE_FAILED", "The organization could not be created."],
+    ] as const
+
+    for (const [error, code, message] of cases) {
+      expect(is(error, OrganizationProvisioningError)).toBe(true)
+      expect(is(error, OrganizationError)).toBe(true)
+      expect(is(error, DomainError)).toBe(true)
+      expect(error.fields.code).toBe(code)
+      expect(error.fields.declaredCode).toBe(code)
+      expect(error.fields.failure.safeMessage).toBe(message)
+      expect(error.message).toBe(message)
     }
   })
 

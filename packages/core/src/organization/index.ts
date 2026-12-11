@@ -19,11 +19,7 @@ export {
   findOrganizationsForMember,
   type OrganizationForMember,
 } from "./membership.js"
-export {
-  OrganizationProvisioningError,
-  provisionOrganization,
-  type ProvisioningFailureCode,
-} from "./provisioning.js"
+export { provisionOrganization } from "./provisioning.js"
 export {
   listOrganizationProSeatMemberIds,
   listOrganizationSubscriptions,

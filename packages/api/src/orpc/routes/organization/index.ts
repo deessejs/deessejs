@@ -2,9 +2,6 @@ import { ORPCError } from "@orpc/server"
 import { z } from "zod"
 import type { CoreClient } from "@workspace/core/client"
 import { MyOrganizationsListResponseV1 } from "@workspace/contracts/v1"
-import {
-  OrganizationProvisioningError,
-} from "@workspace/core/organization"
 import { hasManagingRole } from "@workspace/auth/organization/roles"
 import {
   assertOrganizationName,
@@ -447,29 +444,12 @@ export const create = base
       throw options.errors.ORGANIZATION_NAME_INVALID()
     }
 
-    let created
-    try {
-      created = await options.context.core.organization.provisionOrganization({
-        userId: options.context.user.id,
-        name: input.name,
-        slug: input.slug ?? slugifyOrganizationName(input.name),
-        headers: options.context.headers,
-      })
-    } catch (error) {
-      if (error instanceof OrganizationProvisioningError) {
-        if (error.code === "ORGANIZATION_NAME_INVALID") {
-          throw options.errors.ORGANIZATION_NAME_INVALID()
-        }
-        if (error.code === "ORGANIZATION_SLUG_INVALID") {
-          throw options.errors.ORGANIZATION_SLUG_INVALID()
-        }
-        if (error.code === "ORGANIZATION_CREATE_IN_PROGRESS") {
-          throw options.errors.ORGANIZATION_CREATE_IN_PROGRESS()
-        }
-        throw options.errors.ORGANIZATION_CREATE_FAILED()
-      }
-      throw error
-    }
+    const created = await options.context.core.organization.provisionOrganization({
+      userId: options.context.user.id,
+      name: input.name,
+      slug: input.slug ?? slugifyOrganizationName(input.name),
+      headers: options.context.headers,
+    })
 
     return options.next({
       context: { ...options.context, organization: created },
