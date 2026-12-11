@@ -5,7 +5,8 @@ import { Label } from "@workspace/ui/components/label"
 
 export function WebsiteExample() {
   const [website, setWebsite] = useState("example.com")
-  const error = getWebsiteError(website)
+  const [touched, setTouched] = useState(false)
+  const error = touched ? getWebsiteError(website) : null
 
   return (
     <div className="grid w-full max-w-md gap-2">
@@ -23,6 +24,7 @@ export function WebsiteExample() {
           placeholder="https://example.com"
           value={website}
           onChange={(event) => setWebsite(event.currentTarget.value)}
+          onBlur={() => setTouched(true)}
           className="pl-9"
           aria-invalid={Boolean(error)}
           aria-describedby={
@@ -42,11 +44,11 @@ export function WebsiteExample() {
         >
           {error}
         </p>
-      ) : (
+      ) : touched ? (
         <p role="status" className="text-sm text-muted-foreground">
           URL is well-formed. No request was sent.
         </p>
-      )}
+      ) : null}
     </div>
   )
 }

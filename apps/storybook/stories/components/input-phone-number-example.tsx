@@ -194,5 +194,5 @@ function removeCallingCode(
     remainder = remainder.slice(1)
   }
 
-  return remainder.replace(/^[\s().-]+/, "")
+  return remainder.replace(/^[\s.-]+/, "")
 }

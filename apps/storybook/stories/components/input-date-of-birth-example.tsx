@@ -35,6 +35,7 @@ function dateToDateOnly(value: Date) {
 export function DateOfBirthExample() {
   const [dateOnly, setDateOnly] = useState("")
   const [open, setOpen] = useState(false)
+  const [touched, setTouched] = useState(false)
   const language = useMemo(
     () => Intl.DateTimeFormat().resolvedOptions().locale,
     []
@@ -51,7 +52,7 @@ export function DateOfBirthExample() {
   const selectedDate = dateOnlyToDate(dateOnly)
   const today = new Date()
   today.setHours(0, 0, 0, 0)
-  const error = dateOnly ? null : "Enter a date of birth."
+  const error = touched && !dateOnly ? "Enter a date of birth." : null
 
   const displayDate = selectedDate
     ? dateFormatter.format(new Date(`${dateOnly}T00:00:00Z`))
@@ -60,7 +61,13 @@ export function DateOfBirthExample() {
   return (
     <div className="grid w-full max-w-sm gap-2">
       <Label htmlFor="date-of-birth">Date of birth</Label>
-      <Popover open={open} onOpenChange={setOpen}>
+      <Popover
+        open={open}
+        onOpenChange={(nextOpen) => {
+          setOpen(nextOpen)
+          if (!nextOpen) setTouched(true)
+        }}
+      >
         <PopoverTrigger asChild>
           <Button
             id="date-of-birth"
@@ -96,8 +103,8 @@ export function DateOfBirthExample() {
         </PopoverContent>
       </Popover>
       <p id="date-of-birth-help" className="text-sm text-muted-foreground">
-        Choose a past date. The selected value is stored without a time or time
-        zone.
+        Choose today or a past date. The selected value is stored without a time
+        or time zone.
       </p>
       {error && (
         <p
