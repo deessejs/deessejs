@@ -45,16 +45,16 @@ export function adminPage<TPage extends AdminPageDefinition>(page: TPage): TPage
 
 type ParsedAdminOptions = {
   pages: AdminPageDefinition[]
-  overview?: AdminOverviewDefinition | false
+  overview?: AdminOverviewDefinition | false | undefined
   defaultRole: string
   adminRoles: string[]
 }
 
 export type AdminOptions = {
-  pages?: AdminPageDefinition[]
-  overview?: AdminOverviewDefinition | false
-  defaultRole?: string
-  adminRoles?: string[]
+  pages?: AdminPageDefinition[] | undefined
+  overview?: AdminOverviewDefinition | false | undefined
+  defaultRole?: string | undefined
+  adminRoles?: string[] | undefined
 }
 
 const adminOptionsSchema: ZodType<ParsedAdminOptions, AdminOptions> = z.object({
