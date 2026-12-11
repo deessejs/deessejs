@@ -322,7 +322,7 @@ export type DeesseRequestContext<TSchema extends DeesseDatabaseSchema = never, T
 
 export type DeesseInstance<
   TAdapter extends DeesseDatabaseAdapterContract,
-  TAuth extends BetterAuthServerInstance,
+  TAuth extends object,
   TApiRouter,
   TPlugins extends readonly AnyPlugin[] = readonly [],
 > = {

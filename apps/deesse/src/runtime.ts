@@ -6,7 +6,7 @@ import { RPCHandler } from "@orpc/server/fetch"
 import { bearer, deviceAuthorization, jwt } from "better-auth/plugins"
 import { Hono, type Context, type Env, type Handler } from "hono"
 import { DEESSE_AUTH_PATH, pathFromBaseURL as baseURLPathname, resolveDeesseIssuer, resolveDeessePaths } from "./paths.js"
-import type { AnyPlugin, AnyRouter, ApiRouter, BetterAuthInstance, BetterAuthOptions, ComposedBetterAuthOptions, DeesseApiOptions, DeesseBetterAuthOptions, DeesseDatabaseAdapterContract, DeesseDatabaseSchema, DeesseFieldDefinition, DeesseInstance, DeesseModelDefinition, DeesseServerApi, PluginContribution, PluginOutputRegistry } from "./types.js"
+import type { AnyPlugin, AnyRouter, ApiRouter, BetterAuthInstance, BetterAuthOptions, ComposedBetterAuthOptions, DeesseApiOptions, DeesseAuthPluginOptions, DeesseBetterAuthOptions, DeesseDatabaseAdapterContract, DeesseDatabaseSchema, DeesseFieldDefinition, DeesseInstance, DeesseModelDefinition, DeesseServerApi, PluginContribution, PluginOutputRegistry } from "./types.js"
 import type { DeesseMountOptions, RuntimeOptions, RuntimePlugin } from "./runtime-types.js"
 
 function orderedPlugins(plugins: readonly RuntimePlugin[]): readonly RuntimePlugin[] {
@@ -163,9 +163,9 @@ function mcpAuthPlugins(
   return [mcp(options), cimd(cimdOptions)]
 }
 
-function authOptionPlugins(auth: RuntimeOptions["auth"], issuer: string | undefined): {
+function authOptionPlugins<TAuth extends DeesseBetterAuthOptions>(auth: TAuth, issuer: string | undefined): {
   plugins: BetterAuthPlugin[]
-  options: BetterAuthOptions
+  options: Omit<TAuth, keyof DeesseAuthPluginOptions | "plugins">
 } {
   const {
     jwt: jwtOptions,
@@ -220,10 +220,10 @@ function validateExplicitIssuer(issuer: string): string {
   return issuer
 }
 
-function withIssuerProtocol(options: BetterAuthOptions, issuer: string | undefined): BetterAuthOptions {
+function withIssuerProtocol<TOptions extends BetterAuthOptions>(options: TOptions, issuer: string | undefined): TOptions {
   const baseURL = options.baseURL
   if (!issuer || !baseURL || typeof baseURL !== "object") return options
-  return { ...options, baseURL: { ...baseURL, protocol: issuerProtocol(issuer) } }
+  return { ...options, baseURL: { ...baseURL, protocol: issuerProtocol(issuer) } } as TOptions
 }
 
 function assertUniqueAuthPluginIds(plugins: readonly BetterAuthPlugin[]): void {
@@ -304,8 +304,7 @@ export function createRuntime<
   const auth: BetterAuthInstance<ComposedBetterAuthOptions<TAuth, TPlugins>> = options.authInstance
     ?? betterAuth<ComposedBetterAuthOptions<TAuth, TPlugins>>(authOptions)
   const getRequestContext = async (headers: Headers, request?: Request, host?: Readonly<Record<string, unknown>>) => {
-    const getSession = (auth.api as { getSession: (input: { headers: Headers }) => Promise<{ session: object; user: object } | null> }).getSession
-    const session = await getSession({ headers })
+    const session = await auth.api.getSession({ headers })
     return {
       database: options.database.database,
       request,

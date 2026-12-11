@@ -1,16 +1,8 @@
-import type { AnyPlugin, DeesseBetterAuthOptions, DatabaseAdapter, DeesseApiOptions, DeesseDatabaseAdapterContract, DeesseConfig, PluginOutput, ZodType } from "./types.js"
+import type { AnyPlugin, DeesseBetterAuthOptions, DatabaseAdapter, DeesseApiOptions, DeesseDatabaseAdapterContract, DeesseConfig } from "./types.js"
 import type { DeessePaths } from "./paths.js"
 import type { Context, Env, Handler } from "hono"
 
-export type RuntimePlugin = {
-  id: string
-  args?: unknown
-  definition: {
-    args?: ZodType
-    requires?: readonly string[]
-    handler: ((args: never) => PluginOutput) | (() => PluginOutput)
-  }
-}
+export type RuntimePlugin = AnyPlugin
 
 export type RuntimeOptions<
   TDatabase extends DeesseDatabaseAdapterContract = DatabaseAdapter,
