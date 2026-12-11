@@ -1,4 +1,4 @@
-import { betterAuth, type BetterAuthOptions } from "better-auth"
+import type { Auth as BetterAuthAuth, BetterAuthOptions } from "better-auth"
 import type { BetterAuthPlugin } from "better-auth"
 import type { BearerOptions, DeviceAuthorizationPluginOptions, JwtOptions } from "better-auth/plugins"
 import type { McpOptions } from "@better-auth/mcp"
@@ -118,7 +118,7 @@ export type DeesseAuthPluginOptions = {
 }
 
 export type DeesseBetterAuthOptions = BetterAuthOptions & DeesseAuthPluginOptions
-export type BetterAuthServerInstance = ReturnType<typeof betterAuth>
+export type BetterAuthServerInstance = BetterAuthAuth
 
 export type PluginContribution = {
   database?: { schema: DeesseDatabaseSchema }
@@ -345,5 +345,6 @@ export type ComposedDatabaseSchema<TAdapter extends DeesseDatabaseAdapterContrac
     ? { [TModel in keyof TSchema]: TSchema[TModel] extends DeesseModelDefinition ? TSchema[TModel] : never }
     : never
 
-export type BetterAuthInstance<TOptions extends BetterAuthOptions> = ReturnType<typeof betterAuth<TOptions>>
+/** Preserve Better Auth's own auth-output inference for the exact composed options. */
+export type BetterAuthInstance<TOptions extends BetterAuthOptions> = BetterAuthAuth<TOptions>
 export type { AnyRouter, BetterAuthOptions, Result, ZodInput, ZodType }
