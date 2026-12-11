@@ -208,29 +208,46 @@ export type AppAuthPlugin<TAuth extends BetterAuthOptions> = NonNullable<TAuth["
 type AuthOptionValue<TAuth, TKey extends PropertyKey> = TKey extends keyof TAuth
   ? Exclude<TAuth[TKey], undefined>
   : never
-type ConfiguredAuthPlugins<TAuth> = TAuth extends { plugins?: infer TConfiguredPlugins }
-  ? NonNullable<TConfiguredPlugins> extends readonly BetterAuthPlugin[]
-    ? [...NonNullable<TConfiguredPlugins>]
-    : []
-  : []
-type PluginOption<TOptions, TKey extends PropertyKey, TPlugin> = [AuthOptionValue<TOptions, TKey>] extends [never]
-  ? never
-  : TPlugin
 export type PluginAuthServerPlugin<TPlugins extends readonly AnyPlugin[]> = ContributionOf<TPlugins> extends infer TContribution
   ? TContribution extends { auth: { serverPlugins: readonly (infer TPlugin)[] } } ? Extract<TPlugin, BetterAuthPlugin> : never
   : never
-type ComposedAuthPlugin<TAuth extends BetterAuthOptions, TPlugins extends readonly AnyPlugin[]> =
-  | PluginAuthServerPlugin<TPlugins>
-  | PluginOption<TAuth, "jwt", ReturnType<typeof import("better-auth/plugins").jwt>>
-  | PluginOption<TAuth, "mcp", ReturnType<typeof import("@better-auth/mcp").mcp> | ReturnType<typeof import("@better-auth/cimd").cimd>>
-  | PluginOption<TAuth, "deviceAuthorization", ReturnType<typeof import("better-auth/plugins").deviceAuthorization>>
-  | PluginOption<TAuth, "bearer", ReturnType<typeof import("better-auth/plugins").bearer>>
-  | PluginOption<TAuth, "apiKey", AuthOptionValue<TAuth, "apiKey">>
-  | ConfiguredAuthPlugins<TAuth>[number]
-type ComposedAuthPlugins<TAuth extends BetterAuthOptions, TPlugins extends readonly AnyPlugin[]> =
-  [ComposedAuthPlugin<TAuth, TPlugins>] extends [never]
-    ? []
-    : ComposedAuthPlugin<TAuth, TPlugins>[]
+type PluginServerAuthTuple<TPlugin> = PluginOutputOf<TPlugin> extends {
+  auth: { serverPlugins: infer TServerPlugins extends readonly BetterAuthPlugin[] }
+} ? [...TServerPlugins] : []
+type PluginServerAuthTuples<TPlugins extends readonly AnyPlugin[]> =
+  TPlugins extends readonly [] ? []
+    : TPlugins extends readonly [infer THead, ...infer TTail extends readonly AnyPlugin[]]
+      ? [...PluginServerAuthTuple<THead>, ...PluginServerAuthTuples<TTail>]
+      : PluginAuthServerPlugin<TPlugins>[]
+type ConfiguredAuthPluginTuples<TAuth> = [AuthOptionValue<TAuth, "plugins">] extends [never]
+  ? []
+  : AuthOptionValue<TAuth, "plugins"> extends infer TConfiguredPlugins
+    ? TConfiguredPlugins extends readonly BetterAuthPlugin[] ? [...TConfiguredPlugins] : []
+    : []
+type ComposeBetterAuthOptions<
+  TAuth extends BetterAuthOptions,
+  TPlugins extends readonly AnyPlugin[],
+  TConfiguredPlugins extends readonly BetterAuthPlugin[],
+> = Omit<TAuth, "plugins" | keyof DeesseAuthPluginOptions> & {
+  plugins: [
+    ...PluginServerAuthTuples<TPlugins>,
+    ...(AuthOptionValue<TAuth, "jwt"> extends never ? [] : [ReturnType<typeof import("better-auth/plugins").jwt>]),
+    ...(AuthOptionValue<TAuth, "mcp"> extends never ? [] : [
+      ReturnType<typeof import("@better-auth/mcp").mcp>,
+      ReturnType<typeof import("@better-auth/cimd").cimd>,
+    ]),
+    ...(AuthOptionValue<TAuth, "deviceAuthorization"> extends never ? [] : [ReturnType<typeof import("better-auth/plugins").deviceAuthorization>]),
+    ...(AuthOptionValue<TAuth, "bearer"> extends never ? [] : [ReturnType<typeof import("better-auth/plugins").bearer>]),
+    ...(AuthOptionValue<TAuth, "apiKey"> extends never ? [] : [AuthOptionValue<TAuth, "apiKey">]),
+    ...TConfiguredPlugins,
+  ]
+}
+type ComposedAuthPluginOption<TAuth extends BetterAuthOptions, TPlugins extends readonly AnyPlugin[]> =
+  ConfiguredAuthPluginTuples<TAuth> extends infer TConfiguredPlugins
+    ? TConfiguredPlugins extends readonly BetterAuthPlugin[]
+      ? ComposeBetterAuthOptions<TAuth, TPlugins, TConfiguredPlugins>
+      : never
+    : never
 export type PluginAuthClientPlugin<TPlugins extends readonly AnyPlugin[]> = ContributionOf<TPlugins> extends infer TContribution
   ? TContribution extends { auth: { clientPlugins: readonly (infer TPlugin)[] } } ? Extract<TPlugin, BetterAuthClientPlugin> : never
   : never
@@ -241,9 +258,7 @@ export type DeesseAuthSchema<TPlugins extends readonly AnyPlugin[]> = MergeContr
 export type ComposedBetterAuthOptions<
   TAuth extends BetterAuthOptions,
   TPlugins extends readonly AnyPlugin[],
-> = Omit<TAuth, "plugins" | keyof DeesseAuthPluginOptions> & {
-  plugins: ComposedAuthPlugins<TAuth, TPlugins>
-}
+> = ComposedAuthPluginOption<TAuth, TPlugins>
 
 export type DeesseApiOptions = { router?: AnyRouter; [key: string]: unknown }
 
