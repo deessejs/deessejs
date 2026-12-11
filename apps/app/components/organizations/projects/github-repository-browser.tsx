@@ -25,6 +25,7 @@ import { workspaceProjectsPath } from "@/lib/workspace-paths"
 import { useOrganization } from "@/hooks/workspace/use-organization"
 
 import { ImportSteps, RepositoryQueryState } from "./github-repository-browser-states"
+import type { RepositorySelection } from "./github-repository-browser-types"
 import {
   githubRepositoriesQueryOptions,
   githubRepositoryConfigQueryOptions,
@@ -74,18 +75,21 @@ export function GitHubRepositoryBrowser({
       })
     },
     onSuccess: async (result, hosting) => {
-      if (hosting && result.hostingState === "ready") {
+      const hostingState = "hostingState" in result ? result.hostingState : null
+      if (hosting && hostingState === "ready") {
         setHostingMessage(null)
-        setHostedProjectId(result.vercelProjectId ?? null)
+        setHostedProjectId(
+          "vercelProjectId" in result ? result.vercelProjectId ?? null : null
+        )
         await queryClient.invalidateQueries({
           queryKey: organizationProjectsQueryKey(organizationSlug),
         })
         return
       }
-      if (hosting && result.hostingState !== "ready") {
+      if (hosting) {
         setHostedProjectId(null)
         setHostingMessage(
-          result.hostingState === "needs_reconciliation"
+          hostingState === "needs_reconciliation"
             ? "Hosting needs reconciliation. No Vercel project was attached. Contact support before retrying."
             : "The project was imported, but hosting is not ready. Retry hosting from this import flow."
         )
