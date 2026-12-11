@@ -1,8 +1,15 @@
 import { API_BASE_PATH } from "@workspace/api/base-path"
-import { GIT_DESIGN_SYSTEM_ENTRIES } from "@workspace/content/registry"
+import { GIT_DESIGN_SYSTEM_ENTRIES, type GitDesignSystemEntry } from "@workspace/content/registry"
 import { apiBaseUrl } from "./preview-urls"
 
-export async function getPublishedDesignSystemItems() {
+export type PublishedDesignSystemItem = Omit<GitDesignSystemEntry, "registryItem"> & {
+  files: GitDesignSystemEntry["registryItem"]["files"]
+  categories: string[]
+  previewImageUrl: string | null
+  installable: boolean
+}
+
+export async function getPublishedDesignSystemItems(): Promise<PublishedDesignSystemItem[]> {
   return GIT_DESIGN_SYSTEM_ENTRIES.map((entry) => {
     return {
       ...entry.registryItem,
@@ -37,7 +44,7 @@ export async function getPublishedDesignSystemItem(
   if (typeof registryItem !== "object" || registryItem === null || !("files" in registryItem))
     return undefined
   const categories = "categories" in registryItem && Array.isArray(registryItem.categories)
-    ? registryItem.categories.filter((value): value is string => typeof value === "string")
+    ? registryItem.categories.filter((value: unknown): value is string => typeof value === "string")
     : []
   const category = categories[0] ?? "other"
   return {
@@ -56,8 +63,10 @@ export async function getPublishedDesignSystemItem(
     },
     categories,
     files: registryItem.files,
+    previewPath: null,
     previewImageUrl: null,
     installable: true,
+    contentDigest: "",
   }
 }
 

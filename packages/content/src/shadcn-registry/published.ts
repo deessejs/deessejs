@@ -1,18 +1,31 @@
 import { gtgg } from "./items/gtgg.js"
+import type { RegistryCatalogueItem } from "./item-helper.js"
 
 /** Git-owned representation of the production-published registry entry. */
-export const GIT_DESIGN_SYSTEM_ENTRIES = [
+export type GitDesignSystemEntry = {
+  kind: "component" | "section"
+  slug: string
+  name: string
+  type: "registry:ui" | "registry:block"
+  version: number
+  metadata: { title: string; description: string; category: string; tags: string[]; sortOrder: number }
+  registryItem: RegistryCatalogueItem
+  previewPath: string | null
+  contentDigest: string
+}
+
+export const GIT_DESIGN_SYSTEM_ENTRIES: GitDesignSystemEntry[] = [
   {
-    kind: "component" as const,
+    kind: "component",
     slug: "gtgg",
     name: "gtgg",
-    type: "registry:ui" as const,
+    type: "registry:ui",
     version: 1,
     metadata: {
       title: "Gtgg",
       description: "",
       category: "components",
-      tags: [] as string[],
+      tags: [],
       sortOrder: 0,
     },
     registryItem: gtgg,

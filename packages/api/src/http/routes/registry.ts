@@ -38,7 +38,7 @@ async function serveVersionedPreview(c: Context<ApiEnv>, segments: string[], cor
   if (segments.length !== 5 || segments[0] !== "versions" || segments[4] !== "preview.webp") return c.notFound()
   const kind = getKind(segments[1])
   const version = Number(segments[3])
-  if (!kind || !Number.isSafeInteger(version) || version < 1) return c.notFound()
+  if (!kind || !Number.isSafeInteger(version) || version < 1) return c.text("Not found", 404)
   const image = await core.designSystem.getPublishedRegistryImage({ kind, slug: segments[2] ?? "", version })
   if (!image) return c.notFound()
   const result = await getAvatarStorage().getObject(image.key)
@@ -60,21 +60,21 @@ async function serveVersionedItem(c: Context<ApiEnv>, segments: string[], core: 
     return c.json(gitEntry.registryItem)
   }
   const legacy = await core.designSystem.getPublishedRegistryItem({ kind, slug: segments[2] ?? "", version })
-  if (!legacy) return c.notFound()
+  if (!legacy) return c.text("Not found", 404)
   c.header("Cache-Control", "public, max-age=31536000, immutable")
   return c.json(legacy)
 }
 
 async function serveNamedItem(c: Context<ApiEnv>, segments: string[], core: CoreClient) {
   const key = getItemKey(segments)
-  if (!key) return c.notFound()
+  if (!key) return c.text("Not found", 404)
   const collection = segments[0] === "sections" || segments[0] === "blocks" ? ITEMS.blocks : ITEMS.components
   const gitItem = Object.entries(collection).find(([slug]) => slug === key)?.[1]
   if (gitItem) return c.json(gitItem)
   const kind = getKind(segments[0] === "sections" ? "sections" : "components")
   if (!kind) return c.notFound()
   const legacy = await core.designSystem.getPublishedRegistryItem({ kind, slug: key })
-  if (!legacy) return c.notFound()
+  if (!legacy) return c.text("Not found", 404)
   c.header("Cache-Control", "no-store")
   return c.json(legacy)
 }
