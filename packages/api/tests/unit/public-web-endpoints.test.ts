@@ -77,6 +77,12 @@ describe("public web HTTP endpoints", () => {
     expect((await registryApi.request(`${API_BASE_PATH}/r/button/extra.json`)).status).toBe(404)
     expect((await registryApi.request(`${API_BASE_PATH}/r/button`)).status).toBe(404)
     expect((await registryApi.request(`${API_BASE_PATH}/r/sections/button.json`)).status).toBe(404)
+    const published = await registryApi.request(`${API_BASE_PATH}/r/components/gtgg.json`)
+    expect(published.status).toBe(200)
+    expect((await published.json()).files[0].path).toBe("components/ui/gtgg.tsx")
+    const versioned = await registryApi.request(`${API_BASE_PATH}/r/versions/components/gtgg/1.json`)
+    expect(versioned.status).toBe(200)
+    expect(versioned.headers.get("cache-control")).toContain("immutable")
   })
 
   it("includes only the active published registry items in public discovery", async () => {
@@ -134,7 +140,9 @@ describe("public web HTTP endpoints", () => {
       contentDigest: "a".repeat(64),
     }])
     const catalogue = await registryApi.request(`${API_BASE_PATH}/r/design-system.json`)
-    expect((await catalogue.json()).items[0]).toMatchObject({ kind: "component", type: "registry:component" })
+    expect((await catalogue.json()).items).toMatchObject([
+      { kind: "component", slug: "gtgg", version: 1 },
+    ])
     const current = await registryApi.request(`${API_BASE_PATH}/r/components/call-to-action.json`)
     expect(current.status).toBe(200)
     expect((await current.json()).type).toBe("registry:component")

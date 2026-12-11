@@ -15,13 +15,14 @@ test("generated registry sources match their canonical TSX specimens", async () 
     new URL("generated-specimen-sources.ts", root),
     "utf8",
   )
-  for (const [exportName, path] of [
-    ["buttonShowcaseSource", "specimens/button-showcase.tsx"],
-    ["heroSectionSource", "specimens/hero-section.tsx"],
+  for (const [exportName, path, needsButton] of [
+    ["buttonShowcaseSource", "specimens/button-showcase.tsx", true],
+    ["heroSectionSource", "specimens/hero-section.tsx", true],
+    ["gtggSource", "specimens/gtgg.tsx", false],
   ]) {
     const source = await readFile(new URL(path, root), "utf8")
     assert.ok(generated.includes(`export const ${exportName} = ${JSON.stringify(source)}`))
-    assert.match(source, /from "@workspace\/ui\/components\/button"/)
+    if (needsButton) assert.match(source, /from "@workspace\/ui\/components\/button"/)
   }
   const [componentItem, sectionItem] = await Promise.all([
     readFile(new URL("../src/shadcn-registry/items/button-showcase.ts", import.meta.url), "utf8"),
@@ -40,8 +41,8 @@ test("experimental specimens stay outside the public registry index", async () =
       import(new URL("is-shipped.js", dist)),
     ])
 
-  assert.deepEqual(CATALOGUE.items.map((item) => item.name), ["button", "input", "badge"])
-  assert.deepEqual(Object.keys(ITEMS.components), ["button", "input", "badge"])
+  assert.deepEqual(CATALOGUE.items.map((item) => item.name), ["button", "input", "badge", "gtgg"])
+  assert.deepEqual(Object.keys(ITEMS.components), ["button", "input", "badge", "gtgg"])
   assert.deepEqual(Object.keys(ITEMS.blocks), [])
   assert.equal(isShipped("button"), true)
   assert.equal(isShipped("button-showcase"), false)

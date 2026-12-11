@@ -5,6 +5,7 @@ const root = new URL("../src/shadcn-registry/", import.meta.url)
 const specimens = [
   ["buttonShowcaseSource", "specimens/button-showcase.tsx"],
   ["heroSectionSource", "specimens/hero-section.tsx"],
+  ["gtggSource", "specimens/gtgg.tsx"],
 ]
 const entries = await Promise.all(
   specimens.map(async ([name, path]) => {
