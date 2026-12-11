@@ -215,6 +215,56 @@ export const AvatarImageInvalidError: CoreErrorFactory<typeof avatarImageInvalid
   inherits: AvatarError,
   message: ({ failure }) => failure.safeMessage,
 })
+const avatarUploadNotFoundFields = avatarFields.extend({ code: z.literal("AVATAR_UPLOAD_NOT_FOUND") })
+export const AvatarUploadNotFoundError: CoreErrorFactory<typeof avatarUploadNotFoundFields> = error({
+  name: "AvatarUploadNotFoundError",
+  fields: avatarUploadNotFoundFields,
+  inherits: AvatarError,
+  message: ({ failure }) => failure.safeMessage,
+})
+const avatarAccessDeniedFields = avatarFields.extend({ code: z.literal("AVATAR_ACCESS_DENIED") })
+export const AvatarAccessDeniedError: CoreErrorFactory<typeof avatarAccessDeniedFields> = error({
+  name: "AvatarAccessDeniedError",
+  fields: avatarAccessDeniedFields,
+  inherits: AvatarError,
+  message: ({ failure }) => failure.safeMessage,
+})
+
+export const createAvatarUploadInvalidError = () =>
+  AvatarImageInvalidError({
+    failure: createFailureDescriptor({
+      id: "avatar.upload-invalid",
+      category: "bad-request",
+      safeMessage: "Avatar image is invalid.",
+    }),
+    domain: "domain",
+    family: "avatar",
+    code: "AVATAR_UPLOAD_INVALID",
+  })
+
+export const createAvatarUploadNotFoundError = () =>
+  AvatarUploadNotFoundError({
+    failure: createFailureDescriptor({
+      id: "avatar.upload-not-found",
+      category: "not-found",
+      safeMessage: "Avatar upload was not found.",
+    }),
+    domain: "domain",
+    family: "avatar",
+    code: "AVATAR_UPLOAD_NOT_FOUND",
+  })
+
+export const createAvatarAccessDeniedError = () =>
+  AvatarAccessDeniedError({
+    failure: createFailureDescriptor({
+      id: "avatar.access-denied",
+      category: "forbidden",
+      safeMessage: "Avatar access denied.",
+    }),
+    domain: "domain",
+    family: "avatar",
+    code: "AVATAR_ACCESS_DENIED",
+  })
 
 const managedReleaseFields = domainFields.extend({ family: z.literal("managed-release") })
 export const ManagedReleaseError: CoreErrorFactory<typeof managedReleaseFields> = error({

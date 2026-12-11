@@ -6,8 +6,14 @@ import {
   AvatarUploadRequestV1,
   AvatarUploadResponseV1,
 } from "@workspace/contracts/v1"
+import { is } from "@deessejs/errors"
 import { hasManagingRole } from "@workspace/auth/organization/roles"
 import { getAvatarStorage } from "@workspace/core/avatars/storage"
+import {
+  AvatarAccessDeniedError,
+  AvatarImageInvalidError,
+  AvatarUploadNotFoundError,
+} from "@workspace/core/errors"
 import { API_BASE_PATH } from "../../constants/base-path.js"
 import { base } from "../base.js"
 import { authGuard } from "../middleware/auth-middleware.js"
@@ -42,15 +48,11 @@ const rethrowAvatarError = (
     AVATAR_ACCESS_DENIED: () => Error
   }
 ): never => {
-  if (error instanceof Error && error.message === "AVATAR_UPLOAD_INVALID") {
-    throw errors.AVATAR_UPLOAD_INVALID()
-  }
-  if (error instanceof Error && error.message === "AVATAR_UPLOAD_NOT_FOUND") {
+  if (is(error, AvatarImageInvalidError)) throw errors.AVATAR_UPLOAD_INVALID()
+  if (is(error, AvatarUploadNotFoundError)) {
     throw errors.AVATAR_UPLOAD_NOT_FOUND()
   }
-  if (error instanceof Error && error.message === "AVATAR_ACCESS_DENIED") {
-    throw errors.AVATAR_ACCESS_DENIED()
-  }
+  if (is(error, AvatarAccessDeniedError)) throw errors.AVATAR_ACCESS_DENIED()
   throw error
 }
 

@@ -1,6 +1,13 @@
 import { is } from "@deessejs/errors"
 import { describe, expect, it } from "vitest"
 import {
+  AvatarAccessDeniedError,
+  AvatarError,
+  AvatarImageInvalidError,
+  AvatarUploadNotFoundError,
+  createAvatarAccessDeniedError,
+  createAvatarUploadInvalidError,
+  createAvatarUploadNotFoundError,
   DeesseError,
   DesignSystemAccessDeniedError,
   DesignSystemError,
@@ -8,6 +15,21 @@ import {
 } from "../src/errors/index.js"
 
 describe("Core business errors", () => {
+  it("builds typed avatar failures that match their family", () => {
+    const cases = [
+      [createAvatarUploadInvalidError(), AvatarImageInvalidError, "AVATAR_UPLOAD_INVALID"],
+      [createAvatarUploadNotFoundError(), AvatarUploadNotFoundError, "AVATAR_UPLOAD_NOT_FOUND"],
+      [createAvatarAccessDeniedError(), AvatarAccessDeniedError, "AVATAR_ACCESS_DENIED"],
+    ] as const
+
+    for (const [error, factory, code] of cases) {
+      expect(is(error, factory)).toBe(true)
+      expect(is(error, AvatarError)).toBe(true)
+      expect(is(error, DomainError)).toBe(true)
+      expect(error.fields.code).toBe(code)
+    }
+  })
+
   it("matches a leaf through its domain and family parents", () => {
     const failure = {
       id: "design-system.access-denied",

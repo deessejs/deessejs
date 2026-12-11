@@ -1,4 +1,10 @@
 import { randomUUID } from "node:crypto"
+import { is } from "@deessejs/errors"
+import {
+  AvatarUploadNotFoundError,
+  createAvatarUploadInvalidError,
+  createAvatarUploadNotFoundError,
+} from "../errors/index.js"
 import {
   createAvatarObject,
   createAvatarUploadRow,
@@ -55,7 +61,7 @@ export async function createAvatarUpload(
     byteSize < 1 ||
     byteSize > AVATAR_MAX_BYTES
   ) {
-    throw new Error("AVATAR_UPLOAD_INVALID")
+    throw createAvatarUploadInvalidError()
   }
 
   const resolvedStorage = resolveAvatarStorage(storage)
@@ -110,7 +116,7 @@ async function readBoundedObject(
     object.contentLength !== undefined &&
     object.contentLength > AVATAR_MAX_BYTES
   ) {
-    throw new Error("AVATAR_UPLOAD_INVALID")
+    throw createAvatarUploadInvalidError()
   }
 
   const chunks: Buffer[] = []
@@ -118,7 +124,7 @@ async function readBoundedObject(
   for await (const chunk of object.body) {
     const bytes = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk)
     size += bytes.byteLength
-    if (size > AVATAR_MAX_BYTES) throw new Error("AVATAR_UPLOAD_INVALID")
+    if (size > AVATAR_MAX_BYTES) throw createAvatarUploadInvalidError()
     chunks.push(bytes)
   }
   return Buffer.concat(chunks, size)
@@ -170,7 +176,7 @@ export async function completeAvatarUpload(
     organizationId: target.kind === "organization" ? target.organizationId : null,
     pendingOnly: true,
   })
-  if (!upload) throw new Error("AVATAR_UPLOAD_NOT_FOUND")
+  if (!upload) throw createAvatarUploadNotFoundError()
 
   const resolvedStorage = resolveAvatarStorage(storage)
   try {
@@ -180,16 +186,16 @@ export async function completeAvatarUpload(
       metadata.contentType !== upload.expectedContentType ||
       Date.now() > upload.expiresAt.getTime()
     ) {
-      throw new Error("AVATAR_UPLOAD_INVALID")
+      throw createAvatarUploadInvalidError()
     }
 
     const input = await readBoundedObject(resolvedStorage, upload.stagedKey)
     if (input.byteLength !== upload.expectedByteSize) {
-      throw new Error("AVATAR_UPLOAD_INVALID")
+      throw createAvatarUploadInvalidError()
     }
     const normalized = await normalizeAvatar(input, upload.expectedContentType)
     const targetObject = await getAvatarObjectKey(upload.objectId)
-    if (!targetObject) throw new Error("AVATAR_UPLOAD_NOT_FOUND")
+    if (!targetObject) throw createAvatarUploadNotFoundError()
     await resolvedStorage.putObject({
       key: targetObject.objectKey,
       body: normalized,
@@ -207,11 +213,8 @@ export async function completeAvatarUpload(
 
     return { objectId: upload.objectId }
   } catch (error) {
-    if (error instanceof Error && error.message === "AVATAR_UPLOAD_NOT_FOUND")
-      throw error
+    if (is(error, AvatarUploadNotFoundError)) throw error
     await discardUpload(storage, upload.id, upload.objectId, upload.stagedKey)
-    if (error instanceof Error && error.message === "AVATAR_UPLOAD_INVALID")
-      throw error
     throw error
   }
 }
