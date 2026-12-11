@@ -19,12 +19,20 @@ const meta = {
   title: "Components/Sidebar Menu Sub",
   component: SidebarMenuSub,
   tags: ["autodocs"],
+  argTypes: {
+    children: {
+      control: "text",
+      name: "Active subitem",
+      description: "Text shown for the active nested menu item.",
+    },
+  },
 } satisfies Meta<typeof SidebarMenuSub>
 export default meta
 type Story = StoryObj<typeof meta>
 
 export const Default: Story = {
-  render: () => (
+  args: { children: "Overview" },
+  render: (args) => (
     <SidebarProvider defaultOpen>
       <Sidebar>
         <SidebarContent>
@@ -36,7 +44,7 @@ export const Default: Story = {
                 <SidebarMenuSub>
                   <SidebarMenuSubItem>
                     <SidebarMenuSubButton href="#overview" isActive>
-                      Overview
+                      {args.children}
                     </SidebarMenuSubButton>
                   </SidebarMenuSubItem>
                   <SidebarMenuSubItem>

@@ -19,18 +19,28 @@ const meta = {
   title: "Components/Dropdown Menu Extras",
   component: DropdownMenuLabel,
   tags: ["autodocs"],
+  argTypes: {
+    inset: {
+      control: "boolean",
+      description: "Indents the menu label to align with inset menu items.",
+    },
+    children: { control: "text", name: "Label", description: "Text shown in the menu label." },
+  },
 } satisfies Meta<typeof DropdownMenuLabel>
 export default meta
 type Story = StoryObj<typeof meta>
 
 export const Default: Story = {
-  render: () => (
+  args: { inset: true, children: "Account" },
+  render: (args) => (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="outline">Open menu</Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent>
-        <DropdownMenuLabel inset>Account</DropdownMenuLabel>
+        <DropdownMenuLabel inset={args.inset ?? false}>
+          {args.children}
+        </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuItem>
           Profile <DropdownMenuShortcut>⌘P</DropdownMenuShortcut>
