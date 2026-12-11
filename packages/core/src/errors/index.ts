@@ -1,28 +1,30 @@
-import { error } from "@deessejs/errors"
+import { error, type ErrorFactory } from "@deessejs/errors"
 import {
   failureDescriptorSchema,
   type FailureDescriptor,
 } from "@workspace/contracts/v1"
 import { z } from "zod"
 
+type CoreErrorFactory<S extends z.ZodType> = ErrorFactory<z.input<S>, z.output<S>>
+
 const rootFields = z.object({ failure: failureDescriptorSchema })
 const domainFields = rootFields.extend({ domain: z.literal("domain") })
 const dependencyFields = rootFields.extend({ domain: z.literal("dependency") })
 
-export const DeesseError = error({
+export const DeesseError: CoreErrorFactory<typeof rootFields> = error({
   name: "DeesseError",
   fields: rootFields,
   message: ({ failure }) => failure.safeMessage,
 })
 
-export const DomainError = error({
+export const DomainError: CoreErrorFactory<typeof domainFields> = error({
   name: "DomainError",
   fields: domainFields,
   inherits: DeesseError,
   message: ({ failure }) => failure.safeMessage,
 })
 
-export const DependencyError = error({
+export const DependencyError: CoreErrorFactory<typeof dependencyFields> = error({
   name: "DependencyError",
   fields: dependencyFields,
   inherits: DeesseError,
@@ -46,281 +48,313 @@ export function createFailureDescriptor(input: {
 }
 
 const organizationFields = domainFields.extend({ family: z.literal("organization") })
-export const OrganizationError = error({
+export const OrganizationError: CoreErrorFactory<typeof organizationFields> = error({
   name: "OrganizationError",
   fields: organizationFields,
   inherits: DomainError,
   message: ({ failure }) => failure.safeMessage,
 })
-export const OrganizationAccessDeniedError = error({
+const organizationAccessDeniedFields = organizationFields.extend({ code: z.literal("ORGANIZATION_ACCESS_DENIED") })
+export const OrganizationAccessDeniedError: CoreErrorFactory<typeof organizationAccessDeniedFields> = error({
   name: "OrganizationAccessDeniedError",
-  fields: organizationFields.extend({ code: z.literal("ORGANIZATION_ACCESS_DENIED") }),
+  fields: organizationAccessDeniedFields,
   inherits: OrganizationError,
   message: ({ failure }) => failure.safeMessage,
 })
-export const OrganizationMemberNotFoundError = error({
+const organizationMemberNotFoundFields = organizationFields.extend({ code: z.literal("ORGANIZATION_MEMBER_NOT_FOUND") })
+export const OrganizationMemberNotFoundError: CoreErrorFactory<typeof organizationMemberNotFoundFields> = error({
   name: "OrganizationMemberNotFoundError",
-  fields: organizationFields.extend({ code: z.literal("ORGANIZATION_MEMBER_NOT_FOUND") }),
+  fields: organizationMemberNotFoundFields,
   inherits: OrganizationError,
   message: ({ failure }) => failure.safeMessage,
 })
-export const OrganizationProSeatRequiredError = error({
+const organizationProSeatRequiredFields = organizationFields.extend({ code: z.literal("ORGANIZATION_PRO_SEAT_REQUIRED") })
+export const OrganizationProSeatRequiredError: CoreErrorFactory<typeof organizationProSeatRequiredFields> = error({
   name: "OrganizationProSeatRequiredError",
-  fields: organizationFields.extend({ code: z.literal("ORGANIZATION_PRO_SEAT_REQUIRED") }),
+  fields: organizationProSeatRequiredFields,
   inherits: OrganizationError,
   message: ({ failure }) => failure.safeMessage,
 })
-export const OrganizationProSeatCapacityExceededError = error({
+const organizationProSeatCapacityExceededFields = organizationFields.extend({ code: z.literal("ORGANIZATION_PRO_SEAT_CAPACITY_EXCEEDED") })
+export const OrganizationProSeatCapacityExceededError: CoreErrorFactory<typeof organizationProSeatCapacityExceededFields> = error({
   name: "OrganizationProSeatCapacityExceededError",
-  fields: organizationFields.extend({ code: z.literal("ORGANIZATION_PRO_SEAT_CAPACITY_EXCEEDED") }),
+  fields: organizationProSeatCapacityExceededFields,
   inherits: OrganizationError,
   message: ({ failure }) => failure.safeMessage,
 })
-export const OrganizationSlugReservedError = error({
+const organizationSlugReservedFields = organizationFields.extend({ code: z.literal("ORGANIZATION_SLUG_RESERVED") })
+export const OrganizationSlugReservedError: CoreErrorFactory<typeof organizationSlugReservedFields> = error({
   name: "OrganizationSlugReservedError",
-  fields: organizationFields.extend({ code: z.literal("ORGANIZATION_SLUG_RESERVED") }),
+  fields: organizationSlugReservedFields,
   inherits: OrganizationError,
   message: ({ failure }) => failure.safeMessage,
 })
-export const OrganizationEmailVerificationRequiredError = error({
+const organizationEmailVerificationRequiredFields = organizationFields.extend({ code: z.literal("ORGANIZATION_EMAIL_VERIFICATION_REQUIRED") })
+export const OrganizationEmailVerificationRequiredError: CoreErrorFactory<typeof organizationEmailVerificationRequiredFields> = error({
   name: "OrganizationEmailVerificationRequiredError",
-  fields: organizationFields.extend({ code: z.literal("ORGANIZATION_EMAIL_VERIFICATION_REQUIRED") }),
+  fields: organizationEmailVerificationRequiredFields,
   inherits: OrganizationError,
   message: ({ failure }) => failure.safeMessage,
 })
 
 const projectFields = domainFields.extend({ family: z.literal("project") })
-export const ProjectError = error({
+export const ProjectError: CoreErrorFactory<typeof projectFields> = error({
   name: "ProjectError",
   fields: projectFields,
   inherits: DomainError,
   message: ({ failure }) => failure.safeMessage,
 })
-export const ProjectUnavailableToCallerError = error({
+const projectUnavailableToCallerFields = projectFields.extend({ code: z.literal("PROJECT_NOT_FOUND") })
+export const ProjectUnavailableToCallerError: CoreErrorFactory<typeof projectUnavailableToCallerFields> = error({
   name: "ProjectUnavailableToCallerError",
-  fields: projectFields.extend({ code: z.literal("PROJECT_NOT_FOUND") }),
+  fields: projectUnavailableToCallerFields,
   inherits: ProjectError,
   message: ({ failure }) => failure.safeMessage,
 })
-export const ProjectManagerRequiredError = error({
+const projectManagerRequiredFields = projectFields.extend({ code: z.literal("PROJECT_MANAGER_REQUIRED") })
+export const ProjectManagerRequiredError: CoreErrorFactory<typeof projectManagerRequiredFields> = error({
   name: "ProjectManagerRequiredError",
-  fields: projectFields.extend({ code: z.literal("PROJECT_MANAGER_REQUIRED") }),
+  fields: projectManagerRequiredFields,
   inherits: ProjectError,
   message: ({ failure }) => failure.safeMessage,
 })
 
 const templateFields = domainFields.extend({ family: z.literal("template") })
-export const TemplateError = error({
+export const TemplateError: CoreErrorFactory<typeof templateFields> = error({
   name: "TemplateError",
   fields: templateFields,
   inherits: DomainError,
   message: ({ failure }) => failure.safeMessage,
 })
-export const TemplateNotFoundError = error({
+const templateNotFoundFields = templateFields.extend({ code: z.literal("TEMPLATE_NOT_FOUND") })
+export const TemplateNotFoundError: CoreErrorFactory<typeof templateNotFoundFields> = error({
   name: "TemplateNotFoundError",
-  fields: templateFields.extend({ code: z.literal("TEMPLATE_NOT_FOUND") }),
+  fields: templateNotFoundFields,
   inherits: TemplateError,
   message: ({ failure }) => failure.safeMessage,
 })
-export const TemplateSourceInvalidError = error({
+const templateSourceInvalidFields = templateFields.extend({ code: z.literal("TEMPLATE_SOURCE_INVALID") })
+export const TemplateSourceInvalidError: CoreErrorFactory<typeof templateSourceInvalidFields> = error({
   name: "TemplateSourceInvalidError",
-  fields: templateFields.extend({ code: z.literal("TEMPLATE_SOURCE_INVALID") }),
+  fields: templateSourceInvalidFields,
   inherits: TemplateError,
   message: ({ failure }) => failure.safeMessage,
 })
-export const TemplateSlugInvalidError = error({
+const templateSlugInvalidFields = templateFields.extend({ code: z.literal("TEMPLATE_SLUG_INVALID") })
+export const TemplateSlugInvalidError: CoreErrorFactory<typeof templateSlugInvalidFields> = error({
   name: "TemplateSlugInvalidError",
-  fields: templateFields.extend({ code: z.literal("TEMPLATE_SLUG_INVALID") }),
+  fields: templateSlugInvalidFields,
   inherits: TemplateError,
   message: ({ failure }) => failure.safeMessage,
 })
-export const TemplateDescriptorInvalidError = error({
+const templateDescriptorInvalidFields = templateFields.extend({ code: z.literal("TEMPLATE_DESCRIPTOR_INVALID") })
+export const TemplateDescriptorInvalidError: CoreErrorFactory<typeof templateDescriptorInvalidFields> = error({
   name: "TemplateDescriptorInvalidError",
-  fields: templateFields.extend({ code: z.literal("TEMPLATE_DESCRIPTOR_INVALID") }),
+  fields: templateDescriptorInvalidFields,
   inherits: TemplateError,
   message: ({ failure }) => failure.safeMessage,
 })
 
 const designSystemFields = domainFields.extend({ family: z.literal("design-system") })
-export const DesignSystemError = error({
+export const DesignSystemError: CoreErrorFactory<typeof designSystemFields> = error({
   name: "DesignSystemError",
   fields: designSystemFields,
   inherits: DomainError,
   message: ({ failure }) => failure.safeMessage,
 })
-export const DesignSystemNotFoundError = error({
+const designSystemNotFoundFields = designSystemFields.extend({ code: z.literal("DESIGN_SYSTEM_NOT_FOUND") })
+export const DesignSystemNotFoundError: CoreErrorFactory<typeof designSystemNotFoundFields> = error({
   name: "DesignSystemNotFoundError",
-  fields: designSystemFields.extend({ code: z.literal("DESIGN_SYSTEM_NOT_FOUND") }),
+  fields: designSystemNotFoundFields,
   inherits: DesignSystemError,
   message: ({ failure }) => failure.safeMessage,
 })
-export const DesignSystemAccessDeniedError = error({
+const designSystemAccessDeniedFields = designSystemFields.extend({ code: z.literal("DESIGN_SYSTEM_ACCESS_DENIED") })
+export const DesignSystemAccessDeniedError: CoreErrorFactory<typeof designSystemAccessDeniedFields> = error({
   name: "DesignSystemAccessDeniedError",
-  fields: designSystemFields.extend({ code: z.literal("DESIGN_SYSTEM_ACCESS_DENIED") }),
+  fields: designSystemAccessDeniedFields,
   inherits: DesignSystemError,
   message: ({ failure }) => failure.safeMessage,
 })
-export const DesignSystemInputInvalidError = error({
+const designSystemInputInvalidFields = designSystemFields.extend({ code: z.literal("DESIGN_SYSTEM_INPUT_INVALID") })
+export const DesignSystemInputInvalidError: CoreErrorFactory<typeof designSystemInputInvalidFields> = error({
   name: "DesignSystemInputInvalidError",
-  fields: designSystemFields.extend({ code: z.literal("DESIGN_SYSTEM_INPUT_INVALID") }),
+  fields: designSystemInputInvalidFields,
   inherits: DesignSystemError,
   message: ({ failure }) => failure.safeMessage,
 })
-export const DesignSystemConflictError = error({
+const designSystemConflictFields = designSystemFields.extend({ code: z.literal("DESIGN_SYSTEM_CONFLICT") })
+export const DesignSystemConflictError: CoreErrorFactory<typeof designSystemConflictFields> = error({
   name: "DesignSystemConflictError",
-  fields: designSystemFields.extend({ code: z.literal("DESIGN_SYSTEM_CONFLICT") }),
+  fields: designSystemConflictFields,
   inherits: DesignSystemError,
   message: ({ failure }) => failure.safeMessage,
 })
-export const DesignSystemReviewRequiredError = error({
+const designSystemReviewRequiredFields = designSystemFields.extend({ code: z.literal("DESIGN_SYSTEM_REVIEW_REQUIRED") })
+export const DesignSystemReviewRequiredError: CoreErrorFactory<typeof designSystemReviewRequiredFields> = error({
   name: "DesignSystemReviewRequiredError",
-  fields: designSystemFields.extend({ code: z.literal("DESIGN_SYSTEM_REVIEW_REQUIRED") }),
+  fields: designSystemReviewRequiredFields,
   inherits: DesignSystemError,
   message: ({ failure }) => failure.safeMessage,
 })
 
 const avatarFields = domainFields.extend({ family: z.literal("avatar") })
-export const AvatarError = error({
+export const AvatarError: CoreErrorFactory<typeof avatarFields> = error({
   name: "AvatarError",
   fields: avatarFields,
   inherits: DomainError,
   message: ({ failure }) => failure.safeMessage,
 })
-export const AvatarImageInvalidError = error({
+const avatarImageInvalidFields = avatarFields.extend({ code: z.literal("AVATAR_UPLOAD_INVALID") })
+export const AvatarImageInvalidError: CoreErrorFactory<typeof avatarImageInvalidFields> = error({
   name: "AvatarImageInvalidError",
-  fields: avatarFields.extend({ code: z.literal("AVATAR_UPLOAD_INVALID") }),
+  fields: avatarImageInvalidFields,
   inherits: AvatarError,
   message: ({ failure }) => failure.safeMessage,
 })
 
 const managedReleaseFields = domainFields.extend({ family: z.literal("managed-release") })
-export const ManagedReleaseError = error({
+export const ManagedReleaseError: CoreErrorFactory<typeof managedReleaseFields> = error({
   name: "ManagedReleaseError",
   fields: managedReleaseFields,
   inherits: DomainError,
   message: ({ failure }) => failure.safeMessage,
 })
-export const ManagedReleaseTargetNotFoundError = error({
+const managedReleaseTargetNotFoundFields = managedReleaseFields.extend({ code: z.literal("MANAGED_RELEASE_TARGET_NOT_FOUND") })
+export const ManagedReleaseTargetNotFoundError: CoreErrorFactory<typeof managedReleaseTargetNotFoundFields> = error({
   name: "ManagedReleaseTargetNotFoundError",
-  fields: managedReleaseFields.extend({ code: z.literal("MANAGED_RELEASE_TARGET_NOT_FOUND") }),
+  fields: managedReleaseTargetNotFoundFields,
   inherits: ManagedReleaseError,
   message: ({ failure }) => failure.safeMessage,
 })
-export const ManagedReleaseAccessDeniedError = error({
+const managedReleaseAccessDeniedFields = managedReleaseFields.extend({ code: z.literal("MANAGED_RELEASE_ACCESS_DENIED") })
+export const ManagedReleaseAccessDeniedError: CoreErrorFactory<typeof managedReleaseAccessDeniedFields> = error({
   name: "ManagedReleaseAccessDeniedError",
-  fields: managedReleaseFields.extend({ code: z.literal("MANAGED_RELEASE_ACCESS_DENIED") }),
+  fields: managedReleaseAccessDeniedFields,
   inherits: ManagedReleaseError,
   message: ({ failure }) => failure.safeMessage,
 })
-export const ManagedReleaseArchiveInvalidError = error({
+const managedReleaseArchiveInvalidFields = managedReleaseFields.extend({ code: z.literal("MANAGED_RELEASE_ARCHIVE_INVALID") })
+export const ManagedReleaseArchiveInvalidError: CoreErrorFactory<typeof managedReleaseArchiveInvalidFields> = error({
   name: "ManagedReleaseArchiveInvalidError",
-  fields: managedReleaseFields.extend({ code: z.literal("MANAGED_RELEASE_ARCHIVE_INVALID") }),
+  fields: managedReleaseArchiveInvalidFields,
   inherits: ManagedReleaseError,
   message: ({ failure }) => failure.safeMessage,
 })
-export const ManagedReleaseUploadExpiredError = error({
+const managedReleaseUploadExpiredFields = managedReleaseFields.extend({ code: z.literal("UPLOAD_ATTEMPT_EXPIRED") })
+export const ManagedReleaseUploadExpiredError: CoreErrorFactory<typeof managedReleaseUploadExpiredFields> = error({
   name: "ManagedReleaseUploadExpiredError",
-  fields: managedReleaseFields.extend({ code: z.literal("UPLOAD_ATTEMPT_EXPIRED") }),
+  fields: managedReleaseUploadExpiredFields,
   inherits: ManagedReleaseError,
   message: ({ failure }) => failure.safeMessage,
 })
-export const ManagedReleaseVersionNotNewerError = error({
+const managedReleaseVersionNotNewerFields = managedReleaseFields.extend({ code: z.literal("VERSION_NOT_NEWER") })
+export const ManagedReleaseVersionNotNewerError: CoreErrorFactory<typeof managedReleaseVersionNotNewerFields> = error({
   name: "ManagedReleaseVersionNotNewerError",
-  fields: managedReleaseFields.extend({ code: z.literal("VERSION_NOT_NEWER") }),
+  fields: managedReleaseVersionNotNewerFields,
   inherits: ManagedReleaseError,
   message: ({ failure }) => failure.safeMessage,
 })
 
 const managedDatabaseRecoveryFields = domainFields.extend({ family: z.literal("managed-database-recovery") })
-export const ManagedDatabaseRecoveryError = error({
+export const ManagedDatabaseRecoveryError: CoreErrorFactory<typeof managedDatabaseRecoveryFields> = error({
   name: "ManagedDatabaseRecoveryError",
   fields: managedDatabaseRecoveryFields,
   inherits: DomainError,
   message: ({ failure }) => failure.safeMessage,
 })
-export const ManagedDatabaseRecoveryRequiresReconciliationError = error({
+const managedDatabaseRecoveryRequiresReconciliationFields = managedDatabaseRecoveryFields.extend({ code: z.literal("RECOVERY_REQUIRES_RECONCILIATION") })
+export const ManagedDatabaseRecoveryRequiresReconciliationError: CoreErrorFactory<typeof managedDatabaseRecoveryRequiresReconciliationFields> = error({
   name: "ManagedDatabaseRecoveryRequiresReconciliationError",
-  fields: managedDatabaseRecoveryFields.extend({ code: z.literal("RECOVERY_REQUIRES_RECONCILIATION") }),
+  fields: managedDatabaseRecoveryRequiresReconciliationFields,
   inherits: ManagedDatabaseRecoveryError,
   message: ({ failure }) => failure.safeMessage,
 })
-export const ManagedDatabaseRestoreClaimLostError = error({
+const managedDatabaseRestoreClaimLostFields = managedDatabaseRecoveryFields.extend({ code: z.literal("RESTORE_CLAIM_LOST") })
+export const ManagedDatabaseRestoreClaimLostError: CoreErrorFactory<typeof managedDatabaseRestoreClaimLostFields> = error({
   name: "ManagedDatabaseRestoreClaimLostError",
-  fields: managedDatabaseRecoveryFields.extend({ code: z.literal("RESTORE_CLAIM_LOST") }),
+  fields: managedDatabaseRestoreClaimLostFields,
   inherits: ManagedDatabaseRecoveryError,
   message: ({ failure }) => failure.safeMessage,
 })
 
 const databaseFields = dependencyFields.extend({ family: z.literal("database") })
-export const DatabaseError = error({
+export const DatabaseError: CoreErrorFactory<typeof databaseFields> = error({
   name: "DatabaseError",
   fields: databaseFields,
   inherits: DependencyError,
   message: ({ failure }) => failure.safeMessage,
 })
-export const DatabaseConstraintConflictError = error({
+const databaseConstraintConflictFields = databaseFields.extend({ code: z.literal("CONFLICT") })
+export const DatabaseConstraintConflictError: CoreErrorFactory<typeof databaseConstraintConflictFields> = error({
   name: "DatabaseConstraintConflictError",
-  fields: databaseFields.extend({ code: z.literal("CONFLICT") }),
+  fields: databaseConstraintConflictFields,
   inherits: DatabaseError,
   message: ({ failure }) => failure.safeMessage,
 })
-export const DatabaseConstraintViolationError = error({
+const databaseConstraintViolationFields = databaseFields.extend({ code: z.literal("VALIDATION") })
+export const DatabaseConstraintViolationError: CoreErrorFactory<typeof databaseConstraintViolationFields> = error({
   name: "DatabaseConstraintViolationError",
-  fields: databaseFields.extend({ code: z.literal("VALIDATION") }),
+  fields: databaseConstraintViolationFields,
   inherits: DatabaseError,
   message: ({ failure }) => failure.safeMessage,
 })
-export const DatabaseOperationFailedError = error({
+const databaseOperationFailedFields = databaseFields.extend({ code: z.literal("INFRASTRUCTURE") })
+export const DatabaseOperationFailedError: CoreErrorFactory<typeof databaseOperationFailedFields> = error({
   name: "DatabaseOperationFailedError",
-  fields: databaseFields.extend({ code: z.literal("INFRASTRUCTURE") }),
+  fields: databaseOperationFailedFields,
   inherits: DatabaseError,
   message: ({ failure }) => failure.safeMessage,
 })
 
 const githubFields = dependencyFields.extend({ family: z.literal("github") })
-export const GitHubError = error({
+export const GitHubError: CoreErrorFactory<typeof githubFields> = error({
   name: "GitHubError",
   fields: githubFields,
   inherits: DependencyError,
   message: ({ failure }) => failure.safeMessage,
 })
-export const GitHubRepositoryRequestFailedError = error({
+const gitHubRepositoryRequestFailedFields = githubFields.extend({ code: z.literal("GITHUB_REPOSITORY_REQUEST_FAILED") })
+export const GitHubRepositoryRequestFailedError: CoreErrorFactory<typeof gitHubRepositoryRequestFailedFields> = error({
   name: "GitHubRepositoryRequestFailedError",
-  fields: githubFields.extend({ code: z.literal("GITHUB_REPOSITORY_REQUEST_FAILED") }),
+  fields: gitHubRepositoryRequestFailedFields,
   inherits: GitHubError,
   message: ({ failure }) => failure.safeMessage,
 })
-export const GitHubProjectConfigInvalidError = error({
+const gitHubProjectConfigInvalidFields = githubFields.extend({ code: z.literal("GITHUB_PROJECT_CONFIG_INVALID") })
+export const GitHubProjectConfigInvalidError: CoreErrorFactory<typeof gitHubProjectConfigInvalidFields> = error({
   name: "GitHubProjectConfigInvalidError",
-  fields: githubFields.extend({ code: z.literal("GITHUB_PROJECT_CONFIG_INVALID") }),
+  fields: gitHubProjectConfigInvalidFields,
   inherits: GitHubError,
   message: ({ failure }) => failure.safeMessage,
 })
 
 const neonFields = dependencyFields.extend({ family: z.literal("neon") })
-export const NeonError = error({
+export const NeonError: CoreErrorFactory<typeof neonFields> = error({
   name: "NeonError",
   fields: neonFields,
   inherits: DependencyError,
   message: ({ failure }) => failure.safeMessage,
 })
-export const NeonProviderRequestFailedError = error({
+const neonProviderRequestFailedFields = neonFields.extend({ code: z.literal("NEON_PROVIDER_REQUEST_FAILED") })
+export const NeonProviderRequestFailedError: CoreErrorFactory<typeof neonProviderRequestFailedFields> = error({
   name: "NeonProviderRequestFailedError",
-  fields: neonFields.extend({ code: z.literal("NEON_PROVIDER_REQUEST_FAILED") }),
+  fields: neonProviderRequestFailedFields,
   inherits: NeonError,
   message: ({ failure }) => failure.safeMessage,
 })
 
 const storageFields = dependencyFields.extend({ family: z.literal("storage") })
-export const StorageError = error({
+export const StorageError: CoreErrorFactory<typeof storageFields> = error({
   name: "StorageError",
   fields: storageFields,
   inherits: DependencyError,
   message: ({ failure }) => failure.safeMessage,
 })
-export const StorageOperationFailedError = error({
+const storageOperationFailedFields = storageFields.extend({ code: z.literal("STORAGE_OPERATION_FAILED") })
+export const StorageOperationFailedError: CoreErrorFactory<typeof storageOperationFailedFields> = error({
   name: "StorageOperationFailedError",
-  fields: storageFields.extend({ code: z.literal("STORAGE_OPERATION_FAILED") }),
+  fields: storageOperationFailedFields,
   inherits: StorageError,
   message: ({ failure }) => failure.safeMessage,
 })
