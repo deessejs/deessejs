@@ -14,30 +14,39 @@ const categoryToOrpcCode = {
   unavailable: "SERVICE_UNAVAILABLE",
 } as const
 
+// Only status and message are read from a declaration, so it is viewed as a
+// string-keyed record of those two fields.
+type DeclaredItems = Readonly<
+  Record<string, { status?: number; message?: string } | undefined>
+>
+
+// The procedure's own declaration is authoritative for a declared code: the
+// same defined flag, status and message its error constructor sets. An
+// inherited name such as "constructor" is never a declared code.
+const declaredErrorFor = (
+  declarations: DeclaredItems,
+  code: string | undefined
+): ORPCError<string, undefined> | undefined => {
+  if (code === undefined || !Object.hasOwn(declarations, code)) return undefined
+  const declared = declarations[code]
+  if (!declared) return undefined
+  const options: ORPCErrorOptions<undefined> = { defined: true }
+  if (declared.status !== undefined) options.status = declared.status
+  if (declared.message !== undefined) options.message = declared.message
+  return new ORPCError(code, options)
+}
+
 const errorCompatibility = os.middleware(async ({ next, procedure }) => {
   try {
     return await next()
   } catch (cause: unknown) {
     if (!is(cause, DeesseError)) throw cause
 
-    // The procedure's own declaration is authoritative for a declared code:
-    // the same defined flag, status and message its error constructor sets.
-    const { declaredCode } = cause.fields
-    // Only status and message are read, so the declaration is viewed as a
-    // string-keyed record of those two fields.
-    const declarations: Readonly<
-      Record<string, { status?: number; message?: string } | undefined>
-    > = procedure["~orpc"].errorMap
-    const declared =
-      declaredCode !== undefined && Object.hasOwn(declarations, declaredCode)
-        ? declarations[declaredCode]
-        : undefined
-    if (declaredCode !== undefined && declared) {
-      const declaredOptions: ORPCErrorOptions<undefined> = { defined: true }
-      if (declared.status !== undefined) declaredOptions.status = declared.status
-      if (declared.message !== undefined) declaredOptions.message = declared.message
-      throw new ORPCError(declaredCode, declaredOptions)
-    }
+    const declared = declaredErrorFor(
+      procedure["~orpc"].errorMap,
+      cause.fields.declaredCode
+    )
+    if (declared) throw declared
 
     const failure = failureDescriptorSchema.parse(cause.fields.failure)
     const options: ORPCErrorOptions<Record<string, unknown> | undefined> = {}
