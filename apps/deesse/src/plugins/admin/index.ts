@@ -1,6 +1,6 @@
 import { admin as betterAuthAdmin } from "better-auth/plugins"
 import type { ComponentType, ReactNode } from "react"
-import { plugin, type PluginContribution } from "../../index.js"
+import { plugin } from "../../index.js"
 import { z, type ZodType } from "zod"
 import { AdminOverview } from "./overview.js"
 
@@ -62,7 +62,7 @@ type NativeAdminPlugin = ReturnType<typeof betterAuthAdmin<NativeAdminOptions>>
 function createNativeAdminPlugin({ defaultRole, adminRoles }: Pick<NativeAdminOptions, "defaultRole" | "adminRoles">): NativeAdminPlugin {
   return betterAuthAdmin<NativeAdminOptions>({ defaultRole, adminRoles })
 }
-type AdminHandlerOutput = PluginContribution & {
+type AdminHandlerOutput = {
   readonly auth: { readonly serverPlugins: readonly [NativeAdminPlugin] }
   readonly pages: readonly AdminPageDefinition[]
 }
