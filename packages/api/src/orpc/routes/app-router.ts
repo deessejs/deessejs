@@ -18,6 +18,7 @@ import {
 import { managedDatabasesRouter } from "./managed/databases.js"
 import { featureFlagsRouter } from "./feature-flags.js"
 import { adminDesignSystemRouter } from "./admin-design-system.js"
+import { newsletterRouter } from "./newsletter.js"
 
 export const appRouter = {
   blocks: blocksRouter,
@@ -46,6 +47,7 @@ export const appRouter = {
   managedDatabases: managedDatabasesRouter,
   featureFlags: featureFlagsRouter,
   playbook: playbookRouter,
+  newsletter: newsletterRouter,
 }
 
 export type AppRouter = typeof appRouter

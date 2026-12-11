@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, type FormEvent } from "react"
+import { orpc } from "@/lib/orpc"
 
 type NewsletterSignupProps = {
   /** Enables an isolated visual fixture. Never enable this in the live footer. */
@@ -11,27 +12,34 @@ type NewsletterSignupProps = {
 
 export function NewsletterSignup({ demo = false, demoState = "idle" }: NewsletterSignupProps) {
   const [email, setEmail] = useState("")
-  const [consent, setConsent] = useState(false)
   const [status, setStatus] = useState<"idle" | "submitting" | "success" | "error">(
     demo ? demoState : "idle"
   )
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!demo || !consent || !email) return
+    if (!email) return
 
     setStatus("submitting")
-    window.setTimeout(() => setStatus("success"), 350)
+    if (demo) {
+      window.setTimeout(() => setStatus("success"), 350)
+      return
+    }
+    void orpc.newsletter.signup({ email, consent: true }).then(({ ok }) => {
+      setStatus(ok ? "success" : "error")
+    }).catch(() => setStatus("error"))
   }
 
   const message =
     status === "success"
-      ? "Demo only: your address was not sent or saved."
+      ? demo
+        ? "Demo only: your address was not sent or saved."
+        : "You're subscribed to DeesseJS updates."
       : status === "error"
         ? "We couldn't confirm your subscription. Please try again later."
         : demo
           ? "Demo preview. Submissions are not sent or saved."
-          : "Newsletter signup is not available yet."
+          : "Your email is used only for DeesseJS release and feature updates. You can unsubscribe anytime."
 
   return (
     <section aria-labelledby="newsletter-title" className="mt-6 max-w-xl">
@@ -59,21 +67,12 @@ export function NewsletterSignup({ demo = false, demoState = "idle" }: Newslette
           />
           <button
             type="submit"
-            disabled={!demo || !consent || status === "submitting"}
+            disabled={status === "submitting"}
             className="h-10 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground outline-none transition-colors hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50"
           >
             {status === "submitting" ? "Submitting…" : "Subscribe"}
           </button>
         </div>
-        <label className="mt-3 flex items-start gap-2 text-sm text-muted-foreground">
-          <input
-            type="checkbox"
-            checked={consent}
-            onChange={(event) => setConsent(event.target.checked)}
-            className="mt-1 size-4 accent-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-          />
-          <span>I agree to receive occasional DeesseJS release and feature updates by email.</span>
-        </label>
         <p id="newsletter-status" role="status" aria-live="polite" className="mt-2 min-h-5 text-sm text-muted-foreground">
           {message}
         </p>
