@@ -1202,7 +1202,7 @@ describe("organization creation", () => {
 
       await expect(
         createThroughPlugin({
-          auth,
+          auth: deesse.auth,
           name: "Acme",
           slug: uniqueId("acme"),
           marker: uniqueId("op"),
@@ -1235,7 +1235,7 @@ describe("organization creation", () => {
         await import("@workspace/core/auth/organization/create")
       await expect(
         createThroughPlugin({
-          auth,
+          auth: deesse.auth,
           name: "Acme",
           slug: "acme",
           marker: operationId,
@@ -1279,7 +1279,7 @@ describe("organization creation", () => {
           const { createOrganization: createThroughPlugin } =
             await import("@workspace/core/auth/organization/create")
           const creation = createThroughPlugin({
-            auth,
+            auth: deesse.auth,
             name: "Acme",
             slug,
             marker: operationId,

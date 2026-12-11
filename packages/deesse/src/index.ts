@@ -5,12 +5,10 @@ import { authOptions } from "./auth/options.js"
 import { API_PREFIX } from "./api-prefix.js"
 import { serverEnv } from "@workspace/env/server"
 
-const productPlugins = [deesseAdmin({ defaultRole: "user", adminRoles: ["admin"] })] as const
-
 export const deesse = createDeesse({
   database: databaseAdapter,
   auth: authOptions,
   publicOrigin: serverEnv.API_BASE_URL,
   paths: { apiPrefix: API_PREFIX },
-  plugins: productPlugins,
+  plugins: [deesseAdmin({ defaultRole: "user", adminRoles: ["admin"] })],
 })

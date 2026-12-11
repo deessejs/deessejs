@@ -2,6 +2,7 @@ import { memoryAdapter } from "@better-auth/memory-adapter"
 import { createORPCClient } from "@orpc/client"
 import { RPCLink } from "@orpc/client/fetch"
 import { os, type RouterClient } from "@orpc/server"
+import { betterAuth, type BetterAuthPlugin } from "better-auth"
 import { username } from "better-auth/plugins"
 import { nextCookies } from "better-auth/next-js"
 import { Hono } from "hono"
@@ -10,11 +11,20 @@ import { describe, expect, it, vi } from "vitest"
 import { createDeesse, plugin } from "../src/index.js"
 import { admin as deesseAdmin } from "../src/plugins/admin/index.js"
 import { createClient, deesseServer } from "../src/react.js"
-import type { AnyPlugin, BetterAuthServerInstance, DatabaseAdapter, DeesseDatabaseCapabilities, DeesseDatabaseService, DeesseRequestContext } from "../src/types.js"
+import type { AnyPlugin, DatabaseAdapter, DeesseDatabaseCapabilities, DeesseDatabaseService, DeesseRequestContext } from "../src/types.js"
 import { toNextJsHandler } from "../src/next.js"
 
 type RequestContext = DeesseRequestContext<never, DeesseDatabaseCapabilities, { id: string }>
 const base = os.$context<RequestContext>()
+
+/** A real Better Auth instance whose type matches the composition the runtime infers from these options. */
+const injectedAuth = <const TPlugins extends BetterAuthPlugin[]>(options: { basePath: string; baseURL: string }, plugins: TPlugins) => betterAuth({
+  baseURL: options.baseURL,
+  basePath: options.basePath,
+  secret: "deesse-host-composition-test-secret-long-enough",
+  database: memoryAdapter({ user: [], session: [], account: [], verification: [] }),
+  plugins,
+})
 
 describe("Deesse runtime composition", () => {
   it("retains each processed plugin output by id after one parsed handler call", () => {
@@ -419,7 +429,7 @@ describe("Deesse runtime composition", () => {
           cimd: { fetchClientMetadataResource: async () => new Response("{}") },
         },
       },
-    })).toThrow("MCP auth requires auth.jwt with an explicit jwt.jwt.issuer")
+    })).toThrow("MCP auth requires auth.jwt and either a configured publicOrigin or an explicit jwt.jwt.issuer")
   })
 
   it("serializes invalid oRPC input and keeps request users isolated", async () => {
@@ -500,12 +510,8 @@ describe("Deesse runtime composition", () => {
       status: 202,
       headers: { "content-type": "application/json", "x-auth-fixture": "stateless", "set-cookie": "fixture=1; Path=/" },
     }))
-    const authInstance = {
-      handler: authHandler,
-      fetch: authHandler,
-      api: { getSession: vi.fn(async () => null) },
-      options: { basePath: "/api/v1/auth", baseURL: "http://localhost" },
-    }
+    const authInstance = injectedAuth({ basePath: "/api/v1/auth", baseURL: "http://localhost" }, [])
+    vi.spyOn(authInstance, "handler").mockImplementation(authHandler)
     const requestInfo = base.handler(({ context }) => ({ path: context.request ? new URL(context.request.url).pathname : null }))
     const hostRequestId = base.handler(({ context }) => context.host?.requestId ?? null)
     const runtime = createDeesse({
@@ -514,7 +520,7 @@ describe("Deesse runtime composition", () => {
         authAdapter: memoryAdapter({ user: [], session: [], account: [], verification: [] }),
       },
       auth: { baseURL: "http://localhost", secret: "deesse-host-composition-test-secret-long-enough" },
-      authInstance: authInstance as unknown as BetterAuthServerInstance,
+      authInstance,
       paths: { auth: "/api/v1/auth", rpc: "/api/v1/rpc" },
       api: { router: { inspect: requestInfo, hostRequestId } },
     })
@@ -586,13 +592,8 @@ describe("Deesse runtime composition", () => {
     } satisfies DatabaseAdapter
     const auth = { baseURL: "http://localhost", secret: "deesse-invalid-path-test-secret-long-enough" }
     expect(() => createDeesse({ database, auth, paths: { auth: "https://evil.example/api/auth" } })).toThrow("Invalid Deesse auth path")
-    const authInstance = {
-      handler: async () => new Response(),
-      fetch: async () => new Response(),
-      api: { getSession: async () => null },
-      options: { basePath: "/different/auth" },
-    }
-    expect(() => createDeesse({ database, auth, authInstance: authInstance as unknown as BetterAuthServerInstance })).toThrow("must match Deesse auth path")
+    const authInstance = injectedAuth({ basePath: "/different/auth", baseURL: "http://localhost" }, [])
+    expect(() => createDeesse({ database, auth, authInstance })).toThrow("must match Deesse auth path")
     expect(() => createDeesse({
       database,
       auth: { ...auth, baseURL: "http://localhost/api/auth", basePath: "/api/v1/auth" },
@@ -601,7 +602,7 @@ describe("Deesse runtime composition", () => {
     expect(() => createDeesse({
       database,
       auth,
-      authInstance: { ...authInstance, options: { basePath: "/api/v1/auth", baseURL: "http://localhost/api/auth" } } as unknown as BetterAuthServerInstance,
+      authInstance: injectedAuth({ basePath: "/api/v1/auth", baseURL: "http://localhost/api/auth" }, []),
       paths: { auth: "/api/v1/auth", rpc: "/api/v1/rpc" },
     })).toThrow("Better Auth baseURL path must match Deesse auth path")
     expect(() => createClient({
@@ -612,13 +613,13 @@ describe("Deesse runtime composition", () => {
     expect(() => createDeesse({
       database,
       auth: { ...auth, plugins: [username()] },
-      authInstance: { ...authInstance, options: { basePath: "/api/auth", baseURL: "http://localhost" } } as unknown as BetterAuthServerInstance,
+      authInstance: injectedAuth({ basePath: "/api/auth", baseURL: "http://localhost" }, [username()]),
     })).toThrow("cannot be combined with configured auth plugins")
     const serverPlugin = plugin({ id: "auth-plugin", handler: () => ({ auth: { serverPlugins: [username()] } }) })
     expect(() => createDeesse({
       database,
       auth,
-      authInstance: { ...authInstance, options: { basePath: "/api/auth", baseURL: "http://localhost" } } as unknown as BetterAuthServerInstance,
+      authInstance: injectedAuth({ basePath: "/api/auth", baseURL: "http://localhost" }, [username()]),
       plugins: [serverPlugin()],
     })).toThrow("cannot be combined with configured auth plugins")
   })
