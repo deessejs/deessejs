@@ -90,7 +90,7 @@ export const Sizes: Story = {
 export const IconOnly: Story = {
   render: () => (
     <Button size="icon" variant="outline" aria-label="Download file">
-      <DownloadIcon />
+      <Icon path="M12 3v12m0 0 4-4m-4 4-4-4M5 17v3h14v-3" />
     </Button>
   ),
 }
@@ -99,12 +99,18 @@ export const IconPlacement: Story = {
   render: () => (
     <div className="flex flex-wrap items-center gap-2">
       <Button>
-        <DownloadIcon data-icon="inline-start" />
+        <Icon
+          data-icon="inline-start"
+          path="M12 3v12m0 0 4-4m-4 4-4-4M5 17v3h14v-3"
+        />
         Download
       </Button>
       <Button variant="outline">
         Continue
-        <ArrowRightIcon data-icon="inline-end" />
+        <Icon
+          data-icon="inline-end"
+          path="M5 12h14m-6-6 6 6-6 6"
+        />
       </Button>
     </div>
   ),
@@ -150,7 +156,7 @@ function LoadingButtonExample() {
   )
 }
 
-function DownloadIcon(props: SVGProps<SVGSVGElement>) {
+function Icon({ path, ...props }: SVGProps<SVGSVGElement> & { path: string }) {
   return (
     <svg
       aria-hidden="true"
@@ -162,24 +168,7 @@ function DownloadIcon(props: SVGProps<SVGSVGElement>) {
       strokeLinejoin="round"
       {...props}
     >
-      <path d="M12 3v12m0 0 4-4m-4 4-4-4M5 17v3h14v-3" />
-    </svg>
-  )
-}
-
-function ArrowRightIcon(props: SVGProps<SVGSVGElement>) {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.75"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      {...props}
-    >
-      <path d="M5 12h14m-6-6 6 6-6 6" />
+      <path d={path} />
     </svg>
   )
 }

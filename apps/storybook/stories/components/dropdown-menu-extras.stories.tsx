@@ -38,7 +38,9 @@ export const Default: Story = {
         <Button variant="outline">Open menu</Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent>
-        <DropdownMenuLabel inset={args.inset}>{args.children}</DropdownMenuLabel>
+        <DropdownMenuLabel inset={args.inset ?? false}>
+          {args.children}
+        </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuItem>
           Profile <DropdownMenuShortcut>⌘P</DropdownMenuShortcut>

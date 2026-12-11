@@ -42,7 +42,7 @@ export const Conversation: Story = {
           <MessageFooter>Just now</MessageFooter>
         </MessageContent>
       </Message>
-      <Message align={args.align}>
+      <Message align={args.align ?? "end"}>
         <MessageContent>
           <MessageHeader>You</MessageHeader>
           <Bubble variant="tinted">
