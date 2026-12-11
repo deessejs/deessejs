@@ -2,7 +2,7 @@ import { fetchClientMetadataResource } from "@better-auth/cimd/node"
 import type { DeesseAuthPluginOptions } from "deesse"
 import { serverEnv } from "@workspace/env/server"
 
-export const authPluginOptions: DeesseAuthPluginOptions = {
+export const authPluginOptions = {
   jwt: {
     disableSettingJwtHeader: true,
   },
@@ -22,4 +22,4 @@ export const authPluginOptions: DeesseAuthPluginOptions = {
   },
   deviceAuthorization: { verificationUri: "/device" },
   bearer: {},
-}
+} satisfies DeesseAuthPluginOptions
