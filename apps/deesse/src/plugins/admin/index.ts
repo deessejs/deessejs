@@ -57,10 +57,11 @@ export type AdminOptions = {
   adminRoles?: string[] | undefined
 }
 
-function createNativeAdminPlugin({ defaultRole, adminRoles }: { defaultRole: string; adminRoles: string[] }) {
-  return betterAuthAdmin({ defaultRole, adminRoles })
+type NativeAdminOptions = { defaultRole: string; adminRoles: string[]; ac?: undefined }
+type NativeAdminPlugin = ReturnType<typeof betterAuthAdmin<NativeAdminOptions>>
+function createNativeAdminPlugin({ defaultRole, adminRoles }: Pick<NativeAdminOptions, "defaultRole" | "adminRoles">): NativeAdminPlugin {
+  return betterAuthAdmin<NativeAdminOptions>({ defaultRole, adminRoles })
 }
-type NativeAdminPlugin = ReturnType<typeof createNativeAdminPlugin>
 type AdminHandlerOutput = PluginContribution & {
   readonly auth: { readonly serverPlugins: readonly [NativeAdminPlugin] }
   readonly pages: readonly AdminPageDefinition[]
