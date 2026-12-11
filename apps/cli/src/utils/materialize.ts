@@ -4,7 +4,6 @@ import type { TemplateInstallationPlan } from "@workspace/registry/v1"
 
 import {
   isCliError,
-  type CliError,
   invalidTarget,
   materializeFailed,
   targetExists,

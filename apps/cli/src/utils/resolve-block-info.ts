@@ -8,8 +8,6 @@ import {
 
 import {
   isCliError,
-  makeCliError,
-  type CliError,
   blockInvalid,
   networkError,
   repositoryNotFound,
