@@ -1,3 +1,6 @@
 export { CATALOGUE } from "./catalogue.js"
 export { ITEMS } from "./items.js"
+export { EXPERIMENTAL_ITEMS } from "./experimental.js"
+export { GIT_DESIGN_SYSTEM_ENTRIES } from "./published.js"
+export type { GitDesignSystemEntry } from "./published.js"
 export type { RegistryCatalogueItem } from "./item-helper.js"

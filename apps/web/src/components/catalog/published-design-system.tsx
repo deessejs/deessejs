@@ -1,4 +1,5 @@
 import Image from "next/image"
+import type { ReactNode } from "react"
 import Link from "next/link"
 import {
   getDesignSystemCategory,
@@ -151,8 +152,10 @@ export function PublishedDesignSystemCards({
 
 export function PublishedDesignSystemDetail({
   item,
+  preview,
 }: {
   item: PublishedDesignSystemItem
+  preview?: ReactNode
 }) {
   const installUrl = registryItemUrl(item)
   const tree = buildFileTree(item.files)
@@ -168,6 +171,7 @@ export function PublishedDesignSystemDetail({
           className="mb-8 h-auto w-full rounded-lg border"
         />
       )}
+      {preview && <div aria-label={`${item.title} live preview`} className="mb-8 rounded-lg border p-8">{preview}</div>}
       <p className="mb-3 text-sm">
         Install this published registry item in a shadcn project:
       </p>
