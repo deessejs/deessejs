@@ -2,7 +2,6 @@ import { memoryAdapter } from "@better-auth/memory-adapter"
 import { createORPCClient } from "@orpc/client"
 import { RPCLink } from "@orpc/client/fetch"
 import { os, type RouterClient } from "@orpc/server"
-import { betterAuth, type BetterAuthPlugin } from "better-auth"
 import { username } from "better-auth/plugins"
 import { nextCookies } from "better-auth/next-js"
 import { Hono } from "hono"
@@ -16,15 +15,6 @@ import { toNextJsHandler } from "../src/next.js"
 
 type RequestContext = DeesseRequestContext<never, DeesseDatabaseCapabilities, { id: string }>
 const base = os.$context<RequestContext>()
-
-/** A real Better Auth instance whose type matches the composition the runtime infers from these options. */
-const injectedAuth = <const TPlugins extends BetterAuthPlugin[]>(options: { basePath: string; baseURL: string }, plugins: TPlugins) => betterAuth({
-  baseURL: options.baseURL,
-  basePath: options.basePath,
-  secret: "deesse-host-composition-test-secret-long-enough",
-  database: memoryAdapter({ user: [], session: [], account: [], verification: [] }),
-  plugins,
-})
 
 describe("Deesse runtime composition", () => {
   it("retains each processed plugin output by id after one parsed handler call", () => {
@@ -505,13 +495,11 @@ describe("Deesse runtime composition", () => {
     await expect(response.json()).resolves.toEqual({ method: "PATCH", path: "/api/bridge", query: "encoded value", body: "request-body", cookie: "session=abc", custom: "request-header" })
   })
 
-  it("composes a configured runtime into a host Hono app and reuses an injected auth instance", async () => {
+  it("composes a configured runtime into a host Hono app and keeps the auth handler stateless", async () => {
     const authHandler = vi.fn(async (request: Request) => new Response(JSON.stringify({ path: new URL(request.url).pathname }), {
       status: 202,
       headers: { "content-type": "application/json", "x-auth-fixture": "stateless", "set-cookie": "fixture=1; Path=/" },
     }))
-    const authInstance = injectedAuth({ basePath: "/api/v1/auth", baseURL: "http://localhost" }, [])
-    vi.spyOn(authInstance, "handler").mockImplementation(authHandler)
     const requestInfo = base.handler(({ context }) => ({ path: context.request ? new URL(context.request.url).pathname : null }))
     const hostRequestId = base.handler(({ context }) => context.host?.requestId ?? null)
     const runtime = createDeesse({
@@ -520,10 +508,10 @@ describe("Deesse runtime composition", () => {
         authAdapter: memoryAdapter({ user: [], session: [], account: [], verification: [] }),
       },
       auth: { baseURL: "http://localhost", secret: "deesse-host-composition-test-secret-long-enough" },
-      authInstance,
       paths: { auth: "/api/v1/auth", rpc: "/api/v1/rpc" },
       api: { router: { inspect: requestInfo, hostRequestId } },
     })
+    vi.spyOn(runtime.auth, "handler").mockImplementation(authHandler)
     const host = new Hono<{ Variables: { requestId: string } }>()
     host.use("*", async (context, next) => {
       context.set("requestId", context.req.header("x-request-id") ?? "generated-host-id")
@@ -535,7 +523,6 @@ describe("Deesse runtime composition", () => {
     runtime.mount(host, { context: (context) => ({ requestId: context.get("requestId") }) })
     const next = toNextJsHandler({ handler: async (request) => host.fetch(request) })
 
-    expect(runtime.auth).toBe(authInstance)
     const standaloneAuthResponse = await runtime.handler(new Request("http://localhost/api/v1/auth/ping"))
     const authResponse = await next(new Request("http://localhost/api/v1/auth/ping"))
     expect(authResponse.status).toBe(202)
@@ -592,17 +579,10 @@ describe("Deesse runtime composition", () => {
     } satisfies DatabaseAdapter
     const auth = { baseURL: "http://localhost", secret: "deesse-invalid-path-test-secret-long-enough" }
     expect(() => createDeesse({ database, auth, paths: { auth: "https://evil.example/api/auth" } })).toThrow("Invalid Deesse auth path")
-    const authInstance = injectedAuth({ basePath: "/different/auth", baseURL: "http://localhost" }, [])
-    expect(() => createDeesse({ database, auth, authInstance })).toThrow("must match Deesse auth path")
+    expect(() => createDeesse({ database, auth: { ...auth, basePath: "/different/auth" } })).toThrow("must match Deesse auth path")
     expect(() => createDeesse({
       database,
       auth: { ...auth, baseURL: "http://localhost/api/auth", basePath: "/api/v1/auth" },
-      paths: { auth: "/api/v1/auth", rpc: "/api/v1/rpc" },
-    })).toThrow("Better Auth baseURL path must match Deesse auth path")
-    expect(() => createDeesse({
-      database,
-      auth,
-      authInstance: injectedAuth({ basePath: "/api/v1/auth", baseURL: "http://localhost/api/auth" }, []),
       paths: { auth: "/api/v1/auth", rpc: "/api/v1/rpc" },
     })).toThrow("Better Auth baseURL path must match Deesse auth path")
     expect(() => createClient({
@@ -610,18 +590,6 @@ describe("Deesse runtime composition", () => {
       baseURL: "http://localhost/api/auth",
       paths: { auth: "/api/v1/auth", rpc: "/api/v1/rpc" },
     })).toThrow("Better Auth client baseURL path must match Deesse auth path")
-    expect(() => createDeesse({
-      database,
-      auth: { ...auth, plugins: [username()] },
-      authInstance: injectedAuth({ basePath: "/api/auth", baseURL: "http://localhost" }, [username()]),
-    })).toThrow("cannot be combined with configured auth plugins")
-    const serverPlugin = plugin({ id: "auth-plugin", handler: () => ({ auth: { serverPlugins: [username()] } }) })
-    expect(() => createDeesse({
-      database,
-      auth,
-      authInstance: injectedAuth({ basePath: "/api/auth", baseURL: "http://localhost" }, [username()]),
-      plugins: [serverPlugin()],
-    })).toThrow("cannot be combined with configured auth plugins")
   })
 
   it("rejects a Better Auth JWT issuer that disagrees with the canonical resolved issuer", () => {

@@ -6,7 +6,7 @@ import { RPCHandler } from "@orpc/server/fetch"
 import { bearer, deviceAuthorization, jwt } from "better-auth/plugins"
 import { Hono, type Context, type Env, type Handler } from "hono"
 import { DEESSE_AUTH_PATH, pathFromBaseURL as baseURLPathname, resolveDeesseIssuer, resolveDeessePaths } from "./paths.js"
-import type { AnyPlugin, AnyRouter, ApiRouter, BetterAuthOptions, ComposedBetterAuthOptions, DeesseApiOptions, DeesseAuthPluginOptions, DeesseBetterAuthOptions, DeesseDatabaseAdapterContract, DeesseDatabaseSchema, DeesseFieldDefinition, DeesseInstance, DeesseModelDefinition, DeesseRuntimeAuth, DeesseServerApi, PluginContribution, PluginOutputRegistry } from "./types.js"
+import type { AnyPlugin, AnyRouter, ApiRouter, BetterAuthInstance, BetterAuthOptions, ComposedBetterAuthOptions, DeesseApiOptions, DeesseAuthPluginOptions, DeesseBetterAuthOptions, DeesseDatabaseAdapterContract, DeesseDatabaseSchema, DeesseFieldDefinition, DeesseInstance, DeesseModelDefinition, DeesseServerApi, PluginContribution, PluginOutputRegistry } from "./types.js"
 import type { DeesseMountOptions, RuntimeOptions, RuntimePlugin } from "./runtime-types.js"
 
 function orderedPlugins(plugins: readonly RuntimePlugin[]): readonly RuntimePlugin[] {
@@ -234,7 +234,7 @@ function assertUniqueAuthPluginIds(plugins: readonly BetterAuthPlugin[]): void {
   }
 }
 
-function assertAuthPath(options: BetterAuthOptions, authPath: string, injected: boolean): void {
+function assertAuthPath(options: BetterAuthOptions, authPath: string): void {
   const baseURLPath = pathFromBaseURL(options.baseURL)
   if (options.basePath !== undefined && options.basePath !== authPath) {
     throw new Error(`Better Auth basePath must match Deesse auth path ${authPath}`)
@@ -242,10 +242,7 @@ function assertAuthPath(options: BetterAuthOptions, authPath: string, injected: 
   if (baseURLPath !== undefined && baseURLPath !== authPath) {
     throw new Error(`Better Auth baseURL path must match Deesse auth path ${authPath}`)
   }
-  if (injected && authPath !== DEESSE_AUTH_PATH && options.baseURL === undefined) {
-    throw new Error(`Injected Better Auth instance needs an explicit baseURL for Deesse auth path ${authPath}`)
-  }
-  if (!injected && authPath !== DEESSE_AUTH_PATH && options.baseURL === undefined) {
+  if (authPath !== DEESSE_AUTH_PATH && options.baseURL === undefined) {
     throw new Error(`Custom Deesse auth path ${authPath} needs an explicit Better Auth baseURL`)
   }
 }
@@ -255,15 +252,14 @@ export function createRuntime<
   TAuth extends DeesseBetterAuthOptions,
   TApi extends DeesseApiOptions,
   const TPlugins extends readonly AnyPlugin[],
->(options: RuntimeOptions<TDatabase, TAuth, TApi, TPlugins>): DeesseInstance<TDatabase, TAuth, TApi, TPlugins, DeesseRuntimeAuth<TAuth, TPlugins>> {
+>(options: RuntimeOptions<TDatabase, TAuth, TApi, TPlugins>): DeesseInstance<TDatabase, TAuth, TApi, TPlugins> {
   const paths = resolveDeessePaths(options.paths)
   const configuredIssuer = options.publicOrigin
     ? resolveDeesseIssuer(options.publicOrigin, paths.auth)
     : undefined
   const explicitIssuer = options.auth.jwt?.jwt?.issuer
   const issuer = configuredIssuer ?? (explicitIssuer === undefined ? undefined : validateExplicitIssuer(explicitIssuer))
-  assertAuthPath(options.auth, paths.auth, false)
-  if (options.authInstance) assertAuthPath(options.authInstance.options, paths.auth, true)
+  assertAuthPath(options.auth, paths.auth)
   const plugins = orderedPlugins((options.plugins ?? []) as readonly RuntimePlugin[])
   const parsedPlugins = plugins.map((item) => ({ item, args: parsePluginArgs(item) }))
   const contributions = parsedPlugins.map(({ item, args }) => ({ item, contribution: contributionOf(item, args) }))
@@ -293,11 +289,7 @@ export function createRuntime<
     database: options.database.authAdapter,
     plugins: nativeAuthPlugins as ComposedBetterAuthOptions<TAuth, TPlugins>["plugins"],
   } as ComposedBetterAuthOptions<TAuth, TPlugins>
-  if (options.authInstance && nativeAuthPlugins.length) {
-    throw new Error("An injected Better Auth instance cannot be combined with configured auth plugins")
-  }
-  const auth: DeesseRuntimeAuth<TAuth, TPlugins> = options.authInstance
-    ?? betterAuth<ComposedBetterAuthOptions<TAuth, TPlugins>>(authOptions)
+  const auth: BetterAuthInstance<ComposedBetterAuthOptions<TAuth, TPlugins>> = betterAuth<ComposedBetterAuthOptions<TAuth, TPlugins>>(authOptions)
   const getRequestContext = async (headers: Headers, request?: Request, host?: Readonly<Record<string, unknown>>) => {
     const getSession = (auth.api as unknown as { getSession: (input: { headers: Headers }) => Promise<{ session: object; user: object } | null> }).getSession
     const session = await getSession({ headers })
@@ -317,7 +309,7 @@ export function createRuntime<
   const rpc = new RPCHandler(router)
   const mount = <TEnv extends Env>(host: Hono<TEnv>, mountOptions: DeesseMountOptions<TEnv> = {}): void => {
     const mountPaths = resolveDeessePaths(mountOptions.paths ?? paths)
-    if (mountPaths.auth !== paths.auth) assertAuthPath(options.authInstance?.options ?? options.auth, mountPaths.auth, Boolean(options.authInstance))
+    if (mountPaths.auth !== paths.auth) assertAuthPath(options.auth, mountPaths.auth)
     const authHandler = (context: Context<TEnv>) => auth.handler(context.req.raw)
     host.on(["GET", "POST"], mountPaths.auth, authHandler)
     host.on(["GET", "POST"], `${mountPaths.auth}/*`, authHandler)
