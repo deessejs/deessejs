@@ -17,13 +17,34 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-const source = `import { Button } from "@workspace/ui/components/button"
+const source = `import { useState } from "react"
+import { Button } from "@workspace/ui/components/button"
 
-export function SaveButton() {
-  return <Button>Save changes</Button>
+type SaveButtonProps = {
+  onSave: () => Promise<void>
+}
+
+export function SaveButton({ onSave }: SaveButtonProps) {
+  const [isSaving, setIsSaving] = useState(false)
+
+  async function handleSave() {
+    setIsSaving(true)
+    try {
+      await onSave()
+    } finally {
+      setIsSaving(false)
+    }
+  }
+
+  return (
+    <Button onClick={() => void handleSave()} disabled={isSaving}>
+      {isSaving ? "Saving…" : "Save changes"}
+    </Button>
+  )
 }`
 
 export const WithTitleAndCopy: Story = {
+  globals: { mode: "dark" },
   render: () => (
     <CodeBlock className="max-w-2xl">
       <CodeBlockHeader>
