@@ -189,6 +189,10 @@ export const serverInputShape = {
     .regex(/^(?:[A-Fa-f0-9]{64}|[A-Za-z0-9+/]{43}=)$/)
     .optional(),
 
+  // Operator-owned Vercel team for explicitly hosted project imports.
+  VERCEL_API_TOKEN: z.string().min(1).optional(),
+  VERCEL_TEAM_ID: z.string().min(1).optional(),
+
   // Stripe subscriptions are optional until the operator provisions the
   // Stripe account, webhook endpoint, and Pro prices. The server schema
   // below accepts either no Stripe values or the complete configuration.

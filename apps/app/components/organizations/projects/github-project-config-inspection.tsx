@@ -9,13 +9,15 @@ export function ProjectConfigInspectionState({
   onImport,
   importPending,
   importError,
+  hostingConfigured,
 }: {
   query: ProjectConfigInspectionQuery
   onRetry: () => void
   isPrivate: boolean
-  onImport: () => void
+  onImport: (hosting: boolean) => void
   importPending: boolean
   importError: string | null
+  hostingConfigured: boolean
 }) {
   if (query.isPending) {
     return (
@@ -50,6 +52,7 @@ export function ProjectConfigInspectionState({
       onImport={onImport}
       importPending={importPending}
       importError={importError}
+      hostingConfigured={hostingConfigured}
       onRetry={onRetry}
     />
   )
@@ -61,13 +64,15 @@ export function ProjectConfigInspectionResult({
   onImport,
   importPending,
   importError,
+  hostingConfigured,
   onRetry,
 }: {
   result: ProjectConfigInspection
   isPrivate: boolean
-  onImport: () => void
+  onImport: (hosting: boolean) => void
   importPending: boolean
   importError: string | null
+  hostingConfigured: boolean
   onRetry: () => void
 }) {
   switch (result.configuration.status) {
@@ -79,6 +84,7 @@ export function ProjectConfigInspectionResult({
           onImport={onImport}
           importPending={importPending}
           importError={importError}
+          hostingConfigured={hostingConfigured}
           onRetry={onRetry}
         />
       )

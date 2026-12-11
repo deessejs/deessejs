@@ -1,0 +1,71 @@
+import { createManagedVercelProjectIntent, recordManagedVercelProject, setManagedVercelProjectState } from "@workspace/database/queries/managed-vercel-projects"
+import { serverEnv } from "@workspace/env/server"
+import { createVercelProjectAdapter, VercelProjectError } from "./integrations/vercel/projects.js"
+
+export type ManagedVercelProvisioningResult =
+  | { state: "ready"; vercelTeamId: string; vercelProjectId: string }
+  | { state: "error" | "needs_reconciliation" }
+
+export async function provisionManagedVercelProject(input: {
+  organizationId: string
+  projectId: string
+}): Promise<ManagedVercelProvisioningResult> {
+  const teamId = serverEnv.VERCEL_TEAM_ID
+  const adapter = createVercelProjectAdapter({
+    token: serverEnv.VERCEL_API_TOKEN,
+    teamId,
+  })
+  const now = new Date()
+  const operationKey = `managed-vercel:${input.organizationId}:${input.projectId}`
+  const name = `deesse-${input.projectId.toLowerCase()}`
+
+  try {
+    if (!teamId) throw new VercelProjectError("unconfigured")
+    const intent = await createManagedVercelProjectIntent({
+      id: operationKey,
+      organizationId: input.organizationId,
+      projectId: input.projectId,
+      vercelTeamId: teamId,
+      operationKey,
+      projectName: name,
+      createRequestedAt: now,
+    })
+    if (intent.vercelTeamId !== teamId || intent.projectName !== name) {
+      return { state: "needs_reconciliation" }
+    }
+    if (intent.vercelProjectId) {
+      return {
+        state: "ready",
+        vercelTeamId: intent.vercelTeamId,
+        vercelProjectId: intent.vercelProjectId,
+      }
+    }
+    const project = await adapter.ensureEmptyProject({
+      name: intent.projectName,
+      createRequestedAt: intent.createRequestedAt,
+    })
+    await recordManagedVercelProject({
+      id: intent.id,
+      teamId: intent.vercelTeamId,
+      projectId: project.id,
+      updatedAt: new Date(),
+    })
+    return { state: "ready", vercelTeamId: project.teamId, vercelProjectId: project.id }
+  } catch (error) {
+    // Error details from the provider are intentionally discarded.
+    try {
+      await setManagedVercelProjectState({
+        id: operationKey,
+        state: error instanceof VercelProjectError && error.code === "collision"
+          ? "needs_reconciliation"
+          : "provisioning",
+        updatedAt: new Date(),
+      })
+    } catch {
+      // The durable intent remains the source of truth for the next retry.
+    }
+    return error instanceof VercelProjectError && error.code === "collision"
+      ? { state: "needs_reconciliation" }
+      : { state: "error" }
+  }
+}

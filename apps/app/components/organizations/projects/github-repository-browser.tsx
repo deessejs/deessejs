@@ -76,15 +76,18 @@ function githubRepositoryConfigQueryOptions(
 export function GitHubRepositoryBrowser({
   installationAccount,
   settingsPath,
+  hostingConfigured,
 }: {
   installationAccount: string
   settingsPath: string
+  hostingConfigured: boolean
 }) {
   const { slug: organizationSlug } = useOrganization()
   const router = useRouter()
   const queryClient = useQueryClient()
   const [page, setPage] = useState(1)
   const [selection, setSelection] = useState<RepositorySelection | null>(null)
+  const [hostingMessage, setHostingMessage] = useState<string | null>(null)
   const repositories = useQuery(
     githubRepositoriesQueryOptions(organizationSlug, page)
   )
@@ -92,7 +95,7 @@ export function GitHubRepositoryBrowser({
     githubRepositoryConfigQueryOptions(organizationSlug, selection)
   )
   const importProject = useMutation({
-    mutationFn: () => {
+    mutationFn: (hosting: boolean) => {
       const inspection = configuration.data
       if (
         !selection ||
@@ -109,9 +112,22 @@ export function GitHubRepositoryBrowser({
         repositoryId: selection.repository.id,
         page: selection.page,
         expectedCommitSha: inspection.commitSha,
+        hosting,
       })
     },
-    onSuccess: async () => {
+    onSuccess: async (result, hosting) => {
+      if (hosting && result.hostingState !== "ready") {
+        setHostingMessage(
+          result.hostingState === "needs_reconciliation"
+            ? "Hosting needs reconciliation. No Vercel project was attached. Contact support before retrying."
+            : "The project was imported, but hosting is not ready. Retry hosting from this import flow."
+        )
+        await queryClient.invalidateQueries({
+          queryKey: organizationProjectsQueryKey(organizationSlug),
+        })
+        return
+      }
+      setHostingMessage(null)
       await queryClient.invalidateQueries({
         queryKey: organizationProjectsQueryKey(organizationSlug),
       })
@@ -153,6 +169,7 @@ export function GitHubRepositoryBrowser({
             selectedRepository={selection?.repository ?? null}
             onSelectRepository={(repository) => {
               importProject.reset()
+              setHostingMessage(null)
               setSelection({ repository, page })
             }}
             settingsPath={settingsPath}
@@ -167,9 +184,10 @@ export function GitHubRepositoryBrowser({
           importProject.reset()
           void configuration.refetch()
         }}
-        onImport={() => importProject.mutate()}
+        onImport={(hosting) => importProject.mutate(hosting)}
         importPending={importProject.isPending}
-        importError={importProject.error?.message ?? null}
+        importError={hostingMessage ?? importProject.error?.message ?? null}
+        hostingConfigured={hostingConfigured}
       />
     </div>
   )
