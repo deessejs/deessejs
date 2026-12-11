@@ -4,7 +4,7 @@ import { betterAuth } from "better-auth"
 import { admin as betterAuthAdmin, bearer, deviceAuthorization, jwt } from "better-auth/plugins"
 import { deesse as productDeesse } from "@workspace/deesse"
 import type { Session, User } from "@workspace/deesse/auth/types"
-import { createDeesse, type DatabaseAdapter } from "deesse"
+import { createDeesse, type BetterAuthInstance, type ComposedBetterAuthOptions, type DatabaseAdapter } from "deesse"
 import { admin as deesseAdmin } from "deesse/plugins/admin"
 import { authOptions } from "../src/auth/options.js"
 import { authConfig } from "../src/auth/config.js"
@@ -43,6 +43,11 @@ const configuredDeesse = createDeesse({
 
 type NativeProductSession = typeof nativeProductAuth.$Infer.Session.session
 type NativeProductUser = typeof nativeProductAuth.$Infer.Session.user
+type ComposedNativeAuth = BetterAuthInstance<
+  ComposedBetterAuthOptions<typeof authOptions, typeof configuredProductPlugins>
+>
+type ComposedNativeSession = ComposedNativeAuth["$Infer"]["Session"]["session"]
+type ComposedNativeUser = ComposedNativeAuth["$Infer"]["Session"]["user"]
 type ConfiguredSession = typeof configuredDeesse.auth.$Infer.Session.session
 type ConfiguredUser = typeof configuredDeesse.auth.$Infer.Session.user
 type PublicProductSession = typeof productDeesse.auth.$Infer.Session.session
@@ -69,6 +74,11 @@ type ProductAdminRolePresent = Assert<"role" extends keyof PublicProductUser ? t
 type ProductAdminBanPresent = Assert<"banned" extends keyof PublicProductUser ? true : false>
 type ConfiguredAdminRolePresent = Assert<"role" extends keyof ConfiguredUser ? true : false>
 type ConfiguredAdminBanPresent = Assert<"banned" extends keyof ConfiguredUser ? true : false>
+type ComposedOrganizationFieldPresent = Assert<
+  "activeOrganizationId" extends keyof ComposedNativeSession ? true : false
+>
+type ComposedAdminRolePresent = Assert<"role" extends keyof ComposedNativeUser ? true : false>
+type ComposedAdminBanPresent = Assert<"banned" extends keyof ComposedNativeUser ? true : false>
 
 const nativeWithoutPlugins = betterAuth({ plugins: [] })
 const deesseWithoutPlugins = createDeesse({ database, auth: { plugins: [] } })
@@ -104,6 +114,9 @@ export type AuthInferenceAssertions = [
   ProductAdminBanPresent,
   ConfiguredAdminRolePresent,
   ConfiguredAdminBanPresent,
+  ComposedOrganizationFieldPresent,
+  ComposedAdminRolePresent,
+  ComposedAdminBanPresent,
   EmptySessionMatchesNative,
   EmptyUserMatchesNative,
   OrganizationAbsentByDefault,
