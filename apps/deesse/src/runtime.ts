@@ -6,7 +6,7 @@ import { RPCHandler } from "@orpc/server/fetch"
 import { bearer, deviceAuthorization, jwt } from "better-auth/plugins"
 import { Hono, type Context, type Env, type Handler } from "hono"
 import { DEESSE_AUTH_PATH, pathFromBaseURL as baseURLPathname, resolveDeesseIssuer, resolveDeessePaths } from "./paths.js"
-import type { AnyRouter, BetterAuthOptions, DeesseDatabaseSchema, DeesseFetchHandler, DeesseFieldDefinition, DeesseModelDefinition, DeesseServerApi, PluginContribution } from "./types.js"
+import type { AnyPlugin, AnyRouter, ApiRouter, BetterAuthInstance, BetterAuthOptions, ComposedBetterAuthOptions, DeesseApiOptions, DeesseBetterAuthOptions, DeesseDatabaseAdapterContract, DeesseDatabaseSchema, DeesseFieldDefinition, DeesseInstance, DeesseModelDefinition, DeesseServerApi, PluginContribution, PluginOutputRegistry } from "./types.js"
 import type { DeesseMountOptions, RuntimeOptions, RuntimePlugin } from "./runtime-types.js"
 
 function orderedPlugins(plugins: readonly RuntimePlugin[]): readonly RuntimePlugin[] {
@@ -250,19 +250,17 @@ function assertAuthPath(options: BetterAuthOptions, authPath: string, injected: 
   }
 }
 
-export function createRuntime(options: RuntimeOptions): {
-  database: RuntimeOptions["database"]["database"]
-  auth: unknown
-  paths: ReturnType<typeof resolveDeessePaths>
-  issuer: string | undefined
-  api: DeesseServerApi<AnyRouter>
-  plugins: {
-    get(id: string): unknown
-    entries(): readonly (readonly [string, unknown])[]
-  }
-  handler: DeesseFetchHandler
-  mount: <TEnv extends Env>(host: Hono<TEnv>, options?: DeesseMountOptions<TEnv>) => void
-} {
+export function createRuntime<
+  TDatabase extends DeesseDatabaseAdapterContract,
+  TAuth extends DeesseBetterAuthOptions,
+  TApi extends DeesseApiOptions,
+  const TPlugins extends readonly AnyPlugin[],
+>(options: RuntimeOptions<TDatabase, TAuth, TApi, TPlugins>): DeesseInstance<
+  TDatabase,
+  BetterAuthInstance<ComposedBetterAuthOptions<TAuth, TPlugins>>,
+  ApiRouter<TApi, TPlugins>,
+  TPlugins
+> {
   const paths = resolveDeessePaths(options.paths)
   const configuredIssuer = options.publicOrigin
     ? resolveDeesseIssuer(options.publicOrigin, paths.auth)
@@ -298,12 +296,13 @@ export function createRuntime(options: RuntimeOptions): {
     ...betterAuthOptions,
     basePath: paths.auth,
     database: options.database.authAdapter,
-    plugins: nativeAuthPlugins,
-  }
+    plugins: nativeAuthPlugins as ComposedBetterAuthOptions<TAuth, TPlugins>["plugins"],
+  } satisfies ComposedBetterAuthOptions<TAuth, TPlugins>
   if (options.authInstance && nativeAuthPlugins.length) {
     throw new Error("An injected Better Auth instance cannot be combined with configured auth plugins")
   }
-  const auth = options.authInstance ?? betterAuth(authOptions)
+  const auth: BetterAuthInstance<ComposedBetterAuthOptions<TAuth, TPlugins>> = options.authInstance
+    ?? betterAuth<ComposedBetterAuthOptions<TAuth, TPlugins>>(authOptions)
   const getRequestContext = async (headers: Headers, request?: Request, host?: Readonly<Record<string, unknown>>) => {
     const getSession = (auth.api as { getSession: (input: { headers: Headers }) => Promise<{ session: object; user: object } | null> }).getSession
     const session = await getSession({ headers })
@@ -319,7 +318,7 @@ export function createRuntime(options: RuntimeOptions): {
   const api = directApiClient(createRouterClient(router, {
     context: async ({ headers, request }: { headers: HeadersInit; request?: Request }) =>
       getRequestContext(new Headers(headers), request),
-  })) as DeesseServerApi<AnyRouter>
+  })) as DeesseServerApi<ApiRouter<TApi, TPlugins>>
   const rpc = new RPCHandler(router)
   const mount = <TEnv extends Env>(host: Hono<TEnv>, mountOptions: DeesseMountOptions<TEnv> = {}): void => {
     const mountPaths = resolveDeessePaths(mountOptions.paths ?? paths)
@@ -349,15 +348,20 @@ export function createRuntime(options: RuntimeOptions): {
   const app = new Hono()
   mount(app)
   return {
-    database: options.database.database,
-    auth: auth as unknown,
+    database: options.database.database as DeesseInstance<
+      TDatabase,
+      BetterAuthInstance<ComposedBetterAuthOptions<TAuth, TPlugins>>,
+      ApiRouter<TApi, TPlugins>,
+      TPlugins
+    >["database"],
+    auth,
     paths,
     issuer,
     api,
     plugins: Object.freeze({
       get: (id: string) => outputById.get(id),
       entries: () => pluginEntries,
-    }),
+    }) as PluginOutputRegistry<TPlugins>,
     handler: async (request) => app.fetch(request),
     mount,
   }

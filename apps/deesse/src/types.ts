@@ -118,13 +118,7 @@ export type DeesseAuthPluginOptions = {
 }
 
 export type DeesseBetterAuthOptions = BetterAuthOptions & DeesseAuthPluginOptions
-export type BetterAuthServerInstance = {
-  readonly handler: (request: Request) => Promise<Response>
-  readonly fetch: (request: Request) => Promise<Response>
-  readonly api: object
-  readonly options: BetterAuthOptions
-  readonly $Infer: { readonly Session: { readonly session: object; readonly user: object } }
-}
+export type BetterAuthServerInstance = ReturnType<typeof betterAuth>
 
 export type PluginContribution = {
   database?: { schema: DeesseDatabaseSchema }
@@ -285,7 +279,7 @@ export type DeesseConfig<
 > = {
   database: TDatabaseAdapter
   auth: TAuthOptions
-  authInstance?: BetterAuthServerInstance
+  authInstance?: BetterAuthInstance<ComposedBetterAuthOptions<TAuthOptions, TPlugins>>
   publicOrigin?: string
   paths?: import("./paths.js").DeessePaths
   api?: TApiOptions
