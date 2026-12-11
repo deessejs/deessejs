@@ -3,17 +3,13 @@ import type { Meta, StoryObj } from "@storybook/react-vite"
 import { SiteHeader } from "@/components/headers/site-header"
 import { UserMenuAuthenticated } from "@/components/headers/user-menu-authenticated"
 import { Button } from "@workspace/ui/components/button"
-import Link from "next/link"
 
 const demoAvatarUrl = new URL("../assets/avatars/mira.svg", import.meta.url).href
 
-type HeaderStoryArgs = ComponentProps<typeof SiteHeader> & {
-  loggedIn: boolean
-}
+type HeaderStoryArgs = { loggedIn: boolean }
 
 const meta = {
   title: "Sections/Header",
-  component: SiteHeader,
   tags: ["autodocs"],
   args: {
     loggedIn: false,
@@ -37,20 +33,20 @@ function HeaderPreview({ loggedIn }: Pick<HeaderStoryArgs, "loggedIn">) {
   const signedOutDesktop = (
     <div className="flex items-center gap-1.5">
       <Button asChild variant="outline">
-        <Link href="/login">Log in</Link>
+        <StoryLink href="/login">Log in</StoryLink>
       </Button>
       <Button asChild>
-        <Link href="/signup">Get started</Link>
+        <StoryLink href="/signup">Get started</StoryLink>
       </Button>
     </div>
   )
   const signedOutMobile = (
     <div className="mt-auto flex flex-col gap-2">
       <Button asChild variant="outline" className="w-full">
-        <Link href="/login">Log in</Link>
+        <StoryLink href="/login">Log in</StoryLink>
       </Button>
       <Button asChild className="w-full">
-        <Link href="/signup">Get started</Link>
+        <StoryLink href="/signup">Get started</StoryLink>
       </Button>
     </div>
   )
@@ -65,6 +61,10 @@ function HeaderPreview({ loggedIn }: Pick<HeaderStoryArgs, "loggedIn">) {
       }
     />
   )
+}
+
+function StoryLink(props: ComponentProps<"a">) {
+  return <a {...props} />
 }
 
 function DemoAccountMenu({ variant }: { variant: "desktop" | "mobile" }) {
