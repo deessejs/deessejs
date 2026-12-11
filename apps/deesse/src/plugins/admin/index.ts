@@ -64,13 +64,6 @@ const adminOptionsSchema: ZodType<ParsedAdminOptions, AdminOptions> = z.object({
   adminRoles: z.array(z.string()).default(["admin"]),
 })
 
-type AdminHandlerOutput = PluginContribution & {
-  readonly auth: {
-    readonly serverPlugins: readonly [ReturnType<typeof betterAuthAdmin>]
-  }
-  readonly pages: readonly AdminPageDefinition[]
-}
-
 function composePages(configuredPages: readonly AdminPageDefinition[], overview?: AdminOverviewDefinition | false): readonly AdminPageDefinition[] {
   const pages = [
     ...(overview === false ? [] : [overview ?? adminPage({ path: "", title: "Overview", component: AdminOverview })]),
@@ -97,14 +90,14 @@ function composePages(configuredPages: readonly AdminPageDefinition[], overview?
   return Object.freeze(pages.map((page) => Object.freeze(page as AdminPageDefinition)))
 }
 
-const handler: (args: ParsedAdminOptions) => AdminHandlerOutput = ({ pages, overview, defaultRole, adminRoles }) => {
+const handler = ({ pages, overview, defaultRole, adminRoles }: ParsedAdminOptions) => {
   const contribution = {
     auth: {
       serverPlugins: [betterAuthAdmin({ defaultRole, adminRoles })] as const,
     },
     pages: composePages(pages, overview),
   }
-  return contribution satisfies AdminHandlerOutput
+  return contribution satisfies PluginContribution & { readonly pages: readonly AdminPageDefinition[] }
 }
 
 type AdminDefinition = {

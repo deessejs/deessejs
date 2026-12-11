@@ -83,7 +83,8 @@ type NativeAndConfiguredUserMatch = Assert<Equal<NativeProductUser, ConfiguredUs
 type NativeAdminRolePresent = Assert<"role" extends keyof NativeProductUser ? true : false>
 type NativeAdminBanPresent = Assert<"banned" extends keyof NativeProductUser ? true : false>
 type ProductOptionsOrganizationPresent = Assert<"activeOrganizationId" extends keyof ProductOptionsSession ? true : false>
-type ProductOptionsAdminRolePresent = Assert<"role" extends keyof ProductOptionsUser ? true : false>
+type ProductOptionsAdminRoleAbsent = AssertFalse<"role" extends keyof ProductOptionsUser ? true : false>
+type ProductOptionsAdminBanAbsent = AssertFalse<"banned" extends keyof ProductOptionsUser ? true : false>
 type AdminContributionRolePresent = Assert<"role" extends keyof AdminContributionUser ? true : false>
 type AdminContributionBanPresent = Assert<"banned" extends keyof AdminContributionUser ? true : false>
 type ScopedSessionAliasMatches = Assert<Equal<Session, PublicProductSession>>
@@ -127,7 +128,8 @@ export type AuthInferenceAssertions = [
   NativeAdminRolePresent,
   NativeAdminBanPresent,
   ProductOptionsOrganizationPresent,
-  ProductOptionsAdminRolePresent,
+  ProductOptionsAdminRoleAbsent,
+  ProductOptionsAdminBanAbsent,
   AdminContributionRolePresent,
   AdminContributionBanPresent,
   ScopedSessionAliasMatches,
