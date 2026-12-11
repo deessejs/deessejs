@@ -21,5 +21,5 @@ void page
 
 type Assert<T extends true> = T
 type AssertFalse<T extends false> = T
-type PositiveGetSessionInference = Assert<"getSession" extends keyof typeof runtime.auth.api ? true : false>
-type NegativeUnknownEndpointInference = AssertFalse<"notAnEndpoint" extends keyof typeof runtime.auth.api ? true : false>
+export type PositiveGetSessionInference = Assert<"getSession" extends keyof typeof runtime.auth.api ? true : false>
+export type NegativeUnknownEndpointInference = AssertFalse<"notAnEndpoint" extends keyof typeof runtime.auth.api ? true : false>
