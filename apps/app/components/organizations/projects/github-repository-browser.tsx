@@ -112,7 +112,7 @@ export function GitHubRepositoryBrowser({
         repositoryId: selection.repository.id,
         page: selection.page,
         expectedCommitSha: inspection.commitSha,
-        hosting,
+        ...(hosting ? { hosting: true } : {}),
       })
     },
     onSuccess: async (result, hosting) => {
