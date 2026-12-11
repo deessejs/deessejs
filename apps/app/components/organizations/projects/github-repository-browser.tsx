@@ -88,6 +88,7 @@ export function GitHubRepositoryBrowser({
   const [page, setPage] = useState(1)
   const [selection, setSelection] = useState<RepositorySelection | null>(null)
   const [hostingMessage, setHostingMessage] = useState<string | null>(null)
+  const [hostedProjectId, setHostedProjectId] = useState<string | null>(null)
   const repositories = useQuery(
     githubRepositoriesQueryOptions(organizationSlug, page)
   )
@@ -116,7 +117,16 @@ export function GitHubRepositoryBrowser({
       })
     },
     onSuccess: async (result, hosting) => {
+      if (hosting && result.hostingState === "ready") {
+        setHostingMessage(null)
+        setHostedProjectId(result.vercelProjectId ?? null)
+        await queryClient.invalidateQueries({
+          queryKey: organizationProjectsQueryKey(organizationSlug),
+        })
+        return
+      }
       if (hosting && result.hostingState !== "ready") {
+        setHostedProjectId(null)
         setHostingMessage(
           result.hostingState === "needs_reconciliation"
             ? "Hosting needs reconciliation. No Vercel project was attached. Contact support before retrying."
@@ -128,6 +138,7 @@ export function GitHubRepositoryBrowser({
         return
       }
       setHostingMessage(null)
+      setHostedProjectId(null)
       await queryClient.invalidateQueries({
         queryKey: organizationProjectsQueryKey(organizationSlug),
       })
@@ -170,6 +181,7 @@ export function GitHubRepositoryBrowser({
             onSelectRepository={(repository) => {
               importProject.reset()
               setHostingMessage(null)
+              setHostedProjectId(null)
               setSelection({ repository, page })
             }}
             settingsPath={settingsPath}
@@ -189,6 +201,12 @@ export function GitHubRepositoryBrowser({
         importError={hostingMessage ?? importProject.error?.message ?? null}
         hostingConfigured={hostingConfigured}
       />
+      {hostedProjectId ? (
+        <p className="rounded-md border p-4 text-sm" role="status">
+          Hosting is ready. Vercel project <code>{hostedProjectId}</code> is
+          linked to this Deesse project.
+        </p>
+      ) : null}
     </div>
   )
 }
