@@ -139,6 +139,7 @@ export const serverInputShape = {
   // the Resend call as best-effort: a Resend failure does NOT
   // block the PDF email, only the topic subscription.
   RESEND_PLAYBOOK_TOPIC_ID: z.string().min(1).optional(),
+  RESEND_NEWSLETTER_TOPIC_ID: z.string().min(1).optional(),
 
   // Per-IP fixed-window limit on /api/v1/templates and /api/v1/version.
   // The API shares counters through Upstash across runtime instances.
