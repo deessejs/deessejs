@@ -1,0 +1,24 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "action-card",
+  "type": "registry:component",
+  "title": "Action card",
+  "description": "A multi-file composition with a local helper and built-in Button.",
+  "dependencies": [],
+  "registryDependencies": ["button"],
+  "categories": ["marketing"],
+  "files": [
+    {
+      "path": "registry/default/action-card/action-card.tsx",
+      "type": "registry:component",
+      "target": "@components/action-card.tsx",
+      "content": "import { Button } from \"@/components/ui/button\"\nimport { getActionLabel } from \"./action-label\"\n\nexport function ActionCard() {\n  return <section><h2>{getActionLabel()}</h2><Button>Open</Button></section>\n}\n"
+    },
+    {
+      "path": "registry/default/action-card/action-label.ts",
+      "type": "registry:lib",
+      "target": "@components/action-label.ts",
+      "content": "export function getActionLabel() {\n  return \"Continue\"\n}\n"
+    }
+  ]
+}

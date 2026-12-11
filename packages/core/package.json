@@ -131,6 +131,7 @@
     "drizzle-orm": "catalog:",
     "postgres": "catalog:",
     "sharp": "catalog:",
+    "typescript": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {
@@ -138,7 +139,6 @@
     "@workspace/typescript-config": "workspace:*",
     "@workspace/vitest-config": "workspace:*",
     "oxlint": "catalog:",
-    "typescript": "catalog:",
     "vitest": "catalog:"
   }
 }

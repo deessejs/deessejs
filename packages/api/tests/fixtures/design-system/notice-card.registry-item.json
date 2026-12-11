@@ -5,14 +5,14 @@
   "title": "Notice card",
   "description": "A small informational section with a heading and supporting text.",
   "dependencies": [],
-  "registryDependencies": [],
+  "registryDependencies": ["button"],
   "categories": ["content", "notice"],
   "files": [
     {
       "path": "registry/default/notice-card/notice-card.tsx",
       "type": "registry:component",
       "target": "@components/sections/notice-card.tsx",
-      "content": "import { NoticeCardCopy } from './notice-card-copy'\n\nexport function NoticeCard() {\n  return (\n    <section aria-labelledby=\"notice-card-title\" className=\"rounded-lg border p-6\">\n      <h2 id=\"notice-card-title\" className=\"text-xl font-semibold\">A clear next step</h2>\n      <NoticeCardCopy />\n    </section>\n  )\n}\n"
+      "content": "import { Button } from '@/components/ui/button'\nimport { NoticeCardCopy } from './notice-card-copy'\n\nexport function NoticeCard() {\n  return (\n    <section aria-labelledby=\"notice-card-title\" className=\"rounded-lg border p-6\">\n      <h2 id=\"notice-card-title\" className=\"text-xl font-semibold\">A clear next step</h2>\n      <NoticeCardCopy />\n      <Button variant=\"outline\">Read the guide</Button>\n    </section>\n  )\n}\n"
     },
     {
       "path": "registry/default/notice-card/notice-card-copy.tsx",
