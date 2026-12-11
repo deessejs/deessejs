@@ -297,7 +297,7 @@ export function createRuntime<
     basePath: paths.auth,
     database: options.database.authAdapter,
     plugins: nativeAuthPlugins as ComposedBetterAuthOptions<TAuth, TPlugins>["plugins"],
-  } satisfies ComposedBetterAuthOptions<TAuth, TPlugins>
+  } as ComposedBetterAuthOptions<TAuth, TPlugins>
   if (options.authInstance && nativeAuthPlugins.length) {
     throw new Error("An injected Better Auth instance cannot be combined with configured auth plugins")
   }
