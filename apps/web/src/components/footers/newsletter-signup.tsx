@@ -2,6 +2,8 @@
 
 import { useState, type FormEvent } from "react"
 import { orpc } from "@/lib/orpc"
+import { Button } from "@workspace/ui/components/button"
+import { Input } from "@workspace/ui/components/input"
 
 type NewsletterSignupProps = {
   /** Enables an isolated visual fixture. Never enable this in the live footer. */
@@ -30,16 +32,17 @@ export function NewsletterSignup({ demo = false, demoState = "idle" }: Newslette
     }).catch(() => setStatus("error"))
   }
 
-  const message =
-    status === "success"
-      ? demo
+  const messageForStatus = () => {
+    if (status === "success") {
+      return demo
         ? "Demo only: your address was not sent or saved."
         : "You're subscribed to DeesseJS updates."
-      : status === "error"
-        ? "We couldn't confirm your subscription. Please try again later."
-        : demo
-          ? "Demo preview. Submissions are not sent or saved."
-          : "Your email is used only for DeesseJS release and feature updates. You can unsubscribe anytime."
+    }
+    if (status === "error") return "We couldn't confirm your subscription. Please try again later."
+    return demo
+      ? "Demo preview. Submissions are not sent or saved."
+      : "Your email is used only for DeesseJS release and feature updates. You can unsubscribe anytime."
+  }
 
   return (
     <section aria-labelledby="newsletter-title" className="mt-6 max-w-xl">
@@ -52,7 +55,7 @@ export function NewsletterSignup({ demo = false, demoState = "idle" }: Newslette
       <form onSubmit={handleSubmit} className="mt-3">
         <div className="flex flex-col gap-2 sm:flex-row">
           <label className="sr-only" htmlFor="newsletter-email">Email address</label>
-          <input
+          <Input
             id="newsletter-email"
             name="email"
             type="email"
@@ -65,16 +68,16 @@ export function NewsletterSignup({ demo = false, demoState = "idle" }: Newslette
             placeholder="you@example.com"
             className="h-10 min-w-0 flex-1 rounded-md border border-input bg-background px-3 text-sm text-foreground shadow-sm outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-60"
           />
-          <button
+          <Button
             type="submit"
             disabled={status === "submitting"}
             className="h-10 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground outline-none transition-colors hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50"
           >
             {status === "submitting" ? "Submitting…" : "Subscribe"}
-          </button>
+          </Button>
         </div>
         <p id="newsletter-status" role="status" aria-live="polite" className="mt-2 min-h-5 text-sm text-muted-foreground">
-          {message}
+          {messageForStatus()}
         </p>
       </form>
     </section>
