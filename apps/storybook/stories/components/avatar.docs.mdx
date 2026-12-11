@@ -1,0 +1,30 @@
+import { Canvas, Meta } from "@storybook/addon-docs/blocks"
+import * as AvatarStories from "./avatar.stories"
+
+<Meta of={AvatarStories} />
+
+# Avatar
+
+Avatars identify people with an image or a fallback. These examples show the available sizes and common ways to pair an avatar with a name or additional context.
+
+## Sizes and groups
+
+<Canvas of={AvatarStories.Sizes} />
+
+## Profile images
+
+<Canvas of={AvatarStories.LocalImages} />
+
+## Initials fallback
+
+<Canvas of={AvatarStories.InitialsFallback} />
+
+## Avatar with a byline
+
+<Canvas of={AvatarStories.AvatarWithText} />
+
+## Tooltip on hover and keyboard focus
+
+Hover over the avatar or focus it with the keyboard to reveal its tooltip.
+
+<Canvas of={AvatarStories.AvatarWithTooltip} />
