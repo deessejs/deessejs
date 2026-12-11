@@ -2,10 +2,10 @@ import { cimd } from "@better-auth/cimd"
 import { mcp } from "@better-auth/mcp"
 import { betterAuth } from "better-auth"
 import { admin as betterAuthAdmin, bearer, deviceAuthorization, jwt } from "better-auth/plugins"
-import type { deesse } from "../index.js"
-import { authConfig } from "./config.js"
-import { authPluginOptions } from "./plugin-options.js"
-import { authPlugins } from "./plugins.js"
+import type { deesse } from "../src/index.js"
+import { authConfig } from "../src/auth/config.js"
+import { authPluginOptions } from "../src/auth/plugin-options.js"
+import { authPlugins } from "../src/auth/plugins.js"
 
 type Assert<T extends true> = T
 
