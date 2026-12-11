@@ -7,24 +7,23 @@ import { bearer, deviceAuthorization, jwt } from "better-auth/plugins"
 import { Hono, type Context, type Env, type Handler } from "hono"
 import { DEESSE_AUTH_PATH, pathFromBaseURL as baseURLPathname, resolveDeesseIssuer, resolveDeessePaths } from "./paths.js"
 import type { AnyPlugin, AnyRouter, ApiRouter, BetterAuthInstance, BetterAuthOptions, ComposedBetterAuthOptions, DeesseApiOptions, DeesseAuthPluginOptions, DeesseBetterAuthOptions, DeesseDatabaseAdapterContract, DeesseDatabaseSchema, DeesseFieldDefinition, DeesseInstance, DeesseModelDefinition, DeesseServerApi, PluginContribution, PluginOutputRegistry } from "./types.js"
-import type { DeesseMountOptions, RuntimeOptions } from "./runtime-types.js"
+import type { DeesseMountOptions, RuntimeOptions, RuntimePlugin } from "./runtime-types.js"
 
-function orderedPlugins<TPlugin extends AnyPlugin>(plugins: readonly TPlugin[]): readonly TPlugin[] {
-  const byId = new Map<string, TPlugin>()
+function orderedPlugins(plugins: readonly RuntimePlugin[]): readonly RuntimePlugin[] {
+  const byId = new Map<string, RuntimePlugin>()
   for (const item of plugins) {
     if (byId.has(item.id)) throw new Error(`Duplicate Deesse plugin id: ${item.id}`)
     byId.set(item.id, item)
   }
 
-  const ordered: TPlugin[] = []
+  const ordered: RuntimePlugin[] = []
   const visiting = new Set<string>()
   const visited = new Set<string>()
   const visit = (item: RuntimePlugin): void => {
     if (visited.has(item.id)) return
     if (visiting.has(item.id)) throw new Error(`Deesse plugin dependency cycle at: ${item.id}`)
     visiting.add(item.id)
-    const requiredPlugins = "requires" in item.definition ? item.definition.requires : undefined
-    for (const required of requiredPlugins ?? []) {
+    for (const required of item.definition.requires ?? []) {
       const dependency = byId.get(required)
       if (!dependency) throw new Error(`Plugin ${item.id} requires missing plugin ${required}`)
       visit(dependency)
@@ -37,14 +36,14 @@ function orderedPlugins<TPlugin extends AnyPlugin>(plugins: readonly TPlugin[]):
   return ordered
 }
 
-function parsePluginArgs(item: AnyPlugin): unknown {
+function parsePluginArgs(item: RuntimePlugin): unknown {
   if (!("args" in item)) return undefined
-  const schema = "args" in item.definition ? item.definition.args : undefined
+  const schema = item.definition.args
   if (!schema) throw new Error(`Plugin ${item.id} has args but no Zod schema`)
   return schema.parse(item.args)
 }
 
-function contributionOf(item: AnyPlugin, parsedArgs: unknown): PluginContribution {
+function contributionOf(item: RuntimePlugin, parsedArgs: unknown): PluginContribution {
   const handler = item.definition.handler as unknown as (args?: unknown) => PluginContribution
   return "args" in item ? handler(parsedArgs) : handler()
 }
@@ -270,7 +269,7 @@ export function createRuntime<
   const issuer = configuredIssuer ?? (explicitIssuer === undefined ? undefined : validateExplicitIssuer(explicitIssuer))
   assertAuthPath(options.auth, paths.auth, false)
   if (options.authInstance) assertAuthPath(options.authInstance.options, paths.auth, true)
-  const plugins = orderedPlugins(options.plugins ?? [])
+  const plugins = orderedPlugins((options.plugins ?? []) as readonly RuntimePlugin[])
   const parsedPlugins = plugins.map((item) => ({ item, args: parsePluginArgs(item) }))
   const contributions = parsedPlugins.map(({ item, args }) => ({ item, contribution: contributionOf(item, args) }))
   const outputById = new Map(contributions.map(({ item, contribution }) => [item.id, Object.freeze({ ...contribution })]))
@@ -305,7 +304,7 @@ export function createRuntime<
   const auth: BetterAuthInstance<ComposedBetterAuthOptions<TAuth, TPlugins>> = options.authInstance
     ?? betterAuth<ComposedBetterAuthOptions<TAuth, TPlugins>>(authOptions)
   const getRequestContext = async (headers: Headers, request?: Request, host?: Readonly<Record<string, unknown>>) => {
-    const getSession = (auth.api as { getSession: (input: { headers: Headers }) => Promise<{ session: object; user: object } | null> }).getSession
+    const getSession = (auth.api as unknown as { getSession: (input: { headers: Headers }) => Promise<{ session: object; user: object } | null> }).getSession
     const session = await getSession({ headers })
     return {
       database: options.database.database,
