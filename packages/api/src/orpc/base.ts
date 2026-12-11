@@ -20,12 +20,12 @@ const errorCompatibility = os.middleware(async ({ next }) => {
     if (!is(cause, DeesseError)) throw cause
 
     const failure = failureDescriptorSchema.parse(cause.fields.failure)
-    const options: {
-      message?: string | undefined
-      data?: Record<string, unknown> | undefined
-    } = {}
-    if (failure.safeMessage) options.message = failure.safeMessage
-    if (Object.keys(failure.safeData).length) options.data = failure.safeData
+    const options = {
+      ...(failure.safeMessage ? { message: failure.safeMessage } : {}),
+      ...(Object.keys(failure.safeData).length
+        ? { data: failure.safeData }
+        : {}),
+    }
     throw new ORPCError(categoryToOrpcCode[failure.category], {
       ...options,
     })
