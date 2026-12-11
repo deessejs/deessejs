@@ -14,16 +14,30 @@ const categoryToOrpcCode = {
   unavailable: "SERVICE_UNAVAILABLE",
 } as const
 
-const errorCompatibility = os.middleware(async ({ next, errors }) => {
+const errorCompatibility = os.middleware(async ({ next, procedure }) => {
   try {
     return await next()
   } catch (cause: unknown) {
     if (!is(cause, DeesseError)) throw cause
 
-    const declaredError = cause.fields.declaredCode
-      ? errors[cause.fields.declaredCode]
-      : undefined
-    if (declaredError) throw declaredError()
+    // The procedure's own declaration is authoritative for a declared code:
+    // the same defined flag, status and message its error constructor sets.
+    const { declaredCode } = cause.fields
+    // Only status and message are read, so the declaration is viewed as a
+    // string-keyed record of those two fields.
+    const declarations: Readonly<
+      Record<string, { status?: number; message?: string } | undefined>
+    > = procedure["~orpc"].errorMap
+    const declared =
+      declaredCode !== undefined && Object.hasOwn(declarations, declaredCode)
+        ? declarations[declaredCode]
+        : undefined
+    if (declaredCode !== undefined && declared) {
+      const declaredOptions: ORPCErrorOptions<undefined> = { defined: true }
+      if (declared.status !== undefined) declaredOptions.status = declared.status
+      if (declared.message !== undefined) declaredOptions.message = declared.message
+      throw new ORPCError(declaredCode, declaredOptions)
+    }
 
     const failure = failureDescriptorSchema.parse(cause.fields.failure)
     const options: ORPCErrorOptions<Record<string, unknown> | undefined> = {}
