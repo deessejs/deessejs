@@ -7,6 +7,7 @@ import { z } from "zod"
 import { createDeesse, createPluginApi, plugin, type CapabilitiesOf, type ComposedBetterAuthOptions, type ComposedDatabaseSchema, type DatabaseAdapter, type DeesseAuthAdapter, type DeesseConfig, type DeesseDatabaseAdapter, type DeesseDatabaseResult, type DeesseDatabaseSchema, type DeesseDatabaseService, type DeesseFieldDefinition, type DeesseInstance, type DeesseJsonValue, type DeesseModelResult, type DeesseModelRow, type DeessePluginContributionRegistry, type DeesseRequestContext, type DeesseServerApiRouter, type PluginExtension } from "deesse"
 import { createClient, deesseServer, type DeesseServer } from "deesse/react"
 import { admin as deesseAdmin } from "deesse/plugins/admin"
+import { authPlugins as firstPartyAuthPlugins } from "../../packages/deesse/src/auth/plugins.js"
 
 type Equal<T, U> = (<V>() => V extends T ? 1 : 2) extends (<V>() => V extends U ? 1 : 2) ? true : false
 type Assert<T extends true> = T
@@ -85,6 +86,12 @@ const wrappedAuthInference = createDeesse({
 })
 const nativeAuthWithoutSchemaPlugins = betterAuth({ plugins: [] })
 const wrappedAuthWithoutSchemaPlugins = createDeesse({ database, auth: { plugins: [] } })
+const nativeAuthWithFirstPartyPlugins = betterAuth({ plugins: [betterAuthAdmin(), betterAuthJwt(), ...firstPartyAuthPlugins] })
+const wrappedAuthWithFirstPartyPlugins = createDeesse({
+  database,
+  auth: { jwt: {}, plugins: firstPartyAuthPlugins },
+  plugins: [deesseAdmin()],
+})
 type NativeUserWithPlugins = typeof nativeAuthInference.$Infer.Session.user
 type WrappedUserWithPlugins = typeof wrappedAuthInference.auth.$Infer.Session.user
 type NativeSessionWithPlugins = typeof nativeAuthInference.$Infer.Session.session
@@ -93,6 +100,10 @@ type NativeUserWithoutSchemaPlugins = typeof nativeAuthWithoutSchemaPlugins.$Inf
 type WrappedUserWithoutSchemaPlugins = typeof wrappedAuthWithoutSchemaPlugins.auth.$Infer.Session.user
 type NativeSessionWithoutSchemaPlugins = typeof nativeAuthWithoutSchemaPlugins.$Infer.Session.session
 type WrappedSessionWithoutSchemaPlugins = typeof wrappedAuthWithoutSchemaPlugins.auth.$Infer.Session.session
+type NativeFirstPartyPluginSession = typeof nativeAuthWithFirstPartyPlugins.$Infer.Session.session
+type WrappedFirstPartyPluginSession = typeof wrappedAuthWithFirstPartyPlugins.auth.$Infer.Session.session
+type NativeFirstPartyPluginUser = typeof nativeAuthWithFirstPartyPlugins.$Infer.Session.user
+type WrappedFirstPartyPluginUser = typeof wrappedAuthWithFirstPartyPlugins.auth.$Infer.Session.user
 type NativeJwtEndpointPresent = Assert<"getToken" extends keyof typeof nativeAuthInference.api ? true : false>
 type WrappedJwtEndpointPresent = Assert<"getToken" extends keyof typeof wrappedAuthInference.auth.api ? true : false>
 type NativeJwtEndpointAbsentByDefault = AssertFalse<"getToken" extends keyof typeof nativeAuthWithoutSchemaPlugins.api ? true : false>
@@ -111,6 +122,10 @@ type NativeBanFieldAbsentByDefault = AssertFalse<"banned" extends keyof NativeUs
 type WrappedBanFieldAbsentByDefault = AssertFalse<"banned" extends keyof WrappedUserWithoutSchemaPlugins ? true : false>
 type NativeOrganizationFieldAbsentByDefault = AssertFalse<"activeOrganizationId" extends keyof NativeSessionWithoutSchemaPlugins ? true : false>
 type WrappedOrganizationFieldAbsentByDefault = AssertFalse<"activeOrganizationId" extends keyof WrappedSessionWithoutSchemaPlugins ? true : false>
+type NativeOrganizationWithProductPlugins = Assert<"activeOrganizationId" extends keyof NativeFirstPartyPluginSession ? true : false>
+type WrappedOrganizationWithProductPlugins = Assert<"activeOrganizationId" extends keyof WrappedFirstPartyPluginSession ? true : false>
+type NativeFirstPartySessionInferenceMatches = Assert<Equal<WrappedFirstPartyPluginSession, NativeFirstPartyPluginSession>>
+type NativeFirstPartyUserInferenceMatches = Assert<Equal<WrappedFirstPartyPluginUser, NativeFirstPartyPluginUser>>
 export type AuthInferenceAssertions = [
   NativeJwtEndpointPresent,
   WrappedJwtEndpointPresent,
@@ -130,6 +145,10 @@ export type AuthInferenceAssertions = [
   WrappedBanFieldAbsentByDefault,
   NativeOrganizationFieldAbsentByDefault,
   WrappedOrganizationFieldAbsentByDefault,
+  NativeOrganizationWithProductPlugins,
+  WrappedOrganizationWithProductPlugins,
+  NativeFirstPartySessionInferenceMatches,
+  NativeFirstPartyUserInferenceMatches,
 ]
 const contextualOs = os.$context<DeesseRequestContext<typeof adapterSchema>>()
 const inferredPluginOs = createPluginApi(adapterSchema)
