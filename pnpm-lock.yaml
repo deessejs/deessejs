@@ -864,6 +864,9 @@ importers:
       react:
         specifier: 'catalog:'
         version: 19.3.0
+      react-day-picker:
+        specifier: 'catalog:'
+        version: 9.14.0(react@19.3.0)
       react-dom:
         specifier: 'catalog:'
         version: 19.3.0(react@19.3.0)
