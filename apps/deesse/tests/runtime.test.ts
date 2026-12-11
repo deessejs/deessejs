@@ -572,7 +572,7 @@ describe("Deesse runtime composition", () => {
     expect(authHandler).toHaveBeenCalledTimes(2)
   })
 
-  it("fails closed for invalid paths and injected auth path mismatches", () => {
+  it("fails closed for invalid paths and auth path mismatches", () => {
     const database = {
       database: { capabilities: { transactions: true as const } } as unknown as DeesseDatabaseService,
       authAdapter: memoryAdapter({ user: [], session: [], account: [], verification: [] }),
@@ -580,6 +580,11 @@ describe("Deesse runtime composition", () => {
     const auth = { baseURL: "http://localhost", secret: "deesse-invalid-path-test-secret-long-enough" }
     expect(() => createDeesse({ database, auth, paths: { auth: "https://evil.example/api/auth" } })).toThrow("Invalid Deesse auth path")
     expect(() => createDeesse({ database, auth: { ...auth, basePath: "/different/auth" } })).toThrow("must match Deesse auth path")
+    expect(() => createDeesse({
+      database,
+      auth: { secret: auth.secret },
+      paths: { auth: "/api/v1/auth", rpc: "/api/v1/rpc" },
+    })).toThrow("Custom Deesse auth path /api/v1/auth needs an explicit Better Auth baseURL")
     expect(() => createDeesse({
       database,
       auth: { ...auth, baseURL: "http://localhost/api/auth", basePath: "/api/v1/auth" },

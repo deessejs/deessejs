@@ -1,6 +1,6 @@
 # deesse
 
-DeesseJS core and its typed React client. This PR adds the first bounded PostgreSQL runtime slice. It is not a complete V1 framework implementation.
+DeesseJS core and its typed React client, with a bounded PostgreSQL runtime. It is not yet a complete V1 framework.
 
 ## Executable runtime slice
 
