@@ -27,7 +27,7 @@
   },
   "types": "./dist/index.d.ts",
   "scripts": {
-    "build": "tsc",
+    "build": "tsc && tsc --noEmit -p tsconfig.consumer.json",
     "typecheck": "tsc --noEmit",
     "lint": "pnpm --dir ../.. exec oxlint --config .oxlintrc.json packages/deesse --deny-warnings",
     "test": "vitest",
