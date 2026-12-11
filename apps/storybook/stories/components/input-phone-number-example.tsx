@@ -1,7 +1,13 @@
 import { useState } from "react"
 import { Input } from "@workspace/ui/components/input"
 import { Label } from "@workspace/ui/components/label"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@workspace/ui/components/select"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@workspace/ui/components/select"
 
 const phoneCountries = [
   { code: "CA", name: "Canada", callingCode: "1", flag: "🇨🇦" },
@@ -174,7 +180,10 @@ function matchInternationalPrefix(value: string) {
   }
 }
 
-function removeCallingCode(value: string, callingCode: PhoneCountry["callingCode"]) {
+function removeCallingCode(
+  value: string,
+  callingCode: PhoneCountry["callingCode"]
+) {
   const trimmed = value.trim()
   if (!trimmed.startsWith("+")) return value
 

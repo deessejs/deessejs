@@ -56,7 +56,10 @@ function getWebsiteError(value: string) {
 
   try {
     const url = new URL(value.trim())
-    if ((url.protocol !== "http:" && url.protocol !== "https:") || !url.hostname) {
+    if (
+      (url.protocol !== "http:" && url.protocol !== "https:") ||
+      !url.hostname
+    ) {
       return "Enter a complete http:// or https:// URL."
     }
     return null
