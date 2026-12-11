@@ -17,14 +17,32 @@ const meta = {
   title: "Components/Sidebar Shell",
   component: Sidebar,
   tags: ["autodocs"],
+  argTypes: {
+    side: {
+      control: "inline-radio",
+      options: ["left", "right"],
+      description: "Edge of the viewport where the sidebar sits.",
+    },
+    variant: {
+      control: "inline-radio",
+      options: ["sidebar", "floating", "inset"],
+      description: "Sidebar surface treatment.",
+    },
+    collapsible: {
+      control: "inline-radio",
+      options: ["offcanvas", "icon", "none"],
+      description: "How the sidebar responds when collapsed.",
+    },
+  },
 } satisfies Meta<typeof Sidebar>
 export default meta
 type Story = StoryObj<typeof meta>
 
 export const Default: Story = {
-  render: () => (
+  args: { side: "left", variant: "sidebar", collapsible: "offcanvas" },
+  render: (args) => (
     <SidebarProvider defaultOpen>
-      <Sidebar>
+      <Sidebar {...args}>
         <SidebarContent>
           <SidebarGroup>
             <SidebarGroupLabel>Workspace</SidebarGroupLabel>

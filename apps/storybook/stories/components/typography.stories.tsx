@@ -14,9 +14,16 @@ const meta = {
   title: "Components/Typography",
   component: H1,
   tags: ["autodocs"],
+  argTypes: {
+    children: { control: "text", name: "Text", description: "Heading content." },
+  },
 } satisfies Meta<typeof H1>
 export default meta
 type Story = StoryObj<typeof meta>
+export const Playground: Story = {
+  args: { children: "Typography heading" },
+}
+
 export const Scale: Story = {
   args: { children: "Typography scale" },
   render: () => (

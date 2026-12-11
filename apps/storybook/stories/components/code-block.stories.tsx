@@ -12,10 +12,31 @@ const meta = {
   title: "Components/CodeBlock",
   component: CodeBlock,
   tags: ["autodocs"],
+  argTypes: {
+    variant: {
+      control: "inline-radio",
+      options: ["default", "destructive"],
+      description: "Code block visual treatment.",
+    },
+    size: {
+      control: "inline-radio",
+      options: ["default", "sm"],
+      description: "Code block density.",
+    },
+  },
 } satisfies Meta<typeof CodeBlock>
 
 export default meta
 type Story = StoryObj<typeof meta>
+export const Playground: Story = {
+  args: { variant: "default", size: "default" },
+  render: (args) => (
+    <CodeBlock {...args} className="max-w-2xl">
+      <CodeBlockHeader><CodeBlockTitle>example.ts</CodeBlockTitle></CodeBlockHeader>
+      <CodeBlockContent>{"const message = 'Hello, world!'"}</CodeBlockContent>
+    </CodeBlock>
+  ),
+}
 
 const source = `import { useState } from "react"
 import { Button } from "@workspace/ui/components/button"

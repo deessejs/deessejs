@@ -14,7 +14,16 @@ const meta = {
     },
     size: {
       control: "select",
-      options: ["default", "sm", "lg", "icon"],
+      options: [
+        "xs",
+        "sm",
+        "default",
+        "lg",
+        "icon",
+        "icon-xs",
+        "icon-sm",
+        "icon-lg",
+      ],
       description: "Button dimensions and padding.",
     },
     disabled: { control: "boolean", description: "Prevents interaction." },
@@ -29,6 +38,19 @@ export const Playground: Story = {
     size: "default",
     disabled: false,
     children: "Save changes",
+  },
+  render: (args) => {
+    const iconOnly =
+      args.size === "icon" ||
+      args.size === "icon-xs" ||
+      args.size === "icon-sm" ||
+      args.size === "icon-lg"
+
+    return (
+      <Button {...args} aria-label={iconOnly ? "Add item" : undefined}>
+        {iconOnly ? "+" : args.children}
+      </Button>
+    )
   },
 }
 

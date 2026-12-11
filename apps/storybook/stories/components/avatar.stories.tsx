@@ -20,9 +20,25 @@ const meta = {
   title: "Components/Avatar",
   component: Avatar,
   tags: ["autodocs"],
+  argTypes: {
+    size: {
+      control: "inline-radio",
+      options: ["default", "sm", "lg"],
+      description: "Avatar dimensions.",
+    },
+  },
 } satisfies Meta<typeof Avatar>
 export default meta
 type Story = StoryObj<typeof meta>
+export const Playground: Story = {
+  args: { size: "default" },
+  render: (args) => (
+    <Avatar {...args}>
+      <AvatarFallback>MC</AvatarFallback>
+    </Avatar>
+  ),
+}
+
 export const Sizes: Story = {
   render: () => (
     <div className="flex items-center gap-4">
