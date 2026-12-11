@@ -39,14 +39,7 @@ export const SingleDate: Story = {
     numberOfMonths: 1,
     showOutsideDays: true,
   },
-  render: ({ buttonVariant, captionLayout, numberOfMonths, showOutsideDays }) => (
-    <SingleDateCalendar
-      buttonVariant={buttonVariant}
-      captionLayout={captionLayout}
-      numberOfMonths={numberOfMonths}
-      showOutsideDays={showOutsideDays}
-    />
-  ),
+  render: (args) => <SingleDateCalendar {...args} />,
 }
 
 export const DateRange: Story = {
@@ -65,11 +58,11 @@ export const DisabledDates: Story = {
 }
 
 function SingleDateCalendar({
-  buttonVariant,
-  captionLayout,
-  numberOfMonths,
-  showOutsideDays,
-}: CalendarControls) {
+  buttonVariant = "ghost",
+  captionLayout = "label",
+  numberOfMonths = 1,
+  showOutsideDays = true,
+}: Partial<CalendarControls>) {
   const [selected, setSelected] = useState<Date | undefined>(
     () => new Date(2026, 5, 15)
   )
