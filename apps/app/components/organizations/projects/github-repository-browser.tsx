@@ -4,7 +4,6 @@ import { client } from "@/lib/client"
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import {
-  queryOptions,
   useMutation,
   useQueryClient,
   useQuery,
@@ -20,58 +19,16 @@ import {
 } from "@workspace/ui/components/card"
 
 import { GitHubProjectConfigReview } from "@/components/organizations/projects/github-project-config-review"
+import { HostedProjectReady } from "@/components/organizations/projects/hosted-project-ready"
 import { organizationProjectsQueryKey } from "@/lib/github-projects-query"
 import { workspaceProjectsPath } from "@/lib/workspace-paths"
 import { useOrganization } from "@/hooks/workspace/use-organization"
 
-import type { RepositorySelection } from "./github-repository-browser-types"
 import { ImportSteps, RepositoryQueryState } from "./github-repository-browser-states"
-
-
-function githubRepositoriesQueryOptions(
-  organizationSlug: string,
-  page: number
-) {
-  return queryOptions({
-    queryKey: ["github-app", "repositories", organizationSlug, page],
-    queryFn: () =>
-      client.rpc.githubApp.repositories.list({
-        slug: organizationSlug,
-        page,
-      }),
-    retry: false,
-  })
-}
-
-function githubRepositoryConfigQueryOptions(
-  organizationSlug: string,
-  selection: RepositorySelection | null
-) {
-  const repositoryId = selection?.repository.id ?? null
-  const page = selection?.page ?? null
-
-  return queryOptions({
-    queryKey: [
-      "github-app",
-      "project-config",
-      organizationSlug,
-      repositoryId,
-      page,
-    ],
-    queryFn: () => {
-      if (repositoryId === null || page === null) {
-        throw new Error("Select a repository first.")
-      }
-      return client.rpc.githubApp.repositories.inspectConfiguration({
-        slug: organizationSlug,
-        repositoryId,
-        page,
-      })
-    },
-    enabled: repositoryId !== null && page !== null,
-    retry: false,
-  })
-}
+import {
+  githubRepositoriesQueryOptions,
+  githubRepositoryConfigQueryOptions,
+} from "./github-repository-browser-queries"
 
 export function GitHubRepositoryBrowser({
   installationAccount,
@@ -202,10 +159,7 @@ export function GitHubRepositoryBrowser({
         hostingConfigured={hostingConfigured}
       />
       {hostedProjectId ? (
-        <p className="rounded-md border p-4 text-sm" role="status">
-          Hosting is ready. Vercel project <code>{hostedProjectId}</code> is
-          linked to this Deesse project.
-        </p>
+        <HostedProjectReady projectId={hostedProjectId} />
       ) : null}
     </div>
   )
