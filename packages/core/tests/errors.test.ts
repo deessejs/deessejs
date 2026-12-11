@@ -2,6 +2,7 @@ import { is } from "@deessejs/errors"
 import { describe, expect, it } from "vitest"
 import {
   AvatarAccessDeniedError,
+  CoreInternalError,
   AvatarError,
   AvatarImageInvalidError,
   AvatarUploadNotFoundError,
@@ -15,6 +16,15 @@ import {
 } from "../src/errors/index.js"
 
 describe("Core business errors", () => {
+  it("keeps internal failures outside the wire projection", () => {
+    const internal = new CoreInternalError("Neon provisioning is not configured")
+
+    expect(internal).toBeInstanceOf(Error)
+    expect(internal.name).toBe("Error")
+    expect(internal.message).toBe("Neon provisioning is not configured")
+    expect(is(internal, DeesseError)).toBe(false)
+  })
+
   it("builds typed avatar failures that match their family", () => {
     const cases = [
       [createAvatarUploadInvalidError(), AvatarImageInvalidError, "AVATAR_UPLOAD_INVALID"],

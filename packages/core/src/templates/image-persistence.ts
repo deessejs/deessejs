@@ -1,3 +1,4 @@
+import { CoreInternalError } from "../errors/index.js"
 import { completeTemplateImageUpload as completeTemplateImageUploadRow, createTemplateImageObject, createTemplateImageUpload as createTemplateImageUploadRow, deleteTemplateImageStorageObject, deleteTemplateImageUpload, detachSupersededTemplatePublicationImages, findTemplateImageMemberRole, findTemplateImageObjectKey, findTemplateImagePlatformRole, findTemplateImageTarget, findTemplateImageUpload, listExpiredTemplateImageUploads, transitionPendingTemplatePublicationImage } from "@workspace/database/queries/template/images"
 import { hasManagingRole } from "@workspace/auth/organization/roles"
 
@@ -17,14 +18,14 @@ export async function authorizeTemplateImageTarget(templateId: string, userId: s
   imageObjectId: string | null
 }> {
   const template = await findTemplateImageTarget(templateId)
-  if (!template) throw new Error("TEMPLATE_IMAGE_NOT_FOUND")
+  if (!template) throw new CoreInternalError("TEMPLATE_IMAGE_NOT_FOUND")
   const actor = await findTemplateImagePlatformRole(userId)
   if (template.ownerType === "platform") {
-    if (actor?.role !== "admin") throw new Error("TEMPLATE_IMAGE_FORBIDDEN")
+    if (actor?.role !== "admin") throw new CoreInternalError("TEMPLATE_IMAGE_FORBIDDEN")
   } else {
-    if (!template.organizationId) throw new Error("TEMPLATE_IMAGE_FORBIDDEN")
+    if (!template.organizationId) throw new CoreInternalError("TEMPLATE_IMAGE_FORBIDDEN")
     const membership = await findTemplateImageMemberRole({ organizationId: template.organizationId, userId })
-    if (!membership || !hasManagingRole(membership.role)) throw new Error("TEMPLATE_IMAGE_FORBIDDEN")
+    if (!membership || !hasManagingRole(membership.role)) throw new CoreInternalError("TEMPLATE_IMAGE_FORBIDDEN")
   }
   return template
 }

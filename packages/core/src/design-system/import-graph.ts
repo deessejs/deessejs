@@ -1,3 +1,4 @@
+import { CoreInternalError } from "../errors/index.js"
 import * as ts from "typescript"
 
 type SourceFile = { path: string; content: string }
@@ -147,7 +148,7 @@ function resolveImport(
 
 function validateButtonDependency(importer: string, specifier: string, registryDependencies: string[]): null {
   if (!registryDependencies.includes("button")) {
-    throw new Error(`${importer}: ${specifier} requires registryDependencies to declare button.`)
+    throw new CoreInternalError(`${importer}: ${specifier} requires registryDependencies to declare button.`)
   }
   return null
 }
@@ -155,10 +156,10 @@ function validateButtonDependency(importer: string, specifier: string, registryD
 function assertLocalImportSpecifier(importer: string, specifier: string): void {
   const isRelative = specifier.startsWith("./") || specifier.startsWith("../")
   if (!isRelative) {
-    throw new Error(`${importer}: unsupported import ${specifier}; only item-local imports and the declared Button alias are supported.`)
+    throw new CoreInternalError(`${importer}: unsupported import ${specifier}; only item-local imports and the declared Button alias are supported.`)
   }
   if (specifier.includes("\\") || specifier.includes(":") || specifier.includes("?") || specifier.includes("#")) {
-    throw new Error(`${importer}: unsafe local import ${specifier}.`)
+    throw new CoreInternalError(`${importer}: unsafe local import ${specifier}.`)
   }
 }
 
@@ -174,14 +175,14 @@ function resolvePathSegment(importer: string, specifier: string, base: string[],
     base.push(segment)
     return
   }
-  if (base.length === 0) throw new Error(`${importer}: import ${specifier} traverses outside this registry item.`)
+  if (base.length === 0) throw new CoreInternalError(`${importer}: import ${specifier} traverses outside this registry item.`)
   base.pop()
 }
 
 function requireUniqueImport(importer: string, specifier: string, candidates: string[], paths: Set<string>): string | null {
   const matches = candidates.filter((candidate) => paths.has(candidate))
-  if (matches.length === 0) throw new Error(`${importer}: import ${specifier} does not resolve to a declared registry file.`)
-  if (matches.length > 1) throw new Error(`${importer}: import ${specifier} is ambiguous: ${matches.join(", ")}.`)
+  if (matches.length === 0) throw new CoreInternalError(`${importer}: import ${specifier} does not resolve to a declared registry file.`)
+  if (matches.length > 1) throw new CoreInternalError(`${importer}: import ${specifier} is ambiguous: ${matches.join(", ")}.`)
   return matches[0] ?? null
 }
 
@@ -196,7 +197,7 @@ function importCandidates(stem: string, specifier: string): string[] {
     return exact
   }
   if (specifier.lastIndexOf(".") > specifier.lastIndexOf("/")) {
-    throw new Error(`Unsupported import extension in ${specifier}; source imports must resolve to TS, TSX, JS, or JSX files.`)
+    throw new CoreInternalError(`Unsupported import extension in ${specifier}; source imports must resolve to TS, TSX, JS, or JSX files.`)
   }
   return [...CODE_EXTENSIONS.map((extension) => `${stem}${extension}`), ...CODE_EXTENSIONS.map((extension) => `${stem}/index${extension}`)]
 }
@@ -208,7 +209,7 @@ function rejectCycles(edges: ImportEdge[]): void {
   const visited = new Set<string>()
   const visit = (path: string): void => {
     const cycleAt = active.indexOf(path)
-    if (cycleAt >= 0) throw new Error(`Local import cycle: ${[...active.slice(cycleAt), path].join(" -> ")}.`)
+    if (cycleAt >= 0) throw new CoreInternalError(`Local import cycle: ${[...active.slice(cycleAt), path].join(" -> ")}.`)
     if (visited.has(path)) return
     active.push(path)
     for (const dependency of graph.get(path) ?? []) visit(dependency)
@@ -219,5 +220,5 @@ function rejectCycles(edges: ImportEdge[]): void {
 }
 
 function importError(path: string, detail: string): Error {
-  return new Error(`${path}: ${detail}.`)
+  return new CoreInternalError(`${path}: ${detail}.`)
 }

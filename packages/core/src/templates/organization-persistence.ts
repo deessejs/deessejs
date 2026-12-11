@@ -1,3 +1,4 @@
+import { CoreInternalError } from "../errors/index.js"
 import { findOrganizationTemplateForSubmission, listCurrentOrganizationTemplatePublicationRows, listOrganizationTemplatePublicationRows, listOrganizationTemplateRows, withOrganizationTemplateMutation } from "@workspace/database/queries/organization/templates"
 import { hasManagingRole } from "@workspace/auth/organization/roles"
 import { findOrganizationForMemberById } from "../organization/membership.js"
@@ -89,12 +90,12 @@ export async function createOrganizationTemplate(input: {
     if (input.repositoryUrl) throw new InvalidTemplateSourceError()
   } else {
     if (!input.repositoryUrl) throw new InvalidTemplateSourceError()
-    if (!input.repositoryProvider) throw new Error("Template repository provider is unavailable.")
+    if (!input.repositoryProvider) throw new CoreInternalError("Template repository provider is unavailable.")
     acquired = await acquireTemplateRepository(input.repositoryUrl, input.repositoryProvider)
   }
   let repositoryPreview: string | null = null
   if (acquired) {
-    if (!input.previewSource || !input.previewStorage) throw new Error("Template preview storage is unavailable.")
+    if (!input.previewSource || !input.previewStorage) throw new CoreInternalError("Template preview storage is unavailable.")
     repositoryPreview = await storeTemplateRepositoryPreview(
       { owner: acquired.owner, repo: acquired.repo },
       { source: input.previewSource, storage: input.previewStorage }
@@ -116,7 +117,7 @@ export async function createOrganizationTemplate(input: {
         sortOrder: 0,
       },
     })
-    if (!template) throw new Error("Template insert returned no row.")
+    if (!template) throw new CoreInternalError("Template insert returned no row.")
     if (acquired) {
       await transaction.insertSnapshot(template.id, {
         ...acquired.snapshot,
@@ -182,7 +183,7 @@ export async function persistOrganizationTemplateSubmission(input: SubmitOrganiz
       reviewStatus: "pending",
       publicationState: "unpublished",
     })
-    if (!publication) throw new Error("Template publication insert returned no row.")
+    if (!publication) throw new CoreInternalError("Template publication insert returned no row.")
     return { kind: "created", publication }
   })
 }

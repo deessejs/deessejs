@@ -1,3 +1,4 @@
+import { CoreInternalError } from "../errors/index.js"
 import { createR2Storage } from "@workspace/storage"
 import { serverEnv } from "@workspace/env/server"
 
@@ -20,7 +21,7 @@ export function getAvatarStorage() {
     !R2_SECRET_ACCESS_KEY ||
     !R2_AVATARS_BUCKET
   ) {
-    throw new Error("Avatar object storage is not configured.")
+    throw new CoreInternalError("Avatar object storage is not configured.")
   }
 
   storage = createR2Storage({

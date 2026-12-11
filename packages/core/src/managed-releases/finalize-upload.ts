@@ -1,3 +1,4 @@
+import { CoreInternalError } from "../errors/index.js"
 import { createHash } from "node:crypto"
 import { Readable } from "node:stream"
 import {
@@ -26,13 +27,13 @@ type ReleaseObjectStore = {
 }
 
 async function readArchive(body: Readable | undefined): Promise<Uint8Array> {
-  if (!body) throw new Error("The uploaded archive is missing.")
+  if (!body) throw new CoreInternalError("The uploaded archive is missing.")
   const chunks: Buffer[] = []
   let size = 0
   for await (const chunk of body) {
     const bytes = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk as Uint8Array)
     size += bytes.byteLength
-    if (size > MAX_MANAGED_ARCHIVE_BYTES) throw new Error("The uploaded archive exceeds the limit.")
+    if (size > MAX_MANAGED_ARCHIVE_BYTES) throw new CoreInternalError("The uploaded archive exceeds the limit.")
     chunks.push(bytes)
   }
   return new Uint8Array(Buffer.concat(chunks))

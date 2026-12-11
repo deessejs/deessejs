@@ -1,3 +1,4 @@
+import { CoreInternalError } from "../errors/index.js"
 import { randomBytes } from "node:crypto"
 import postgres from "postgres"
 import { serverEnv } from "@workspace/env/server"
@@ -16,7 +17,7 @@ async function neon(
   init?: RequestInit
 ): Promise<Record<string, unknown>> {
   const token = serverEnv.NEON_API_KEY
-  if (!token) throw new Error("Neon provisioning is not configured")
+  if (!token) throw new CoreInternalError("Neon provisioning is not configured")
   const response = await fetch(`${API}${path}`, {
     ...init,
     headers: {
@@ -30,7 +31,7 @@ async function neon(
   if (!response.ok) throw new NeonApiError(response.status)
   if (!payload) return {}
   if (typeof payload !== "object")
-    throw new Error("Neon returned an invalid response")
+    throw new CoreInternalError("Neon returned an invalid response")
   return payload as Record<string, unknown>
 }
 
@@ -114,7 +115,7 @@ export async function provisionNeonDatabase(input: {
     (await findNeonTarget(marker, input.onProjectCreated)) ??
     (input.allowCreate ? await createNeonTarget({ ...input, marker }) : null)
   if (!target) {
-    throw new Error("The existing Neon project could not be reconciled safely")
+    throw new CoreInternalError("The existing Neon project could not be reconciled safely")
   }
   const recordedBranchId = target.branchId
   target = await resolveBranchId(target)
@@ -137,7 +138,7 @@ export async function provisionNeonDatabase(input: {
     await input.onProjectCreated({ ...target, ownerUri: createdUri })
   }
   if (!projectId || !branchId || !databaseName || !createdUri) {
-    throw new Error(
+    throw new CoreInternalError(
       "Neon project was created but its connection details are incomplete"
     )
   }
@@ -293,7 +294,7 @@ async function findNeonTarget(
         )
     : []
   if (matches.length > 1) {
-    throw new Error("Multiple Neon projects match this database resource")
+    throw new CoreInternalError("Multiple Neon projects match this database resource")
   }
   const [match] = matches
   if (!match) return null
@@ -352,7 +353,7 @@ async function resolveBranchId(target: ExistingNeonDatabase) {
   const details = object((await neon(`/projects/${target.projectId}`)).project)
   const branchId = String(details.default_branch_id ?? "")
   if (!branchId) {
-    throw new Error("The default Neon branch could not be resolved")
+    throw new CoreInternalError("The default Neon branch could not be resolved")
   }
   return { ...target, branchId }
 }
@@ -367,11 +368,11 @@ async function waitForNeonOperation(projectId: string, operationId: string) {
       return
     }
     if (["failed", "cancelled", "canceled"].includes(status)) {
-      throw new Error("Neon project creation failed")
+      throw new CoreInternalError("Neon project creation failed")
     }
     await new Promise((resolve) => setTimeout(resolve, 1_000))
   }
-  throw new Error("Neon project creation is still in progress")
+  throw new CoreInternalError("Neon project creation is still in progress")
 }
 
 async function ensureLoginRole(
@@ -396,13 +397,13 @@ export async function deleteNeonProject(projectId: string) {
 
 export async function neonProjectExists(projectId: string) {
   const token = serverEnv.NEON_API_KEY
-  if (!token) throw new Error("Neon provisioning is not configured")
+  if (!token) throw new CoreInternalError("Neon provisioning is not configured")
   const response = await fetch(`${API}/projects/${projectId}`, {
     headers: { Authorization: `Bearer ${token}` },
     cache: "no-store",
   })
   if (response.status === 404) return false
-  if (!response.ok) throw new Error(`Neon request failed (${response.status})`)
+  if (!response.ok) throw new CoreInternalError(`Neon request failed (${response.status})`)
   return true
 }
 
@@ -413,7 +414,7 @@ export async function recoverNeonProject(projectId: string) {
   const recoveredProject = object(project.project)
   const branches = project.branches
   if (recoveredProject.id !== projectId || !Array.isArray(branches)) {
-    throw new Error("Neon recovery response did not match the stored project")
+    throw new CoreInternalError("Neon recovery response did not match the stored project")
   }
   return branches.map((branch) => object(branch).id).filter((id): id is string => typeof id === "string")
 }
@@ -423,7 +424,7 @@ export async function listNeonBranchIds(projectId: string, branchId: string) {
     `/projects/${encodeURIComponent(projectId)}/branches?search=${encodeURIComponent(branchId)}&limit=10`
   )
   if (!Array.isArray(response.branches))
-    throw new Error("Neon returned an invalid branch list")
+    throw new CoreInternalError("Neon returned an invalid branch list")
   return response.branches
     .map((branch) => object(branch).id)
     .filter((id): id is string => typeof id === "string")
@@ -460,10 +461,10 @@ export async function selectDatabaseRows(
   pageSize = 50
 ) {
   if (!Number.isInteger(page) || page < 0 || page > 100_000) {
-    throw new Error("Invalid table page")
+    throw new CoreInternalError("Invalid table page")
   }
   if (![25, 50, 100].includes(pageSize)) {
-    throw new Error("Invalid table page size")
+    throw new CoreInternalError("Invalid table page size")
   }
   const sql = postgres(uri, { prepare: false, max: 1, connect_timeout: 10 })
   try {
@@ -471,7 +472,7 @@ export async function selectDatabaseRows(
       select column_name as "columnName", data_type as "dataType" from information_schema.columns
       where table_schema = ${schemaName} and table_name = ${tableName}
       order by ordinal_position`
-    if (!cols.length) throw new Error("Table not found")
+    if (!cols.length) throw new CoreInternalError("Table not found")
     const names = cols
       .map((column) => quoteIdentifier(column.columnName))
       .join(", ")
@@ -538,7 +539,7 @@ export async function selectDatabaseRows(
       [pageSize + 1, page * pageSize, pageSize, 1_000_000]
     )
     if (rawRows.some((row) => row[internalNames.overflow] === true)) {
-      throw new Error("Table response is too large")
+      throw new CoreInternalError("Table response is too large")
     }
     const hasMore = rawRows.some(
       (row) => Number(row[internalNames.resultRowNumber]) > pageSize
@@ -554,7 +555,7 @@ export async function selectDatabaseRows(
       typeof value === "bigint" ? value.toString() : value
     )
     if (Buffer.byteLength(serialized, "utf8") > 1_000_000)
-      throw new Error("Table response is too large")
+      throw new CoreInternalError("Table response is too large")
     return {
       columns: cols.map(({ columnName, dataType }) => ({
         name: columnName,

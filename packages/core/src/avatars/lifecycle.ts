@@ -1,10 +1,6 @@
 import { randomUUID } from "node:crypto"
 import { is } from "@deessejs/errors"
-import {
-  AvatarUploadNotFoundError,
-  createAvatarUploadInvalidError,
-  createAvatarUploadNotFoundError,
-} from "../errors/index.js"
+import { AvatarUploadNotFoundError, createAvatarUploadInvalidError, createAvatarUploadNotFoundError, CoreInternalError } from "../errors/index.js"
 import {
   createAvatarObject,
   createAvatarUploadRow,
@@ -73,7 +69,7 @@ export async function createAvatarUpload(
   const cleanupAfter = new Date(now.getTime() + CLEANUP_RETENTION_MS)
   const object = await createAvatarObject({ objectKey, createdByUserId: target.userId, cleanupAfter })
 
-  if (!object) throw new Error("Could not create avatar upload.")
+  if (!object) throw new CoreInternalError("Could not create avatar upload.")
 
   const upload = await createAvatarUploadRow({
     objectId: object.id,
@@ -86,7 +82,7 @@ export async function createAvatarUpload(
     cleanupAfter,
   })
 
-  if (!upload) throw new Error("Could not create avatar upload.")
+  if (!upload) throw new CoreInternalError("Could not create avatar upload.")
 
   try {
     const uploadUrl = await resolvedStorage.createUploadUrl({
@@ -111,7 +107,7 @@ async function readBoundedObject(
   key: string
 ): Promise<Buffer> {
   const object = await storage.getObject(key)
-  if (!object.body) throw new Error("Avatar upload is missing.")
+  if (!object.body) throw new CoreInternalError("Avatar upload is missing.")
   if (
     object.contentLength !== undefined &&
     object.contentLength > AVATAR_MAX_BYTES
