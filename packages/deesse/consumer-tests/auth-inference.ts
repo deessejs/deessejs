@@ -5,9 +5,13 @@ import { admin as betterAuthAdmin, bearer, deviceAuthorization, jwt } from "bett
 import { deesse as productDeesse } from "@workspace/deesse"
 import type { Session, User } from "@workspace/deesse/auth/types"
 import { createDeesse, type DatabaseAdapter } from "deesse"
+import { admin as deesseAdmin } from "deesse/plugins/admin"
+import { authOptions } from "../src/auth/options.js"
 import { authConfig } from "../src/auth/config.js"
 import { authPluginOptions } from "../src/auth/plugin-options.js"
 import { authPlugins } from "../src/auth/plugins.js"
+import { databaseAdapter } from "../src/database.js"
+import { API_PREFIX } from "../src/api-prefix.js"
 
 type Equal<T, U> = (<V>() => V extends T ? 1 : 2) extends (<V>() => V extends U ? 1 : 2) ? true : false
 type Assert<T extends true> = T
@@ -28,8 +32,19 @@ const nativeProductAuth = betterAuth({
   ],
 })
 
+const configuredProductPlugins = [deesseAdmin({ defaultRole: "user", adminRoles: ["admin"] })] as const
+const configuredDeesse = createDeesse({
+  database: databaseAdapter,
+  auth: authOptions,
+  publicOrigin: "https://ci.example.com",
+  paths: { apiPrefix: API_PREFIX },
+  plugins: configuredProductPlugins,
+})
+
 type NativeProductSession = typeof nativeProductAuth.$Infer.Session.session
 type NativeProductUser = typeof nativeProductAuth.$Infer.Session.user
+type ConfiguredSession = typeof configuredDeesse.auth.$Infer.Session.session
+type ConfiguredUser = typeof configuredDeesse.auth.$Infer.Session.user
 type PublicProductSession = typeof productDeesse.auth.$Infer.Session.session
 type PublicProductUser = typeof productDeesse.auth.$Infer.Session.user
 
@@ -39,14 +54,21 @@ type NativeOrganizationFieldPresent = Assert<
 type PublicOrganizationFieldPresent = Assert<
   "activeOrganizationId" extends keyof PublicProductSession ? true : false
 >
+type ConfiguredOrganizationFieldPresent = Assert<
+  "activeOrganizationId" extends keyof ConfiguredSession ? true : false
+>
 type NativeAndPublicSessionMatch = Assert<Equal<NativeProductSession, PublicProductSession>>
 type NativeAndPublicUserMatch = Assert<Equal<NativeProductUser, PublicProductUser>>
+type NativeAndConfiguredSessionMatch = Assert<Equal<NativeProductSession, ConfiguredSession>>
+type NativeAndConfiguredUserMatch = Assert<Equal<NativeProductUser, ConfiguredUser>>
 type NativeAdminRolePresent = Assert<"role" extends keyof NativeProductUser ? true : false>
 type NativeAdminBanPresent = Assert<"banned" extends keyof NativeProductUser ? true : false>
 type ScopedSessionAliasMatches = Assert<Equal<Session, PublicProductSession>>
 type ScopedUserAliasMatches = Assert<Equal<User, PublicProductUser>>
 type ProductAdminRolePresent = Assert<"role" extends keyof PublicProductUser ? true : false>
 type ProductAdminBanPresent = Assert<"banned" extends keyof PublicProductUser ? true : false>
+type ConfiguredAdminRolePresent = Assert<"role" extends keyof ConfiguredUser ? true : false>
+type ConfiguredAdminBanPresent = Assert<"banned" extends keyof ConfiguredUser ? true : false>
 
 const nativeWithoutPlugins = betterAuth({ plugins: [] })
 const deesseWithoutPlugins = createDeesse({ database, auth: { plugins: [] } })
@@ -69,14 +91,19 @@ type JwtEndpointAbsentByDefault = AssertFalse<
 export type AuthInferenceAssertions = [
   NativeOrganizationFieldPresent,
   PublicOrganizationFieldPresent,
+  ConfiguredOrganizationFieldPresent,
   NativeAndPublicSessionMatch,
   NativeAndPublicUserMatch,
+  NativeAndConfiguredSessionMatch,
+  NativeAndConfiguredUserMatch,
   NativeAdminRolePresent,
   NativeAdminBanPresent,
   ScopedSessionAliasMatches,
   ScopedUserAliasMatches,
   ProductAdminRolePresent,
   ProductAdminBanPresent,
+  ConfiguredAdminRolePresent,
+  ConfiguredAdminBanPresent,
   EmptySessionMatchesNative,
   EmptyUserMatchesNative,
   OrganizationAbsentByDefault,
