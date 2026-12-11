@@ -164,8 +164,10 @@ export type ContributionOf<TPlugins extends readonly AnyPlugin[]> = TPlugins[num
   ? PluginOutputOf<TPlugin>
   : never
 
-export type PluginOutputOf<TPlugin> = TPlugin extends { definition: { handler: (...args: never[]) => infer TOutput } }
-  ? TOutput
+type HandlerOutput<THandler> = THandler extends (...args: infer _Args) => infer TOutput ? TOutput : never
+
+export type PluginOutputOf<TPlugin> = TPlugin extends { definition: { handler: infer THandler } }
+  ? HandlerOutput<THandler>
   : never
 
 type PluginId<TPlugins extends readonly AnyPlugin[]> = TPlugins[number]["id"]
@@ -206,6 +208,11 @@ export type AppAuthPlugin<TAuth extends BetterAuthOptions> = NonNullable<TAuth["
 type AuthOptionValue<TAuth, TKey extends PropertyKey> = TKey extends keyof TAuth
   ? Exclude<TAuth[TKey], undefined>
   : never
+type ConfiguredAuthPlugins<TAuth> = TAuth extends { plugins?: infer TConfiguredPlugins }
+  ? NonNullable<TConfiguredPlugins> extends readonly BetterAuthPlugin[]
+    ? [...NonNullable<TConfiguredPlugins>]
+    : []
+  : []
 export type PluginAuthServerPlugin<TPlugins extends readonly AnyPlugin[]> = ContributionOf<TPlugins> extends infer TContribution
   ? TContribution extends { auth: { serverPlugins: readonly (infer TPlugin)[] } } ? Extract<TPlugin, BetterAuthPlugin> : never
   : never
@@ -238,9 +245,7 @@ export type ComposedBetterAuthOptions<
     ...(AuthOptionValue<TAuth, "deviceAuthorization"> extends never ? [] : [ReturnType<typeof import("better-auth/plugins").deviceAuthorization>]),
     ...(AuthOptionValue<TAuth, "bearer"> extends never ? [] : [ReturnType<typeof import("better-auth/plugins").bearer>]),
     ...(AuthOptionValue<TAuth, "apiKey"> extends never ? [] : [AuthOptionValue<TAuth, "apiKey">]),
-    ...(AuthOptionValue<TAuth, "plugins"> extends infer TConfiguredPlugins
-      ? TConfiguredPlugins extends readonly BetterAuthPlugin[] ? [...TConfiguredPlugins] : []
-      : []),
+    ...ConfiguredAuthPlugins<TAuth>,
   ]
 }
 
@@ -286,8 +291,8 @@ export type DeesseConfig<
   plugins?: TPlugins
 }
 
-type PluginRouter<TPlugin> = TPlugin extends { definition: { handler: (...args: never[]) => infer TContribution } }
-  ? TContribution extends { api: { router: infer TRouter extends AnyRouter } } ? TRouter : never
+type PluginRouter<TPlugin> = PluginOutputOf<TPlugin> extends { api: { router: infer TRouter extends AnyRouter } }
+  ? TRouter
   : never
 
 export type PluginRouters<TPlugins extends readonly AnyPlugin[]> = {
