@@ -20,7 +20,10 @@ const errorCompatibility = os.middleware(async ({ next }) => {
     if (!is(cause, DeesseError)) throw cause
 
     const failure = failureDescriptorSchema.parse(cause.fields.failure)
-    const options: { message?: string; data?: Record<string, unknown> } = {}
+    const options: {
+      message?: string | undefined
+      data?: Record<string, unknown> | undefined
+    } = {}
     if (failure.safeMessage) options.message = failure.safeMessage
     if (Object.keys(failure.safeData).length) options.data = failure.safeData
     throw new ORPCError(categoryToOrpcCode[failure.category], {
@@ -30,4 +33,5 @@ const errorCompatibility = os.middleware(async ({ next }) => {
 })
 
 // Every procedure shares this one transport projection for Core errors.
-export const base = os.$context<BaseContext>().use(errorCompatibility)
+export const baseContext = os.$context<BaseContext>()
+export const base = baseContext.use(errorCompatibility)

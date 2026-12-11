@@ -11,7 +11,7 @@ import {
   slugifyOrganizationName,
 } from "@workspace/auth/organization/policy"
 
-import { base } from "../../base.js"
+import { base, baseContext } from "../../base.js"
 import { authGuard } from "../../middleware/auth-middleware.js"
 const organizationSummary = z.object({
   id: z.string(),
@@ -57,7 +57,7 @@ const invitationSummary = z.object({
 })
 
 /** OAuth identity is supplied only by the verified MCP request boundary. */
-const mcpOrganizationsGuard = base.use(async ({ context, next }) => {
+const mcpOrganizationsGuard = baseContext.middleware(async ({ context, next }) => {
   const identity = context.mcpIdentity
   if (!identity?.userId || !identity.scopes.includes("organizations:read")) {
     throw new ORPCError("FORBIDDEN")
