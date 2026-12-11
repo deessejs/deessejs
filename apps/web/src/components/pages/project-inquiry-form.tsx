@@ -3,20 +3,8 @@
 import { useRef, useState, type FormEvent } from "react"
 import { Controller, useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { z } from "zod"
-import {
-  PROJECT_INQUIRY_PROJECT_TYPES,
-  ProjectInquirySubmissionV1,
-} from "@workspace/contracts/v1"
 
 import { orpc } from "@/lib/orpc"
-import { Button } from "@workspace/ui/components/button"
-import {
-  DropdownMenu,
-  DropdownMenuCheckboxItem,
-  DropdownMenuContent,
-  DropdownMenuTrigger,
-} from "@workspace/ui/components/dropdown-menu"
 import {
   Field,
   FieldDescription,
@@ -25,45 +13,14 @@ import {
 } from "@workspace/ui/components/field"
 import { Input } from "@workspace/ui/components/input"
 import { Textarea } from "@workspace/ui/components/textarea"
-import { ChevronDown } from "lucide-react"
-
-const PROJECT_TYPE_LABELS: Record<
-  (typeof PROJECT_INQUIRY_PROJECT_TYPES)[number],
-  string
-> = {
-  mobile_app: "Mobile application",
-  saas: "SaaS product",
-  api: "API or backend",
-  package_sdk: "Package or SDK",
-  mcp_integration: "MCP integration",
-  other: "Other or not sure yet",
-}
-
-const projectInquiryFormSchema = ProjectInquirySubmissionV1.omit({
-  idempotencyKey: true,
-})
-type ProjectInquiryFormInput = z.input<typeof projectInquiryFormSchema>
-type ProjectInquiryFormOutput = z.output<typeof projectInquiryFormSchema>
-
-const EMPTY_VALUES: ProjectInquiryFormInput = {
-  fullName: "",
-  workEmail: "",
-  projectTypes: [],
-  message: "",
-  companyName: "",
-  companySize: "",
-  companyWebsite: "",
-}
-
-function toggleProjectType(
-  selectedTypes: ProjectInquiryFormOutput["projectTypes"],
-  type: ProjectInquiryFormOutput["projectTypes"][number],
-  checked: boolean | "indeterminate"
-) {
-  return checked
-    ? [...selectedTypes, type]
-    : selectedTypes.filter((selected) => selected !== type)
-}
+import {
+  EMPTY_VALUES,
+  projectInquiryFormSchema,
+  type ProjectInquiryFormInput,
+  type ProjectInquiryFormOutput,
+} from "./project-inquiry-form-schema"
+import { ProjectTypeSelector } from "./project-inquiry-project-type-selector"
+import { ProjectInquirySubmitFooter } from "./project-inquiry-submit-footer"
 
 export function ProjectInquiryForm({ idPrefix }: { idPrefix: string }) {
   const {
@@ -149,50 +106,13 @@ export function ProjectInquiryForm({ idPrefix }: { idPrefix: string }) {
           control={control}
           name="projectTypes"
           render={({ field }) => {
-            const selectedSummary = field.value
-              .map((type) => PROJECT_TYPE_LABELS[type])
-              .join(", ")
             return (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    id={`${idPrefix}-types-trigger`}
-                    type="button"
-                    variant="outline"
-                    className="w-full justify-between font-normal"
-                    aria-label={`What are you building? ${
-                      selectedSummary || "No project types selected"
-                    }`}
-                    aria-invalid={!!errors.projectTypes}
-                    aria-describedby={`${idPrefix}-types-error`}
-                  >
-                    <span className="truncate text-left">
-                      {selectedSummary || "Select project types"}
-                    </span>
-                    <ChevronDown aria-hidden="true" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent
-                  align="start"
-                  aria-label="Project types"
-                  className="max-h-64"
-                >
-                  {PROJECT_INQUIRY_PROJECT_TYPES.map((type) => (
-                    <DropdownMenuCheckboxItem
-                      key={type}
-                      checked={field.value.includes(type)}
-                      onSelect={(event) => event.preventDefault()}
-                      onCheckedChange={(checked) =>
-                        field.onChange(
-                          toggleProjectType(field.value, type, checked)
-                        )
-                      }
-                    >
-                      {PROJECT_TYPE_LABELS[type]}
-                    </DropdownMenuCheckboxItem>
-                  ))}
-                </DropdownMenuContent>
-              </DropdownMenu>
+              <ProjectTypeSelector
+                idPrefix={idPrefix}
+                value={field.value}
+                invalid={!!errors.projectTypes}
+                onChange={field.onChange}
+              />
             )
           }}
         />
@@ -252,29 +172,7 @@ export function ProjectInquiryForm({ idPrefix }: { idPrefix: string }) {
         />
         <FieldError errors={[errors.companyWebsite]} />
       </Field>
-      <div className="flex flex-col items-start gap-3 pt-1 sm:flex-row sm:items-center sm:justify-between">
-        <p
-          role="status"
-          aria-live="polite"
-          className={
-            state.kind === "error"
-              ? "text-copy-13 text-destructive"
-              : "text-copy-13 text-muted-foreground"
-          }
-        >
-          {state.message || "We will follow up in a few days."}
-        </p>
-        <Button
-          type="submit"
-          disabled={isSubmitting || state.kind === "success"}
-        >
-          {isSubmitting
-            ? "Submitting…"
-            : state.kind === "success"
-              ? "Inquiry sent"
-              : "Send inquiry"}
-        </Button>
-      </div>
+      <ProjectInquirySubmitFooter state={state} isSubmitting={isSubmitting} />
     </form>
   )
 }

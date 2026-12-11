@@ -7,31 +7,55 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-const { selectMock, releaseSummariesMock } = vi.hoisted(() => ({
-  selectMock: vi.fn(),
+const {
+  listPlatformMock,
+  getPlatformMock,
+  resolvePlatformMock,
+  listCommunityMock,
+  getCommunityMock,
+  resolveCommunityMock,
+  releaseSummariesMock,
+} = vi.hoisted(() => ({
+  listPlatformMock: vi.fn(),
+  getPlatformMock: vi.fn(),
+  resolvePlatformMock: vi.fn(),
+  listCommunityMock: vi.fn(),
+  getCommunityMock: vi.fn(),
+  resolveCommunityMock: vi.fn(),
   releaseSummariesMock: vi.fn(),
 }))
 
-vi.mock("../../src/core/organization/entitlement.js", () => ({
+vi.mock("../../src/orpc/organization-entitlement.js", () => ({
   callerHasActiveOrganizationPro: vi.fn().mockResolvedValue(true),
-}))
-
-vi.mock("@workspace/database", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@workspace/database")>()
-  return { ...actual, db: { select: selectMock } }
-})
-vi.mock("../../src/core/managed-releases/template-previews.js", () => ({
-  getManagedTemplateReleaseSummaries: releaseSummariesMock,
 }))
 
 import { call } from "@orpc/server"
 import { appRouter } from "../../src/orpc/index.js"
+import { testCoreClient } from "../fixtures/core-client.js"
+
+const core = {
+  ...testCoreClient,
+  managedReleases: {
+    ...testCoreClient.managedReleases,
+    getManagedTemplateReleaseSummaries: releaseSummariesMock,
+  },
+  templates: {
+    ...testCoreClient.templates,
+    listPlatformTemplateCatalog: listPlatformMock,
+    getPlatformTemplateCatalog: getPlatformMock,
+    resolvePlatformTemplateCatalog: resolvePlatformMock,
+    listCommunityTemplateCatalog: listCommunityMock,
+    getCommunityTemplateCatalog: getCommunityMock,
+    resolveCommunityTemplateCatalog: resolveCommunityMock,
+  },
+}
 
 const context = {
   headers: new Headers(),
   user: null,
   session: null,
   requestId: "test-request-id",
+  core,
 }
 
 const templateRow = {
@@ -56,37 +80,24 @@ const templateRow = {
 }
 
 const mockQuery = (...resultSets: unknown[][]) => {
-  selectMock.mockReset()
-  let lastQuery: ReturnType<typeof createQuery> | undefined
-  for (const rows of resultSets) {
-    const query = createQuery()
-    query.orderBy.mockResolvedValue(rows)
-    query.limit.mockResolvedValue(rows)
-    query.where.mockReturnValue(query)
-    selectMock.mockReturnValueOnce(query)
-    lastQuery = query
-  }
-  if (lastQuery) selectMock.mockReturnValue(lastQuery)
-}
-
-function createQuery() {
-  const query = {
-    from: vi.fn(),
-    innerJoin: vi.fn(),
-    leftJoin: vi.fn(),
-    orderBy: vi.fn(),
-    where: vi.fn(),
-    limit: vi.fn(),
-  }
-  query.from.mockReturnValue(query)
-  query.innerJoin.mockReturnValue(query)
-  query.leftJoin.mockReturnValue(query)
-  query.where.mockReturnValue(query)
-  return query
+  const rows = resultSets[0] ?? []
+  const row = rows[0] ?? null
+  listPlatformMock.mockResolvedValue(rows)
+  getPlatformMock.mockResolvedValue(row)
+  resolvePlatformMock.mockResolvedValue(row)
+  listCommunityMock.mockResolvedValue(rows)
+  getCommunityMock.mockResolvedValue(row)
+  resolveCommunityMock.mockResolvedValue(row)
 }
 
 beforeEach(() => {
   vi.clearAllMocks()
+  listPlatformMock.mockResolvedValue([])
+  getPlatformMock.mockResolvedValue(null)
+  resolvePlatformMock.mockResolvedValue(null)
+  listCommunityMock.mockResolvedValue([])
+  getCommunityMock.mockResolvedValue(null)
+  resolveCommunityMock.mockResolvedValue(null)
   releaseSummariesMock.mockResolvedValue(new Map())
 })
 
@@ -96,9 +107,6 @@ describe("templates.list", () => {
 
     const result = await call(appRouter.templates.list, undefined, { context })
 
-    expect(selectMock).toHaveBeenCalledWith(
-      expect.not.objectContaining({ readme: expect.anything() })
-    )
     expect(result.templates[0]).not.toHaveProperty("requiresManaged")
     expect(result).toEqual({
       templates: [
@@ -222,9 +230,6 @@ describe("templates.detail", () => {
         { context }
       )
     ).not.toHaveProperty("requiresManaged")
-    expect(selectMock).toHaveBeenCalledWith(
-      expect.objectContaining({ readme: expect.anything() })
-    )
   })
 
   it("marks an entitled paid template as requiring managed resolution", async () => {
@@ -307,9 +312,6 @@ describe("templates.community public list and detail", () => {
       community: true,
     })
     expect(list.templates[0]).not.toHaveProperty("readme")
-    expect(selectMock).toHaveBeenCalledWith(
-      expect.not.objectContaining({ readme: expect.anything() })
-    )
     mockQuery([publication])
     const detail = await call(
       appRouter.templates.community.detail,

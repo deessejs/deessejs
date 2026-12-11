@@ -9,11 +9,12 @@ import { join } from "node:path"
 import { Readable } from "node:stream"
 import { c } from "tar"
 import { call } from "@orpc/server"
+import { createCoreClient } from "@workspace/core/client"
 import { eq } from "drizzle-orm"
 import { afterEach, describe, expect, inject, it } from "vitest"
 import { blockPublications, db, managedReleases, member, organization, organizationProSeat, subscription, templates, user } from "@workspace/database"
 import type { ObjectStorage } from "@workspace/storage"
-import { setManagedReleaseStorageForTests } from "../../../src/core/managed-releases/storage.js"
+import { setManagedReleaseStorageForTests } from "@workspace/core/managed-releases/storage"
 import { appRouter } from "../../../src/orpc/index.js"
 import { api } from "../../../src/index.js"
 
@@ -86,7 +87,7 @@ describe("managed release resolution", () => {
         async headObject(key) { const bytes = objects.get(key); return { contentLength: bytes?.byteLength } },
         async putObject({ key, body }) { objects.set(key, typeof body === "string" ? new TextEncoder().encode(body) : body instanceof Uint8Array ? new Uint8Array(body) : new Uint8Array()) },
       }
-      const context = { headers: new Headers(), user: { id: userId, role: "admin" }, session: { activeOrganizationId: null }, requestId: "managed-release-e2e" } as never
+      const context = { headers: new Headers(), user: { id: userId, role: "admin" }, session: { activeOrganizationId: null }, requestId: "managed-release-e2e", core: createCoreClient() } as never
       try {
         await db.insert(user).values({ id: userId, name: userId, email: `${userId}@example.test`, emailVerified: true, role: "admin" })
         templateId = (await call(appRouter.admin.templates.create, { sourceType: "managed", slug, name: slug, category: "saas", labels: [] }, { context })).id
@@ -160,7 +161,7 @@ describe("managed release resolution", () => {
       const blockReleaseId = randomUUID()
       const slug = `private-${suffix.slice(0, 8)}`
       const blockSlug = `private-block-${suffix.slice(0, 8)}`
-      const contextFor = (id: string) => ({ headers: new Headers(), user: { id }, session: { activeOrganizationId: orgId }, requestId: "managed-private-test" }) as never
+      const contextFor = (id: string) => ({ headers: new Headers(), user: { id }, session: { activeOrganizationId: orgId }, requestId: "managed-private-test", core: createCoreClient() }) as never
       await db.insert(user).values([
         { id: memberId, name: memberId, email: `${memberId}@example.test`, emailVerified: true },
         { id: noSeatUserId, name: noSeatUserId, email: `${noSeatUserId}@example.test`, emailVerified: true },
@@ -180,7 +181,7 @@ describe("managed release resolution", () => {
       setManagedReleaseStorageForTests({ staging: fakeStore, sealed: fakeStore })
       try {
         const input = { kind: "template" as const, slug, organizationSlug: orgSlug }
-        const publicContext = { headers: new Headers(), user: null, session: null, requestId: "managed-private-public-catalog-test" } as never
+      const publicContext = { headers: new Headers(), user: null, session: null, requestId: "managed-private-public-catalog-test", core: createCoreClient() } as never
         const publicCatalog = await call(appRouter.templates.list, undefined, { context: publicContext })
         expect(publicCatalog.templates.some((template) => template.slug === slug)).toBe(false)
         await expect(call(appRouter.templates.detail, { slug }, { context: publicContext })).resolves.toBeNull()
@@ -204,7 +205,7 @@ describe("managed release resolution", () => {
         expect(upload.alreadyPublished).toBe(false)
         await expect(call(appRouter.managedReleases.begin, { kind: "block", slug: blockSlug, destination: orgSlug, version: "1.1.0", digest: "e".repeat(64), descriptorDigest: "f".repeat(64), archiveSize: 10, idempotencyKey: randomUUID() }, { context: contextFor(outsiderId) })).rejects.toMatchObject({ code: "NOT_FOUND" })
         await expect(call(appRouter.managedReleases.begin, { kind: "block", slug: blockSlug, destination: orgSlug, version: "1.1.0", digest: "e".repeat(64), descriptorDigest: "f".repeat(64), archiveSize: 10, idempotencyKey: randomUUID() }, { context: contextFor(noSeatUserId) })).rejects.toMatchObject({ code: "FORBIDDEN" })
-        const anonymousList = await call(appRouter.managedReleases.list, {}, { context: { headers: new Headers(), user: null, session: null, requestId: "managed-private-list" } as never })
+        const anonymousList = await call(appRouter.managedReleases.list, {}, { context: { headers: new Headers(), user: null, session: null, requestId: "managed-private-list", core: createCoreClient() } as never })
         expect(anonymousList.releases.some((release) => release.slug === slug)).toBe(false)
       } finally {
         setManagedReleaseStorageForTests(undefined)
@@ -229,7 +230,7 @@ describe("managed release resolution", () => {
       const slug = `protected-${suffix.slice(0, 8)}`
       await db.insert(user).values({ id: userId, name: userId, email: `${userId}@example.test`, emailVerified: true })
       await db.insert(templates).values({ id: templateId, slug, ownerType: "platform", name: slug, owner: "deessejs", repo: slug, category: "saas", access: "paid" })
-      const context = { headers: new Headers(), user: { id: userId }, session: { activeOrganizationId: null }, requestId: "managed-protected-test" } as never
+      const context = { headers: new Headers(), user: { id: userId }, session: { activeOrganizationId: null }, requestId: "managed-protected-test", core: createCoreClient() } as never
       try {
         await expect(call(appRouter.managedReleases.resolve, { kind: "template", slug }, { context })).rejects.toMatchObject({ code: "FORBIDDEN" })
       } finally {

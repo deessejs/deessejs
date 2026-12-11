@@ -1,0 +1,17 @@
+---
+title: Introduction
+description: Package project files and supported setup edits in a versioned DeesseJS block.
+---
+
+A versioned `deesse-block.json` manifest and its source files form a block. The manifest declares output packages, file mappings, environment variables, manual steps, and supported integrations. The CLI validates the descriptor, previews a plan, copies files, and applies those integrations.
+
+Choose a [plugin](/docs/framework/plugins) for reusable behavior inside a `createDeesse` runtime. Choose a Block to distribute files and project setup to a consumer repository. A Block can install and register a plugin. You can also use either one on its own.
+
+## Block guides
+
+- [Create and check a block](./create): use the first-party `upstash-redis` block to author a manifest and check its source.
+- [Install and integrate a block](./install): preview and apply a block, then understand its optional plugin, Admin page, and CSS edits.
+
+## What installation does
+
+The CLI copies declared files, adds requested package dependencies and workspace references, records the installed block, and applies supported manifest operations. It doesn't execute arbitrary scripts, provision provider accounts, store secret values, or update an installed block. See the [CLI block guide](/docs/cli-blocks) for block inspection commands.

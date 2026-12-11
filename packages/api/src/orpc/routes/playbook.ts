@@ -1,12 +1,11 @@
 import { ORPCError } from "@orpc/server"
-import { eq, desc } from "drizzle-orm"
 import { z } from "zod"
 import { serverEnv } from "@workspace/env/server"
-import { db, playbookSignups } from "@workspace/database"
+import type { CoreClient } from "@workspace/core/client"
 import { mailer, subscribeToPlaybookUpdates, templates } from "@workspace/email"
 import { base } from "../base.js"
 import { logger } from "../../constants/logger.js"
-import { adminProcedure } from "../admin-middleware.js"
+import { adminProcedure } from "../middleware/admin-middleware.js"
 import {
   checkEmailDedup,
   checkIpLimit,
@@ -69,14 +68,11 @@ export const signup = base
 
     let signupId: string | undefined
     try {
-      const [created] = await db
-        .insert(playbookSignups)
-        .values({
-          email,
-          requestId,
-          consentMarketing: input.consentMarketing ?? null,
-        })
-        .returning({ id: playbookSignups.id })
+      const created = await context.core.playbook.recordPlaybookSignup({
+        email,
+        requestId,
+        consentMarketing: input.consentMarketing ?? null,
+      })
       signupId = created?.id
       if (!signupId) {
         logger.warn("playbook_signup_history_unavailable", {
@@ -114,14 +110,26 @@ export const signup = base
         ...(signupId ? { idempotencyKey: `playbook-pdf/${signupId}` } : {}),
       })
     } catch {
-      await updateSendOutcome(signupId, "unknown", null, requestId)
+      await updateSendOutcome(
+        context.core,
+        signupId,
+        "unknown",
+        null,
+        requestId
+      )
       logger.warn("playbook_email_send_unknown", { requestId })
       throw new ORPCError("EMAIL_SEND_FAILED", { status: 502 })
     }
 
     if ("error" in sendResult) {
       const outcome = sendResult.outcome === "unknown" ? "unknown" : "failed"
-      await updateSendOutcome(signupId, outcome, null, requestId)
+      await updateSendOutcome(
+        context.core,
+        signupId,
+        outcome,
+        null,
+        requestId
+      )
       if (outcome === "unknown") {
         logger.warn("playbook_email_send_unknown", { requestId })
         throw new ORPCError("EMAIL_SEND_FAILED", { status: 502 })
@@ -135,6 +143,7 @@ export const signup = base
     }
 
     await updateSendOutcome(
+      context.core,
       signupId,
       "accepted",
       sendResult.providerId ?? null,
@@ -144,6 +153,7 @@ export const signup = base
   })
 
 async function updateSendOutcome(
+  core: CoreClient,
   id: string | undefined,
   outcome: "accepted" | "failed" | "unknown",
   providerEmailId: string | null,
@@ -151,10 +161,11 @@ async function updateSendOutcome(
 ) {
   if (!id) return
   try {
-    await db
-      .update(playbookSignups)
-      .set({ emailStatus: outcome, providerEmailId })
-      .where(eq(playbookSignups.id, id))
+    await core.playbook.recordPlaybookEmailOutcome({
+      id,
+      emailStatus: outcome,
+      providerEmailId,
+    })
   } catch {
     logger.warn("playbook_signup_outcome_update_failed", {
       requestId,
@@ -186,21 +197,8 @@ const signupList = adminProcedure
       nextOffset: z.number().int().nullable(),
     })
   )
-  .handler(async ({ input }) => {
-    const rows = await db
-      .select({
-        id: playbookSignups.id,
-        email: playbookSignups.email,
-        submittedAt: playbookSignups.submittedAt,
-        requestId: playbookSignups.requestId,
-        consentMarketing: playbookSignups.consentMarketing,
-        emailStatus: playbookSignups.emailStatus,
-        providerEmailId: playbookSignups.providerEmailId,
-      })
-      .from(playbookSignups)
-      .orderBy(desc(playbookSignups.submittedAt), desc(playbookSignups.id))
-      .limit(input.limit + 1)
-      .offset(input.offset)
+  .handler(async ({ input, context }) => {
+    const rows = await context.core.playbook.listPlaybookSignups(input)
     const hasMore = rows.length > input.limit
     return {
       signups: (hasMore ? rows.slice(0, input.limit) : rows).map((row) => ({

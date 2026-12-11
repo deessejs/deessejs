@@ -1,0 +1,6 @@
+{
+  "title": "Blocks",
+  "icon": "Puzzle",
+  "pagesIndex": "index",
+  "pages": ["index", "create", "install"]
+}

@@ -30,6 +30,11 @@
       "import": "./dist/cn.js",
       "default": "./dist/cn.js"
     },
+    "./preview-adapters/button": {
+      "types": "./dist/button-preview.d.ts",
+      "import": "./dist/button-preview.js",
+      "default": "./dist/button-preview.js"
+    },
     "./tailwind.css": "./tailwind.css"
   },
   "scripts": {

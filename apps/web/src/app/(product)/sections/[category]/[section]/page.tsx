@@ -10,6 +10,16 @@ import {
   getSection,
 } from "@/components/catalog/sections/catalogue"
 import { getSectionSnippet } from "@/components/catalog/sections/snippets"
+import {
+  getPublishedDesignSystemItem,
+  getDesignSystemCategory,
+} from "@/lib/published-design-system"
+import {
+  PublishedDesignSystemDetail,
+  PublishedDesignSystemHeader,
+} from "@/components/catalog/published-design-system"
+
+export const dynamic = "force-dynamic"
 
 const SECTIONS_REPO_URL = "https://github.com/deessejs/deessejs"
 
@@ -33,19 +43,26 @@ export function generateStaticParams(): Array<Params> {
   return getAllSectionParams()
 }
 
-export function generateMetadata({
+export async function generateMetadata({
   params,
 }: {
   params: Promise<Params>
 }): Promise<Metadata> {
-  return params.then(({ section }) => {
-    const match = getSection(section)
-    if (!match) return { title: "Section not found" }
+  const { category, section } = await params
+  const match = getSection(section)
+  if (match) {
     return {
-      title: `${match.name} — Sections`,
+      title: `${match.name} | Sections`,
       description: match.description,
     }
-  })
+  }
+  const item = await getPublishedDesignSystemItem("section", section)
+  if (!item || getDesignSystemCategory(item) !== category)
+    return { title: "Section not found" }
+  return {
+    title: `${item.title} | Sections`,
+    description: item.description,
+  }
 }
 
 export default async function SectionRoute({
@@ -55,6 +72,16 @@ export default async function SectionRoute({
 }) {
   const { category, section } = await params
   const match = getSection(section)
+  if (!match) {
+    const item = await getPublishedDesignSystemItem("section", section)
+    if (!item || getDesignSystemCategory(item) !== category) notFound()
+    return (
+      <>
+        <PublishedDesignSystemHeader category={category} item={item} />
+        <PublishedDesignSystemDetail item={item} />
+      </>
+    )
+  }
   // Either the slug is unknown, or the (category, section) pair
   // does not match the catalogue. Both → 404.
   if (!match || match.category !== category) notFound()

@@ -10,8 +10,9 @@ import { call } from "@orpc/server"
 import { db, managedDatabaseAudit, managedDatabaseCredential, managedDatabaseOperation, managedDatabaseResource } from "@workspace/database"
 import { githubProject, member, organization, user } from "@workspace/database/schema"
 import { appRouter } from "../../../src/orpc/index.js"
-import { encryptDatabaseUri } from "../../../src/core/managed-databases/secrets.js"
-import { NeonApiError } from "../../../src/core/managed-databases/neon.js"
+import { createCoreClient } from "@workspace/core/client"
+import { encryptDatabaseUri } from "@workspace/core/managed-databases"
+import { NeonApiError } from "@workspace/core/managed-databases"
 import { serverEnv } from "@workspace/env/server"
 
 const provider = vi.hoisted(() => ({
@@ -36,14 +37,25 @@ vi.mock("@workspace/env/server", async (importOriginal) => {
   }
 })
 
-vi.mock("../../../src/core/managed-databases/neon.js", async (importOriginal) => {
-  const original = await importOriginal<typeof import("../../../src/core/managed-databases/neon.js")>()
+vi.mock("@workspace/core/managed-databases", async (importOriginal) => {
+  const original = await importOriginal<typeof import("@workspace/core/managed-databases")>()
   return {
     ...original,
     neonProjectExists: (...args: Parameters<typeof original.neonProjectExists>) => provider.exists(...args),
     recoverNeonProject: (...args: Parameters<typeof original.recoverNeonProject>) => provider.recover(...args),
     listNeonBranchIds: (...args: Parameters<typeof original.listNeonBranchIds>) => provider.listBranches(...args),
     deleteNeonProject: (...args: Parameters<typeof original.deleteNeonProject>) => provider.delete(...args),
+    listDatabaseSchemas: (...args: Parameters<typeof original.listDatabaseSchemas>) => provider.verify(...args),
+  }
+})
+
+vi.mock("../../../../core/dist/managed-databases/neon.js", async (importOriginal) => {
+  const original = await importOriginal<typeof import("../../../../core/dist/managed-databases/neon.js")>()
+  return {
+    ...original,
+    neonProjectExists: (...args: Parameters<typeof original.neonProjectExists>) => provider.exists(...args),
+    recoverNeonProject: (...args: Parameters<typeof original.recoverNeonProject>) => provider.recover(...args),
+    listNeonBranchIds: (...args: Parameters<typeof original.listNeonBranchIds>) => provider.listBranches(...args),
     listDatabaseSchemas: (...args: Parameters<typeof original.listDatabaseSchemas>) => provider.verify(...args),
   }
 })
@@ -506,6 +518,7 @@ async function createFixture(input: { recoveryExpiresAt?: Date } = {}) {
       user: { id: userId },
       session: { activeOrganizationId: organizationId },
       requestId: "managed-database-restore-test",
+      core: createCoreClient(),
     } as never,
     async cleanup() {
       await db.delete(managedDatabaseResource).where(eq(managedDatabaseResource.id, databaseId))

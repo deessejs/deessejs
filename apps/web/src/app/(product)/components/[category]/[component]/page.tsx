@@ -9,6 +9,16 @@ import {
 } from "@/components/catalog/components/catalogue"
 import { getCategory } from "@/components/catalog/components/categories"
 import { getComponentSnippet } from "@/components/catalog/components/snippets"
+import {
+  getPublishedDesignSystemItem,
+  getDesignSystemCategory,
+} from "@/lib/published-design-system"
+import {
+  PublishedDesignSystemDetail,
+  PublishedDesignSystemHeader,
+} from "@/components/catalog/published-design-system"
+
+export const dynamic = "force-dynamic"
 
 const COMPONENTS_REPO_URL =
   "https://github.com/deessejs/deessejs/tree/main/packages/ui/src/components"
@@ -36,19 +46,26 @@ export function generateStaticParams(): Array<Params> {
   return getAllComponentParams()
 }
 
-export function generateMetadata({
+export async function generateMetadata({
   params,
 }: {
   params: Promise<Params>
 }): Promise<Metadata> {
-  return params.then(({ component }) => {
-    const match = getComponent(component)
-    if (!match) return { title: "Component not found" }
+  const { category, component } = await params
+  const match = getComponent(component)
+  if (match) {
     return {
-      title: `${match.name} — Components`,
+      title: `${match.name} | Components`,
       description: match.description,
     }
-  })
+  }
+  const item = await getPublishedDesignSystemItem("component", component)
+  if (!item || getDesignSystemCategory(item) !== category)
+    return { title: "Component not found" }
+  return {
+    title: `${item.title} | Components`,
+    description: item.description,
+  }
 }
 
 export default async function ComponentRoute({
@@ -58,6 +75,16 @@ export default async function ComponentRoute({
 }) {
   const { category, component } = await params
   const match = getComponent(component)
+  if (!match) {
+    const item = await getPublishedDesignSystemItem("component", component)
+    if (!item || getDesignSystemCategory(item) !== category) notFound()
+    return (
+      <>
+        <PublishedDesignSystemHeader category={category} item={item} />
+        <PublishedDesignSystemDetail item={item} />
+      </>
+    )
+  }
   // Either the slug is unknown, or the (category, component) pair
   // does not match the catalogue. Both → 404.
   if (!match || match.category !== category) notFound()

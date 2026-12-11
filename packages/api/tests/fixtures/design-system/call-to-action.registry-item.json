@@ -1,0 +1,18 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "call-to-action",
+  "type": "registry:component",
+  "title": "Call to action",
+  "description": "A simple composition with the built-in shadcn Button.",
+  "dependencies": [],
+  "registryDependencies": ["button"],
+  "categories": ["marketing"],
+  "files": [
+    {
+      "path": "registry/default/call-to-action/index.tsx",
+      "type": "registry:component",
+      "target": "@components/call-to-action.tsx",
+      "content": "import { Button } from \"@/components/ui/button\"\n\nexport function CallToAction() {\n  return <section><h2>Start building</h2><Button variant=\"outline\">Explore templates</Button></section>\n}\n"
+    }
+  ]
+}

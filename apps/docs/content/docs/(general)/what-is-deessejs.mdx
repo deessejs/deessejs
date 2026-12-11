@@ -1,0 +1,57 @@
+---
+title: What DeesseJS offers
+description: A short orientation.
+icon: CircleQuestionMark
+---
+
+DeesseJS provides a **template registry and starter framework** for teams shipping production-ready apps across web, mobile, edge, and AI. Its curated starters share cross-cutting contracts. DeesseJS doesn't provide a SaaS product, a database mapping library, or a UI library.
+
+## Two Ideas: Surfaces and Contracts
+
+Every DeesseJS template has two defining axes.
+
+A surface describes a template's target platform.
+
+- Web (Next.js, Astro)
+- Mobile (Expo, React Native)
+- Edge (Cloudflare Workers, Vercel Edge)
+- AI agents (Vercel eve, OpenAI-compatible runtimes)
+- Desktop (Electron, Tauri)
+
+Contracts cover needs shared across each app.
+
+- Auth (Better Auth with email + GitHub OAuth + device flow)
+- Database (drizzle for Postgres)
+- Email (Resend in prod, console in dev)
+- Storage (S3-compatible)
+- Cookies (General Data Protection Regulation (GDPR) consent banner and Zustand store)
+
+Each template combines one **surface** with the contracts it implements. For example, `next-app-starter` combines `web` with `{auth, database, email, cookies}`, while `expo-starter` combines `mobile` with `{auth, database}`. Contract availability varies by template. This repository provides no shared Stripe payments implementation.
+
+## DeesseJS at a glance
+
+- A **public registry** of templates you can browse in the CLI and on the web.
+- A **published CLI** (`@deessejs/cli`) for scaffolding, browsing, and signing in.
+- A **monorepo of contracts**: auth, database, and email packages that version, test, and share across every starter.
+- A **device-flow authentication** path that connects the CLI to a web session without storing a password.
+
+## What DeesseJS lacks
+
+- **No bundled framework.** DeesseJS templates use Next.js, Expo, Astro, and similar runtimes. Choose the framework that fits your target surface.
+- **No hosting platform.** Templates create project files locally. Deploy them wherever you choose.
+- **No database or UI library.** Templates can include third-party dependencies such as drizzle, Tailwind, shadcn/ui, and Better Auth.
+- **No lock-in.** Projects created from templates don't depend on DeesseJS services at runtime. Fork a template repository and continue independently.
+
+## Where to go next
+
+<Cards>
+  <Card title="Start a project" href="/docs">
+    Choose a template and scaffold it with the DeesseJS CLI.
+  </Card>
+  <Card title="Explore the CLI" href="/docs/cli-introduction">
+    Install the CLI and learn its registry, project, and account workflows.
+  </Card>
+  <Card title="Compare alternatives" href="/docs/comparisons">
+    See how DeesseJS differs from other starters and frameworks.
+  </Card>
+</Cards>

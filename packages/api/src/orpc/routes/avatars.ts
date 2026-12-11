@@ -7,18 +7,19 @@ import {
   AvatarUploadResponseV1,
 } from "@workspace/contracts/v1"
 import { hasManagingRole } from "@workspace/auth/organization/roles"
+import { getAvatarStorage } from "@workspace/core/avatars/storage"
+import { API_BASE_PATH } from "../../constants/base-path.js"
 import { base } from "../base.js"
-import { authGuard } from "../auth-middleware.js"
-import { findOrganizationForMember } from "../../core/organization/membership.js"
-import {
-  completeAvatarUpload,
-  createAvatarUpload,
-  getOrganizationAvatar,
-  getUserAvatar,
-  removeOrganizationAvatar,
-  removeUserAvatar,
-} from "../../core/avatars/lifecycle.js"
+import { authGuard } from "../middleware/auth-middleware.js"
 import { z } from "zod"
+
+const avatarImageUrl = (objectId: string) =>
+  `${API_BASE_PATH}/images/${objectId}`
+
+const toAvatarResponse = (avatar: { objectId: string | null }) => ({
+  imageUrl:
+    avatar.objectId === null ? null : avatarImageUrl(avatar.objectId),
+})
 
 const avatarErrors = {
   AVATAR_ACCESS_DENIED: { status: 403, message: "Avatar access denied." },
@@ -57,7 +58,9 @@ const get = base
   .errors(avatarErrors)
   .use(authGuard)
   .output(avatarOutput)
-  .handler(({ context }) => getUserAvatar(context.user.id))
+  .handler(async ({ context }) =>
+    toAvatarResponse(await context.core.avatars.getUserAvatar(context.user.id))
+  )
 
 const createUpload = base
   .input(uploadInput)
@@ -66,10 +69,11 @@ const createUpload = base
   .output(uploadOutput)
   .handler(async ({ context, input, errors }) => {
     try {
-      return await createAvatarUpload(
+      return await context.core.avatars.createAvatarUpload(
         { kind: "user", userId: context.user.id },
         input.contentType,
-        input.byteSize
+        input.byteSize,
+        getAvatarStorage
       )
     } catch (error) {
       return rethrowAvatarError(error, errors)
@@ -83,10 +87,12 @@ const complete = base
   .output(AvatarCompleteResponseV1)
   .handler(async ({ context, input, errors }) => {
     try {
-      return await completeAvatarUpload(
+      const avatar = await context.core.avatars.completeAvatarUpload(
         { kind: "user", userId: context.user.id },
-        input.uploadId
+        input.uploadId,
+        getAvatarStorage
       )
+      return { imageUrl: avatarImageUrl(avatar.objectId) }
     } catch (error) {
       return rethrowAvatarError(error, errors)
     }
@@ -96,7 +102,9 @@ const remove = base
   .errors(avatarErrors)
   .use(authGuard)
   .output(AvatarRemoveResponseV1)
-  .handler(({ context }) => removeUserAvatar(context.user.id))
+.handler(({ context }) =>
+  context.core.avatars.removeUserAvatar(context.user.id)
+)
 
 const organizationGet = base
   .input(z.object({ slug: z.string().min(1) }))
@@ -104,12 +112,14 @@ const organizationGet = base
   .use(authGuard)
   .output(avatarOutput)
   .handler(async ({ context, input, errors }) => {
-    const organization = await findOrganizationForMember(
-      context.user.id,
-      input.slug
-    )
+    const organization = await context.core.organization.findForMember({
+      userId: context.user.id,
+      slug: input.slug,
+    })
     if (!organization) throw errors.AVATAR_ACCESS_DENIED()
-    return getOrganizationAvatar(organization.id)
+    return toAvatarResponse(
+      await context.core.avatars.getOrganizationAvatar(organization.id)
+    )
   })
 
 const organizationCreateUpload = base
@@ -118,22 +128,23 @@ const organizationCreateUpload = base
   .use(authGuard)
   .output(uploadOutput)
   .handler(async ({ context, input, errors }) => {
-    const organization = await findOrganizationForMember(
-      context.user.id,
-      input.slug
-    )
+    const organization = await context.core.organization.findForMember({
+      userId: context.user.id,
+      slug: input.slug,
+    })
     if (!organization || !hasManagingRole(organization.role)) {
       throw errors.AVATAR_ACCESS_DENIED()
     }
     try {
-      return await createAvatarUpload(
+      return await context.core.avatars.createAvatarUpload(
         {
           kind: "organization",
           organizationId: organization.id,
           userId: context.user.id,
         },
         input.contentType,
-        input.byteSize
+        input.byteSize,
+        getAvatarStorage
       )
     } catch (error) {
       return rethrowAvatarError(error, errors)
@@ -148,22 +159,24 @@ const organizationComplete = base
   .use(authGuard)
   .output(AvatarCompleteResponseV1)
   .handler(async ({ context, input, errors }) => {
-    const organization = await findOrganizationForMember(
-      context.user.id,
-      input.slug
-    )
+    const organization = await context.core.organization.findForMember({
+      userId: context.user.id,
+      slug: input.slug,
+    })
     if (!organization || !hasManagingRole(organization.role)) {
       throw errors.AVATAR_ACCESS_DENIED()
     }
     try {
-      return await completeAvatarUpload(
+      const avatar = await context.core.avatars.completeAvatarUpload(
         {
           kind: "organization",
           organizationId: organization.id,
           userId: context.user.id,
         },
-        input.uploadId
+        input.uploadId,
+        getAvatarStorage
       )
+      return { imageUrl: avatarImageUrl(avatar.objectId) }
     } catch (error) {
       return rethrowAvatarError(error, errors)
     }
@@ -175,14 +188,14 @@ const organizationRemove = base
   .use(authGuard)
   .output(AvatarRemoveResponseV1)
   .handler(async ({ context, input, errors }) => {
-    const organization = await findOrganizationForMember(
-      context.user.id,
-      input.slug
-    )
+    const organization = await context.core.organization.findForMember({
+      userId: context.user.id,
+      slug: input.slug,
+    })
     if (!organization || !hasManagingRole(organization.role)) {
       throw errors.AVATAR_ACCESS_DENIED()
     }
-    return removeOrganizationAvatar(organization.id)
+    return context.core.avatars.removeOrganizationAvatar(organization.id)
   })
 
 export const profileAvatarRouter = { get, createUpload, complete, remove }

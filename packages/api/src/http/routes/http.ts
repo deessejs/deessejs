@@ -1,83 +1,20 @@
-import { sql } from "drizzle-orm"
-import { and, eq } from "drizzle-orm"
 import { timingSafeEqual } from "node:crypto"
 import { Readable } from "node:stream"
 import { auth } from "@workspace/auth"
-import { db } from "@workspace/database"
-import {
-  member,
-  organizationAvatars,
-  storageObjects,
-  userAvatars,
-} from "@workspace/database/schema"
 import { serverEnv } from "@workspace/env/server"
-import { alias } from "drizzle-orm/pg-core"
 import projectSchema from "@workspace/registry/schema/project/v1.json"
 import type { Context, Hono } from "hono"
 import { VERSION, MIN_SUPPORTED_VERSION } from "../../constants/version.js"
 import type { ApiEnv } from "../env.js"
+import type { CoreClient } from "@workspace/core/client"
 import { rateLimit } from "../middleware/rate-limit.js"
 import { mountGitHubAppSetup } from "./github-app.js"
-import { cleanupAvatars } from "../../core/avatars/lifecycle.js"
-import { getAvatarStorage } from "../../core/avatars/storage.js"
-import {
-  templatePublications,
-  templateRepositorySnapshots,
-  templates,
-} from "@workspace/database/schema"
-import { user } from "@workspace/database/schema"
-import { cleanupTemplateImageUploads } from "../../core/templates/images.js"
-import { cleanupExpiredManagedReleaseUploads } from "../../core/managed-releases/lifecycle.js"
+import { getAvatarStorage } from "@workspace/core/avatars/storage"
+import { checkApplicationDatabaseConnection } from "@workspace/core"
 import { mountBlogRoutes } from "./blog.js"
 import { mountChangelogRoutes } from "./changelog.js"
 import { mountRegistryRoutes } from "./registry.js"
 import { mountMcpRoutes } from "./mcp.js"
-
-async function resolveAvatarImageAccess(objectId: string, viewerId?: string) {
-  if (!viewerId) return null
-  const [personal] = await db
-    .select({ userId: userAvatars.userId, objectKey: storageObjects.objectKey })
-    .from(userAvatars)
-    .innerJoin(storageObjects, eq(storageObjects.id, userAvatars.objectId))
-    .where(
-      and(eq(userAvatars.objectId, objectId), eq(storageObjects.state, "ready"))
-    )
-    .limit(1)
-  if (personal?.userId === viewerId) return { objectKey: personal.objectKey }
-  if (personal) {
-    const owner = alias(member, "avatar_owner_membership")
-    const [shared] = await db
-      .select({ id: member.id })
-      .from(member)
-      .innerJoin(owner, eq(member.organizationId, owner.organizationId))
-      .innerJoin(userAvatars, eq(userAvatars.userId, owner.userId))
-      .where(
-        and(eq(member.userId, viewerId), eq(userAvatars.objectId, objectId))
-      )
-      .limit(1)
-    if (shared) return { objectKey: personal.objectKey }
-  }
-  const [organization] = await db
-    .select({ objectKey: storageObjects.objectKey })
-    .from(organizationAvatars)
-    .innerJoin(
-      storageObjects,
-      eq(storageObjects.id, organizationAvatars.objectId)
-    )
-    .innerJoin(
-      member,
-      eq(member.organizationId, organizationAvatars.organizationId)
-    )
-    .where(
-      and(
-        eq(organizationAvatars.objectId, objectId),
-        eq(storageObjects.state, "ready"),
-        eq(member.userId, viewerId)
-      )
-    )
-    .limit(1)
-  return organization ? { objectKey: organization.objectKey } : null
-}
 
 async function streamImage(
   c: Context<ApiEnv>,
@@ -94,137 +31,6 @@ async function streamImage(
   return c.body(Readable.toWeb(image.body))
 }
 
-async function resolveTemplateImageAccess(objectId: string, viewerId?: string) {
-  const [official] = await db
-    .select({ objectKey: storageObjects.objectKey })
-    .from(templates)
-    .innerJoin(storageObjects, eq(storageObjects.id, templates.imageObjectId))
-    .where(
-      and(
-        eq(templates.imageObjectId, objectId),
-        eq(templates.ownerType, "platform"),
-        eq(storageObjects.state, "ready")
-      )
-    )
-    .limit(1)
-  if (official) return { objectKey: official.objectKey, isPublic: true }
-
-  const [repositoryPreview] = await db
-    .select({ objectKey: storageObjects.objectKey })
-    .from(templateRepositorySnapshots)
-    .innerJoin(
-      templates,
-      eq(templates.id, templateRepositorySnapshots.templateId)
-    )
-    .innerJoin(
-      storageObjects,
-      eq(storageObjects.id, templateRepositorySnapshots.previewImageObjectId)
-    )
-    .where(
-      and(
-        eq(templateRepositorySnapshots.previewImageObjectId, objectId),
-        eq(templates.ownerType, "platform"),
-        eq(storageObjects.state, "ready")
-      )
-    )
-    .limit(1)
-  if (repositoryPreview)
-    return { objectKey: repositoryPreview.objectKey, isPublic: true }
-
-  const [publishedPreview] = await db
-    .select({ objectKey: storageObjects.objectKey })
-    .from(templatePublications)
-    .innerJoin(
-      storageObjects,
-      eq(storageObjects.id, templatePublications.previewImageObjectId)
-    )
-    .where(
-      and(
-        eq(templatePublications.previewImageObjectId, objectId),
-        eq(templatePublications.publicationState, "current"),
-        eq(templatePublications.reviewStatus, "approved"),
-        eq(storageObjects.state, "ready")
-      )
-    )
-    .limit(1)
-  if (publishedPreview)
-    return { objectKey: publishedPreview.objectKey, isPublic: true }
-
-  const [published] = await db
-    .select({ objectKey: storageObjects.objectKey })
-    .from(templatePublications)
-    .innerJoin(
-      storageObjects,
-      eq(storageObjects.id, templatePublications.imageObjectId)
-    )
-    .where(
-      and(
-        eq(templatePublications.imageObjectId, objectId),
-        eq(templatePublications.publicationState, "current"),
-        eq(templatePublications.reviewStatus, "approved"),
-        eq(storageObjects.state, "ready")
-      )
-    )
-    .limit(1)
-  if (published) return { objectKey: published.objectKey, isPublic: true }
-
-  if (!viewerId) return null
-  const [previewReview] = await db
-    .select({ objectKey: storageObjects.objectKey })
-    .from(templatePublications)
-    .innerJoin(
-      storageObjects,
-      eq(storageObjects.id, templatePublications.previewImageObjectId)
-    )
-    .innerJoin(user, eq(user.id, viewerId))
-    .where(
-      and(
-        eq(templatePublications.previewImageObjectId, objectId),
-        eq(templatePublications.reviewStatus, "pending"),
-        eq(storageObjects.state, "ready"),
-        eq(user.role, "admin")
-      )
-    )
-    .limit(1)
-  if (previewReview)
-    return { objectKey: previewReview.objectKey, isPublic: false }
-
-  const [review] = await db
-    .select({ objectKey: storageObjects.objectKey })
-    .from(templatePublications)
-    .innerJoin(
-      storageObjects,
-      eq(storageObjects.id, templatePublications.imageObjectId)
-    )
-    .innerJoin(user, eq(user.id, viewerId))
-    .where(
-      and(
-        eq(templatePublications.imageObjectId, objectId),
-        eq(templatePublications.reviewStatus, "pending"),
-        eq(storageObjects.state, "ready"),
-        eq(user.role, "admin")
-      )
-    )
-    .limit(1)
-  if (review) return { objectKey: review.objectKey, isPublic: false }
-
-  const [working] = await db
-    .select({ objectKey: storageObjects.objectKey })
-    .from(templates)
-    .innerJoin(storageObjects, eq(storageObjects.id, templates.imageObjectId))
-    .innerJoin(member, eq(member.organizationId, templates.organizationId))
-    .where(
-      and(
-        eq(templates.imageObjectId, objectId),
-        eq(templates.ownerType, "organization"),
-        eq(member.userId, viewerId),
-        eq(storageObjects.state, "ready")
-      )
-    )
-    .limit(1)
-  return working ? { objectKey: working.objectKey, isPublic: false } : null
-}
-
 /**
  * Direct HTTP routes that do not go through oRPC:
  *   - `GET /health`    — liveness probe, no dependencies.
@@ -235,11 +41,11 @@ async function resolveTemplateImageAccess(objectId: string, viewerId?: string) {
  *
  * The oRPC router handles everything under `/rpc/*`. Adding a new
  * direct HTTP route is a deliberate choice (a non-RPC endpoint);
- * most things belong in `routes/templates.ts` and friends.
+ * most procedures belong in `orpc/routes/` and are grouped by context.
  */
-export const mountHttp = (api: Hono<ApiEnv>): void => {
-  mountMcpRoutes(api)
-  mountRegistryRoutes(api)
+export const mountHttp = (api: Hono<ApiEnv>, core: CoreClient): void => {
+  mountMcpRoutes(api, core)
+  mountRegistryRoutes(api, core)
   mountBlogRoutes(api)
   mountChangelogRoutes(api)
   // Liveness — cheap, always 200 unless the process is dead.
@@ -275,7 +81,7 @@ export const mountHttp = (api: Hono<ApiEnv>): void => {
   // returns 503, the signal Kubernetes/LBs need to stop routing.
   api.get("/ready", async (c) => {
     try {
-      await db.execute(sql`SELECT 1`)
+      await checkApplicationDatabaseConnection()
       return c.json({ status: "ready" })
     } catch {
       return c.json({ status: "not ready" }, 503)
@@ -289,10 +95,10 @@ export const mountHttp = (api: Hono<ApiEnv>): void => {
       return c.notFound()
     }
 
-    const avatar = await resolveAvatarImageAccess(objectId, viewer?.id)
+    const avatar = await core.avatars.resolveAvatarImageAccess(objectId, viewer?.id)
     if (avatar) return streamImage(c, avatar.objectKey, "private, no-store")
 
-    const templateImage = await resolveTemplateImageAccess(objectId, viewer?.id)
+    const templateImage = await core.templates.resolveTemplateImageAccess(objectId, viewer?.id)
     if (!templateImage) return c.notFound()
     return streamImage(
       c,
@@ -316,9 +122,12 @@ export const mountHttp = (api: Hono<ApiEnv>): void => {
     ) {
       return c.json({ error: "Unauthorized." }, 401)
     }
-    const avatars = await cleanupAvatars()
-    const templateImages = await cleanupTemplateImageUploads()
-    return c.json({ ...avatars, templateImages })
+    const avatars = await core.avatars.cleanupAvatars(getAvatarStorage)
+    const templateImages = await core.templates.cleanupTemplateImageUploads(getAvatarStorage)
+    const designSystemImages = await core.designSystem.cleanupExpiredDesignSystemPreviewUploads({
+      storage: getAvatarStorage(),
+    })
+    return c.json({ ...avatars, templateImages, designSystemImages })
   })
 
   api.get("/internal/managed-releases/cleanup", async (c) => {
@@ -334,11 +143,13 @@ export const mountHttp = (api: Hono<ApiEnv>): void => {
     ) {
       return c.json({ error: "Unauthorized." }, 401)
     }
-    return c.json(await cleanupExpiredManagedReleaseUploads())
+    return c.json(
+      await core.managedReleases.cleanupExpiredManagedReleaseUploads()
+    )
   })
 
   // Better Auth — login, signup, session, etc.
   api.on(["POST", "GET"], "/auth/*", (c) => auth.handler(c.req.raw))
 
-  mountGitHubAppSetup(api)
+  mountGitHubAppSetup(api, core)
 }

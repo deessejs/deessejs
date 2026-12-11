@@ -7,7 +7,11 @@ import { Input } from "@workspace/ui/components/input"
 import { Button } from "@workspace/ui/components/button"
 import { cn } from "@workspace/ui/lib/utils"
 
-import type { CatalogTemplate as Template } from "@/lib/templates/catalog"
+import {
+  searchTemplates,
+  splitTemplatesByImage,
+  type CatalogTemplate as Template,
+} from "@/lib/templates/catalog"
 import { TemplateGrid } from "./template-grid"
 
 export type SearchableTemplateGridProps = {
@@ -41,14 +45,12 @@ export const SearchableTemplateGrid = ({
   const normalized = deferred.trim().toLowerCase()
 
   const filtered = useMemo(() => {
-    if (normalized.length === 0) return templates
-    return templates.filter((template) => {
-      const haystack = [template.name, template.description, ...template.labels]
-        .join(" ")
-        .toLowerCase()
-      return haystack.includes(normalized)
-    })
+    return searchTemplates(templates, normalized)
   }, [templates, normalized])
+  const { withImage, withoutImage } = useMemo(
+    () => splitTemplatesByImage(filtered),
+    [filtered]
+  )
 
   return (
     <div className={cn("flex flex-col", className)}>
@@ -90,7 +92,15 @@ export const SearchableTemplateGrid = ({
           {categoryLabel}.
         </p>
       ) : (
-        <TemplateGrid templates={filtered} />
+        <>
+          {withImage.length > 0 ? <TemplateGrid templates={withImage} /> : null}
+          {withoutImage.length > 0 ? (
+            <TemplateGrid
+              templates={withoutImage}
+              data-testid="templates-grid-imageless"
+            />
+          ) : null}
+        </>
       )}
     </div>
   )

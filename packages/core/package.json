@@ -1,0 +1,144 @@
+{
+  "name": "@workspace/core",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./feature-flags": {
+      "types": "./dist/feature-flags/index.d.ts",
+      "import": "./dist/feature-flags/index.js",
+      "default": "./dist/feature-flags/index.js"
+    },
+    "./organization": {
+      "types": "./dist/organization/index.d.ts",
+      "import": "./dist/organization/index.js",
+      "default": "./dist/organization/index.js"
+    },
+    "./client": {
+      "types": "./dist/client.d.ts",
+      "import": "./dist/client.js",
+      "default": "./dist/client.js"
+    },
+    "./managed-releases": {
+      "types": "./dist/managed-releases/index.d.ts",
+      "import": "./dist/managed-releases/index.js",
+      "default": "./dist/managed-releases/index.js"
+    },
+    "./templates": {
+      "types": "./dist/templates/index.d.ts",
+      "import": "./dist/templates/index.js",
+      "default": "./dist/templates/index.js"
+    },
+    "./templates/labels": {
+      "types": "./dist/templates/catalog-labels.d.ts",
+      "import": "./dist/templates/catalog-labels.js",
+      "default": "./dist/templates/catalog-labels.js"
+    },
+    "./project-inquiries": {
+      "types": "./dist/project-inquiries/index.d.ts",
+      "import": "./dist/project-inquiries/index.js",
+      "default": "./dist/project-inquiries/index.js"
+    },
+    "./playbook": {
+      "types": "./dist/playbook/index.d.ts",
+      "import": "./dist/playbook/index.js",
+      "default": "./dist/playbook/index.js"
+    },
+    "./admin": {
+      "types": "./dist/admin/index.d.ts",
+      "import": "./dist/admin/index.js",
+      "default": "./dist/admin/index.js"
+    },
+    "./blocks": {
+      "types": "./dist/blocks/index.d.ts",
+      "import": "./dist/blocks/index.js",
+      "default": "./dist/blocks/index.js"
+    },
+    "./design-system": {
+      "types": "./dist/design-system/index.d.ts",
+      "import": "./dist/design-system/index.js",
+      "default": "./dist/design-system/index.js"
+    },
+    "./avatars": {
+      "types": "./dist/avatars/index.d.ts",
+      "import": "./dist/avatars/index.js",
+      "default": "./dist/avatars/index.js"
+    },
+    "./avatars/storage": {
+      "types": "./dist/avatars/storage.d.ts",
+      "import": "./dist/avatars/storage.js",
+      "default": "./dist/avatars/storage.js"
+    },
+    "./cache": {
+      "types": "./dist/cache/index.d.ts",
+      "import": "./dist/cache/index.js",
+      "default": "./dist/cache/index.js"
+    },
+    "./integrations/github": {
+      "types": "./dist/integrations/github/index.d.ts",
+      "import": "./dist/integrations/github/index.js",
+      "default": "./dist/integrations/github/index.js"
+    },
+    "./integrations/github-app": {
+      "types": "./dist/integrations/github-app/index.d.ts",
+      "import": "./dist/integrations/github-app/index.js",
+      "default": "./dist/integrations/github-app/index.js"
+    },
+    "./managed-databases": {
+      "types": "./dist/managed-databases/index.d.ts",
+      "import": "./dist/managed-databases/index.js",
+      "default": "./dist/managed-databases/index.js"
+    },
+    "./managed-releases/providers": {
+      "types": "./dist/managed-releases/providers.d.ts",
+      "import": "./dist/managed-releases/providers.js",
+      "default": "./dist/managed-releases/providers.js"
+    },
+    "./managed-releases/storage": {
+      "types": "./dist/managed-releases/storage.d.ts",
+      "import": "./dist/managed-releases/storage.js",
+      "default": "./dist/managed-releases/storage.js"
+    },
+    "./templates/image-names": {
+      "types": "./dist/templates/catalog-image-names.d.ts",
+      "import": "./dist/templates/catalog-image-names.js",
+      "default": "./dist/templates/catalog-image-names.js"
+    }
+  },
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "lint": "pnpm --dir ../../ exec oxlint --config .oxlintrc.json packages/core --deny-warnings",
+    "build": "tsc",
+    "test": "vitest",
+    "test:run": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@workspace/auth": "workspace:*",
+    "@workspace/cache": "workspace:*",
+    "@workspace/content": "workspace:*",
+    "@workspace/contracts": "workspace:*",
+    "@workspace/database": "workspace:*",
+    "@workspace/email": "workspace:*",
+    "@workspace/env": "workspace:*",
+    "@workspace/registry": "workspace:*",
+    "@workspace/storage": "workspace:*",
+    "drizzle-orm": "catalog:",
+    "postgres": "catalog:",
+    "sharp": "catalog:",
+    "typescript": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "@workspace/typescript-config": "workspace:*",
+    "@workspace/vitest-config": "workspace:*",
+    "oxlint": "catalog:",
+    "vitest": "catalog:"
+  }
+}

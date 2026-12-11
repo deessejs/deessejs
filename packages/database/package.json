@@ -13,6 +13,176 @@
       "types": "./dist/schema/index.d.ts",
       "import": "./dist/schema/index.js",
       "default": "./dist/schema/index.js"
+    },
+    "./queries/admin/users": {
+      "types": "./dist/queries/admin/users.d.ts",
+      "import": "./dist/queries/admin/users.js",
+      "default": "./dist/queries/admin/users.js"
+    },
+    "./queries/avatars/cleanup": {
+      "types": "./dist/queries/avatars/cleanup.d.ts",
+      "import": "./dist/queries/avatars/cleanup.js",
+      "default": "./dist/queries/avatars/cleanup.js"
+    },
+    "./queries/avatars/references": {
+      "types": "./dist/queries/avatars/references.d.ts",
+      "import": "./dist/queries/avatars/references.js",
+      "default": "./dist/queries/avatars/references.js"
+    },
+    "./queries/avatars/uploads": {
+      "types": "./dist/queries/avatars/uploads.d.ts",
+      "import": "./dist/queries/avatars/uploads.js",
+      "default": "./dist/queries/avatars/uploads.js"
+    },
+    "./queries/blocks/catalog": {
+      "types": "./dist/queries/blocks/catalog.d.ts",
+      "import": "./dist/queries/blocks/catalog.js",
+      "default": "./dist/queries/blocks/catalog.js"
+    },
+    "./queries/blocks/drafts": {
+      "types": "./dist/queries/blocks/drafts.d.ts",
+      "import": "./dist/queries/blocks/drafts.js",
+      "default": "./dist/queries/blocks/drafts.js"
+    },
+    "./queries/blocks/publications": {
+      "types": "./dist/queries/blocks/publications.d.ts",
+      "import": "./dist/queries/blocks/publications.js",
+      "default": "./dist/queries/blocks/publications.js"
+    },
+    "./queries/design-system/items": {
+      "types": "./dist/queries/design-system/items.d.ts",
+      "import": "./dist/queries/design-system/items.js",
+      "default": "./dist/queries/design-system/items.js"
+    },
+    "./queries/feature-flags/state": {
+      "types": "./dist/queries/feature-flags/state.d.ts",
+      "import": "./dist/queries/feature-flags/state.js",
+      "default": "./dist/queries/feature-flags/state.js"
+    },
+    "./queries/github-app/connections": {
+      "types": "./dist/queries/github-app/connections.d.ts",
+      "import": "./dist/queries/github-app/connections.js",
+      "default": "./dist/queries/github-app/connections.js"
+    },
+    "./queries/github-app/installations": {
+      "types": "./dist/queries/github-app/installations.d.ts",
+      "import": "./dist/queries/github-app/installations.js",
+      "default": "./dist/queries/github-app/installations.js"
+    },
+    "./queries/github-app/projects": {
+      "types": "./dist/queries/github-app/projects.d.ts",
+      "import": "./dist/queries/github-app/projects.js",
+      "default": "./dist/queries/github-app/projects.js"
+    },
+    "./queries/health/probe": {
+      "types": "./dist/queries/health/probe.d.ts",
+      "import": "./dist/queries/health/probe.js",
+      "default": "./dist/queries/health/probe.js"
+    },
+    "./queries/images": {
+      "types": "./dist/queries/images.d.ts",
+      "import": "./dist/queries/images.js",
+      "default": "./dist/queries/images.js"
+    },
+    "./queries/managed-databases/credentials": {
+      "types": "./dist/queries/managed-databases/credentials.d.ts",
+      "import": "./dist/queries/managed-databases/credentials.js",
+      "default": "./dist/queries/managed-databases/credentials.js"
+    },
+    "./queries/managed-databases/operations": {
+      "types": "./dist/queries/managed-databases/operations.d.ts",
+      "import": "./dist/queries/managed-databases/operations.js",
+      "default": "./dist/queries/managed-databases/operations.js"
+    },
+    "./queries/managed-databases/resources": {
+      "types": "./dist/queries/managed-databases/resources.d.ts",
+      "import": "./dist/queries/managed-databases/resources.js",
+      "default": "./dist/queries/managed-databases/resources.js"
+    },
+    "./queries/managed-databases/restores": {
+      "types": "./dist/queries/managed-databases/restores.d.ts",
+      "import": "./dist/queries/managed-databases/restores.js",
+      "default": "./dist/queries/managed-databases/restores.js"
+    },
+    "./queries/managed-releases/lifecycle": {
+      "types": "./dist/queries/managed-releases/lifecycle.d.ts",
+      "import": "./dist/queries/managed-releases/lifecycle.js",
+      "default": "./dist/queries/managed-releases/lifecycle.js"
+    },
+    "./queries/managed-releases/targets": {
+      "types": "./dist/queries/managed-releases/targets.d.ts",
+      "import": "./dist/queries/managed-releases/targets.js",
+      "default": "./dist/queries/managed-releases/targets.js"
+    },
+    "./queries/managed-releases/uploads": {
+      "types": "./dist/queries/managed-releases/uploads.d.ts",
+      "import": "./dist/queries/managed-releases/uploads.js",
+      "default": "./dist/queries/managed-releases/uploads.js"
+    },
+    "./queries/organization/invitations": {
+      "types": "./dist/queries/organization/invitations.d.ts",
+      "import": "./dist/queries/organization/invitations.js",
+      "default": "./dist/queries/organization/invitations.js"
+    },
+    "./queries/organization/membership": {
+      "types": "./dist/queries/organization/membership.d.ts",
+      "import": "./dist/queries/organization/membership.js",
+      "default": "./dist/queries/organization/membership.js"
+    },
+    "./queries/organization/provisioning": {
+      "types": "./dist/queries/organization/provisioning.d.ts",
+      "import": "./dist/queries/organization/provisioning.js",
+      "default": "./dist/queries/organization/provisioning.js"
+    },
+    "./queries/organization/subscriptions": {
+      "types": "./dist/queries/organization/subscriptions.d.ts",
+      "import": "./dist/queries/organization/subscriptions.js",
+      "default": "./dist/queries/organization/subscriptions.js"
+    },
+    "./queries/organization/templates": {
+      "types": "./dist/queries/organization/templates.d.ts",
+      "import": "./dist/queries/organization/templates.js",
+      "default": "./dist/queries/organization/templates.js"
+    },
+    "./queries/playbook/signups": {
+      "types": "./dist/queries/playbook/signups.d.ts",
+      "import": "./dist/queries/playbook/signups.js",
+      "default": "./dist/queries/playbook/signups.js"
+    },
+    "./queries/project-inquiries/records": {
+      "types": "./dist/queries/project-inquiries/records.d.ts",
+      "import": "./dist/queries/project-inquiries/records.js",
+      "default": "./dist/queries/project-inquiries/records.js"
+    },
+    "./queries/template/admin": {
+      "types": "./dist/queries/template/admin.d.ts",
+      "import": "./dist/queries/template/admin.js",
+      "default": "./dist/queries/template/admin.js"
+    },
+    "./queries/template/assets": {
+      "types": "./dist/queries/template/assets.d.ts",
+      "import": "./dist/queries/template/assets.js",
+      "default": "./dist/queries/template/assets.js"
+    },
+    "./queries/template/catalog": {
+      "types": "./dist/queries/template/catalog.d.ts",
+      "import": "./dist/queries/template/catalog.js",
+      "default": "./dist/queries/template/catalog.js"
+    },
+    "./queries/template/deletion": {
+      "types": "./dist/queries/template/deletion.d.ts",
+      "import": "./dist/queries/template/deletion.js",
+      "default": "./dist/queries/template/deletion.js"
+    },
+    "./queries/template/images": {
+      "types": "./dist/queries/template/images.d.ts",
+      "import": "./dist/queries/template/images.js",
+      "default": "./dist/queries/template/images.js"
+    },
+    "./queries/template/publications": {
+      "types": "./dist/queries/template/publications.d.ts",
+      "import": "./dist/queries/template/publications.js",
+      "default": "./dist/queries/template/publications.js"
     }
   },
   "types": "./dist/index.d.ts",

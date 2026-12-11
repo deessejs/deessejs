@@ -22,8 +22,11 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": fileURLToPath(new URL(".", import.meta.url)),
-      "@workspace/api/templates-labels": fileURLToPath(
-        new URL("../../packages/api/src/templates-labels.ts", import.meta.url)
+      "@workspace/core/templates/labels": fileURLToPath(
+        new URL("../../packages/core/src/templates/catalog-labels.ts", import.meta.url)
+      ),
+      "@workspace/core/templates/image-names": fileURLToPath(
+        new URL("../../packages/core/src/templates/catalog-image-names.ts", import.meta.url)
       ),
       "server-only": fileURLToPath(
         new URL("./tests/stubs/server-only.ts", import.meta.url)

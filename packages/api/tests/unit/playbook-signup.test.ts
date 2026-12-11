@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { call } from "@orpc/server"
 
+import type { CoreClient } from "@workspace/core/client"
 import { signup } from "../../src/orpc/routes/playbook.js"
 import type { BaseContext } from "../../src/orpc/base-context.js"
+import { testCoreClient } from "../fixtures/core-client.js"
 
 /**
  * The email package is mocked wholesale: the Resend call and the
@@ -17,15 +19,13 @@ const {
   loggerWarn,
   loggerError,
   loggerInfo,
-  dbInsert,
-  dbUpdate,
-  updateSet,
-  updateWhere,
+  recordSignup,
+  recordOutcome,
+  listSignups,
   checkEmailDedup,
   checkIpLimit,
   clientIp,
   eventOrder,
-  insertedValues,
 } = vi.hoisted(() => ({
   subscribeToPlaybookUpdates: vi.fn(),
   mailerSend: vi.fn(),
@@ -33,15 +33,13 @@ const {
   loggerWarn: vi.fn(),
   loggerError: vi.fn(),
   loggerInfo: vi.fn(),
-  dbInsert: vi.fn(),
-  dbUpdate: vi.fn(),
-  updateSet: vi.fn(),
-  updateWhere: vi.fn(),
+  recordSignup: vi.fn(),
+  recordOutcome: vi.fn(),
+  listSignups: vi.fn(),
   checkEmailDedup: vi.fn(),
   checkIpLimit: vi.fn(),
   clientIp: vi.fn(),
   eventOrder: [] as string[],
-  insertedValues: [] as unknown[],
 }))
 
 vi.mock("@workspace/email", () => ({
@@ -51,14 +49,6 @@ vi.mock("@workspace/email", () => ({
 }))
 
 vi.mock("@workspace/env/server", () => ({ serverEnv: envMock }))
-
-vi.mock("@workspace/database", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@workspace/database")>()
-  return {
-    ...actual,
-    db: { insert: dbInsert, update: dbUpdate },
-  }
-})
 
 vi.mock("../../src/orpc/middleware/rate-limit.js", () => ({
   checkEmailDedup,
@@ -76,6 +66,15 @@ vi.mock("../../src/constants/logger.js", () => ({
  */
 let caseIndex = 0
 
+const playbookCoreClient = {
+  ...testCoreClient,
+  playbook: {
+    listPlaybookSignups: listSignups,
+    recordPlaybookSignup: recordSignup,
+    recordPlaybookEmailOutcome: recordOutcome,
+  },
+} satisfies CoreClient
+
 const contextFor = (): BaseContext => {
   caseIndex += 1
   return {
@@ -85,6 +84,7 @@ const contextFor = (): BaseContext => {
     user: null,
     session: null,
     requestId: `req_test_${caseIndex}`,
+    core: playbookCoreClient,
   }
 }
 
@@ -100,15 +100,13 @@ describe("playbook signup: consent and delivery are independent", () => {
     loggerWarn.mockReset()
     loggerError.mockReset()
     loggerInfo.mockReset()
-    dbInsert.mockReset()
-    dbUpdate.mockReset()
-    updateSet.mockReset()
-    updateWhere.mockReset()
+    recordSignup.mockReset()
+    recordOutcome.mockReset()
+    listSignups.mockReset()
     checkEmailDedup.mockReset()
     checkIpLimit.mockReset()
     clientIp.mockReset()
     eventOrder.length = 0
-    insertedValues.length = 0
     subscribeToPlaybookUpdates.mockResolvedValue({ ok: true })
     mailerSend.mockResolvedValue({ id: "email_1" })
     checkIpLimit.mockResolvedValue({
@@ -118,22 +116,13 @@ describe("playbook signup: consent and delivery are independent", () => {
     })
     checkEmailDedup.mockResolvedValue({ allowed: true, sinceLastMs: -1 })
     clientIp.mockReturnValue("203.0.113.1")
-    updateWhere.mockImplementation(async () => {
+    recordOutcome.mockImplementation(async () => {
       eventOrder.push("updated")
     })
-    updateSet.mockImplementation(() => ({ where: updateWhere }))
-    dbInsert.mockImplementation(() => ({
-      values: vi.fn((values: unknown) => {
-        eventOrder.push("inserted")
-        insertedValues.push(values)
-        return {
-          returning: vi.fn(async () => [
-            { id: "87e5d758-8c91-44b3-b89f-64bb6173b31b" },
-          ]),
-        }
-      }),
-    }))
-    dbUpdate.mockImplementation(() => ({ set: updateSet }))
+    recordSignup.mockImplementation(async () => {
+      eventOrder.push("inserted")
+      return { id: "87e5d758-8c91-44b3-b89f-64bb6173b31b" }
+    })
     mailerSend.mockImplementation(async () => {
       eventOrder.push("sent")
       return { id: "email_1", providerId: "email_1" }
@@ -149,8 +138,7 @@ describe("playbook signup: consent and delivery are independent", () => {
     expect(subscribeToPlaybookUpdates).not.toHaveBeenCalled()
     expect(mailerSend).toHaveBeenCalledTimes(1)
     expect(eventOrder).toEqual(["inserted", "sent", "updated"])
-    expect(dbInsert.mock.calls[0]?.[0]).toBeDefined()
-    expect(insertedValues[0]).toMatchObject({
+    expect(recordSignup.mock.calls[0]?.[0]).toMatchObject({
       email: "reader@example.com",
       requestId: expect.stringMatching(/^req_test_/),
       consentMarketing: null,
@@ -159,7 +147,8 @@ describe("playbook signup: consent and delivery are independent", () => {
       to: "reader@example.com",
       idempotencyKey: "playbook-pdf/87e5d758-8c91-44b3-b89f-64bb6173b31b",
     })
-    expect(updateSet).toHaveBeenCalledWith({
+    expect(recordOutcome).toHaveBeenCalledWith({
+      id: "87e5d758-8c91-44b3-b89f-64bb6173b31b",
       emailStatus: "accepted",
       providerEmailId: "email_1",
     })
@@ -237,14 +226,14 @@ describe("playbook signup: consent and delivery are independent", () => {
         delivery: "playbook_pdf",
       }
     )
-    expect(updateWhere).toHaveBeenCalled()
+    expect(recordOutcome).toHaveBeenCalled()
     expect(loggerError.mock.calls.flat().join(" ")).not.toContain(
       "failed@example.com"
     )
   })
 
   it("fails open when history storage is unavailable and still sends the PDF", async () => {
-    dbInsert.mockImplementationOnce(() => {
+    recordSignup.mockImplementationOnce(() => {
       throw new Error("database unavailable")
     })
 
@@ -264,7 +253,7 @@ describe("playbook signup: consent and delivery are independent", () => {
   })
 
   it("returns provider acceptance if saving the outcome fails, avoiding client retry", async () => {
-    updateWhere.mockRejectedValueOnce(new Error("database unavailable"))
+    recordOutcome.mockRejectedValueOnce(new Error("database unavailable"))
 
     await expect(
       signupWith({ email: "accepted@example.com", consentMarketing: false })
@@ -284,7 +273,8 @@ describe("playbook signup: consent and delivery are independent", () => {
       signupWith({ email: "unknown@example.com", consentMarketing: false })
     ).rejects.toMatchObject({ code: "EMAIL_SEND_FAILED" })
 
-    expect(updateSet).toHaveBeenCalledWith({
+    expect(recordOutcome).toHaveBeenCalledWith({
+      id: "87e5d758-8c91-44b3-b89f-64bb6173b31b",
       emailStatus: "unknown",
       providerEmailId: null,
     })
@@ -304,7 +294,7 @@ describe("playbook signup: consent and delivery are independent", () => {
         "We recently received a request for this email. Please wait a minute before trying again.",
     })
 
-    expect(dbInsert).not.toHaveBeenCalled()
+    expect(recordSignup).not.toHaveBeenCalled()
     expect(mailerSend).not.toHaveBeenCalled()
   })
 })

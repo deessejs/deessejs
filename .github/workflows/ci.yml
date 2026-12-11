@@ -36,6 +36,10 @@ jobs:
         run: pnpm --filter @workspace/registry schema:check
       - name: Verify generated project configuration schema
         run: pnpm --filter @workspace/registry project-schema:check
+      - name: Test Core/API application database boundary fixtures
+        run: pnpm test:core-api-database-boundary
+      - name: Enforce Core/API application database boundary
+        run: pnpm lint:core-api-database-boundary
       - name: Reject inline lint suppressions
         run: pnpm lint:directives
       - name: Enforce Next route handler boundary
@@ -46,6 +50,10 @@ jobs:
         run: pnpm lint:app-component-folders
       - name: Test app route component folder boundary
         run: pnpm test:app-component-folders
+      - name: Enforce TSX physical line limit
+        run: pnpm lint:tsx-line-limit
+      - name: Test TSX physical line limit
+        run: pnpm test:tsx-line-limit
       - name: Test React effect and hook rules
         run: pnpm test:react-rules
       - name: Test final review readiness policy fixtures
@@ -239,6 +247,7 @@ jobs:
       # injected via ${{ secrets.* }} in deploy workflows.
       BETTER_AUTH_SECRET: ci-test-secret-which-is-long-enough-to-pass-the-32-char-validation
       DATABASE_URL: postgresql://test:test@localhost:5432/test
+      TEST_DATABASE_URL: postgresql://test:test@localhost:5432/test
       R2_ACCOUNT_ID: minio
       R2_ACCESS_KEY_ID: minio-test
       R2_SECRET_ACCESS_KEY: minio-test-password
@@ -350,7 +359,7 @@ jobs:
         run: pnpm --filter @workspace/api test:e2e:avatar
 
       - name: Run template image reference lifecycle tests
-        run: pnpm --filter @workspace/api exec vitest run tests/unit/template-image-lifecycle.test.ts
+        run: pnpm --filter @workspace/core exec vitest run tests/template-image-lifecycle.test.ts
 
   # create-deesse-app native smoke. Runs the bundled CLI directly on
   # each supported OS so we catch any platform-specific regression in

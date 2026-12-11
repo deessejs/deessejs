@@ -19,6 +19,7 @@
     "radix-ui": "^1.6.1",
     "react": "catalog:",
     "react-dom": "catalog:",
+    "shiki": "catalog:",
     "shadcn": "^4.12.0",
     "sonner": "catalog:",
     "tailwind-merge": "^3.6.0",
@@ -42,7 +43,11 @@
     "./postcss.config": "./postcss.config.mjs",
     "./lib/utils": "./src/lib/utils.ts",
     "./lib/config": "./src/lib/config.ts",
+    "./lib/highlighter": "./src/lib/highlighter.tsx",
+    "./lib/code-block-lines": "./src/lib/code-block-lines.tsx",
     "./lib/sidebar": "./src/lib/sidebar.ts",
+    "./lib/badge-variants": "./src/lib/badge-variants.ts",
+    "./components/badge": "./src/components/badge.ts",
     "./components/*": "./src/components/*.tsx",
     "./hooks/*": "./src/hooks/*.ts"
   }

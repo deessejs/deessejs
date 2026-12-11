@@ -1,0 +1,50 @@
+---
+title: Organizations
+description: Create an organization, choose a workspace, and manage its members.
+---
+
+Organizations give people a shared workspace for projects and templates. Members can open the organizations they belong to. Owners and admins can manage the organization profile and invitations.
+
+## Find or create an organization
+
+Go to `/organizations` to search by organization name or slug, choose a workspace, or create one. The service generates the organization address from its name. You can't choose or later change the slug. Selecting an organization opens `/<organization-slug>/home`.
+
+Creation requires a verified email address. Enter a name between 1 and 100 characters. The service rejects leading or trailing whitespace and control characters. The generated slug uses 2 to 38 lowercase letters, numbers, or hyphens, starts and ends with a letter or number, and can't use a reserved product route. Wait for an organization creation already running on your account to finish before starting another.
+
+## Organization workspace and settings
+
+The workspace provides Home, Projects, Templates, and Settings. Organization profile settings let owners and admins update the display name and logo. The organization slug and workspace address stay fixed. Settings also provide the available GitHub App integration controls.
+
+Organization template owners can manage templates and submit eligible templates for public catalog review. See [Organization and community templates](/docs/registry/templates/community-templates) for the template lifecycle.
+
+## Members and invitations
+
+Open **Settings → Members** in an organization workspace to view the member roster. Owners and admins can invite someone by email. Every invitation assigns the **member** role and expires after 48 hours. The authentication plugin configures limits of 100 memberships and 100 invitations per organization.
+
+Invitees must sign in or create an account with the invited email address, verify that address, and accept the invitation. They can accept from the invitation link at `/accept-invitation/<invitation-id>` or visit `/account/invites` to accept or decline pending invitations sent to their verified address. The link page offers account switching when a different email signs in.
+
+Owners and admins can select **Resend** or **Cancel** for pending invitations from **Settings → Members**. Resending starts a new 48-hour expiry period. The member page displays names, email addresses, and roles. It doesn't offer controls to change member roles or remove members.
+
+## Roles
+
+- **Owner**: the organization creator starts as its owner and can manage organization settings and invitations.
+- **Admin**: can manage organization settings and invitations.
+- **Member**: can open the workspace and view its member roster.
+
+Invitations from the member page always grant the member role. The app doesn't expose a role selector or member-removal action on that page.
+
+## Related CLI commands
+
+Sign in to the CLI to list, select, inspect, or create organizations. See [CLI organizations](/docs/cli-organizations) for the available commands, including organization template operations.
+
+<Cards>
+  <Card
+    title="Import an organization project"
+    href="/docs/projects-github-import"
+  >
+    Connect GitHub, check a repository configuration, and import the project.
+  </Card>
+  <Card title="Use organizations from the CLI" href="/docs/cli-organizations">
+    Sign in, select an organization, and work with organization templates.
+  </Card>
+</Cards>

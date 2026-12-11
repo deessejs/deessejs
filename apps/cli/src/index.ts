@@ -5,6 +5,7 @@ import { authCommand } from "@/commands/auth/index.js"
 import { blockCommand } from "@/commands/block/index.js"
 import { templateCommand } from "@/commands/template/index.js"
 import { organizationCommand } from "@/commands/organization/index.js"
+import { projectCommand } from "@/commands/project/index.js"
 import { updateCommand } from "@/commands/update.js"
 import { cacheCommand } from "@/commands/cache/index.js"
 import { printError } from "@/output/index.js"
@@ -31,6 +32,7 @@ program.addCommand(templateCommand)
 program.addCommand(blockCommand)
 program.addCommand(cacheCommand)
 program.addCommand(organizationCommand)
+program.addCommand(projectCommand)
 program.addCommand(updateCommand)
 
 program.addCommand(authCommand)

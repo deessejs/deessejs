@@ -98,7 +98,7 @@ vi.mock("postgres", () => ({
   },
 }))
 
-import { selectDatabaseRows } from "../../src/core/managed-databases/neon.js"
+import { selectDatabaseRows } from "@workspace/core/managed-databases"
 
 describe("selectDatabaseRows", () => {
   beforeEach(() => {

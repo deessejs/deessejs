@@ -1,13 +1,11 @@
 import type { Metadata } from "next"
-import Link from "next/link"
 import { notFound } from "next/navigation"
-import { ArrowRight } from "lucide-react"
 import {
   getPlatformTemplateCatalog,
   getPlatformTemplateDetail,
 } from "@/lib/template-catalog-cache"
 import { TemplateDetail } from "@/components/templates/template-detail"
-import { Button } from "@workspace/ui/components/button"
+import { TemplatesPageCallToAction } from "@/components/templates/templates-page-sections"
 
 type Params = { template_slug: string }
 /**
@@ -92,49 +90,9 @@ const TemplateDetailPage = async ({ params }: { params: Promise<Params> }) => {
         <TemplateDetail template={template} />
       </div>
 
-      {/* Final CTA — 2-col shared-border block. Same shape as the
-          homepage's "Use the templates. Or ship with us." block,
-          the `(content)` layout's final block, and the templates
-          index page, so visitors hit the same conversion lever
-          regardless of which surface they arrived on. */}
-      <div className="grid grid-cols-1 divide-y divide-border lg:grid-cols-2 lg:divide-x lg:divide-y-0">
-        <FinalCtaCopyColumn />
-        <FinalCtaActionsColumn />
-      </div>
+      <TemplatesPageCallToAction />
     </>
   )
 }
 
 export default TemplateDetailPage
-
-function FinalCtaCopyColumn() {
-  return (
-    <div className="flex flex-col gap-4 p-6 lg:p-10">
-      <p className="text-label-13 text-muted-foreground">Ready to ship?</p>
-      <h2 className="text-heading-32 tracking-tight text-balance lg:text-heading-40">
-        Browse the registry. Or ship with us.
-      </h2>
-      <p className="max-w-xl text-copy-16 leading-7 text-muted-foreground [&:not(:first-child)]:mt-0">
-        Install the CLI to scaffold a project in under five minutes, or talk to
-        our engineering team if you need a hand. Same templates, same contracts,
-        same guarantees.
-      </p>
-    </div>
-  )
-}
-
-function FinalCtaActionsColumn() {
-  return (
-    <div className="flex flex-col items-stretch justify-center gap-4 p-6 lg:p-10">
-      <Button asChild size="lg">
-        <Link href="/knowledge-base/guides/install-deessejs-cli">
-          Install the CLI
-          <ArrowRight className="size-3.5" aria-hidden />
-        </Link>
-      </Button>
-      <Button variant="outline" size="lg" asChild>
-        <Link href="/templates">Browse the registry</Link>
-      </Button>
-    </div>
-  )
-}
