@@ -336,15 +336,20 @@ export type DeesseRequestContext<TSchema extends DeesseDatabaseSchema = never, T
   readonly host?: Readonly<Record<string, unknown>>
 }
 
+/**
+ * The public instance is keyed by the framework inputs, not by the composed Better Auth instance.
+ * The composition stays inside this definition, so a declaration that names the instance prints
+ * only its inputs and never expands the plugin types that Better Auth derives from them.
+ */
 export type DeesseInstance<
   TAdapter extends DeesseDatabaseAdapterContract,
-  TAuth extends object,
-  TApiRouter,
+  TAuthOptions extends DeesseBetterAuthOptions,
+  TApi,
   TPlugins extends readonly AnyPlugin[] = readonly [],
 > = {
   readonly database: DeesseDatabaseService<ComposedDatabaseSchema<TAdapter, TPlugins>, CapabilitiesOf<TAdapter>>
-  readonly auth: TAuth
-  readonly api: DeesseServerApi<TApiRouter extends AnyRouter ? TApiRouter : never>
+  readonly auth: BetterAuthInstance<ComposedBetterAuthOptions<TAuthOptions, TPlugins>>
+  readonly api: DeesseServerApi<ApiRouter<TApi, TPlugins> extends AnyRouter ? ApiRouter<TApi, TPlugins> : never>
   readonly plugins: PluginOutputRegistry<TPlugins>
   readonly paths: import("./paths.js").ResolvedDeessePaths
   readonly issuer: string | undefined

@@ -1,5 +1,5 @@
 import type { DeesseApiOptions, DeesseBetterAuthOptions, DeesseConfig, ZodInput, ZodType } from "./types.js"
-import type { AnyPlugin, ApiRouter, BetterAuthInstance, ComposedBetterAuthOptions, DeesseDatabaseAdapterContract, DeesseInstance, PluginOutput } from "./types.js"
+import type { AnyPlugin, DeesseDatabaseAdapterContract, DeesseInstance, PluginOutput } from "./types.js"
 import { createDeesseRuntime } from "./create-deesse.js"
 export { createPluginApi } from "./plugin-api.js"
 import type { ConfiguredRegistration, Definition, NoArgsRegistration } from "./index.types.js"
@@ -29,8 +29,6 @@ export function createDeesse<
   TAuth extends DeesseBetterAuthOptions,
   TApi extends DeesseApiOptions = Record<never, never>,
   const TPlugins extends readonly AnyPlugin[] = readonly [],
->(options: DeesseConfig<TDatabase, TAuth, TApi, TPlugins>): DeesseInstance<
-  TDatabase, BetterAuthInstance<ComposedBetterAuthOptions<TAuth, TPlugins>>, ApiRouter<TApi, TPlugins>, TPlugins
-> {
+>(options: DeesseConfig<TDatabase, TAuth, TApi, TPlugins>): DeesseInstance<TDatabase, TAuth, TApi, TPlugins> {
   return createDeesseRuntime(options)
 }

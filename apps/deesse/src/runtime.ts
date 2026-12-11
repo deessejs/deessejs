@@ -255,12 +255,7 @@ export function createRuntime<
   TAuth extends DeesseBetterAuthOptions,
   TApi extends DeesseApiOptions,
   const TPlugins extends readonly AnyPlugin[],
->(options: RuntimeOptions<TDatabase, TAuth, TApi, TPlugins>): DeesseInstance<
-  TDatabase,
-  BetterAuthInstance<ComposedBetterAuthOptions<TAuth, TPlugins>>,
-  ApiRouter<TApi, TPlugins>,
-  TPlugins
-> {
+>(options: RuntimeOptions<TDatabase, TAuth, TApi, TPlugins>): DeesseInstance<TDatabase, TAuth, TApi, TPlugins> {
   const paths = resolveDeessePaths(options.paths)
   const configuredIssuer = options.publicOrigin
     ? resolveDeesseIssuer(options.publicOrigin, paths.auth)
@@ -348,12 +343,7 @@ export function createRuntime<
   const app = new Hono()
   mount(app)
   return {
-    database: options.database.database as DeesseInstance<
-      TDatabase,
-      BetterAuthInstance<ComposedBetterAuthOptions<TAuth, TPlugins>>,
-      ApiRouter<TApi, TPlugins>,
-      TPlugins
-    >["database"],
+    database: options.database.database as DeesseInstance<TDatabase, TAuth, TApi, TPlugins>["database"],
     auth,
     paths,
     issuer,

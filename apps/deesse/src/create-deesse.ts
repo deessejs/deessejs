@@ -1,5 +1,5 @@
 import type { DeesseApiOptions, DeesseConfig, DeesseBetterAuthOptions } from "./types.js"
-import type { AnyPlugin, ApiRouter, BetterAuthInstance, ComposedBetterAuthOptions, DeesseDatabaseAdapterContract, DeesseInstance } from "./types.js"
+import type { AnyPlugin, DeesseDatabaseAdapterContract, DeesseInstance } from "./types.js"
 import { createRuntime } from "./runtime.js"
 
 export function createDeesseRuntime<
@@ -9,11 +9,6 @@ export function createDeesseRuntime<
   const TPlugins extends readonly AnyPlugin[] = readonly []
 >(
   options: DeesseConfig<TDatabase, TAuth, TApi, TPlugins>,
-): DeesseInstance<
-  TDatabase,
-  BetterAuthInstance<ComposedBetterAuthOptions<TAuth, TPlugins>>,
-  ApiRouter<TApi, TPlugins>,
-  TPlugins
-> {
+): DeesseInstance<TDatabase, TAuth, TApi, TPlugins> {
   return createRuntime(options)
 }
