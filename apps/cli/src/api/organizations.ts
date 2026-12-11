@@ -1,4 +1,4 @@
-import { CliError } from "@/errors/index.js"
+import { makeCliError } from "@/errors/index.js"
 import { parseError } from "@/errors/parse.js"
 import { bearerFetch } from "@/lib/auth/store/bearer-fetch.js"
 
@@ -56,7 +56,7 @@ async function fetchBetterAuthJson(
   try {
     response = await bearerFetch(path, accessToken, { method: "GET" })
   } catch (error) {
-    throw new CliError(
+    throw makeCliError(
       "network_error",
       "Could not reach the DeesseJS API.",
       error instanceof Error ? error.message : "Check your network connection."
@@ -64,14 +64,14 @@ async function fetchBetterAuthJson(
   }
 
   if (response.status === 401) {
-    throw new CliError(
+    throw makeCliError(
       "auth_required",
       "Your CLI session has expired.",
       "Run `deessejs auth login` to sign in again."
     )
   }
   if (response.status === 403 || response.status === 404) {
-    throw new CliError(
+    throw makeCliError(
       "organization_not_found",
       "You cannot access that organization.",
       "Run `deessejs organization list` to see your organizations."
@@ -80,7 +80,7 @@ async function fetchBetterAuthJson(
   if (!response.ok) {
     const body = await readError(response)
     const serverCode = typeof body.code === "string" ? body.code : undefined
-    throw new CliError(
+    throw makeCliError(
       "organization_api_error",
       "The organization request failed.",
       serverCode
@@ -165,7 +165,7 @@ export async function setActiveOrganization(
       body: JSON.stringify({ organizationId }),
     })
   } catch (error) {
-    throw new CliError(
+    throw makeCliError(
       "network_error",
       "Could not reach the DeesseJS API.",
       error instanceof Error ? error.message : "Check your network connection."
@@ -173,14 +173,14 @@ export async function setActiveOrganization(
   }
 
   if (response.status === 401) {
-    throw new CliError(
+    throw makeCliError(
       "auth_required",
       "Your CLI session has expired.",
       "Run `deessejs auth login` to sign in again."
     )
   }
   if (response.status === 403 || response.status === 404) {
-    throw new CliError(
+    throw makeCliError(
       "organization_not_found",
       "Organization not found or you are not a member.",
       "Run `deessejs organization list` to see your organizations."
@@ -193,13 +193,13 @@ export async function setActiveOrganization(
       serverCode === "USER_IS_NOT_A_MEMBER_OF_THE_ORGANIZATION" ||
       serverCode === "ORGANIZATION_NOT_FOUND"
     ) {
-      throw new CliError(
+      throw makeCliError(
         "organization_not_found",
         "Organization not found or you are not a member.",
         "Run `deessejs organization list` to see your organizations."
       )
     }
-    throw new CliError(
+    throw makeCliError(
       "organization_api_error",
       "The organization could not be selected.",
       serverCode

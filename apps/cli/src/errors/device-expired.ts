@@ -1,4 +1,4 @@
-import { CliError } from "@/errors/index.js"
+import { makeCliError, type CliError } from "@/errors/index.js"
 
 /**
  * The device code expired before the user approved it
@@ -10,7 +10,7 @@ import { CliError } from "@/errors/index.js"
  * approval.
  */
 export const cliDeviceExpired = (reason?: string): CliError =>
-  new CliError(
+  makeCliError(
     "cli_device_expired",
     reason ?? "the device code expired before it was approved",
     "run `deesse auth login` again to obtain a fresh device code"

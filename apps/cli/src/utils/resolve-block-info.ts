@@ -7,7 +7,9 @@ import {
 } from "@workspace/registry/v1"
 
 import {
-  CliError,
+  isCliError,
+  makeCliError,
+  type CliError,
   blockInvalid,
   networkError,
   repositoryNotFound,
@@ -308,7 +310,7 @@ async function readSafeLocalFile(root: string, path: string, label: string) {
     }
     return contents.toString("utf8")
   } catch (error) {
-    if (error instanceof Error && error.name === "CliError") throw error
+    if (isCliError(error)) throw error
     throw blockInvalid(label, `source file "${path}" could not be read`)
   }
 }
@@ -482,7 +484,7 @@ async function readPackageInfo(
 }
 
 function getErrorDetail(error: unknown): string {
-  if (error instanceof CliError && error.hint) return error.hint
+  if (isCliError(error) && error.fields.hint) return error.fields.hint
   return error instanceof Error ? error.message : String(error)
 }
 

@@ -17,7 +17,7 @@ vi.mock("../../src/commands/organization/shared.js", () => ({
   signedInToken: mockSignedInToken,
 }))
 
-import { CliError } from "../../src/errors/index.js"
+import { makeCliError } from "../../src/errors/index.js"
 import { command } from "../../src/lib/command.js"
 import {
   commandOutput,
@@ -107,7 +107,7 @@ describe("command authentication context", () => {
 
   it("preserves the auth-required error without creating a client or leaking secrets", async () => {
     mockSignedInToken.mockImplementation(() => {
-      throw new CliError(
+      throw makeCliError(
         "auth_required",
         "This command requires an active CLI session.",
         "Run `deessejs auth login` to sign in."

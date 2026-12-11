@@ -3,7 +3,8 @@ import { dirname, join, parse, relative, resolve, sep } from "node:path"
 import type { TemplateInstallationPlan } from "@workspace/registry/v1"
 
 import {
-  CliError,
+  isCliError,
+  type CliError,
   invalidTarget,
   materializeFailed,
   targetExists,
@@ -170,7 +171,7 @@ async function assertExistingParentsAreDirectories(
         )
       }
     } catch (error) {
-      if (error instanceof CliError) throw error
+      if (isCliError(error)) throw error
       if (isMissingPathError(error)) return
       throw error
     }
@@ -195,7 +196,7 @@ async function inspectTarget(
     if ((await readdir(target)).length > 0) throw targetNotEmpty(target)
     return { existed: true }
   } catch (error) {
-    if (error instanceof CliError) throw error
+    if (isCliError(error)) throw error
     if (isMissingPathError(error)) return { existed: false }
     throw error
   }
@@ -375,7 +376,7 @@ export async function materializeTemplatePlan(
     }
   } catch (error) {
     await cleanupCreatedPaths(createdFiles, createdDirectories)
-    if (error instanceof CliError) throw error
+    if (isCliError(error)) throw error
     throw materializeFailed(
       target,
       error instanceof Error ? error.message : String(error)
