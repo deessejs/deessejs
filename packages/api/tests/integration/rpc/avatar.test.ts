@@ -203,6 +203,10 @@ describe.skipIf(!POSTGRES_READY)("avatar API integration", () => {
       stranger.cookie
     )
     expect(crossUserComplete.status).toBe(404)
+    expect(crossUserComplete.body.json).toMatchObject({
+      code: "AVATAR_UPLOAD_NOT_FOUND",
+      message: "Avatar upload was not found.",
+    })
 
     const avatar = await createdAvatar(owner)
     const objectId = lastPathSegment(avatar.imageUrl)
@@ -255,6 +259,10 @@ describe.skipIf(!POSTGRES_READY)("avatar API integration", () => {
       viewer.cookie
     )
     expect(deniedUpload.status).toBe(403)
+    expect(deniedUpload.body.json).toMatchObject({
+      code: "AVATAR_ACCESS_DENIED",
+      message: "Avatar access denied.",
+    })
 
     const avatar = await createdAvatar(owner, org.slug)
     const adminAvatar = await createdAvatar(admin, org.slug)
@@ -294,6 +302,7 @@ describe.skipIf(!POSTGRES_READY)("avatar API integration", () => {
     storageFake.failPut = true
     const failed = await rpc(["profile", "avatar", "complete"], { uploadId }, failingActor.cookie)
     expect(failed.status).toBe(500)
+    expect(failed.body.json).toMatchObject({ code: "INTERNAL_SERVER_ERROR" })
 
     const [uploadRow] = await db.select().from(storageUploads).where(eq(storageUploads.id, uploadId))
     const [objectRow] = await db.select().from(storageObjects).where(eq(storageObjects.id, uploadRow.objectId))

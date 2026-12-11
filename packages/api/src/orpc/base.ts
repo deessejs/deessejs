@@ -14,11 +14,16 @@ const categoryToOrpcCode = {
   unavailable: "SERVICE_UNAVAILABLE",
 } as const
 
-const errorCompatibility = os.middleware(async ({ next }) => {
+const errorCompatibility = os.middleware(async ({ next, errors }) => {
   try {
     return await next()
   } catch (cause: unknown) {
     if (!is(cause, DeesseError)) throw cause
+
+    const declaredError = cause.fields.declaredCode
+      ? errors[cause.fields.declaredCode]
+      : undefined
+    if (declaredError) throw declaredError()
 
     const failure = failureDescriptorSchema.parse(cause.fields.failure)
     const options: ORPCErrorOptions<Record<string, unknown> | undefined> = {}

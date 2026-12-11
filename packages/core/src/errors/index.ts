@@ -10,7 +10,19 @@ type CoreErrorFactory<S extends z.ZodType> = ErrorFactory<
   Extract<z.output<S>, Record<string, unknown>>
 >
 
-const rootFields = z.object({ failure: failureDescriptorSchema })
+/**
+ * Core failure without a public wire projection. The transport keeps its
+ * generic redacted 500 path for it, exactly as for any other unexpected error.
+ */
+export class CoreInternalError extends Error {}
+
+// `declaredCode` is an opt-in: a procedure that declares this oRPC code
+// answers with its own declared status, code and message. Other failures keep
+// the category projection.
+const rootFields = z.object({
+  failure: failureDescriptorSchema,
+  declaredCode: z.string().optional(),
+})
 const domainFields = rootFields.extend({ domain: z.literal("domain") })
 const dependencyFields = rootFields.extend({ domain: z.literal("dependency") })
 
@@ -240,6 +252,7 @@ export const createAvatarUploadInvalidError = () =>
     domain: "domain",
     family: "avatar",
     code: "AVATAR_UPLOAD_INVALID",
+    declaredCode: "AVATAR_UPLOAD_INVALID",
   })
 
 export const createAvatarUploadNotFoundError = () =>
@@ -252,6 +265,7 @@ export const createAvatarUploadNotFoundError = () =>
     domain: "domain",
     family: "avatar",
     code: "AVATAR_UPLOAD_NOT_FOUND",
+    declaredCode: "AVATAR_UPLOAD_NOT_FOUND",
   })
 
 export const createAvatarAccessDeniedError = () =>
@@ -264,6 +278,7 @@ export const createAvatarAccessDeniedError = () =>
     domain: "domain",
     family: "avatar",
     code: "AVATAR_ACCESS_DENIED",
+    declaredCode: "AVATAR_ACCESS_DENIED",
   })
 
 const managedReleaseFields = domainFields.extend({ family: z.literal("managed-release") })
