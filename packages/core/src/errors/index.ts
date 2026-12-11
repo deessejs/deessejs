@@ -324,6 +324,47 @@ export const ManagedReleaseVersionNotNewerError: CoreErrorFactory<typeof managed
   message: ({ failure }) => failure.safeMessage,
 })
 
+export const createManagedReleaseUploadExpiredError = () =>
+  ManagedReleaseUploadExpiredError({
+    failure: createFailureDescriptor({
+      id: "managed-release.upload-expired",
+      category: "conflict",
+      safeMessage: "UPLOAD_ATTEMPT_EXPIRED",
+    }),
+    domain: "domain",
+    family: "managed-release",
+    code: "UPLOAD_ATTEMPT_EXPIRED",
+  })
+
+export const createManagedReleaseVersionNotNewerError = () =>
+  ManagedReleaseVersionNotNewerError({
+    failure: createFailureDescriptor({
+      id: "managed-release.version-not-newer",
+      category: "conflict",
+      safeMessage: "VERSION_NOT_NEWER",
+    }),
+    domain: "domain",
+    family: "managed-release",
+    code: "VERSION_NOT_NEWER",
+  })
+
+export const createManagedReleaseArchiveInvalidError = (
+  reason: "digest" | "descriptor"
+) =>
+  ManagedReleaseArchiveInvalidError({
+    failure: createFailureDescriptor({
+      id: "managed-release.archive-invalid",
+      category: "bad-request",
+      safeMessage:
+        reason === "digest"
+          ? "Uploaded archive size or digest does not match the publish request."
+          : "Embedded descriptor digest does not match the publish request.",
+    }),
+    domain: "domain",
+    family: "managed-release",
+    code: "MANAGED_RELEASE_ARCHIVE_INVALID",
+  })
+
 const managedDatabaseRecoveryFields = domainFields.extend({ family: z.literal("managed-database-recovery") })
 export const ManagedDatabaseRecoveryError: CoreErrorFactory<typeof managedDatabaseRecoveryFields> = error({
   name: "ManagedDatabaseRecoveryError",

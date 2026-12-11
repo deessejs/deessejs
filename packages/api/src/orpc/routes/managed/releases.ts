@@ -3,9 +3,6 @@ import { z } from "zod"
 import { MAX_MANAGED_ARCHIVE_BYTES } from "@workspace/registry/v1"
 import {
   ManagedReleaseUseCaseError,
-  ManagedReleaseArchiveValidationError,
-  ManagedReleaseUploadExpiredError,
-  ManagedReleaseVersionNotNewerError,
   ManagedReleaseInsertFailedError,
 } from "@workspace/core/managed-releases"
 import { authGuard } from "../../middleware/auth-middleware.js"
@@ -36,15 +33,10 @@ function mapUseCaseFailure(error: ManagedReleaseUseCaseError): never {
   }
 }
 
+// Core failures with a category (archive, upload expiry, version) reach the
+// shared boundary. The insert failure keeps its explicit 500, an intentional
+// exception that is not a category projection.
 function mapFinalizationError(error: unknown): never {
-  if (error instanceof ManagedReleaseArchiveValidationError) {
-    const message = error.reason === "digest"
-      ? "Uploaded archive size or digest does not match the publish request."
-      : "Embedded descriptor digest does not match the publish request."
-    throw new ORPCError("BAD_REQUEST", { message })
-  }
-  if (error instanceof ManagedReleaseUploadExpiredError) throw new ORPCError("CONFLICT", { message: "UPLOAD_ATTEMPT_EXPIRED" })
-  if (error instanceof ManagedReleaseVersionNotNewerError) throw new ORPCError("CONFLICT", { message: "VERSION_NOT_NEWER" })
   if (error instanceof ManagedReleaseInsertFailedError) throw new ORPCError("INTERNAL_SERVER_ERROR")
   throw error
 }

@@ -9,6 +9,9 @@ import {
   createAvatarAccessDeniedError,
   createAvatarUploadInvalidError,
   createAvatarUploadNotFoundError,
+  createManagedReleaseArchiveInvalidError,
+  createManagedReleaseUploadExpiredError,
+  createManagedReleaseVersionNotNewerError,
   DeesseError,
   DesignSystemAccessDeniedError,
   DesignSystemError,
@@ -16,6 +19,25 @@ import {
 } from "../src/errors/index.js"
 
 describe("Core business errors", () => {
+  it("projects managed release failures through their categories and exact messages", () => {
+    expect(createManagedReleaseUploadExpiredError().fields.failure).toMatchObject({
+      category: "conflict",
+      safeMessage: "UPLOAD_ATTEMPT_EXPIRED",
+    })
+    expect(createManagedReleaseVersionNotNewerError().fields.failure).toMatchObject({
+      category: "conflict",
+      safeMessage: "VERSION_NOT_NEWER",
+    })
+    expect(createManagedReleaseArchiveInvalidError("digest").fields.failure).toMatchObject({
+      category: "bad-request",
+      safeMessage: "Uploaded archive size or digest does not match the publish request.",
+    })
+    expect(createManagedReleaseArchiveInvalidError("descriptor").fields.failure).toMatchObject({
+      category: "bad-request",
+      safeMessage: "Embedded descriptor digest does not match the publish request.",
+    })
+  })
+
   it("keeps internal failures outside the wire projection", () => {
     const internal = new CoreInternalError("Neon provisioning is not configured")
 

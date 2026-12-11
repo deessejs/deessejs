@@ -23,12 +23,10 @@ import {
   listManagedReleaseVersions,
   listPublicPaidManagedReleaseTargets,
   withdrawManagedReleaseById,
-  ManagedReleaseUploadExpiredError,
-  ManagedReleaseVersionNotNewerError,
   type ManagedReleaseListRow,
   type ManagedReleaseUpload,
 } from "./persistence.js"
-import { finalizeManagedReleaseUploadFromStaging, ManagedReleaseArchiveValidationError } from "./finalize-upload.js"
+import { finalizeManagedReleaseUploadFromStaging } from "./finalize-upload.js"
 import { getManagedReleaseStorage } from "./storage.js"
 
 export type ManagedReleaseFailure = { kind: "unauthorized" | "forbidden" | "not-found" | "conflict" | "bad-request" | "internal"; message?: string }
@@ -299,4 +297,3 @@ export async function withdrawManagedRelease(input: { releaseId: string; userId:
   return row
 }
 
-export { ManagedReleaseArchiveValidationError, ManagedReleaseUploadExpiredError, ManagedReleaseVersionNotNewerError }
