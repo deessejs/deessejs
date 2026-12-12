@@ -145,6 +145,7 @@ jobs:
             ["examples/next-shadcn-admin/apps/web/package.json", "0.0.3"],
             ["examples/next-shadcn-monorepo/apps/web/package.json", "0.0.3"],
             ["packages/api/package.json", "0.3.0"],
+            ["packages/auth/package.json", "0.1.1"],
             ["packages/contracts/package.json", "0.2.0"],
             ["packages/database/package.json", "0.2.0"],
             ["packages/mcp/package.json", "0.1.2"],
@@ -316,6 +317,7 @@ jobs:
               examples/next-shadcn-monorepo/apps/web/CHANGELOG.md \
               examples/next-shadcn-monorepo/apps/web/package.json \
               packages/api/CHANGELOG.md packages/api/package.json \
+              packages/auth/CHANGELOG.md packages/auth/package.json \
               packages/contracts/CHANGELOG.md packages/contracts/package.json \
               packages/database/CHANGELOG.md packages/database/package.json \
               packages/mcp/CHANGELOG.md packages/mcp/package.json | LC_ALL=C sort)
@@ -344,6 +346,7 @@ jobs:
             ["examples/next-shadcn-admin/apps/web", ["0.0.3", ["## 0.0.3", "deesse@1.1.0"]]],
             ["examples/next-shadcn-monorepo/apps/web", ["0.0.3", ["## 0.0.3", "deesse@1.1.0"]]],
             ["packages/api", ["0.3.0", ["## 0.3.0", "Add unified project inquiry"]]],
+            ["packages/auth", ["0.1.1", ["## 0.1.1"]]],
             ["packages/contracts", ["0.2.0", ["## 0.2.0", "Add unified project inquiry"]]],
             ["packages/database", ["0.2.0", ["## 0.2.0", "Add unified project inquiry"]]],
             ["packages/mcp", ["0.1.2", ["## 0.1.2"]]],
@@ -402,6 +405,7 @@ jobs:
             ["packages/api/package.json", ["0.1.0", "packages/api/CHANGELOG.md"]],
             ["packages/database/package.json", ["0.1.0", "packages/database/CHANGELOG.md"]],
             ["packages/contracts/package.json", ["0.1.0", "packages/contracts/CHANGELOG.md"]],
+            ["packages/auth/package.json", ["0.1.0", "packages/auth/CHANGELOG.md"]],
             ["packages/env/package.json", ["0.0.1", "packages/env/CHANGELOG.md"]],
             ["packages/mcp/package.json", ["0.1.0", "packages/mcp/CHANGELOG.md"]],
             ["packages/cookies/package.json", ["0.0.2", "packages/cookies/CHANGELOG.md"]],

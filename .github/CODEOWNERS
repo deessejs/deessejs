@@ -7,7 +7,7 @@
 /apps/docs/          @codewizdave
 /packages/ui/         @codewizdave
 /packages/database/   @codewizdave
-/packages/core/      @codewizdave
+/packages/auth/      @codewizdave
 /packages/api/       @codewizdave
 /packages/utils/      @codewizdave
 /.oxlintrc.json  @codewizdave

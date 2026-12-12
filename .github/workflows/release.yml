@@ -65,7 +65,7 @@ permissions:
 
 jobs:
   release:
-    runs-on: ubuntu-latest      # GitHub-hosted only, trusted publishers don't support self-hosted
+    runs-on: ubuntu-latest      # GitHub-hosted only — trusted publishers don't support self-hosted
     if: |
       github.event_name == 'workflow_dispatch' ||
       github.ref == 'refs/heads/staging' ||
@@ -308,7 +308,7 @@ jobs:
             echo "deesse_mode=skip" >> "$GITHUB_OUTPUT"
           fi
 
-      # Tier 2: @canary version computation (synthetic, no changesets).
+      # Tier 2 — @canary version computation (synthetic, no changesets).
       # We deliberately do NOT run `pnpm changeset version` on the canary
       # path: it would consume changesets before the eventual @latest run
       # on main, dirty the working tree, and produce a `0.0.0-<date>` snapshot
@@ -375,9 +375,9 @@ jobs:
 
       # 1b. Build all packages that produce publishable artifacts.
       # Without this, `dist/` (the actual bundle) is missing from the
-      # published tarball, see incident on 2026-08-03 where @deessejs/cli@1.1.0
+      # published tarball — see incident on 2026-08-03 where @deessejs/cli@1.1.0
       # shipped without its compiled bundle and `npx` couldn't find the bin.
-      # Use Turbo so transitive workspace deps (@workspace/api, @workspace/core,
+      # Use Turbo so transitive workspace deps (@workspace/api, @workspace/auth,
       # @workspace/database, @workspace/env, ...) get built in topological
       # order before @deessejs/cli. pnpm --filter does not follow transitive
       # workspace deps; plain `--filter` would surface as a build failure when
@@ -527,7 +527,7 @@ jobs:
 
       # 4. Tag + push tag (force-update for idempotency).
       # Tier 2 canary tags look like `release/v2.1.0-canary.20260821143022.a832a55`
-      # This uses the Tier 3 convention with a synthetic suffix. Tags are visible
+      # — same convention as Tier 3, with the synthetic suffix. Tags are visible
       # in the GitHub Releases feed marked as prereleases via the
       # `prerelease` flag on the action below.
       - name: Tag release

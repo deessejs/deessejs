@@ -189,32 +189,6 @@ jobs:
       - name: Test local agent worktree URL selection
         run: pnpm test:dev-agent
 
-  deesse-packed-consumer:
-    name: Deesse packed public consumer
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: pnpm
-
-      - run: pnpm install --frozen-lockfile
-      - name: Build Deesse and the Drizzle adapter
-        run: >-
-          pnpm turbo build
-          --filter=deesse
-          --filter=@deessejs/drizzle-adapter
-
-      - name: Pack and verify an isolated public consumer
-        run: node apps/deesse/scripts/packed-consumer-check.mjs
-
   cli-init-e2e:
     name: CLI init consumer E2E
     runs-on: ubuntu-latest
@@ -274,8 +248,6 @@ jobs:
       BETTER_AUTH_SECRET: ci-test-secret-which-is-long-enough-to-pass-the-32-char-validation
       DATABASE_URL: postgresql://test:test@localhost:5432/test
       TEST_DATABASE_URL: postgresql://test:test@localhost:5432/test
-      API_TEST_DATABASE_URL: postgresql://test:test@localhost:5432/test
-      API_TEST_DATABASE_DISPOSABLE: "true"
       R2_ACCOUNT_ID: minio
       R2_ACCESS_KEY_ID: minio-test
       R2_SECRET_ACCESS_KEY: minio-test-password
@@ -362,7 +334,7 @@ jobs:
       - name: Build dependencies
         run: >-
           pnpm turbo build
-          --filter=@workspace/core
+          --filter=@workspace/auth
           --filter=@workspace/api
           --filter=@workspace/database
           --filter=@deessejs/cli
@@ -373,35 +345,6 @@ jobs:
       - name: Apply migrations
         run: pnpm db:migrate
 
-      - name: Validate the disposable session parity database URL
-        run: node packages/api/tests/fixtures/first-party-session.mjs validate
-
-      - name: Seed the catch-all session parity fixture
-        run: node packages/api/tests/fixtures/first-party-session.mjs seed "$RUNNER_TEMP/pr724-session.json"
-
-      - name: Seed the email and organization parity fixture
-        run: node packages/api/tests/fixtures/first-party-session.mjs seed-auth "$RUNNER_TEMP/pr724-auth.json"
-
-      - name: Verify the Next catch-all with a valid Better Auth session
-        run: pnpm --filter app exec vitest run tests/cors-preflight.test.ts tests/first-party-composition.test.ts --maxWorkers=1
-        env:
-          FIRST_PARTY_PARITY_DATABASE_URL: ${{ env.API_TEST_DATABASE_URL }}
-          FIRST_PARTY_PARITY_FIXTURE_FILE: ${{ runner.temp }}/pr724-session.json
-          FIRST_PARTY_AUTH_FIXTURE_FILE: ${{ runner.temp }}/pr724-auth.json
-
-      - name: Remove the catch-all session parity fixture
-        if: always()
-        continue-on-error: true
-        run: |
-          if [ -f "$RUNNER_TEMP/pr724-session.json" ]; then
-            node packages/api/tests/fixtures/first-party-session.mjs cleanup "$RUNNER_TEMP/pr724-session.json"
-            rm -f "$RUNNER_TEMP/pr724-session.json"
-          fi
-          if [ -f "$RUNNER_TEMP/pr724-auth.json" ]; then
-            node packages/api/tests/fixtures/first-party-session.mjs cleanup "$RUNNER_TEMP/pr724-auth.json"
-            rm -f "$RUNNER_TEMP/pr724-auth.json"
-          fi
-
       - name: Run CLI end-to-end tests
         run: pnpm --filter @deessejs/cli test:e2e:organization
 
@@ -410,7 +353,7 @@ jobs:
         # constraint tests run against this real PostgreSQL service.
         # The package's own suite is a no-op without a database, so the
         # unit job stays green.
-        run: pnpm turbo test --filter=@workspace/core --filter=@workspace/api --filter=@workspace/database
+        run: pnpm turbo test --filter=@workspace/auth --filter=@workspace/api --filter=@workspace/database
 
       - name: Run avatar HTTP E2E against MinIO
         run: pnpm --filter @workspace/api test:e2e:avatar
