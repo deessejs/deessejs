@@ -48,6 +48,7 @@
     "stripe": "catalog:"
   },
   "devDependencies": {
+    "@better-auth/api-key": "catalog:",
     "@types/node": "catalog:",
     "@workspace/typescript-config": "workspace:*",
     "@workspace/vitest-config": "workspace:*",

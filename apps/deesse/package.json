@@ -106,6 +106,7 @@
     }
   },
   "devDependencies": {
+    "@better-auth/api-key": "catalog:",
     "@better-auth/memory-adapter": "catalog:",
     "@workspace/typescript-config": "workspace:*",
     "@types/node": "catalog:",
