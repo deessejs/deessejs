@@ -1,5 +1,5 @@
 import { completeTemplateImageUpload as completeTemplateImageUploadRow, createTemplateImageObject, createTemplateImageUpload as createTemplateImageUploadRow, deleteTemplateImageStorageObject, deleteTemplateImageUpload, detachSupersededTemplatePublicationImages, findTemplateImageMemberRole, findTemplateImageObjectKey, findTemplateImagePlatformRole, findTemplateImageTarget, findTemplateImageUpload, listExpiredTemplateImageUploads, transitionPendingTemplatePublicationImage } from "@workspace/database/queries/template/images"
-import { hasManagingRole } from "@workspace/auth/organization/roles"
+import { hasManagingRole } from "../auth/organization/roles.js"
 
 export interface TemplateImageUpload {
   id: string

@@ -8,7 +8,7 @@
 import { createHmac, randomUUID } from "node:crypto"
 import { eq, inArray } from "drizzle-orm"
 import { describe, expect, inject, it } from "vitest"
-import { auth } from "@workspace/auth"
+import { deesse } from "@workspace/deesse"
 import { db } from "@workspace/database"
 import {
   member,
@@ -18,7 +18,7 @@ import {
   templates,
   user,
 } from "@workspace/database/schema"
-import { api } from "../../../src/index.js"
+import { apiHost as api } from "../../../src/host.js"
 
 const POSTGRES_READY = inject("postgres:ready") === true
 const SESSION_COOKIE_NAME = "better-auth.session_token"
@@ -29,7 +29,7 @@ async function createActor(role = "owner") {
   const organizationId = `template-lifecycle-org-${suffix}`
   const organizationSlug = `lifecycle-${suffix.slice(0, 8)}`
   const token = randomUUID()
-  const context = await auth.$context
+  const context = await deesse.auth.$context
   const signature = createHmac("sha256", context.options.secret)
     .update(token)
     .digest("base64")

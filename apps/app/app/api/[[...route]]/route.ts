@@ -1,13 +1,11 @@
-import { handle } from "hono/vercel"
-import { api } from "@workspace/api"
+import { toNextJsHandler } from "deesse/next"
 import { getApiRequestPath } from "@/lib/api-route-path"
 
-// Without this, Next.js attempts build-time page-data collection which fails
-// because the route module imports @workspace/database → reads DATABASE_URL
-// at module load. force-dynamic defers evaluation to request time.
+// The server composition reads DATABASE_URL when its module is loaded.
+// force-dynamic keeps that work out of build-time page-data collection.
 //
 // Caveat (Next.js ≥14.2.0): this directive does NOT disable the Data Cache
-// for fetch() calls — use `cache: 'no-store'` or wrap in `use cache` if a
+// for fetch() calls, use `cache: 'no-store'` or wrap in `use cache` if a
 // procedure inside this route uses fetch() and must always refetch.
 //
 // Caveat (Next.js ≥16 with cacheComponents): this directive is REMOVED when
@@ -16,20 +14,16 @@ import { getApiRequestPath } from "@/lib/api-route-path"
 // Track for removal as part of cacheComponents migration.
 export const dynamic = "force-dynamic"
 
-// Catch-all → Hono (per https://hono.dev/docs/getting-started/nextjs).
-// `handle(api)` from hono/vercel replaces the previous manual dispatch on
-// request.url substrings (/auth/, /rpc/) — that reimplementation duplicated
-// route knowledge and required `as any` casts on the Next.js exports.
-//
-// The `/auth/*` subtree mounted by `packages/api/src/http/routes/http.ts:57`
-// delegates to the Better Auth handler. Since
-// `packages/auth/src/auth.ts` now configures `baseURL` as a dynamic
-// `{ allowedHosts, protocol, fallback }` form (the apex + wildcards
-// allowlist lives in `packages/auth/src/host-allowlist.ts`, the shared
-// allowlist with Hono CORS). Per-request origin resolution is handled
-// inside the auth handler itself, so no changes are needed in this
-// catch-all.
-const apiHandler = handle(api)
+// Catch-all to the first-party Hono host through Deesse's public Next bridge.
+// The host keeps product routes and middleware in packages/api while Deesse
+// mounts the existing Better Auth instance at the configured auth path.
+
+const apiHandler = toNextJsHandler({
+  handler: async (request) => {
+    const { apiHost } = await import("@workspace/api/host")
+    return apiHost.fetch(request)
+  },
+})
 
 /**
  * Next rewrites preserve the public URL on the Request passed to a Route

@@ -12,7 +12,7 @@ import {
   asSessionToken,
   type CurrentSessionToken,
   type SessionToken,
-} from "@workspace/auth/types"
+} from "@workspace/core/auth/types"
 
 interface AccountSession {
   id: string

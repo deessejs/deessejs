@@ -25,13 +25,13 @@
     "@workspace/analytics": "workspace:*",
     "@workspace/api": "workspace:*",
     "@workspace/core": "workspace:*",
-    "@workspace/auth": "workspace:*",
     "@workspace/contracts": "workspace:*",
     "@workspace/cookies": "workspace:*",
     "@workspace/env": "workspace:*",
     "@workspace/ui": "workspace:*",
     "@workspace/utils": "workspace:*",
     "better-auth": "catalog:",
+    "deesse": "workspace:*",
     "hono": "catalog:",
     "lucide-react": "catalog:",
     "motion": "catalog:",
@@ -42,7 +42,8 @@
     "react-hook-form": "catalog:",
     "sonner": "catalog:",
     "typescript": "catalog:",
-    "zod": "catalog:"
+    "zod": "catalog:",
+    "@workspace/deesse": "workspace:*"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "catalog:",

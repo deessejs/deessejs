@@ -1,14 +1,21 @@
 import { betterAuth, type BetterAuthOptions } from "better-auth"
 import { createAuthClient, type ReactAuthClient } from "better-auth/react"
 import { os, type InferRouterOutputs, type RouterClient } from "@orpc/server"
-import { organization, username } from "better-auth/plugins"
+import { admin as betterAuthAdmin, bearer, deviceAuthorization, jwt as betterAuthJwt, organization, username } from "better-auth/plugins"
 import { inferAdditionalFields, organizationClient, usernameClient } from "better-auth/client/plugins"
 import { z } from "zod"
 import { createDeesse, createPluginApi, plugin, type CapabilitiesOf, type ComposedBetterAuthOptions, type ComposedDatabaseSchema, type DatabaseAdapter, type DeesseAuthAdapter, type DeesseConfig, type DeesseDatabaseAdapter, type DeesseDatabaseResult, type DeesseDatabaseSchema, type DeesseDatabaseService, type DeesseFieldDefinition, type DeesseInstance, type DeesseJsonValue, type DeesseModelResult, type DeesseModelRow, type DeessePluginContributionRegistry, type DeesseRequestContext, type DeesseServerApiRouter, type PluginExtension } from "deesse"
 import { createClient, deesseServer, type DeesseServer } from "deesse/react"
+import { admin as deesseAdmin } from "deesse/plugins/admin"
+import { authConfig as firstPartyAuthConfig } from "../../../packages/deesse/src/auth/config.js"
+import { authPlugins as firstPartyAuthPlugins } from "../../../packages/deesse/src/auth/plugins.js"
+import { authPluginOptions as firstPartyAuthOptions } from "../../../packages/deesse/src/auth/plugin-options.js"
+import { cimd } from "@better-auth/cimd"
+import { mcp } from "@better-auth/mcp"
 
 type Equal<T, U> = (<V>() => V extends T ? 1 : 2) extends (<V>() => V extends U ? 1 : 2) ? true : false
 type Assert<T extends true> = T
+type AssertFalse<T extends false> = T
 
 // @ts-expect-error defaults must match the declared field type
 const invalidFieldDefault: DeesseFieldDefinition = { type: "string", default: 42 }
@@ -75,6 +82,110 @@ const auth = {
 } satisfies BetterAuthOptions
 const orgClient = organizationClient()
 const minimalApp = createDeesse({ database, auth })
+const nativeAuthInference = betterAuth({ plugins: [betterAuthAdmin(), betterAuthJwt(), organization()] })
+const wrappedAuthInference = createDeesse({
+  database,
+  auth: { jwt: {}, plugins: [organization()] },
+  plugins: [deesseAdmin()],
+})
+const nativeAuthWithoutSchemaPlugins = betterAuth({ plugins: [] })
+const wrappedAuthWithoutSchemaPlugins = createDeesse({ database, auth: { plugins: [] } })
+const nativeAuthWithFirstPartyPlugins = betterAuth({ plugins: [betterAuthAdmin(), betterAuthJwt(), ...firstPartyAuthPlugins] })
+const wrappedAuthWithFirstPartyPlugins = createDeesse({
+  database,
+  auth: { jwt: {}, plugins: firstPartyAuthPlugins },
+  plugins: [deesseAdmin()],
+})
+if (!firstPartyAuthOptions.jwt || !firstPartyAuthOptions.mcp || !firstPartyAuthOptions.deviceAuthorization || !firstPartyAuthOptions.bearer) {
+  throw new Error("First-party auth inference fixture requires every configured native option")
+}
+const nativeAuthWithFirstPartyOptions = betterAuth({
+  ...firstPartyAuthConfig,
+  plugins: [
+    betterAuthAdmin({ defaultRole: "user", adminRoles: ["admin"] }),
+    betterAuthJwt(firstPartyAuthOptions.jwt),
+    mcp(firstPartyAuthOptions.mcp.options),
+    cimd(firstPartyAuthOptions.mcp.cimd),
+    deviceAuthorization(firstPartyAuthOptions.deviceAuthorization),
+    bearer(firstPartyAuthOptions.bearer),
+    ...firstPartyAuthPlugins,
+  ],
+})
+const wrappedAuthWithFirstPartyOptions = createDeesse({
+  database,
+  auth: { ...firstPartyAuthConfig, ...firstPartyAuthOptions, plugins: firstPartyAuthPlugins },
+  plugins: [deesseAdmin({ defaultRole: "user", adminRoles: ["admin"] })],
+})
+type NativeUserWithPlugins = typeof nativeAuthInference.$Infer.Session.user
+type WrappedUserWithPlugins = typeof wrappedAuthInference.auth.$Infer.Session.user
+type NativeSessionWithPlugins = typeof nativeAuthInference.$Infer.Session.session
+type WrappedSessionWithPlugins = typeof wrappedAuthInference.auth.$Infer.Session.session
+type NativeUserWithoutSchemaPlugins = typeof nativeAuthWithoutSchemaPlugins.$Infer.Session.user
+type WrappedUserWithoutSchemaPlugins = typeof wrappedAuthWithoutSchemaPlugins.auth.$Infer.Session.user
+type NativeSessionWithoutSchemaPlugins = typeof nativeAuthWithoutSchemaPlugins.$Infer.Session.session
+type WrappedSessionWithoutSchemaPlugins = typeof wrappedAuthWithoutSchemaPlugins.auth.$Infer.Session.session
+type NativeFirstPartyPluginSession = typeof nativeAuthWithFirstPartyPlugins.$Infer.Session.session
+type WrappedFirstPartyPluginSession = typeof wrappedAuthWithFirstPartyPlugins.auth.$Infer.Session.session
+type NativeFirstPartyPluginUser = typeof nativeAuthWithFirstPartyPlugins.$Infer.Session.user
+type WrappedFirstPartyPluginUser = typeof wrappedAuthWithFirstPartyPlugins.auth.$Infer.Session.user
+type NativeConfiguredProductSession = typeof nativeAuthWithFirstPartyOptions.$Infer.Session.session
+type WrappedConfiguredProductSession = typeof wrappedAuthWithFirstPartyOptions.auth.$Infer.Session.session
+type NativeConfiguredProductUser = typeof nativeAuthWithFirstPartyOptions.$Infer.Session.user
+type WrappedConfiguredProductUser = typeof wrappedAuthWithFirstPartyOptions.auth.$Infer.Session.user
+type NativeJwtEndpointPresent = Assert<"getToken" extends keyof typeof nativeAuthInference.api ? true : false>
+type WrappedJwtEndpointPresent = Assert<"getToken" extends keyof typeof wrappedAuthInference.auth.api ? true : false>
+type NativeJwtEndpointAbsentByDefault = AssertFalse<"getToken" extends keyof typeof nativeAuthWithoutSchemaPlugins.api ? true : false>
+type WrappedJwtEndpointAbsentByDefault = AssertFalse<"getToken" extends keyof typeof wrappedAuthWithoutSchemaPlugins.auth.api ? true : false>
+type NativeRolePresent = Assert<"role" extends keyof NativeUserWithPlugins ? true : false>
+type WrappedRolePresent = Assert<"role" extends keyof WrappedUserWithPlugins ? true : false>
+type NativeAdminFieldsPresent = Assert<"banned" extends keyof NativeUserWithPlugins ? true : false>
+type WrappedAdminFieldsPresent = Assert<"banned" extends keyof WrappedUserWithPlugins ? true : false>
+type NativeOrganizationFieldPresent = Assert<"activeOrganizationId" extends keyof NativeSessionWithPlugins ? true : false>
+type WrappedOrganizationFieldPresent = Assert<"activeOrganizationId" extends keyof WrappedSessionWithPlugins ? true : false>
+type NativeUserInferenceMatches = Assert<Equal<WrappedUserWithPlugins, NativeUserWithPlugins>>
+type WrappedSessionInferenceMatches = Assert<Equal<WrappedSessionWithPlugins, NativeSessionWithPlugins>>
+type NativeRoleAbsentByDefault = AssertFalse<"role" extends keyof NativeUserWithoutSchemaPlugins ? true : false>
+type WrappedRoleAbsentByDefault = AssertFalse<"role" extends keyof WrappedUserWithoutSchemaPlugins ? true : false>
+type NativeBanFieldAbsentByDefault = AssertFalse<"banned" extends keyof NativeUserWithoutSchemaPlugins ? true : false>
+type WrappedBanFieldAbsentByDefault = AssertFalse<"banned" extends keyof WrappedUserWithoutSchemaPlugins ? true : false>
+type NativeOrganizationFieldAbsentByDefault = AssertFalse<"activeOrganizationId" extends keyof NativeSessionWithoutSchemaPlugins ? true : false>
+type WrappedOrganizationFieldAbsentByDefault = AssertFalse<"activeOrganizationId" extends keyof WrappedSessionWithoutSchemaPlugins ? true : false>
+type NativeOrganizationWithProductPlugins = Assert<"activeOrganizationId" extends keyof NativeFirstPartyPluginSession ? true : false>
+type WrappedOrganizationWithProductPlugins = Assert<"activeOrganizationId" extends keyof WrappedFirstPartyPluginSession ? true : false>
+type NativeFirstPartySessionInferenceMatches = Assert<Equal<WrappedFirstPartyPluginSession, NativeFirstPartyPluginSession>>
+type NativeFirstPartyUserInferenceMatches = Assert<Equal<WrappedFirstPartyPluginUser, NativeFirstPartyPluginUser>>
+type NativeConfiguredProductOrganization = Assert<"activeOrganizationId" extends keyof NativeConfiguredProductSession ? true : false>
+type WrappedConfiguredProductOrganization = Assert<"activeOrganizationId" extends keyof WrappedConfiguredProductSession ? true : false>
+type NativeConfiguredProductSessionInferenceMatches = Assert<Equal<WrappedConfiguredProductSession, NativeConfiguredProductSession>>
+type NativeConfiguredProductUserInferenceMatches = Assert<Equal<WrappedConfiguredProductUser, NativeConfiguredProductUser>>
+export type AuthInferenceAssertions = [
+  NativeJwtEndpointPresent,
+  WrappedJwtEndpointPresent,
+  NativeJwtEndpointAbsentByDefault,
+  WrappedJwtEndpointAbsentByDefault,
+  NativeRolePresent,
+  WrappedRolePresent,
+  NativeAdminFieldsPresent,
+  WrappedAdminFieldsPresent,
+  NativeOrganizationFieldPresent,
+  WrappedOrganizationFieldPresent,
+  NativeUserInferenceMatches,
+  WrappedSessionInferenceMatches,
+  NativeRoleAbsentByDefault,
+  WrappedRoleAbsentByDefault,
+  NativeBanFieldAbsentByDefault,
+  WrappedBanFieldAbsentByDefault,
+  NativeOrganizationFieldAbsentByDefault,
+  WrappedOrganizationFieldAbsentByDefault,
+  NativeOrganizationWithProductPlugins,
+  WrappedOrganizationWithProductPlugins,
+  NativeFirstPartySessionInferenceMatches,
+  NativeFirstPartyUserInferenceMatches,
+  NativeConfiguredProductOrganization,
+  WrappedConfiguredProductOrganization,
+  NativeConfiguredProductSessionInferenceMatches,
+  NativeConfiguredProductUserInferenceMatches,
+]
 const contextualOs = os.$context<DeesseRequestContext<typeof adapterSchema>>()
 const inferredPluginOs = createPluginApi(adapterSchema)
 const inferredPluginRouter = inferredPluginOs.router({
@@ -126,7 +237,7 @@ const directApp = createDeesse({ database, auth, api: { router: appRouter }, plu
 type ExpectedAuthOptions = ComposedBetterAuthOptions<typeof auth, typeof config.plugins>
 type ExpectedAuthInstance = ReturnType<typeof betterAuth<ExpectedAuthOptions>>
 type ExpectedRouter = typeof appRouter & { feature: typeof procedures; username: typeof appRouter }
-type ExpectedDeesseInstance = DeesseInstance<typeof database, ExpectedAuthInstance, ExpectedRouter, typeof config.plugins>
+type ExpectedDeesseInstance = DeesseInstance<typeof database, typeof auth, typeof config.api, typeof config.plugins>
 type PluginContributions = DeessePluginContributionRegistry<typeof config.plugins>
 type ConfigDatabaseExact = Assert<Equal<typeof config.database, typeof database>>
 type ConfigAuthExact = Assert<Equal<typeof config.auth, typeof auth>>

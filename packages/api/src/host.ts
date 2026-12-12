@@ -1,0 +1,48 @@
+import { deesse } from "@workspace/deesse"
+import { serverEnv } from "@workspace/env/server"
+import { api as productApi } from "./index.js"
+import { isHostAllowed } from "@workspace/deesse/auth/host-allowlist"
+import { Hono, type Context } from "hono"
+import { cors } from "hono/cors"
+import { logger as honoLogger } from "hono/logger"
+import { secureHeaders } from "hono/secure-headers"
+import { onError as onApiError, requestId, type ApiEnv } from "./http/index.js"
+
+const apiHost = new Hono<ApiEnv>()
+apiHost.onError(onApiError)
+apiHost.use("*", requestId())
+apiHost.use("*", secureHeaders())
+const devAgentWorktreeId = process.env.DEV_AGENT_WORKTREE_ID
+if (process.env.NODE_ENV === "development" && devAgentWorktreeId) {
+  apiHost.use("*", (context, next) => {
+    context.header("X-Deesse-Worktree", devAgentWorktreeId)
+    return next()
+  })
+}
+apiHost.use("*", cors({
+  origin: (origin) => {
+    if (!origin) return origin
+    try {
+      if (isHostAllowed(new URL(origin).host)) return origin
+    } catch {
+      // Ignore malformed origins.
+    }
+    return serverEnv.ALLOWED_ORIGINS.includes(origin) ? origin : null
+  },
+  credentials: true,
+}))
+apiHost.use("*", honoLogger())
+
+const forwardToProductApi = (context: Context<ApiEnv>) => {
+  const headers = new Headers(context.req.raw.headers)
+  headers.set("X-Request-Id", context.get("requestId"))
+  const request = new Request(context.req.raw, { headers })
+  return productApi.fetch(request, context.env)
+}
+
+deesse.mount(apiHost, {
+  rpcHandler: forwardToProductApi,
+})
+apiHost.all("*", forwardToProductApi)
+
+export { apiHost }

@@ -25,7 +25,7 @@ export { subscribeToPlaybookUpdates, type SubscribeToPlaybookUpdatesResult }
 
 /**
  * Re-export the templates under a `templates` namespace for ergonomic imports
- * from packages/auth:
+ * from packages/core/src/auth:
  *
  *   import { sendAuthEmail, templates } from "@workspace/email"
  *   templates.VerifyEmail({ url, userEmail: user.email })

@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
-import { hasManagingRole } from "@workspace/auth/organization/roles"
+import { hasManagingRole } from "@workspace/core/auth/organization/roles"
 import { Button } from "@workspace/ui/components/button"
 import { PlusIcon } from "lucide-react"
 import { useOrganization } from "@/hooks/workspace/use-organization"

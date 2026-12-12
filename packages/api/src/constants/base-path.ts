@@ -1,5 +1,5 @@
 /**
- * Single source of truth for the API path.
+ * API transport path aliases derived from the first-party Deesse prefix.
  *
  * The Next.js catch-all at `apps/app/app/api/[[...route]]/route.ts` exposes
  * every route under the active base path. Hono is mounted with
@@ -14,20 +14,21 @@
  *     served as a deprecated alias for installed CLI V1.x clients.
  *
  * Renaming the API prefix means:
- *   1. Edit `API_BASE_PATH_V*` below.
+ *   1. Edit `API_PREFIX` in `packages/deesse/src/api-prefix.ts`.
  *   2. Move (or alias) the Next.js catch-all to match.
  *   3. If you later introduce a `NEXT_PUBLIC_API_BASE_PATH` env override,
  *      read it here and have `API_BASE_PATH` default to it.
  *
- * Do NOT introduce a parallel "API path" hardcoded in any app or package —
- * always import from this module.
+ * Do NOT introduce a parallel API prefix. Import these transport paths.
  *
  * Note: Hono routes are kept *relative* to `basePath`, so the Hono-side
  * patterns (`/health`, `/rpc/*`) are NOT exposed here — only the full
  * client-facing paths.
  */
 
-export const API_BASE_PATH_V1 = "/api/v1" as const
+import { API_PREFIX } from "@workspace/deesse/api-prefix"
+
+export const API_BASE_PATH_V1 = API_PREFIX
 
 /** Active version. Alias of the latest released base path. */
 export const API_BASE_PATH = API_BASE_PATH_V1

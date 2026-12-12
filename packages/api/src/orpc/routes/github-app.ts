@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto"
 import { z } from "zod"
-import { hasManagingRole } from "@workspace/auth/organization/roles"
+import { hasManagingRole } from "@workspace/core/auth/organization/roles"
 import { ProjectDisplayNameUpdateV1 } from "@workspace/contracts/v1"
 import { serverEnv } from "@workspace/env/server"
 import type { CoreClient } from "@workspace/core/client"

@@ -15,7 +15,7 @@
  */
 import { describe, expect, it } from "vitest"
 
-import { api } from "../../../src/index.js"
+import { apiHost as api } from "../../../src/host.js"
 
 describe("notFound envelope", () => {
   it("returns 404 with the standard envelope for unknown URLs", async () => {

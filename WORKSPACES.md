@@ -23,9 +23,10 @@ graph TD
   subgraph PKG["Packages"]
     API["packages/api<br/>Hono server, oRPC router"]
     CORE["packages/core<br/>product-domain services and orchestration"]
+    DEESSE["packages/deesse<br/>first-party runtime and product options"]
+    FRAMEWORK["apps/deesse<br/>published framework package"]
     STORAGE["packages/storage<br/>generic R2 object operations"]
     CACHE["packages/cache<br/>internal Upstash cache and rate limits"]
-    AUTH["packages/auth<br/>Better Auth config and plugins"]
     DB["packages/database<br/>Drizzle schema, migrations"]
     CONTRACTS["packages/contracts<br/>Zod wire contracts"]
     REGISTRY["packages/registry<br/>template descriptor contracts"]
@@ -46,7 +47,7 @@ graph TD
 
   APPAPP --> API
   APPAPP --> CORE
-  APPAPP --> AUTH
+  APPAPP --> DEESSE
   APPAPP --> CONTRACTS
   APPAPP --> ENV
   APPAPP --> UI
@@ -58,10 +59,9 @@ graph TD
   CLI -. "bundled at build time" .-> API
   CLI -. "bundled at build time" .-> CONTRACTS
 
-  API --> AUTH
   API --> CORE
+  API --> DEESSE
   API --> CONTRACTS
-  API --> DB
   API --> ENV
   API --> STORAGE
   API --> CACHE
@@ -69,15 +69,15 @@ graph TD
 
   CORE --> EMAIL
   CORE --> ENV
-  CORE --> AUTH
   CORE --> DB
   CORE --> REGISTRY
   CORE --> STORAGE
   CORE --> CACHE
 
-  AUTH --> DB
-  AUTH --> EMAIL
-  AUTH --> ENV
+  DEESSE --> CORE
+  DEESSE --> DB
+  DEESSE --> ENV
+  DEESSE --> EMAIL
 
   DB --> ENV
   EMAIL --> ENV
@@ -90,26 +90,25 @@ graph TD
 
 Reading the graph:
 
-- **`packages/api` owns the HTTP and procedure boundary.** It mounts the Better Auth handler and oRPC router, and delegates separated product-domain operations to `packages/core`.
-- **`packages/core` owns extracted product-domain services and orchestration.** It depends on auth, database, and environment capabilities; it never imports `packages/api`.
-- **`packages/auth` owns the identity rules**, and it reaches the database through `packages/database` and the mailer through `packages/email`. It never imports `packages/api`, which is what keeps the dependency direction clean.
+- **`packages/api` owns the HTTP and procedure boundary.** It owns product routes and oRPC, and delegates the Deesse RPC path to its based app exactly once.
+- **`packages/core` owns product-domain services, orchestration and auth-adjacent policies.** It depends on Database and domain capabilities; it never imports the API or first-party runtime package. **`packages/deesse` owns the one product Deesse runtime and Better Auth configuration.** It depends on Core, Database, Env and Email. API depends on both Core and Deesse, never directly on Database.
 - **`packages/contracts` and `packages/registry` are leaves.** `packages/contracts` owns versioned HTTP wire contracts; `packages/registry` owns the author-side template descriptor and its shared interpreter. Neither depends on another workspace package.
 - **`packages/env` is the foundation.** Five packages depend on it and it depends on none.
 - **`packages/cache` is an internal server capability.** `packages/core` composes its Upstash client from validated server config and exposes domain operations; the API keeps route-specific rate-limit policy and logging composition. Applications do not import cache runtime code directly.
 - **`apps/cli` carries the registry client inside its bundle.** `packages/api` and `packages/contracts` are devDependencies that tsup inlines, so the published CLI resolves nothing at run time.
 - **`apps/create-deesse-app` and `apps/agent` stand alone.** The scaffolder fetches a template by commit and runs no workspace code; the bot is a GitHub webhook handler with no shared runtime.
   - **`apps/ui` publishes `@deessejs/ui`, independently of the product-private `packages/ui`.** `examples/ui-consumer/apps/web` exercises the public package as a workspace dependency and owns its own theme values.
-- **The current `apps/app` to `packages/auth` edge is legacy code, not a pattern to extend. `lib/admin-auth.ts` and the device page call `auth.api.getSession()`, and the sessions table imports branded token helpers from the auth package. These cross the client boundary and are migration targets.
+- **`apps/app` uses browser auth clients and HTTP session reads.** It does not import the first-party auth singleton or Database runtime. Its Admin URLs resolve through the Deesse registered page model.
 - **Not every link goes through the package manager.** The applications that consume `@workspace/ui` also alias it to the source with a `paths` entry in their `tsconfig.json`. `apps/web` resolves `@workspace/cookies` that way, and that dependency is not declared in its `package.json`. When you add a workspace dependency to an application, declare it in `package.json` too, or the turbo task graph does not know about the edge.
 
 ## Where the truth lives
 
 | Question | Read this first |
 |---|---|
-| How is authentication configured? | `packages/auth/src/auth.ts` |
-| Which hosts does the auth handler accept? | `packages/auth/src/host-allowlist.ts` |
+| How is product authentication configured? | `packages/deesse/src/auth/config.ts`, `packages/deesse/src/auth/plugin-options.ts`, and `packages/deesse/src/auth/plugins.ts`, assembled in `packages/deesse/src/index.ts` |
+| Which hosts does the auth handler accept? | `packages/deesse/src/auth/host-allowlist.ts` |
 | What does the database schema look like? | `packages/database/src/schema/` |
-| Where is the API URL prefix defined? | `packages/api/src/constants/base-path.ts` |
+| Where is the product API URL prefix defined? | `packages/deesse/src/api-prefix.ts`; API transport path aliases are in `packages/api/src/constants/base-path.ts` |
 | What shape does a template entry have on the wire? | `packages/contracts/src/v1/` |
 | What is the author-side template descriptor contract? | `packages/registry/src/v1/` |
 | Which templates does the runtime catalog serve? | `packages/database` rows read by `packages/api/src/orpc/routes/template/catalog.ts`; GitHub snapshots are acquired through `packages/core/templates` and its GitHub integration. |
@@ -118,5 +117,5 @@ Reading the graph:
 | What are the design rules? | `DESIGN.md` |
 | What guards the authenticated routes? | `apps/app/proxy.ts` |
 | Where do the account settings live? | `apps/app/lib/settings-paths.ts` |
-| What are the organization rules? | `packages/auth/src/organization/` |
+| What are the organization auth rules? | `packages/core/src/auth/organization/` |
 | What does the agent bot do? | `apps/agent/agent/instructions.md` |

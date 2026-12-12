@@ -1,5 +1,5 @@
 import type { MiddlewareHandler } from "hono"
-import { auth } from "@workspace/auth"
+import { deesse } from "@workspace/deesse"
 
 /**
  * Better Auth session middleware.
@@ -7,7 +7,7 @@ import { auth } from "@workspace/auth"
  * Runs ONCE per request. Populates `c.var.user` and `c.var.session`
  * so downstream middleware and oRPC procedures can read them
  * directly, instead of every protected procedure re-issuing
- * `auth.api.getSession({ headers })`.
+ * `deesse.auth.api.getSession({ headers })`.
  *
  * Per https://better-auth.com/docs/integrations/hono — section
  * "Middleware (Session in Context)".
@@ -17,7 +17,7 @@ import { auth } from "@workspace/auth"
  * for downstream consumers.
  */
 export const session = (): MiddlewareHandler => async (c, next) => {
-  const data = await auth.api.getSession({ headers: c.req.raw.headers })
+  const data = await deesse.auth.api.getSession({ headers: c.req.raw.headers })
   c.set("user", data?.user ?? null)
   c.set("session", data?.session ?? null)
   await next()

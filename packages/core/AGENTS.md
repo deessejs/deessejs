@@ -5,8 +5,8 @@ This package owns product-domain services and orchestration separated from the A
 ## Boundaries
 
 - `packages/api` owns Hono and oRPC composition, request and session checks, procedure contracts, and error mapping to HTTP or wire responses. Core must never import `@workspace/api`.
-- `packages/auth` remains authoritative for identity, organization policies, roles, and entitlements. Core may call those APIs without copying their rules.
-- Persisted domain operations use `@workspace/database`. Core owns domain queries and orchestration, not the schema or migrations.
+- Core owns auth-adjacent organization policy, role, entitlement rules, and domain use cases. Product Better Auth configuration and plugin composition live in `packages/deesse`; Core does not depend on that package. Keep request/session binding and product HTTP behavior in `packages/api`.
+- Persisted domain operations use named query entrypoints from `@workspace/database`. Database owns SQL and table access; Core owns auth-adjacent policy, orchestration, and product auth composition, not the schema or migrations.
 - Provider integrations with product-domain responsibility live in their domain under `packages/core/src/`. Reuse lower-level packages such as `@workspace/storage` and `@workspace/cache`; keep transport and request/session binding in `packages/api`. Configuration values come from `@workspace/env`, and core must never import the API.
 - Template source policy, repository snapshot mapping, provider operations, catalog labels/image names, and optional preview validation/normalization belong in `core/templates` and its GitHub integration. Preserve optional-preview failure behavior and upload-before-database-record ordering.
 - Keep user-visible contracts and HTTP shapes in `packages/contracts` and the API package.

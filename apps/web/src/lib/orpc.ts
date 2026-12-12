@@ -107,7 +107,7 @@ export const buildFetchIsrInit = (
  *
  * The router is imported from `@workspace/api/router` (subpath) and the
  * path from `@workspace/api/base-path` (subpath) — *not* the main barrel.
- * Importing from `@workspace/api` would also drag `@workspace/auth` →
+ * Importing from `@workspace/api` would load server composition, including Core auth and
  * `@workspace/database` → `postgres` into the client bundle, which
  * Turbopack cannot satisfy (node builtins `net`/`tls`/`perf_hooks`).
  */

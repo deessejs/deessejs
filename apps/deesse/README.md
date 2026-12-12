@@ -1,16 +1,88 @@
 # deesse
 
-DeesseJS core and its typed React client. This PR adds the first bounded PostgreSQL runtime slice. It is not a complete V1 framework implementation.
+DeesseJS core and its typed React client, with a bounded PostgreSQL runtime. It is not yet a complete V1 framework.
 
 ## Executable runtime slice
 
-`createDeesse()` validates plugin IDs and dependency edges, orders root-level plugins, and invokes each handler once during composition. It creates Better Auth from the configured auth options and adapter, composes application and plugin routers, and exposes a Hono Fetch handler. Better Auth and oRPC use `/api/auth` and `/api/rpc` by default. Each HTTP RPC request resolves its Better Auth session and passes the actual request, headers, user, and session into the oRPC context. The composed router remains internal and is the single source for HTTP dispatch and direct server calls. No migration or database write is performed during startup.
+`createDeesse()` validates plugin IDs and dependency edges, orders root-level plugins, and invokes each handler once during composition. It creates Better Auth from one ordered native plugin list, the typed auth options, and the supplied database adapter, composes application and plugin routers, and exposes a Hono Fetch handler. Deesse plugin contributions are first, followed by native plugins enabled through typed auth fields (`jwt`, paired `mcp`/CIMD, device authorization, bearer, and opt-in `apiKey`), then the native `auth.plugins` array in its declared order. Duplicate Better Auth plugin IDs fail during composition. The optional Deesse Admin behavior is contributed only by explicitly selecting `deesse/plugins/admin`'s `admin()` plugin. A Next host may supply Better Auth's native `nextCookies()` as the last `auth.plugins` entry at construction time; generic composition does not add it. `paths.apiPrefix` derives auth and RPC mounts as `/auth` and `/rpc`; the default prefix remains `/api`. Each HTTP RPC request resolves its Better Auth session and passes the actual request, headers, user, and session into the oRPC context. The composed router remains internal and is the single source for HTTP dispatch and direct server calls. No migration or database write is performed during startup.
 
-Set `paths: { auth, rpc }` on `createDeesse()` to change both server mounts. For a custom auth path, provide an explicit Better Auth `baseURL`; an origin-only URL uses the configured path, while a URL with a path must match the auth mount. Pass the same `paths` option to `createClient()` so the Better Auth and oRPC clients use matching endpoints. Paths must be absolute URL pathnames with no trailing slash, query, or fragment, and the auth and RPC paths cannot overlap.
+Set `publicOrigin` and `paths: { apiPrefix }` on `createDeesse()` to resolve one stable issuer and derive the auth and RPC mounts. For the product's `/api/v1` prefix, the auth mount is `/api/v1/auth`; `runtime.issuer` is the configured public origin plus that resolved path. The issuer is built from trusted construction-time configuration, never request headers. Existing explicit `paths.auth` and `paths.rpc` overrides remain supported and validated. For a custom auth path, provide a matching Better Auth `baseURL`; an origin-only URL uses the configured path, while a URL with a path must match the auth mount. Pass the same `paths` option to `createClient()` so the Better Auth and oRPC clients use matching endpoints. Paths must be absolute URL pathnames with no trailing slash, query, or fragment, and the auth and RPC paths cannot overlap.
 
-An application that already owns Better Auth can pass that instance as `authInstance`; Deesse reuses it and does not construct another instance. The supplied instance's effective base path, including any path in `options.baseURL`, must match the configured auth path. A custom path also requires an explicit `baseURL` on the supplied instance so Deesse can validate it. Configured auth plugins cannot be combined with an injected instance because they must be installed when Better Auth is constructed.
+`createDeesse()` always composes its own Better Auth instance from the `auth` options, so `runtime.auth` has the framework-composed type. The former `authInstance` option is removed: passing it is a type error. An application can still construct its own Better Auth instance with `betterAuth()` for its own use; Deesse does not read, validate, or share it.
 
-To retain an application's Hono middleware, CORS, error handling, and request context, call `deesse.mount(app, { context })` on the host Hono app after registering its middleware. This registers the same auth and RPC handlers directly on the host without rewriting request URLs. The optional `context` callback can return host values such as a request ID; they are available to RPC procedures under `context.host`. The standalone `deesse.handler` remains available for applications that want the framework-owned Fetch handler.
+### Typed native auth options
+
+The framework's first party option names are typed directly on `auth`. The names `jwt`, `mcp`, `deviceAuthorization`, `bearer`, and `apiKey` do not collide with the installed Better Auth 1.7.25 `BetterAuthOptions`; native Better Auth continues to own `session` and `plugins`. Omit an option to leave its plugin out. JWT is not installed by generic framework defaults: it creates JWT/JWKS behavior and is added only when `auth.jwt` is explicitly supplied. MCP also requires an explicit JWT option and a canonical issuer, supplied by `publicOrigin` or an explicit matching `jwt.jwt.issuer`; composition fails when either is missing. The first party runtime sets the issuer from its trusted API origin and the actual resolved auth path, while preserving the existing JWT header policy. `mcp` contains both the native MCP options and required CIMD configuration, so MCP and CIMD are enabled together or both omitted. The plugin order is Deesse contributions first, then typed fields (MCP followed by CIMD), then `auth.plugins` in its declared order. `nextCookies()` must be the final native plugin when supplied. It is not inserted by generic composition.
+
+```ts
+import { createDeesse, type DatabaseAdapter, type DeesseBetterAuthOptions } from "deesse"
+
+declare const database: DatabaseAdapter
+const auth = {
+  baseURL: "https://api.example.com",
+  secret: process.env.BETTER_AUTH_SECRET!,
+  session: { expiresIn: 60 * 60 * 24 * 7, updateAge: 60 * 60 * 24 },
+  jwt: { disableSettingJwtHeader: true },
+  deviceAuthorization: { verificationUri: "/device" },
+  bearer: {},
+} satisfies DeesseBetterAuthOptions
+
+export const runtime = createDeesse({
+  database,
+  auth,
+  publicOrigin: "https://api.example.com",
+  paths: { apiPrefix: "/api/v1" },
+})
+export const issuer = runtime.issuer
+```
+
+This non-Next configuration installs JWT, device authorization, and bearer. It has no MCP/CIMD, API-key, Admin, or `nextCookies` plugin. The session cookie remains Better Auth's normal session cookie; JWT is separate and does not replace that session. Admin is not an auth default: it appears only when the explicit Deesse `admin()` plugin is selected.
+
+For MCP, provide Better Auth's required resource and the fitted application login/consent paths plus the CIMD fetch transport. The two native plugins are then installed together:
+
+```ts
+import { fetchClientMetadataResource } from "@better-auth/cimd/node"
+import { nextCookies } from "better-auth/next-js"
+import { admin as deesseAdmin } from "deesse/plugins/admin"
+import { toNextJsHandler } from "deesse/next"
+import { createDeesse } from "deesse"
+import type { DatabaseAdapter, DeesseBetterAuthOptions } from "deesse"
+
+declare const database: DatabaseAdapter
+const auth = {
+  baseURL: "https://api.example.com",
+  secret: process.env.BETTER_AUTH_SECRET!,
+  session: { expiresIn: 60 * 60 * 24 * 7, updateAge: 60 * 60 * 24 },
+  jwt: { disableSettingJwtHeader: true },
+  mcp: {
+    options: {
+      resource: "https://api.example.com/api/v1/mcp",
+      loginPage: "/oauth/login",
+      consentPage: "/oauth/consent",
+      allowPublicClientPrelogin: true,
+      scopes: ["openid", "profile", "offline_access", "templates:read", "organizations:read"],
+      refreshTokenReuseInterval: 0,
+    },
+    cimd: { fetchClientMetadataResource, metadataProfile: "mcp-2026-07-28" },
+  },
+  plugins: [nextCookies()],
+} satisfies DeesseBetterAuthOptions
+
+export const runtime = createDeesse({
+  database,
+  auth,
+  publicOrigin: "https://api.example.com",
+  paths: { apiPrefix: "/api/v1" },
+  plugins: [deesseAdmin({ defaultRole: "user", adminRoles: ["admin"] })],
+})
+export const { GET, POST } = toNextJsHandler(runtime)
+```
+
+This Next composition uses the same `createDeesse()` entry and explicitly constructs `nextCookies()` as the final native plugin. The actual product also opts into the Deesse Admin plugin once; its 14 Next page registrations and authorization remain app-owned. API-key support is an optional native `BetterAuthPlugin` at `auth.apiKey`, not a default. Configure the official plugin with session impersonation disabled and rate limiting enabled, and generate/apply its `apikey` schema migration before opting in. The framework package does not depend on `@better-auth/api-key`; a consumer that opts in adds its chosen official plugin dependency directly. The product runtime does not opt in.
+
+To retain an application's Hono middleware, CORS, error handling, and request context, call `deesse.mount(app, { context })` on the host Hono app after registering its middleware. This registers the same auth and RPC handlers directly on the host without rewriting request URLs. The optional `paths` override lets an existing host provide its full auth and RPC path constants at mount time. The optional `context` callback can return host values such as a request ID; they are available to RPC procedures under `context.host`.
+
+When a host already owns the product oRPC router but Deesse must register the configured RPC path, pass `rpcHandler` to `mount`. Deesse registers that path and delegates the request to the supplied Hono handler once. The host can then preserve its router, product middleware, and session resolution. Use `rpc: false` only when the RPC path should not be registered by Deesse. The standalone `deesse.handler` remains available for applications that want the framework-owned Fetch handler.
 
 Server code can call the composed procedures directly through `deesse.api`. Better Auth resolves the session and user from headers supplied for each call:
 
@@ -51,7 +123,7 @@ The package build emits declarations and typechecks consumer fixtures through th
 
 ## Blog plugin
 
-`deesse/plugins/blog` exports only the database-backed Blog plugin. Its optional React page definition is available from `deesse/plugins/blog/admin`. Compose both capabilities explicitly in an application that opts in to a dashboard:
+`deesse/plugins/blog` exports only the database-backed Blog plugin. Its optional React page definition is available from `deesse/plugins/blog/admin`. Compose the Blog plugin and its Admin page registration explicitly in an application that opts in to a dashboard:
 
 ```tsx
 import { admin } from "deesse/plugins/admin"
@@ -61,7 +133,7 @@ import { blogAdminPages } from "deesse/plugins/blog/admin"
 plugins: [blogPlugin(), admin({ pages: [...blogAdminPages] })]
 ```
 
-`admin({ pages })` is opt-in and adds the Better Auth Admin plugin plus a default Overview page. `deesse/plugins/admin/next` exports the Next.js `AdminPage`, and `deesse/plugins/admin/styles.css` registers its Tailwind utility usage. The Blog plugin stores Markdown source in one `posts` model, exposes published reads and administrator-only management procedures at `client.api.blog`, and contributes one page at `/admin/blog` through the optional subpath. The host owns schema generation and migrations. The plugin never runs DDL during runtime composition. `deesse/plugins/blog` has no React or Next.js runtime import.
+`admin({ pages })` is opt-in and adds the Better Auth Admin plugin plus a default Overview page. Page paths support `:parameter` segments, which are passed to the registered component as `params`. `createAdminPages()` prepares the same registered page model for applications that supply their own page components. `deesse/plugins/admin/next` exports the Next.js `AdminPage`, and `deesse/plugins/admin/styles.css` registers its Tailwind utility usage. The Blog plugin stores Markdown source in one `posts` model, exposes published reads and administrator-only management procedures at `client.api.blog`, and contributes one page at `/admin/blog` through the optional subpath. The host owns schema generation and migrations. The plugin never runs DDL during runtime composition. `deesse/plugins/blog` has no React or Next.js runtime import.
 
 Blog management list queries accept a bounded `limit` from 1 through 99 and a non-negative safe-integer `offset`. They return `{ posts, offset, nextOffset }`, where `nextOffset` is `null` when no next page exists. The Admin page uses 50 posts per page and previous/next navigation. The underlying database query remains capped at 100 rows because the API fetches one extra row to determine whether another page is available.
 
@@ -71,11 +143,13 @@ Install the optional peers only when using the React or Admin UI subpaths:
 pnpm add react react-dom next @deessejs/ui
 ```
 
-Mount the Admin renderer from a Next.js App Router catch-all Server Component. It reads the session from the runtime, redirects anonymous users, denies signed-in users without the administrator role, and returns Next's not-found response for unregistered pages:
+Mount the Admin renderer from a Next.js App Router catch-all Server Component. By default it reads the session from the runtime. An existing app can supply its HTTP session reader, exact role predicate, layout, and registered pages while Deesse handles the Admin route and access decision:
 
 ```tsx
 import { AdminPage } from "deesse/plugins/admin/next"
-import { deesse } from "@/lib/deesse"
+import { adminPages } from "@/lib/admin-pages"
+import { getServerSession } from "@/lib/auth-http"
+import { AdminLayout } from "@/components/admin-layout"
 
 export default async function AdminRoute({
   params,
@@ -83,7 +157,17 @@ export default async function AdminRoute({
   params: Promise<{ slug?: string[] }>
 }) {
   const { slug } = await params
-  return <AdminPage runtime={deesse} path={slug?.join("/") ?? "/"} signInPath="/login" />
+  return (
+    <AdminPage
+      pages={adminPages}
+      getSession={getServerSession}
+      isAdmin={(user) => user.role === "admin"}
+      path={slug?.join("/") ?? ""}
+      signInPath="/login"
+      forbidden="not-found"
+      renderLayout={({ children }) => <AdminLayout>{children}</AdminLayout>}
+    />
+  )
 }
 ```
 
@@ -101,4 +185,4 @@ Feature plugins own and export their page definitions. The application staticall
 pnpm exec auth create-admin --config ./path/to/auth.config.ts --email admin@example.com --name "Admin" --role admin
 ```
 
-The former standalone `@deessejs/admin` package is retired. Admin consumers now import the plugin, Next renderer, and stylesheet from their corresponding Deesse subpaths. This Changeset requests a Deesse major release, moving the published 0.4.x line to 1.0.0 during release preparation. The Drizzle adapter now declares compatibility with Deesse 1.x and carries its own major Changeset. The existing Admin npm package is not modified by this PR, and future Admin releases ship as part of `deesse`.
+Admin page definitions are part of Deesse's registered plugin model. Applications can provide the page list, session reader, role predicate, and product layout without changing the product route owner.

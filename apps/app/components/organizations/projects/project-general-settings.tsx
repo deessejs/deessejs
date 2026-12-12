@@ -18,7 +18,7 @@ import { Input } from "@workspace/ui/components/input"
 import { client } from "@/lib/client"
 import { useOrganization } from "@/hooks/workspace/use-organization"
 import { useProject } from "@/hooks/workspace/use-project"
-import { hasManagingRole } from "@workspace/auth/organization/roles"
+import { hasManagingRole } from "@workspace/core/auth/organization/roles"
 import {
   organizationProjectQueryKey,
   organizationProjectsQueryKey,

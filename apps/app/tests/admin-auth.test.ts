@@ -26,11 +26,11 @@ import { getCurrentAdmin, requireAdmin } from "../lib/admin-auth"
 
 const adminSession = {
   session: { id: "session-admin" },
-  user: { id: "admin-1", role: "admin" },
+  user: { id: "admin-1", email: "admin@example.test", role: "admin" },
 }
 const standardSession = {
   session: { id: "session-standard" },
-  user: { id: "user-1", role: "user" },
+  user: { id: "user-1", email: "user@example.test", role: "user" },
 }
 
 function sessionResponse(body: unknown, status = 200) {

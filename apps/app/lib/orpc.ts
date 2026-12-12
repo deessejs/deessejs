@@ -17,7 +17,7 @@ import { APP_URL } from "@/lib/app-config"
 //
 // The router is imported from `@workspace/api/router` (subpath) and the
 // path from `@workspace/api/base-path` (subpath) — *not* the main barrel.
-// Importing from `@workspace/api` would also drag `@workspace/auth` →
+// Importing from `@workspace/api` would also drag `@workspace/core/auth` →
 // `@workspace/database` → `postgres` into the client bundle, which
 // Turbopack cannot satisfy.
 //

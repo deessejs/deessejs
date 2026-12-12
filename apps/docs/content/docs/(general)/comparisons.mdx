@@ -45,7 +45,7 @@ What stayed the same:
 If you copy a previous project and tweak it, you have a hand-rolled scaffold. The trade-offs:
 
 - **No audit trail.** When the original moves on, your fork drifts apart. DeesseJS templates version and re-list.
-- **No shared contracts.** Your auth rules may differ from a partner's fork. DeesseJS templates share `@workspace/auth`, `@workspace/database`, and `@workspace/email` across the monorepo and each npm release.
+- **No shared contracts.** Your auth rules may differ from a partner's fork. The DeesseJS product monorepo shares its auth configuration, database schema, and email transport across server workspaces.
 - **No CLI surface.** A copy-pasted scaffold has no `deessejs template list`, no `deessejs template info`, no `deessejs auth login`. You either build those yourself or you don't have them.
 
 Hand-roll a project when one starter meets your needs. Add a second surface or the CLI, and shared infrastructure starts to repay its cost.

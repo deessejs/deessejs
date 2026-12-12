@@ -54,6 +54,56 @@
       "import": "./dist/admin/index.js",
       "default": "./dist/admin/index.js"
     },
+    "./auth/types": {
+      "types": "./dist/auth/types.d.ts",
+      "import": "./dist/auth/types.js",
+      "default": "./dist/auth/types.js"
+    },
+    "./auth/organization/billing-authorization": {
+      "types": "./dist/auth/organization/billing-authorization.d.ts",
+      "import": "./dist/auth/organization/billing-authorization.js",
+      "default": "./dist/auth/organization/billing-authorization.js"
+    },
+    "./auth/organization/create": {
+      "types": "./dist/auth/organization/create.d.ts",
+      "import": "./dist/auth/organization/create.js",
+      "default": "./dist/auth/organization/create.js"
+    },
+    "./auth/organization/entitlement": {
+      "types": "./dist/auth/organization/entitlement.d.ts",
+      "import": "./dist/auth/organization/entitlement.js",
+      "default": "./dist/auth/organization/entitlement.js"
+    },
+    "./auth/organization/invitation": {
+      "types": "./dist/auth/organization/invitation.d.ts",
+      "import": "./dist/auth/organization/invitation.js",
+      "default": "./dist/auth/organization/invitation.js"
+    },
+    "./auth/organization/policy": {
+      "types": "./dist/auth/organization/policy.d.ts",
+      "import": "./dist/auth/organization/policy.js",
+      "default": "./dist/auth/organization/policy.js"
+    },
+    "./auth/organization/provisioning": {
+      "types": "./dist/auth/organization/provisioning.d.ts",
+      "import": "./dist/auth/organization/provisioning.js",
+      "default": "./dist/auth/organization/provisioning.js"
+    },
+    "./auth/organization/reserved-slugs": {
+      "types": "./dist/auth/organization/reserved-slugs.d.ts",
+      "import": "./dist/auth/organization/reserved-slugs.js",
+      "default": "./dist/auth/organization/reserved-slugs.js"
+    },
+    "./auth/organization/roles": {
+      "types": "./dist/auth/organization/roles.d.ts",
+      "import": "./dist/auth/organization/roles.js",
+      "default": "./dist/auth/organization/roles.js"
+    },
+    "./auth/stripe/route-guard": {
+      "types": "./dist/auth/stripe/route-guard.d.ts",
+      "import": "./dist/auth/stripe/route-guard.js",
+      "default": "./dist/auth/stripe/route-guard.js"
+    },
     "./blocks": {
       "types": "./dist/blocks/index.d.ts",
       "import": "./dist/blocks/index.js",
@@ -116,10 +166,10 @@
     "build": "tsc",
     "test": "vitest",
     "test:run": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "auth:generate": "auth generate --config ../deesse/src/index.ts --adapter drizzle --dialect postgresql --output ../database/src/schema/auth.ts --yes"
   },
   "dependencies": {
-    "@workspace/auth": "workspace:*",
     "@workspace/cache": "workspace:*",
     "@workspace/content": "workspace:*",
     "@workspace/contracts": "workspace:*",
@@ -128,6 +178,7 @@
     "@workspace/env": "workspace:*",
     "@workspace/registry": "workspace:*",
     "@workspace/storage": "workspace:*",
+    "better-auth": "catalog:",
     "drizzle-orm": "catalog:",
     "postgres": "catalog:",
     "sharp": "catalog:",
@@ -138,6 +189,8 @@
     "@types/node": "catalog:",
     "@workspace/typescript-config": "workspace:*",
     "@workspace/vitest-config": "workspace:*",
+    "@better-auth/drizzle-adapter": "catalog:",
+    "auth": "catalog:",
     "oxlint": "catalog:",
     "vitest": "catalog:"
   }

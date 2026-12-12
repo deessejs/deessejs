@@ -1,9 +1,12 @@
-import { betterAuth } from "better-auth"
+import { betterAuth, type BetterAuthPlugin } from "better-auth"
+import { cimd } from "@better-auth/cimd"
+import { mcp } from "@better-auth/mcp"
 import { createRouterClient } from "@orpc/server"
 import { RPCHandler } from "@orpc/server/fetch"
+import { bearer, deviceAuthorization, jwt } from "better-auth/plugins"
 import { Hono, type Context, type Env, type Handler } from "hono"
-import { DEESSE_AUTH_PATH, pathFromBaseURL as baseURLPathname, resolveDeessePaths } from "./paths.js"
-import type { AnyRouter, BetterAuthOptions, DeesseDatabaseSchema, DeesseFetchHandler, DeesseFieldDefinition, DeesseModelDefinition, DeesseServerApi, PluginContribution } from "./types.js"
+import { DEESSE_AUTH_PATH, pathFromBaseURL as baseURLPathname, resolveDeesseIssuer, resolveDeessePaths } from "./paths.js"
+import type { AnyPlugin, AnyRouter, ApiRouter, BetterAuthInstance, BetterAuthOptions, ComposedBetterAuthOptions, DeesseApiOptions, DeesseAuthPluginOptions, DeesseBetterAuthOptions, DeesseDatabaseAdapterContract, DeesseDatabaseSchema, DeesseFieldDefinition, DeesseInstance, DeesseModelDefinition, DeesseServerApi, PluginContribution, PluginOutputRegistry } from "./types.js"
 import type { DeesseMountOptions, RuntimeOptions, RuntimePlugin } from "./runtime-types.js"
 
 function orderedPlugins(plugins: readonly RuntimePlugin[]): readonly RuntimePlugin[] {
@@ -140,7 +143,98 @@ function pathFromBaseURL(baseURL: BetterAuthOptions["baseURL"]): string | undefi
   return baseURLPathname(configuredURL)
 }
 
-function assertAuthPath(options: BetterAuthOptions, authPath: string, injected: boolean): void {
+function mcpAuthPlugins(
+  configuration: RuntimeOptions["auth"]["mcp"],
+  hasJwtIssuer: boolean,
+): BetterAuthPlugin[] {
+  if (!configuration) return []
+
+  const { options, cimd: cimdOptions } = configuration
+  if (!options.resource || !options.loginPage || !options.consentPage) {
+    throw new Error("MCP auth requires a resource, loginPage, and consentPage")
+  }
+  if (typeof cimdOptions.fetchClientMetadataResource !== "function") {
+    throw new Error("MCP auth requires a CIMD metadata resource fetcher")
+  }
+  if (!hasJwtIssuer) {
+    throw new Error("MCP auth requires auth.jwt and either a configured publicOrigin or an explicit jwt.jwt.issuer")
+  }
+
+  return [mcp(options), cimd(cimdOptions)]
+}
+
+function authOptionPlugins<TAuth extends DeesseBetterAuthOptions>(auth: TAuth, issuer: string | undefined): {
+  plugins: BetterAuthPlugin[]
+  options: Omit<TAuth, keyof DeesseAuthPluginOptions | "plugins">
+} {
+  const {
+    jwt: jwtOptions,
+    mcp: mcpConfiguration,
+    deviceAuthorization: deviceAuthorizationOptions,
+    bearer: bearerOptions,
+    apiKey: apiKeyPlugin,
+    plugins: configuredPlugins,
+    ...options
+  } = auth
+
+  if (jwtOptions?.jwt?.issuer !== undefined && issuer !== undefined && jwtOptions.jwt.issuer !== issuer) {
+    throw new Error(`Better Auth JWT issuer must match the configured Deesse issuer ${issuer}`)
+  }
+  const resolvedJwtOptions = jwtOptions && issuer
+    ? { ...jwtOptions, jwt: { ...jwtOptions.jwt, issuer } }
+    : jwtOptions
+
+  const plugins: BetterAuthPlugin[] = [
+    ...(resolvedJwtOptions ? [jwt(resolvedJwtOptions)] : []),
+    ...mcpAuthPlugins(mcpConfiguration, Boolean(resolvedJwtOptions && issuer)),
+    ...(deviceAuthorizationOptions ? [deviceAuthorization(deviceAuthorizationOptions)] : []),
+    ...(bearerOptions ? [bearer(bearerOptions)] : []),
+  ]
+  if (apiKeyPlugin) {
+    if (apiKeyPlugin.id !== "api-key") throw new Error("auth.apiKey must be a native Better Auth api-key plugin")
+    plugins.push(apiKeyPlugin)
+  }
+
+  return { plugins: [...plugins, ...(configuredPlugins ?? [])], options }
+}
+
+function issuerProtocol(issuer: string): "http" | "https" {
+  const protocol = new URL(issuer).protocol
+  if (protocol === "http:") return "http"
+  if (protocol === "https:") return "https"
+  throw new Error(`Unsupported Deesse issuer protocol: ${protocol}`)
+}
+
+function validateExplicitIssuer(issuer: string): string {
+  const url = new URL(issuer)
+  const isHttpIssuer = url.protocol === "http:" || url.protocol === "https:"
+  if (!isHttpIssuer) {
+    throw new Error("Better Auth JWT issuer must be an HTTP or HTTPS URL without credentials, query, or fragment")
+  }
+  if (url.username || url.password) {
+    throw new Error("Better Auth JWT issuer must be an HTTP or HTTPS URL without credentials, query, or fragment")
+  }
+  if (url.search || url.hash) {
+    throw new Error("Better Auth JWT issuer must be an HTTP or HTTPS URL without credentials, query, or fragment")
+  }
+  return issuer
+}
+
+function withIssuerProtocol<TOptions extends BetterAuthOptions>(options: TOptions, issuer: string | undefined): TOptions {
+  const baseURL = options.baseURL
+  if (!issuer || !baseURL || typeof baseURL !== "object") return options
+  return { ...options, baseURL: { ...baseURL, protocol: issuerProtocol(issuer) } } as TOptions
+}
+
+function assertUniqueAuthPluginIds(plugins: readonly BetterAuthPlugin[]): void {
+  const pluginIds = new Set<string>()
+  for (const authPlugin of plugins) {
+    if (pluginIds.has(authPlugin.id)) throw new Error(`Duplicate Better Auth plugin id: ${authPlugin.id}`)
+    pluginIds.add(authPlugin.id)
+  }
+}
+
+function assertAuthPath(options: BetterAuthOptions, authPath: string): void {
   const baseURLPath = pathFromBaseURL(options.baseURL)
   if (options.basePath !== undefined && options.basePath !== authPath) {
     throw new Error(`Better Auth basePath must match Deesse auth path ${authPath}`)
@@ -148,29 +242,25 @@ function assertAuthPath(options: BetterAuthOptions, authPath: string, injected: 
   if (baseURLPath !== undefined && baseURLPath !== authPath) {
     throw new Error(`Better Auth baseURL path must match Deesse auth path ${authPath}`)
   }
-  if (injected && authPath !== DEESSE_AUTH_PATH && options.baseURL === undefined) {
-    throw new Error(`Injected Better Auth instance needs an explicit baseURL for Deesse auth path ${authPath}`)
-  }
-  if (!injected && authPath !== DEESSE_AUTH_PATH && options.baseURL === undefined) {
+  if (authPath !== DEESSE_AUTH_PATH && options.baseURL === undefined) {
     throw new Error(`Custom Deesse auth path ${authPath} needs an explicit Better Auth baseURL`)
   }
 }
 
-export function createRuntime(options: RuntimeOptions): {
-  database: RuntimeOptions["database"]["database"]
-  auth: unknown
-  api: DeesseServerApi<AnyRouter>
-  plugins: {
-    get(id: string): unknown
-    entries(): readonly (readonly [string, unknown])[]
-  }
-  handler: DeesseFetchHandler
-  mount: <TEnv extends Env>(host: Hono<TEnv>, options?: DeesseMountOptions<TEnv>) => void
-} {
+export function createRuntime<
+  TDatabase extends DeesseDatabaseAdapterContract,
+  TAuth extends DeesseBetterAuthOptions,
+  TApi extends DeesseApiOptions,
+  const TPlugins extends readonly AnyPlugin[],
+>(options: RuntimeOptions<TDatabase, TAuth, TApi, TPlugins>): DeesseInstance<TDatabase, TAuth, TApi, TPlugins> {
   const paths = resolveDeessePaths(options.paths)
-  assertAuthPath(options.auth, paths.auth, false)
-  if (options.authInstance) assertAuthPath(options.authInstance.options, paths.auth, true)
-  const plugins = orderedPlugins(options.plugins ?? [])
+  const configuredIssuer = options.publicOrigin
+    ? resolveDeesseIssuer(options.publicOrigin, paths.auth)
+    : undefined
+  const explicitIssuer = options.auth.jwt?.jwt?.issuer
+  const issuer = configuredIssuer ?? (explicitIssuer === undefined ? undefined : validateExplicitIssuer(explicitIssuer))
+  assertAuthPath(options.auth, paths.auth)
+  const plugins = orderedPlugins((options.plugins ?? []) as readonly RuntimePlugin[])
   const parsedPlugins = plugins.map((item) => ({ item, args: parsePluginArgs(item) }))
   const contributions = parsedPlugins.map(({ item, args }) => ({ item, contribution: contributionOf(item, args) }))
   const outputById = new Map(contributions.map(({ item, contribution }) => [item.id, Object.freeze({ ...contribution })]))
@@ -185,19 +275,23 @@ export function createRuntime(options: RuntimeOptions): {
   const schema = composeDatabaseSchema(contributions)
   options.database.initializeSchema?.(schema)
   const serverPlugins = contributions.flatMap(({ contribution }) => contribution.auth?.serverPlugins ?? [])
+  const { plugins: optionPlugins, options: rawBetterAuthOptions } = authOptionPlugins(options.auth, issuer)
+  const betterAuthOptions = withIssuerProtocol(rawBetterAuthOptions, issuer)
   const router = { ...applicationRouter, ...pluginRouters } as AnyRouter
+  const nativeAuthPlugins = [
+    ...serverPlugins,
+    ...optionPlugins,
+  ]
+  assertUniqueAuthPluginIds(nativeAuthPlugins)
   const authOptions = {
-    ...options.auth,
+    ...betterAuthOptions,
     basePath: paths.auth,
     database: options.database.authAdapter,
-    plugins: [...(options.auth.plugins ?? []), ...serverPlugins],
-  }
-  if (options.authInstance && (serverPlugins.length || options.auth.plugins?.length)) {
-    throw new Error("An injected Better Auth instance cannot be combined with configured auth plugins")
-  }
-  const auth = options.authInstance ?? betterAuth(authOptions)
+    plugins: nativeAuthPlugins as ComposedBetterAuthOptions<TAuth, TPlugins>["plugins"],
+  } as ComposedBetterAuthOptions<TAuth, TPlugins>
+  const auth: BetterAuthInstance<ComposedBetterAuthOptions<TAuth, TPlugins>> = betterAuth<ComposedBetterAuthOptions<TAuth, TPlugins>>(authOptions)
   const getRequestContext = async (headers: Headers, request?: Request, host?: Readonly<Record<string, unknown>>) => {
-    const getSession = (auth.api as { getSession: (input: { headers: Headers }) => Promise<{ session: object; user: object } | null> }).getSession
+    const getSession = (auth.api as unknown as { getSession: (input: { headers: Headers }) => Promise<{ session: object; user: object } | null> }).getSession
     const session = await getSession({ headers })
     return {
       database: options.database.database,
@@ -211,33 +305,45 @@ export function createRuntime(options: RuntimeOptions): {
   const api = directApiClient(createRouterClient(router, {
     context: async ({ headers, request }: { headers: HeadersInit; request?: Request }) =>
       getRequestContext(new Headers(headers), request),
-  })) as DeesseServerApi<AnyRouter>
+  })) as DeesseServerApi<ApiRouter<TApi, TPlugins>>
   const rpc = new RPCHandler(router)
   const mount = <TEnv extends Env>(host: Hono<TEnv>, mountOptions: DeesseMountOptions<TEnv> = {}): void => {
+    const mountPaths = resolveDeessePaths(mountOptions.paths ?? paths)
+    if (mountPaths.auth !== paths.auth) assertAuthPath(options.auth, mountPaths.auth)
     const authHandler = (context: Context<TEnv>) => auth.handler(context.req.raw)
-    host.on(["GET", "POST"], paths.auth, authHandler)
-    host.on(["GET", "POST"], `${paths.auth}/*`, authHandler)
+    host.on(["GET", "POST"], mountPaths.auth, authHandler)
+    host.on(["GET", "POST"], `${mountPaths.auth}/*`, authHandler)
+    if (mountOptions.rpc === false) return
+
+    if (mountOptions.rpcHandler) {
+      host.all(mountPaths.rpc, mountOptions.rpcHandler)
+      host.all(`${mountPaths.rpc}/*`, mountOptions.rpcHandler)
+      return
+    }
+
     const rpcHandler: Handler<TEnv> = async (context, next) => {
       const hostContext = mountOptions.context?.(context as unknown as Context<TEnv>)
       const result = await rpc.handle(context.req.raw, {
-        prefix: paths.rpc,
+        prefix: mountPaths.rpc,
         context: await getRequestContext(context.req.raw.headers, context.req.raw, hostContext),
       })
       return result.matched ? result.response : next()
     }
-    host.all(paths.rpc, rpcHandler)
-    host.all(`${paths.rpc}/*`, rpcHandler)
+    host.all(mountPaths.rpc, rpcHandler)
+    host.all(`${mountPaths.rpc}/*`, rpcHandler)
   }
   const app = new Hono()
   mount(app)
   return {
-    database: options.database.database,
-    auth: auth as unknown,
+    database: options.database.database as DeesseInstance<TDatabase, TAuth, TApi, TPlugins>["database"],
+    auth,
+    paths,
+    issuer,
     api,
     plugins: Object.freeze({
       get: (id: string) => outputById.get(id),
       entries: () => pluginEntries,
-    }),
+    }) as PluginOutputRegistry<TPlugins>,
     handler: async (request) => app.fetch(request),
     mount,
   }

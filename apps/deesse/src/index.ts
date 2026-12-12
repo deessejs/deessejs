@@ -1,12 +1,12 @@
-import type { AnyRouter, BetterAuthOptions, DeesseConfig, ZodInput, ZodType } from "./types.js"
-import type { AnyPlugin, ApiRouter, BetterAuthInstance, ComposedBetterAuthOptions, DeesseDatabaseAdapterContract, DeesseInstance, PluginOutput } from "./types.js"
-import { createRuntime } from "./runtime.js"
+import type { DeesseApiOptions, DeesseBetterAuthOptions, DeesseConfig, ZodInput, ZodType } from "./types.js"
+import type { AnyPlugin, DeesseDatabaseAdapterContract, DeesseInstance, PluginOutput } from "./types.js"
+import { createDeesseRuntime } from "./create-deesse.js"
 export { createPluginApi } from "./plugin-api.js"
-import type { RuntimeOptions } from "./runtime-types.js"
 import type { ConfiguredRegistration, Definition, NoArgsRegistration } from "./index.types.js"
 
 export type { ApiRouter, BetterAuthInstance, BoundedLimit, BetterAuthServerInstance, CapabilitiesOf, ComposedBetterAuthOptions, ComposedDatabaseSchema, DatabaseAdapter, DeesseApiOptions, DeesseAuthAdapter, DeesseAuthSchema, DeesseBetterAuthOptions, DeesseConfig, DeesseDatabase, DeesseDatabaseAdapter, DeesseDatabaseAdapterContract, DeesseDatabaseCapabilities, DeesseDatabaseErrorCode, DeesseDatabaseErrorFields, DeesseDatabaseFailure, DeesseDatabaseOperations, DeesseDatabaseResult, DeesseDatabaseSchema, DeesseDatabaseService, DeesseDirectApiContext, DeesseFetchHandler, DeesseFieldDefinition, DeesseFieldType, DeesseFindManyOptions, DeesseIndexDefinition, DeesseInsert, DeesseInstance, DeesseJsonValue, DeesseModelDefinition, DeesseModelResult, DeesseModelRow, DeesseNotFound, DeessePatch, DeessePluginContributionRegistry, DeesseRequestContext, DeesseRequestUser, DeesseServerApi, DeesseServerApiRouter, DeesseTransactionService, ImmutablePluginOutput, PluginContribution, PluginDefinition, PluginExtension, PluginOutput, PluginOutputEntry, PluginOutputOf, PluginOutputRegistry } from "./types.js"
 export type { DeessePaths, ResolvedDeessePaths } from "./paths.js"
+export type { DeesseAuthPluginOptions } from "./types.js"
 export type { DeesseHost, DeesseMountOptions } from "./runtime-types.js"
 export type { ConfiguredRegistration, Definition, NoArgsRegistration } from "./index.types.js"
 
@@ -26,16 +26,9 @@ export function plugin(definition: { id: string; args?: ZodType; handler: ((args
 
 export function createDeesse<
   TDatabase extends DeesseDatabaseAdapterContract,
-  TAuth extends BetterAuthOptions,
-  TApi extends { router?: AnyRouter } = Record<never, never>,
+  TAuth extends DeesseBetterAuthOptions,
+  TApi extends DeesseApiOptions = Record<never, never>,
   const TPlugins extends readonly AnyPlugin[] = readonly [],
->(options: DeesseConfig<TDatabase, TAuth, TApi, TPlugins>): DeesseInstance<
-  TDatabase, BetterAuthInstance<ComposedBetterAuthOptions<TAuth, TPlugins>>, ApiRouter<TApi, TPlugins>, TPlugins
-> {
-  return createRuntime(options as unknown as RuntimeOptions) as unknown as DeesseInstance<
-    TDatabase,
-    BetterAuthInstance<ComposedBetterAuthOptions<TAuth, TPlugins>>,
-    ApiRouter<TApi, TPlugins>,
-    TPlugins
-  >
+>(options: DeesseConfig<TDatabase, TAuth, TApi, TPlugins>): DeesseInstance<TDatabase, TAuth, TApi, TPlugins> {
+  return createDeesseRuntime(options)
 }

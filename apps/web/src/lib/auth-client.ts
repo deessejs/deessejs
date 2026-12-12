@@ -19,7 +19,7 @@ import { API_AUTH_PATH } from "@workspace/api/base-path"
  *
  * `basePath` is imported from `@workspace/api/base-path` (the
  * subpath) rather than from `@workspace/api` (the barrel).
- * Importing the barrel would drag `@workspace/auth` →
+ * Importing the barrel would pull in the Core auth runtime and
  * `@workspace/database` → `postgres` (node builtins `net`,
  * `tls`, `perf_hooks`) into the client bundle, which Turbopack
  * cannot satisfy. The subpath exposes only the path constants.
@@ -30,15 +30,15 @@ import { API_AUTH_PATH } from "@workspace/api/base-path"
  * `useDeviceClaim` hook); apps/web does not host it.
  *
  * Cross-subdomain cookie sharing (`crossSubDomainCookies` in
- * `packages/auth/src/auth.ts`) is enabled via the `PARENT_DOMAIN`
+ * `packages/core/src/auth/index.ts`) is enabled via the `PARENT_DOMAIN`
  * env var. Once set in production, the session cookie is shared
  * between `deessejs.com` and `app.deessejs.com`, so the session
  * is visible from the marketing origin.
  *
- * The SERVER-side auth handler at `packages/auth/src/auth.ts`
+ * The SERVER-side auth handler at `packages/core/src/auth/index.ts`
  * resolves its `baseURL` per request from `x-forwarded-host` /
  * `host` via the dynamic `{ allowedHosts }` form. The host allowlist
- * (apex + wildcards) lives in `packages/auth/src/host-allowlist.ts`
+ * (apex + wildcards) lives in `packages/core/src/auth/host-allowlist.ts`
  * (single source of truth; the shared allowlist with Hono CORS).
  */
 export function createAuthClientFor(apiBaseUrl: string) {

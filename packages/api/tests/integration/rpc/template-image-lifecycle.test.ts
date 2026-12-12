@@ -15,7 +15,7 @@ import {
   user,
 } from "@workspace/database/schema"
 import { transitionPendingPublicationImageReference } from "@workspace/core/templates"
-import { api } from "../../../src/index.js"
+import { apiHost as api } from "../../../src/host.js"
 
 const storageFake = vi.hoisted(() => ({
   storage: {

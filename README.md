@@ -46,7 +46,7 @@ This repository now includes organization support. See the [organization section
 | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
 | **Apps**          | `apps/web` (marketing), `apps/app` (authenticated product), `apps/docs` (Fumadocs), `apps/storybook`, `apps/cli`, `apps/create-deesse-app` | Six applications for marketing, product, documentation, component catalogue, and scaffolding.                          |
 | **Agent**         | `apps/agent` (`@deessejs-agent`), a GitHub bot built on Vercel eve                                                                         | Automates GitHub interactions.                                                 |
-| **Auth**          | `packages/auth` (server-side Better Auth configuration and plugins), accessed by applications through configured auth clients and API endpoints | Production auth flows with email verification and password reset.              |
+| **Auth**          | `packages/core/src/auth` (Core-owned Better Auth configuration and plugins), accessed by applications through auth clients and API endpoints | Production auth flows with email verification and password reset.              |
 | **API**           | Hono and oRPC in `packages/api`                                                                                                                 | Type-safe RPC without GraphQL.                                                 |
 | **Database**      | Drizzle ORM, Postgres and pg-mem in `packages/database`                                                                                         | Single source of truth for schema; tests run without a DB.                     |
 | **UI**            | `packages/ui` ( shadcn/ui + Tailwind v4, centralized design tokens                                                                              | One component library, every app reuses it.                                    |
@@ -93,7 +93,7 @@ pnpm db:push
 pnpm dev
 ```
 
-Each app's default port is in its own `README.md` (under `apps/*/`). `apps/app` proxies trust `localhost:3000` and `localhost:3001` by default. See `packages/auth/src/auth.ts:13`.
+Each app's default port is in its own `README.md` (under `apps/*/`). `apps/app` proxies trust `localhost:3000` and `localhost:3001` by default. See `packages/core/src/auth/index.ts`.
 
 ## Available commands
 
@@ -169,14 +169,14 @@ Click the **Deploy with Vercel** button at the top. The monorepo is detected aut
 
 ## Organizations
 
-Organization support is enabled in `packages/auth` and persisted through the generated schema in `packages/database`. The product supports organization creation, membership and invitations, as well as GitHub App connections and project imports. A dedicated member-management UI is not shipped yet. The target application boundary uses auth and API clients. `apps/app/lib/admin-auth.ts` and the device page still contain legacy direct auth calls, tracked as migration targets in `WORKSPACES.md`.
+Organization support is enabled in the Core-owned Better Auth configuration and persisted through the generated schema in `packages/database`. The product supports organization creation, membership and invitations, as well as GitHub App connections and project imports. A dedicated member-management UI is not shipped yet. The application boundary uses auth and API clients; server-side auth reads go through the auth HTTP endpoint.
 
 ## Architecture notes
 
 - **Proxy, not middleware.** Next.js 16 renamed `middleware.ts` to `proxy.ts`. The auth guard lives at `apps/app/proxy.ts`.
 - **Catalogs, not manual pins.** All shared versions are centralized in `pnpm-workspace.yaml` with `catalogMode: strict`.
 - **Schema ownership.** `packages/database/src/schema/auth.ts` is owned by the Better Auth CLI. Never hand-edit.
-- **Service clients define the application boundary.** `packages/auth` owns the server implementation; applications use their configured auth clients and the endpoints mounted by `packages/api`. App code never imports runtime auth or database APIs directly. Typed API clients and `packages/contracts` define the application-facing data boundary.
+- **Service clients define the application boundary.** Core owns the server auth implementation; applications use configured auth clients and the endpoints mounted by `packages/api`. App code never imports runtime auth or database APIs directly. Typed API clients and `packages/contracts` define the application-facing data boundary.
 
 ## Contributing
 

@@ -5,7 +5,7 @@ import {
   createInsufficientScopeError,
 } from "better-auth/oauth2"
 import { HTTPException } from "hono/http-exception"
-import { AUTH_ISSUER, auth } from "@workspace/auth"
+import { deesse } from "@workspace/deesse"
 import { isCurrentGlobalAdmin as isCurrentGlobalAdminUser } from "@workspace/core/admin"
 import type { CoreClient } from "@workspace/core/client"
 import {
@@ -293,15 +293,17 @@ async function isCurrentGlobalAdmin(userId: string | null): Promise<boolean> {
 }
 
 export const mountMcpRoutes = (api: Hono<ApiEnv>, core: CoreClient): void => {
+  const issuer = deesse.issuer
+  if (!issuer) throw new Error("MCP routes require a configured Deesse public origin")
   const resourceUrl = new URL(resource)
   const path = resourceUrl.pathname.slice(API_BASE_PATH.length)
   const metadataPrefix = "/.well-known/oauth-protected-resource"
-  const protectedHandler = auth.$context.then((authContext) =>
+  const protectedHandler = deesse.auth.$context.then((authContext) =>
     createMcpProtectedRequestHandler(
       {
-        issuer: AUTH_ISSUER,
+        issuer,
         audience: resource,
-        jwksUrl: `${AUTH_ISSUER}/jwks`,
+        jwksUrl: `${issuer}/jwks`,
         jwtVerifyOptions: { typ: "at+jwt", requiredClaims: ["azp"] },
         challengeScopes: ["templates:read", "organizations:read"],
         dpop: { replayStore: createDpopReplayStore(authContext) },
@@ -326,7 +328,7 @@ export const mountMcpRoutes = (api: Hono<ApiEnv>, core: CoreClient): void => {
 
     return c.json({
       resource,
-      authorization_servers: [AUTH_ISSUER],
+      authorization_servers: [issuer],
       bearer_methods_supported: ["header"],
       scopes_supported: ["templates:read", "organizations:read"],
     })

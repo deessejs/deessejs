@@ -10,7 +10,7 @@ const STAGING_APP_ORIGIN = "https://staging-app.deessejs.com"
 
 type AdminSession = {
   session: { id: string }
-  user: { id: string; role: string | null }
+  user: { id: string; email: string; role: string | null }
 }
 
 function isAdminSession(value: unknown): value is AdminSession {
@@ -33,10 +33,11 @@ function isAdminSessionDetails(value: unknown): value is { id: string } {
 
 function isAdminUser(
   value: unknown
-): value is { id: string; role: string | null } {
+): value is { id: string; email: string; role: string | null } {
   if (typeof value !== "object" || value === null) return false
-  if (!("id" in value) || !("role" in value)) return false
+  if (!("id" in value) || !("email" in value) || !("role" in value)) return false
   if (typeof value.id !== "string") return false
+  if (typeof value.email !== "string") return false
   return typeof value.role === "string" || value.role === null
 }
 
@@ -146,8 +147,10 @@ function resolveAppOrigin(requestHeaders: Headers): URL {
   }
 }
 
-async function getCurrentSession(): Promise<AdminSession | null> {
-  const requestHeaders = await headers()
+export async function getServerSession(
+  forwardedHeaders?: Headers,
+): Promise<AdminSession | null> {
+  const requestHeaders = forwardedHeaders ?? await headers()
   const origin = resolveAppOrigin(requestHeaders)
   const response = await fetch(
     new URL(`${API_AUTH_PATH}/get-session`, origin),
@@ -173,7 +176,7 @@ async function getCurrentSession(): Promise<AdminSession | null> {
  * Returns null for anonymous users and authenticated non-admins.
  */
 export async function getCurrentAdmin(): Promise<{ userId: string } | null> {
-  const currentUser = await getCurrentSession()
+  const currentUser = await getServerSession()
 
   if (currentUser?.user.role !== "admin") return null
 
@@ -214,7 +217,7 @@ export async function getCurrentAdmin(): Promise<{ userId: string } | null> {
  * database rather than trusting a cached session payload.
  */
 export async function requireAdmin(): Promise<{ userId: string }> {
-  const result = await getCurrentSession()
+  const result = await getServerSession()
 
   if (!isAdminSession(result)) {
     redirect("/login?redirect=%2Fadmin%2Fhome")

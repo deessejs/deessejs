@@ -3,12 +3,14 @@ import { createORPCClient } from "@orpc/client"
 import { RPCLink } from "@orpc/client/fetch"
 import { os, type RouterClient } from "@orpc/server"
 import { username } from "better-auth/plugins"
+import { nextCookies } from "better-auth/next-js"
 import { Hono } from "hono"
 import { z } from "zod"
 import { describe, expect, it, vi } from "vitest"
 import { createDeesse, plugin } from "../src/index.js"
+import { admin as deesseAdmin } from "../src/plugins/admin/index.js"
 import { createClient, deesseServer } from "../src/react.js"
-import type { AnyPlugin, BetterAuthServerInstance, DatabaseAdapter, DeesseDatabaseCapabilities, DeesseDatabaseService, DeesseRequestContext } from "../src/types.js"
+import type { AnyPlugin, DatabaseAdapter, DeesseDatabaseCapabilities, DeesseDatabaseService, DeesseRequestContext } from "../src/types.js"
 import { toNextJsHandler } from "../src/next.js"
 
 type RequestContext = DeesseRequestContext<never, DeesseDatabaseCapabilities, { id: string }>
@@ -273,10 +275,10 @@ describe("Deesse runtime composition", () => {
     expect(initializeSchema).not.toHaveBeenCalled()
   })
 
-  it("composes generic Better Auth server plugins into the owned instance", () => {
+  it("orders Deesse plugin contributions before native auth plugins and keeps explicit Next cookies last", () => {
     const database = {
       database: { capabilities: { transactions: true as const } } as unknown as DeesseDatabaseService,
-      authAdapter: memoryAdapter({ user: [], session: [], account: [], verification: [] }),
+      authAdapter: memoryAdapter({ user: [], session: [], account: [], verification: [], jwks: [] }),
     } satisfies DatabaseAdapter
     const contributing = plugin({ id: "auth-extension", handler: () => ({ auth: { serverPlugins: [username()] } }) })
     const app = createDeesse({
@@ -284,11 +286,140 @@ describe("Deesse runtime composition", () => {
       auth: {
         baseURL: "http://localhost",
         secret: "deesse-auth-contribution-secret-long-enough",
+        jwt: { jwt: { issuer: "http://localhost" } },
       },
       plugins: [contributing()],
     })
-    expect((app.auth.options.plugins as { id: string }[]).map(({ id }) => id)).toContain("username")
+    expect((app.auth.options.plugins as { id: string }[]).map(({ id }) => id)).toEqual([
+      "username",
+      "jwt",
+    ])
     expect(app.auth.api).toHaveProperty("isUsernameAvailable")
+    expect((app.auth.options.plugins as { id: string }[]).map(({ id }) => id)).not.toContain("next-cookies")
+  })
+
+  it("adds Better Auth Admin only when the Deesse Admin plugin is selected, exactly once and before native auth plugins", () => {
+    const database = {
+      database: { capabilities: { transactions: true as const } } as unknown as DeesseDatabaseService,
+      authAdapter: memoryAdapter({ user: [], session: [], account: [], verification: [], jwks: [] }),
+    } satisfies DatabaseAdapter
+    const defaults = createDeesse({
+      database,
+      auth: {
+        baseURL: "http://localhost",
+        secret: "deesse-admin-defaults-test-secret-long-enough",
+        plugins: [],
+      },
+    })
+    const defaultIds = defaults.auth.options.plugins?.map(({ id }) => String(id)) ?? []
+    expect(defaultIds).not.toContain("admin")
+    expect(defaultIds).not.toContain("jwt")
+    expect(defaultIds).not.toContain("oauth-provider")
+    expect(defaultIds).not.toContain("cimd")
+    expect(defaultIds).not.toContain("api-key")
+    expect(defaultIds).not.toContain("next-cookies")
+
+    const withAdmin = createDeesse({
+      database,
+      auth: {
+        baseURL: "http://localhost",
+        secret: "deesse-admin-opt-in-test-secret-long-enough",
+        jwt: { jwt: { issuer: "http://localhost" } },
+        plugins: [username(), nextCookies()],
+      },
+      plugins: [deesseAdmin({ defaultRole: "user", adminRoles: ["admin"] })],
+    })
+    const ids = withAdmin.auth.options.plugins?.map(({ id }) => String(id)) ?? []
+    expect(ids[0]).toBe("admin")
+    expect(ids.filter((id) => id === "admin")).toHaveLength(1)
+    expect(ids).toEqual(["admin", "jwt", "username", "next-cookies"])
+  })
+
+  it("adds MCP and CIMD together only when auth.mcp is configured", () => {
+    const database = {
+      database: { capabilities: { transactions: true as const } } as unknown as DeesseDatabaseService,
+      authAdapter: memoryAdapter({ user: [], session: [], account: [], verification: [], jwks: [] }),
+    } satisfies DatabaseAdapter
+    const app = createDeesse({
+      database,
+      auth: {
+        baseURL: "http://localhost",
+        secret: "deesse-mcp-options-test-secret-long-enough",
+        jwt: { jwt: { issuer: "http://localhost" } },
+        mcp: {
+          options: {
+            resource: "http://localhost:3001/api/v1/mcp",
+            loginPage: "/oauth/login",
+            consentPage: "/oauth/consent",
+            scopes: ["openid", "profile"],
+          },
+          cimd: {
+            fetchClientMetadataResource: async () => new Response("{}"),
+            metadataProfile: "mcp-2026-07-28",
+          },
+        },
+      },
+    })
+    expect((app.auth.options.plugins as { id: string }[]).map(({ id }) => id)).toEqual(["jwt", "oauth-provider", "cimd"])
+  })
+
+  it("rejects duplicate native Better Auth plugin IDs", () => {
+    const database = {
+      database: { capabilities: { transactions: true as const } } as unknown as DeesseDatabaseService,
+      authAdapter: memoryAdapter({ user: [], session: [], account: [], verification: [] }),
+    } satisfies DatabaseAdapter
+    const apiKeyPlugin = { id: "api-key" } as unknown as import("better-auth").BetterAuthPlugin
+    expect(() => createDeesse({
+      database,
+      auth: {
+        baseURL: "http://localhost",
+        secret: "deesse-api-key-duplicate-test-secret-long-enough",
+        apiKey: apiKeyPlugin,
+        plugins: [apiKeyPlugin],
+      },
+    })).toThrow("Duplicate Better Auth plugin id: api-key")
+  })
+
+  it("rejects MCP capability configuration without its fitted login and consent routes", () => {
+    const database = {
+      database: { capabilities: { transactions: true as const } } as unknown as DeesseDatabaseService,
+      authAdapter: memoryAdapter({ user: [], session: [], account: [], verification: [] }),
+    } satisfies DatabaseAdapter
+    expect(() => createDeesse({
+      database,
+      auth: {
+        baseURL: "http://localhost",
+        secret: "deesse-mcp-required-routes-secret-long-enough",
+        mcp: {
+          options: {
+            resource: "http://localhost:3001/api/v1/mcp",
+          } as import("@better-auth/mcp").McpOptions,
+          cimd: { fetchClientMetadataResource: async () => new Response("{}") },
+        },
+      },
+    })).toThrow("MCP auth requires a resource, loginPage, and consentPage")
+  })
+
+  it("rejects MCP configuration without the required JWT plugin", () => {
+    const database = {
+      database: { capabilities: { transactions: true as const } } as unknown as DeesseDatabaseService,
+      authAdapter: memoryAdapter({ user: [], session: [], account: [], verification: [] }),
+    } satisfies DatabaseAdapter
+    expect(() => createDeesse({
+      database,
+      auth: {
+        baseURL: "http://localhost",
+        secret: "deesse-mcp-jwt-required-secret-long-enough",
+        mcp: {
+          options: {
+            resource: "http://localhost:3001/api/v1/mcp",
+            loginPage: "/oauth/login",
+            consentPage: "/oauth/consent",
+          },
+          cimd: { fetchClientMetadataResource: async () => new Response("{}") },
+        },
+      },
+    })).toThrow("MCP auth requires auth.jwt and either a configured publicOrigin or an explicit jwt.jwt.issuer")
   })
 
   it("serializes invalid oRPC input and keeps request users isolated", async () => {
@@ -364,17 +495,11 @@ describe("Deesse runtime composition", () => {
     await expect(response.json()).resolves.toEqual({ method: "PATCH", path: "/api/bridge", query: "encoded value", body: "request-body", cookie: "session=abc", custom: "request-header" })
   })
 
-  it("composes a configured runtime into a host Hono app and reuses an injected auth instance", async () => {
+  it("composes a configured runtime into a host Hono app and keeps the auth handler stateless", async () => {
     const authHandler = vi.fn(async (request: Request) => new Response(JSON.stringify({ path: new URL(request.url).pathname }), {
       status: 202,
       headers: { "content-type": "application/json", "x-auth-fixture": "stateless", "set-cookie": "fixture=1; Path=/" },
     }))
-    const authInstance = {
-      handler: authHandler,
-      fetch: authHandler,
-      api: { getSession: vi.fn(async () => null) },
-      options: { basePath: "/api/v1/auth", baseURL: "http://localhost" },
-    }
     const requestInfo = base.handler(({ context }) => ({ path: context.request ? new URL(context.request.url).pathname : null }))
     const hostRequestId = base.handler(({ context }) => context.host?.requestId ?? null)
     const runtime = createDeesse({
@@ -383,10 +508,10 @@ describe("Deesse runtime composition", () => {
         authAdapter: memoryAdapter({ user: [], session: [], account: [], verification: [] }),
       },
       auth: { baseURL: "http://localhost", secret: "deesse-host-composition-test-secret-long-enough" },
-      authInstance: authInstance as unknown as BetterAuthServerInstance,
       paths: { auth: "/api/v1/auth", rpc: "/api/v1/rpc" },
       api: { router: { inspect: requestInfo, hostRequestId } },
     })
+    vi.spyOn(runtime.auth, "handler").mockImplementation(authHandler)
     const host = new Hono<{ Variables: { requestId: string } }>()
     host.use("*", async (context, next) => {
       context.set("requestId", context.req.header("x-request-id") ?? "generated-host-id")
@@ -398,7 +523,6 @@ describe("Deesse runtime composition", () => {
     runtime.mount(host, { context: (context) => ({ requestId: context.get("requestId") }) })
     const next = toNextJsHandler({ handler: async (request) => host.fetch(request) })
 
-    expect(runtime.auth).toBe(authInstance)
     const standaloneAuthResponse = await runtime.handler(new Request("http://localhost/api/v1/auth/ping"))
     const authResponse = await next(new Request("http://localhost/api/v1/auth/ping"))
     expect(authResponse.status).toBe(202)
@@ -448,29 +572,22 @@ describe("Deesse runtime composition", () => {
     expect(authHandler).toHaveBeenCalledTimes(2)
   })
 
-  it("fails closed for invalid paths and injected auth path mismatches", () => {
+  it("fails closed for invalid paths and auth path mismatches", () => {
     const database = {
       database: { capabilities: { transactions: true as const } } as unknown as DeesseDatabaseService,
       authAdapter: memoryAdapter({ user: [], session: [], account: [], verification: [] }),
     } satisfies DatabaseAdapter
     const auth = { baseURL: "http://localhost", secret: "deesse-invalid-path-test-secret-long-enough" }
     expect(() => createDeesse({ database, auth, paths: { auth: "https://evil.example/api/auth" } })).toThrow("Invalid Deesse auth path")
-    const authInstance = {
-      handler: async () => new Response(),
-      fetch: async () => new Response(),
-      api: { getSession: async () => null },
-      options: { basePath: "/different/auth" },
-    }
-    expect(() => createDeesse({ database, auth, authInstance: authInstance as unknown as BetterAuthServerInstance })).toThrow("must match Deesse auth path")
+    expect(() => createDeesse({ database, auth: { ...auth, basePath: "/different/auth" } })).toThrow("must match Deesse auth path")
+    expect(() => createDeesse({
+      database,
+      auth: { secret: auth.secret },
+      paths: { auth: "/api/v1/auth", rpc: "/api/v1/rpc" },
+    })).toThrow("Custom Deesse auth path /api/v1/auth needs an explicit Better Auth baseURL")
     expect(() => createDeesse({
       database,
       auth: { ...auth, baseURL: "http://localhost/api/auth", basePath: "/api/v1/auth" },
-      paths: { auth: "/api/v1/auth", rpc: "/api/v1/rpc" },
-    })).toThrow("Better Auth baseURL path must match Deesse auth path")
-    expect(() => createDeesse({
-      database,
-      auth,
-      authInstance: { ...authInstance, options: { basePath: "/api/v1/auth", baseURL: "http://localhost/api/auth" } } as unknown as BetterAuthServerInstance,
       paths: { auth: "/api/v1/auth", rpc: "/api/v1/rpc" },
     })).toThrow("Better Auth baseURL path must match Deesse auth path")
     expect(() => createClient({
@@ -478,17 +595,81 @@ describe("Deesse runtime composition", () => {
       baseURL: "http://localhost/api/auth",
       paths: { auth: "/api/v1/auth", rpc: "/api/v1/rpc" },
     })).toThrow("Better Auth client baseURL path must match Deesse auth path")
+  })
+
+  it("rejects a Better Auth JWT issuer that disagrees with the canonical resolved issuer", () => {
+    const database = {
+      database: { capabilities: { transactions: true as const } } as unknown as DeesseDatabaseService,
+      authAdapter: memoryAdapter({ user: [], session: [], account: [], verification: [] }),
+    } satisfies DatabaseAdapter
+
     expect(() => createDeesse({
       database,
-      auth: { ...auth, plugins: [username()] },
-      authInstance: { ...authInstance, options: { basePath: "/api/auth", baseURL: "http://localhost" } } as unknown as BetterAuthServerInstance,
-    })).toThrow("cannot be combined with configured auth plugins")
-    const serverPlugin = plugin({ id: "auth-plugin", handler: () => ({ auth: { serverPlugins: [username()] } }) })
+      auth: {
+        baseURL: "http://localhost",
+        secret: "deesse-issuer-test-secret-long-enough",
+        jwt: { jwt: { issuer: "https://other.example.test/api/v2/auth" } },
+      },
+      publicOrigin: "https://api.example.test",
+      paths: { apiPrefix: "/api/v2" },
+    })).toThrow("Better Auth JWT issuer must match the configured Deesse issuer https://api.example.test/api/v2/auth")
     expect(() => createDeesse({
       database,
-      auth,
-      authInstance: { ...authInstance, options: { basePath: "/api/auth", baseURL: "http://localhost" } } as unknown as BetterAuthServerInstance,
-      plugins: [serverPlugin()],
-    })).toThrow("cannot be combined with configured auth plugins")
+      auth: {
+        baseURL: "http://localhost",
+        secret: "deesse-issuer-test-secret-long-enough",
+        jwt: { jwt: { issuer: "ftp://auth.example.test" } },
+      },
+    })).toThrow("Better Auth JWT issuer must be an HTTP or HTTPS URL")
+  })
+
+  it("can leave RPC ownership with the host without resolving an unused Deesse session", async () => {
+    const database = {
+      database: { capabilities: { transactions: true as const } } as unknown as DeesseDatabaseService,
+      authAdapter: memoryAdapter({ user: [], session: [], account: [], verification: [] }),
+    } satisfies DatabaseAdapter
+    const runtime = createDeesse({
+      database,
+      auth: { baseURL: "http://localhost", secret: "deesse-host-owned-rpc-secret-long-enough" },
+      paths: { auth: "/api/v1/auth", rpc: "/api/v1/rpc" },
+    })
+    const host = new Hono()
+    host.post("/api/v1/rpc/*", (context) => context.text("product RPC"))
+    runtime.mount(host, { rpc: false })
+
+    const getSession = vi.spyOn(runtime.auth.api, "getSession")
+    const response = await host.request("/api/v1/rpc/templates/list", { method: "POST" })
+
+    expect(response.status).toBe(200)
+    await expect(response.text()).resolves.toBe("product RPC")
+    expect(getSession).not.toHaveBeenCalled()
+  })
+
+  it("mounts the configured RPC path through one host-owned product handler", async () => {
+    const database = {
+      database: { capabilities: { transactions: true as const } } as unknown as DeesseDatabaseService,
+      authAdapter: memoryAdapter({ user: [], session: [], account: [], verification: [] }),
+    } satisfies DatabaseAdapter
+    const runtime = createDeesse({
+      database,
+      auth: { baseURL: "http://localhost", secret: "deesse-rpc-bridge-secret-long-enough" },
+      paths: { auth: "/api/v1/auth", rpc: "/api/v1/rpc" },
+    })
+    const host = new Hono()
+    const calls: string[] = []
+    runtime.mount(host, {
+      rpcHandler: (context) => {
+        calls.push(`${context.req.method} ${context.req.path}`)
+        return context.text("product RPC")
+      },
+    })
+
+    const getSession = vi.spyOn(runtime.auth.api, "getSession")
+    const response = await host.request("/api/v1/rpc/organization/create", { method: "POST" })
+
+    expect(response.status).toBe(200)
+    await expect(response.text()).resolves.toBe("product RPC")
+    expect(calls).toEqual(["POST /api/v1/rpc/organization/create"])
+    expect(getSession).not.toHaveBeenCalled()
   })
 })
