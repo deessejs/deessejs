@@ -24,7 +24,6 @@ catalog:
   "@aws-sdk/client-s3": ^3.1159.0
   "@aws-sdk/s3-request-presigner": ^3.1159.0
   "@base-ui/react": ^1.9.0
-  "@better-auth/api-key": ^1.7.25
   "@better-auth/cimd": ^1.7.25
 
   # Email (added 2026-07-07, packages/email)

@@ -1,4 +1,3 @@
-import { apiKey } from "@better-auth/api-key"
 import { memoryAdapter } from "@better-auth/memory-adapter"
 import { createORPCClient } from "@orpc/client"
 import { RPCLink } from "@orpc/client/fetch"
@@ -369,7 +368,7 @@ describe("Deesse runtime composition", () => {
       database: { capabilities: { transactions: true as const } } as unknown as DeesseDatabaseService,
       authAdapter: memoryAdapter({ user: [], session: [], account: [], verification: [] }),
     } satisfies DatabaseAdapter
-    const apiKeyPlugin = apiKey()
+    const apiKeyPlugin = { id: "api-key" } as unknown as import("better-auth").BetterAuthPlugin
     expect(() => createDeesse({
       database,
       auth: {
