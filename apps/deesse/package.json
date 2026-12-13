@@ -57,6 +57,11 @@
       "import": "./dist/plugins/admin/index.js",
       "default": "./dist/plugins/admin/index.js"
     },
+    "./plugins/organization": {
+      "types": "./dist/plugins/organization/index.d.ts",
+      "import": "./dist/plugins/organization/index.js",
+      "default": "./dist/plugins/organization/index.js"
+    },
     "./plugins/admin/next": {
       "types": "./dist/plugins/admin/next.d.ts",
       "import": "./dist/plugins/admin/next.js",

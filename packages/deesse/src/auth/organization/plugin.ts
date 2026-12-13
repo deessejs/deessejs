@@ -1,4 +1,4 @@
-import { organization } from "better-auth/plugins"
+import { organization, type OrganizationOptions } from "better-auth/plugins"
 import { serverEnv } from "@workspace/env/server"
 import { sendInvitationEmail } from "@workspace/core/auth/organization/invitation"
 import {
@@ -53,12 +53,12 @@ const requireEmailVerificationOnInvitation = resolveRequireEmailVerification(
  * production the first time an option was added here, and the whole
  * point of the probe is that it measures what ships.
  */
-export function createOrganizationPlugin(
+export function createOrganizationOptions(
   overrides: {
     requireEmailVerificationOnInvitation?: boolean
   } = {},
 ) {
-  return organization({
+  return {
     allowUserToCreateOrganization: (user) => user.emailVerified === true,
     creatorRole: "owner",
     requireEmailVerificationOnInvitation,
@@ -78,7 +78,13 @@ export function createOrganizationPlugin(
     // single point of structured logging.
     sendInvitationEmail,
     ...overrides,
-  })
+  } satisfies OrganizationOptions
+}
+
+export function createOrganizationPlugin(
+  overrides: Parameters<typeof createOrganizationOptions>[0] = {},
+) {
+  return organization(createOrganizationOptions(overrides))
 }
 
 /**

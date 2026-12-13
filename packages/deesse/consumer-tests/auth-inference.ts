@@ -6,10 +6,13 @@ import { deesse as productDeesse } from "@workspace/deesse"
 import type { Session, User } from "@workspace/deesse/auth/types"
 import { createDeesse, type BetterAuthInstance, type ComposedBetterAuthOptions, type DatabaseAdapter, type PluginOutputOf } from "deesse"
 import { admin as deesseAdmin } from "deesse/plugins/admin"
+import { organization as deesseOrganization } from "deesse/plugins/organization"
+import { createOrganizationOptions } from "../src/auth/organization/plugin.js"
 import { authOptions } from "../src/auth/options.js"
 import { authConfig } from "../src/auth/config.js"
 import { authPluginOptions } from "../src/auth/plugin-options.js"
 import { authPlugins } from "../src/auth/plugins.js"
+import { organizationPlugin } from "../src/auth/organization/plugin.js"
 import { authOptions as productAuthOptions } from "../src/auth/options.js"
 import { databaseAdapter } from "../src/database.js"
 import { API_PREFIX } from "../src/api-prefix.js"
@@ -29,6 +32,7 @@ const nativeProductAuth = betterAuth({
     cimd(authPluginOptions.mcp.cimd),
     deviceAuthorization(authPluginOptions.deviceAuthorization),
     bearer(authPluginOptions.bearer),
+    organizationPlugin,
     ...authPlugins,
   ],
 })
@@ -38,7 +42,7 @@ const nativeProductOptionsAuth = betterAuth({
   plugins: productAuthOptions.plugins,
 })
 
-const configuredProductPlugins = [deesseAdmin({ defaultRole: "user", adminRoles: ["admin"] })] as const
+const configuredProductPlugins = [deesseOrganization(createOrganizationOptions()), deesseAdmin({ defaultRole: "user", adminRoles: ["admin"] })] as const
 const configuredDeesse = createDeesse({
   database: databaseAdapter,
   auth: authOptions,
@@ -82,7 +86,7 @@ type NativeAndConfiguredSessionMatch = Assert<Equal<NativeProductSession, Config
 type NativeAndConfiguredUserMatch = Assert<Equal<NativeProductUser, ConfiguredUser>>
 type NativeAdminRolePresent = Assert<"role" extends keyof NativeProductUser ? true : false>
 type NativeAdminBanPresent = Assert<"banned" extends keyof NativeProductUser ? true : false>
-type ProductOptionsOrganizationPresent = Assert<"activeOrganizationId" extends keyof ProductOptionsSession ? true : false>
+type ProductOptionsOrganizationAbsent = AssertFalse<"activeOrganizationId" extends keyof ProductOptionsSession ? true : false>
 type ProductOptionsAdminRoleAbsent = AssertFalse<"role" extends keyof ProductOptionsUser ? true : false>
 type ProductOptionsAdminBanAbsent = AssertFalse<"banned" extends keyof ProductOptionsUser ? true : false>
 type AdminContributionRolePresent = Assert<"role" extends keyof AdminContributionUser ? true : false>
@@ -127,7 +131,7 @@ export type AuthInferenceAssertions = [
   NativeAndConfiguredUserMatch,
   NativeAdminRolePresent,
   NativeAdminBanPresent,
-  ProductOptionsOrganizationPresent,
+  ProductOptionsOrganizationAbsent,
   ProductOptionsAdminRoleAbsent,
   ProductOptionsAdminBanAbsent,
   AdminContributionRolePresent,
