@@ -159,6 +159,8 @@ jobs:
       - name: Validate env
         run: pnpm env:check
       - run: pnpm turbo build --summarize
+      - name: Prove the packed framework in an isolated installed consumer
+        run: node apps/deesse/scripts/packed-consumer-check.mjs
 
   test-unit:
     name: Test (Unit)

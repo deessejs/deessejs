@@ -97,6 +97,7 @@ try {
 
   await writeFile(path.join(consumerDir, "consumer-tests/public-exports.ts"), await readFile(path.join(root, "apps/deesse/consumer-tests/public-exports.ts")))
   await writeFile(path.join(consumerDir, "consumer-tests/admin-exports.tsx"), await readFile(path.join(root, "apps/deesse/consumer-tests/admin-exports.tsx")))
+  await writeFile(path.join(consumerDir, "consumer-tests/framework-auth.ts"), await readFile(path.join(root, "apps/deesse/consumer-tests/framework-auth.ts")))
   await writeFile(path.join(consumerDir, "consumer-tests/adapter-exports.ts"), await readFile(path.join(root, "apps/deesse-drizzle-adapter/consumer-tests/public-exports.ts")))
 
   const pinned = {
