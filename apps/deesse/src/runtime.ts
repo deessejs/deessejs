@@ -307,12 +307,16 @@ export function createRuntime<
     ...optionPlugins,
   ]
   assertUniqueAuthPluginIds(nativeAuthPlugins)
-  const authOptions = {
+  // The single assertion on the auth assembly. The native plugin list is built at runtime from descriptor
+  // contributions and the framework defaults, so TypeScript cannot know its tuple shape. Ids are checked for
+  // uniqueness above, and the order is fixed by the code that builds the list.
+  const nativePlugins = nativeAuthPlugins as ComposedBetterAuthOptions<TAuth, TPlugins>["plugins"]
+  const authOptions: ComposedBetterAuthOptions<TAuth, TPlugins> = {
     ...betterAuthOptions,
     basePath: paths.auth,
     database: options.database.authAdapter,
-    plugins: nativeAuthPlugins as ComposedBetterAuthOptions<TAuth, TPlugins>["plugins"],
-  } as ComposedBetterAuthOptions<TAuth, TPlugins>
+    plugins: nativePlugins,
+  }
   const auth: BetterAuthInstance<ComposedBetterAuthOptions<TAuth, TPlugins>> = betterAuth<ComposedBetterAuthOptions<TAuth, TPlugins>>(authOptions)
   const getSession: GetSession = getSessionFunction.implementAsync(Reflect.get(auth.api, "getSession"))
   const getRequestContext = async (headers: Headers, request?: Request, host?: Readonly<Record<string, unknown>>) => {
