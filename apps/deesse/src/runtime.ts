@@ -307,12 +307,12 @@ export function createRuntime<
     ...optionPlugins,
   ]
   assertUniqueAuthPluginIds(nativeAuthPlugins)
-  const authOptions = {
+  const authOptions: BetterAuthOptions & { plugins: BetterAuthPlugin[] } = {
     ...betterAuthOptions,
     basePath: paths.auth,
     database: options.database.authAdapter,
-    plugins: nativeAuthPlugins as ComposedBetterAuthOptions<TAuth, TPlugins>["plugins"],
-  } as ComposedBetterAuthOptions<TAuth, TPlugins>
+    plugins: nativeAuthPlugins,
+  }
   const auth: BetterAuthInstance<ComposedBetterAuthOptions<TAuth, TPlugins>> = betterAuth<ComposedBetterAuthOptions<TAuth, TPlugins>>(authOptions)
   const getSession: GetSession = getSessionFunction.implementAsync(Reflect.get(auth.api, "getSession"))
   const getRequestContext = async (headers: Headers, request?: Request, host?: Readonly<Record<string, unknown>>) => {
