@@ -9,7 +9,7 @@ function serverPlugins<const TPlugins extends readonly unknown[]>(...plugins: TP
  * The native plugin keeps its exact return type, so session, user and
  * endpoint inference match a direct `betterAuth({ plugins: [organization()] })`.
  */
-export function organization<const TOptions extends OrganizationOptions = Record<never, never>>(options?: TOptions) {
+export function organization<const TOptions extends OrganizationOptions>(options?: TOptions) {
   const nativePlugin = betterAuthOrganization(options)
   return {
     id: "organization" as const,

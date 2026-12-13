@@ -283,7 +283,7 @@ type RequestContextDatabaseExact = Assert<Equal<DeesseRequestContext<typeof adap
 type ApiInputExact = Assert<Equal<Parameters<typeof app.api.ping>[0]["input"], { count: number }>>
 type ApiOutputExact = Assert<Equal<Awaited<ReturnType<typeof app.api.feature.get>>, { title: string }>>
 type EmptyRouterExact = Assert<Equal<keyof DeesseServerApiRouter<typeof minimalApp.api>, never>>
-void app.auth.api.createOrganization
+void createDeesse({ database, auth: {}, plugins: [deesseOrganization()] }).auth.api.createOrganization
 const registration = feature({})
 type RegistrationArgsExact = Assert<Equal<typeof registration.args, Parameters<typeof feature>[0]>>
 type RawArgsExact = Assert<Equal<Parameters<typeof feature>[0], { count?: number | undefined }>>
