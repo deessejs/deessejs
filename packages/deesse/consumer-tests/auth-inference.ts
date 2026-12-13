@@ -39,7 +39,7 @@ const nativeProductAuth = betterAuth({
 })
 
 
-const configuredProductPlugins = [deesseOrganization(createOrganizationOptions()), deesseAdmin({ defaultRole: "user", adminRoles: ["admin"] })] as const
+const configuredProductPlugins = [deesseOrganization(createOrganizationOptions()), stripe, deesseAdmin({ defaultRole: "user", adminRoles: ["admin"] })] as const
 const configuredDeesse = createDeesse({
   database: databaseAdapter,
   auth: authOptions,
@@ -63,7 +63,7 @@ type ComposedNativeAuth = BetterAuthInstance<
 >
 type ComposedNativeSession = ComposedNativeAuth["$Infer"]["Session"]["session"]
 type ComposedNativeUser = ComposedNativeAuth["$Infer"]["Session"]["user"]
-type AdminPluginOutput = PluginOutputOf<(typeof configuredProductPlugins)[1]>
+type AdminPluginOutput = PluginOutputOf<(typeof configuredProductPlugins)[2]>
 type AdminNativePlugin = AdminPluginOutput extends { auth: { serverPlugins: readonly (infer TPlugin)[] } }
   ? TPlugin
   : never
