@@ -306,8 +306,7 @@ export function createRuntime<
   } as ComposedBetterAuthOptions<TAuth, TPlugins>
   const auth: BetterAuthInstance<ComposedBetterAuthOptions<TAuth, TPlugins>> = betterAuth<ComposedBetterAuthOptions<TAuth, TPlugins>>(authOptions)
   const getRequestContext = async (headers: Headers, request?: Request, host?: Readonly<Record<string, unknown>>) => {
-    const getSession = (auth.api as unknown as { getSession: (input: { headers: Headers }) => Promise<{ session: object; user: object } | null> }).getSession
-    const session = await getSession({ headers })
+    const session = await auth.api.getSession({ headers })
     return {
       database: options.database.database,
       request,
