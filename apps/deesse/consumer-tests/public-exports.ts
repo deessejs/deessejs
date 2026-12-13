@@ -14,7 +14,7 @@ type Assert<T extends true> = T
 
 const consumerSchema = { posts: { fields: { title: { type: "string" } } } } as const satisfies DeesseDatabaseSchema
 declare const database: DatabaseAdapter<typeof consumerSchema>
-const auth = { baseURL: "https://consumer.example", plugins: [username()] }
+const auth = { baseURL: "https://consumer.example" }
 const router = os.router({
   ping: os.input(z.object({ count: z.number() })).output(z.string()).handler(({ input }) => String(input.count)),
 })
@@ -29,12 +29,13 @@ const feature = plugin({
     return { api: { router } }
   },
 })
+const usernameAuth = plugin({ id: "username-auth", handler: () => ({ auth: { serverPlugins: [username()] } }) })
 const config = {
   database,
   auth,
   api: { router },
-  plugins: [feature({})],
-} as const satisfies DeesseConfig<typeof database, typeof auth, { router: typeof router }, readonly [ReturnType<typeof feature>]>
+  plugins: [feature({}), usernameAuth()],
+} as const satisfies DeesseConfig<typeof database, typeof auth, { router: typeof router }, readonly [ReturnType<typeof feature>, ReturnType<typeof usernameAuth>]>
 const app = createDeesse(config)
 const pluginApi = createPluginApi(consumerSchema)
 const pluginContextRouter = pluginApi.router({

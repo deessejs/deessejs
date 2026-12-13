@@ -3,9 +3,9 @@ import { mcp } from "@better-auth/mcp"
 import { betterAuth } from "better-auth"
 import { admin as betterAuthAdmin, bearer, deviceAuthorization, jwt } from "better-auth/plugins"
 import type { deesse } from "../src/index.js"
-import { authConfig } from "../src/auth/config.js"
+import { authConfig, stripePlugin } from "../src/auth/config.js"
 import { authPluginOptions } from "../src/auth/plugin-options.js"
-import { authPlugins } from "../src/auth/plugins.js"
+import { nextCookies } from "better-auth/next-js"
 import { organizationPlugin } from "../src/auth/organization/plugin.js"
 
 type Assert<T extends true> = T
@@ -20,7 +20,8 @@ const nativeProductAuth = betterAuth({
     deviceAuthorization(authPluginOptions.deviceAuthorization),
     bearer(authPluginOptions.bearer),
     organizationPlugin,
-    ...authPlugins,
+    ...(stripePlugin ? [stripePlugin] : []),
+    nextCookies(),
   ],
 })
 

@@ -3,7 +3,6 @@ import { createORPCClient } from "@orpc/client"
 import { RPCLink } from "@orpc/client/fetch"
 import { os, type RouterClient } from "@orpc/server"
 import { username } from "better-auth/plugins"
-import { nextCookies } from "better-auth/next-js"
 import { Hono } from "hono"
 import { z } from "zod"
 import { describe, expect, it, vi } from "vitest"
@@ -319,20 +318,21 @@ describe("Deesse runtime composition", () => {
     expect(defaultIds).not.toContain("api-key")
     expect(defaultIds).not.toContain("next-cookies")
 
+    const usernameAuth = plugin({ id: "username-auth", handler: () => ({ auth: { serverPlugins: [username()] } }) })
     const withAdmin = createDeesse({
       database,
       auth: {
         baseURL: "http://localhost",
         secret: "deesse-admin-opt-in-test-secret-long-enough",
         jwt: { jwt: { issuer: "http://localhost" } },
-        plugins: [username(), nextCookies()],
+        nextCookies: true,
       },
-      plugins: [deesseAdmin({ defaultRole: "user", adminRoles: ["admin"] })],
+      plugins: [deesseAdmin({ defaultRole: "user", adminRoles: ["admin"] }), usernameAuth()],
     })
     const ids = withAdmin.auth.options.plugins?.map(({ id }) => String(id)) ?? []
     expect(ids[0]).toBe("admin")
     expect(ids.filter((id) => id === "admin")).toHaveLength(1)
-    expect(ids).toEqual(["admin", "jwt", "username", "next-cookies"])
+    expect(ids).toEqual(["admin", "username", "jwt", "next-cookies"])
   })
 
   it("adds MCP and CIMD together only when auth.mcp is configured", () => {
@@ -369,14 +369,15 @@ describe("Deesse runtime composition", () => {
       authAdapter: memoryAdapter({ user: [], session: [], account: [], verification: [] }),
     } satisfies DatabaseAdapter
     const apiKeyPlugin = { id: "api-key" } as unknown as import("better-auth").BetterAuthPlugin
+    const apiKeyExtension = plugin({ id: "api-key-extension", handler: () => ({ auth: { serverPlugins: [apiKeyPlugin] } }) })
     expect(() => createDeesse({
       database,
       auth: {
         baseURL: "http://localhost",
         secret: "deesse-api-key-duplicate-test-secret-long-enough",
         apiKey: apiKeyPlugin,
-        plugins: [apiKeyPlugin],
       },
+      plugins: [apiKeyExtension()],
     })).toThrow("Duplicate Better Auth plugin id: api-key")
   })
 

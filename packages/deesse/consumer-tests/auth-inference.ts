@@ -9,11 +9,10 @@ import { admin as deesseAdmin } from "deesse/plugins/admin"
 import { organization as deesseOrganization } from "deesse/plugins/organization"
 import { createOrganizationOptions } from "../src/auth/organization/plugin.js"
 import { authOptions } from "../src/auth/options.js"
-import { authConfig } from "../src/auth/config.js"
+import { authConfig, stripePlugin } from "../src/auth/config.js"
 import { authPluginOptions } from "../src/auth/plugin-options.js"
-import { authPlugins } from "../src/auth/plugins.js"
+import { nextCookies } from "better-auth/next-js"
 import { organizationPlugin } from "../src/auth/organization/plugin.js"
-import { authOptions as productAuthOptions } from "../src/auth/options.js"
 import { databaseAdapter } from "../src/database.js"
 import { API_PREFIX } from "../src/api-prefix.js"
 
@@ -33,14 +32,11 @@ const nativeProductAuth = betterAuth({
     deviceAuthorization(authPluginOptions.deviceAuthorization),
     bearer(authPluginOptions.bearer),
     organizationPlugin,
-    ...authPlugins,
+    ...(stripePlugin ? [stripePlugin] : []),
+    nextCookies(),
   ],
 })
 
-const nativeProductOptionsAuth = betterAuth({
-  ...authConfig,
-  plugins: productAuthOptions.plugins,
-})
 
 const configuredProductPlugins = [deesseOrganization(createOrganizationOptions()), deesseAdmin({ defaultRole: "user", adminRoles: ["admin"] })] as const
 const configuredDeesse = createDeesse({
@@ -53,8 +49,14 @@ const configuredDeesse = createDeesse({
 
 type NativeProductSession = typeof nativeProductAuth.$Infer.Session.session
 type NativeProductUser = typeof nativeProductAuth.$Infer.Session.user
-type ProductOptionsSession = typeof nativeProductOptionsAuth.$Infer.Session.session
-type ProductOptionsUser = typeof nativeProductOptionsAuth.$Infer.Session.user
+const optionsOnlyDeesse = createDeesse({
+  database: databaseAdapter,
+  auth: authOptions,
+  publicOrigin: "https://ci.example.com",
+  paths: { apiPrefix: API_PREFIX },
+})
+type ProductOptionsSession = typeof optionsOnlyDeesse.auth.$Infer.Session.session
+type ProductOptionsUser = typeof optionsOnlyDeesse.auth.$Infer.Session.user
 type ComposedNativeAuth = BetterAuthInstance<
   ComposedBetterAuthOptions<typeof authOptions, typeof configuredProductPlugins>
 >

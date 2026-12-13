@@ -4,6 +4,7 @@ import { mcp } from "@better-auth/mcp"
 import { createRouterClient } from "@orpc/server"
 import { RPCHandler } from "@orpc/server/fetch"
 import { bearer, deviceAuthorization, jwt } from "better-auth/plugins"
+import { nextCookies } from "better-auth/next-js"
 import { Hono, type Context, type Env, type Handler } from "hono"
 import { DEESSE_AUTH_PATH, pathFromBaseURL as baseURLPathname, resolveDeesseIssuer, resolveDeessePaths } from "./paths.js"
 import type { AnyPlugin, AnyRouter, ApiRouter, BetterAuthInstance, BetterAuthOptions, ComposedBetterAuthOptions, DeesseApiOptions, DeesseAuthPluginOptions, DeesseBetterAuthOptions, DeesseDatabaseAdapterContract, DeesseDatabaseSchema, DeesseFieldDefinition, DeesseInstance, DeesseModelDefinition, DeesseServerApi, PluginContribution, PluginOutputRegistry } from "./types.js"
@@ -173,7 +174,7 @@ function authOptionPlugins<TAuth extends DeesseBetterAuthOptions>(auth: TAuth, i
     deviceAuthorization: deviceAuthorizationOptions,
     bearer: bearerOptions,
     apiKey: apiKeyPlugin,
-    plugins: configuredPlugins,
+    nextCookies: nextCookiesEnabled,
     ...options
   } = auth
 
@@ -195,7 +196,8 @@ function authOptionPlugins<TAuth extends DeesseBetterAuthOptions>(auth: TAuth, i
     plugins.push(apiKeyPlugin)
   }
 
-  return { plugins: [...plugins, ...(configuredPlugins ?? [])], options }
+  if (nextCookiesEnabled) plugins.push(nextCookies())
+  return { plugins, options }
 }
 
 function issuerProtocol(issuer: string): "http" | "https" {

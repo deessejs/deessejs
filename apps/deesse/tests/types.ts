@@ -7,8 +7,9 @@ import { z } from "zod"
 import { createDeesse, createPluginApi, plugin, type CapabilitiesOf, type ComposedBetterAuthOptions, type ComposedDatabaseSchema, type DatabaseAdapter, type DeesseAuthAdapter, type DeesseConfig, type DeesseDatabaseAdapter, type DeesseDatabaseResult, type DeesseDatabaseSchema, type DeesseDatabaseService, type DeesseFieldDefinition, type DeesseInstance, type DeesseJsonValue, type DeesseModelResult, type DeesseModelRow, type DeessePluginContributionRegistry, type DeesseRequestContext, type DeesseServerApiRouter, type PluginExtension } from "deesse"
 import { createClient, deesseServer, type DeesseServer } from "deesse/react"
 import { admin as deesseAdmin } from "deesse/plugins/admin"
+import { organization as deesseOrganization } from "deesse/plugins/organization"
+import { nextCookies } from "better-auth/next-js"
 import { authConfig as firstPartyAuthConfig } from "../../../packages/deesse/src/auth/config.js"
-import { authPlugins as firstPartyAuthPlugins } from "../../../packages/deesse/src/auth/plugins.js"
 import { authPluginOptions as firstPartyAuthOptions } from "../../../packages/deesse/src/auth/plugin-options.js"
 import { cimd } from "@better-auth/cimd"
 import { mcp } from "@better-auth/mcp"
@@ -77,7 +78,6 @@ const adapterSchema = {
 declare const database: DatabaseAdapter<typeof adapterSchema>
 const auth = {
   baseURL: "https://example.test",
-  plugins: [organization()],
   user: { additionalFields: { teamCode: { type: "string", required: true } } },
 } satisfies BetterAuthOptions
 const orgClient = organizationClient()
@@ -85,16 +85,16 @@ const minimalApp = createDeesse({ database, auth })
 const nativeAuthInference = betterAuth({ plugins: [betterAuthAdmin(), betterAuthJwt(), organization()] })
 const wrappedAuthInference = createDeesse({
   database,
-  auth: { jwt: {}, plugins: [organization()] },
-  plugins: [deesseAdmin()],
+  auth: { jwt: {} },
+  plugins: [deesseOrganization(), deesseAdmin()],
 })
 const nativeAuthWithoutSchemaPlugins = betterAuth({ plugins: [] })
-const wrappedAuthWithoutSchemaPlugins = createDeesse({ database, auth: { plugins: [] } })
-const nativeAuthWithFirstPartyPlugins = betterAuth({ plugins: [betterAuthAdmin(), betterAuthJwt(), ...firstPartyAuthPlugins] })
+const wrappedAuthWithoutSchemaPlugins = createDeesse({ database, auth: {} })
+const nativeAuthWithFirstPartyPlugins = betterAuth({ plugins: [betterAuthAdmin(), betterAuthJwt(), organization(), nextCookies()] })
 const wrappedAuthWithFirstPartyPlugins = createDeesse({
   database,
-  auth: { jwt: {}, plugins: firstPartyAuthPlugins },
-  plugins: [deesseAdmin()],
+  auth: { jwt: {}, nextCookies: true },
+  plugins: [deesseOrganization(), deesseAdmin()],
 })
 if (!firstPartyAuthOptions.jwt || !firstPartyAuthOptions.mcp || !firstPartyAuthOptions.deviceAuthorization || !firstPartyAuthOptions.bearer) {
   throw new Error("First-party auth inference fixture requires every configured native option")
@@ -108,13 +108,14 @@ const nativeAuthWithFirstPartyOptions = betterAuth({
     cimd(firstPartyAuthOptions.mcp.cimd),
     deviceAuthorization(firstPartyAuthOptions.deviceAuthorization),
     bearer(firstPartyAuthOptions.bearer),
-    ...firstPartyAuthPlugins,
+    organization(),
+    nextCookies(),
   ],
 })
 const wrappedAuthWithFirstPartyOptions = createDeesse({
   database,
-  auth: { ...firstPartyAuthConfig, ...firstPartyAuthOptions, plugins: firstPartyAuthPlugins },
-  plugins: [deesseAdmin({ defaultRole: "user", adminRoles: ["admin"] })],
+  auth: { ...firstPartyAuthConfig, ...firstPartyAuthOptions, nextCookies: true },
+  plugins: [deesseOrganization(), deesseAdmin({ defaultRole: "user", adminRoles: ["admin"] })],
 })
 type NativeUserWithPlugins = typeof nativeAuthInference.$Infer.Session.user
 type WrappedUserWithPlugins = typeof wrappedAuthInference.auth.$Infer.Session.user
