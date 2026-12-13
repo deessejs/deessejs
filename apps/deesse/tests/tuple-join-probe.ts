@@ -13,7 +13,7 @@ function join<const A extends readonly BetterAuthPlugin[], const B extends reado
   return [...a, ...b]
 }
 
-function auth<const P extends readonly BetterAuthPlugin[]>(plugins: P) {
+function auth<const P extends BetterAuthPlugin[]>(plugins: P) {
   return betterAuth({ baseURL: "http://localhost:3000", secret: "x".repeat(32), plugins })
 }
 
