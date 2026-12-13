@@ -82,7 +82,7 @@ const auth = {
 } satisfies BetterAuthOptions
 const orgClient = organizationClient()
 const minimalApp = createDeesse({ database, auth })
-const nativeAuthInference = betterAuth({ plugins: [betterAuthAdmin(), betterAuthJwt(), organization()] })
+const nativeAuthInference = betterAuth({ plugins: [betterAuthAdmin(), betterAuthJwt(), organization({})] })
 const wrappedAuthInference = createDeesse({
   database,
   auth: { jwt: {} },
@@ -90,7 +90,7 @@ const wrappedAuthInference = createDeesse({
 })
 const nativeAuthWithoutSchemaPlugins = betterAuth({ plugins: [] })
 const wrappedAuthWithoutSchemaPlugins = createDeesse({ database, auth: {} })
-const nativeAuthWithFirstPartyPlugins = betterAuth({ plugins: [betterAuthAdmin(), betterAuthJwt(), organization(), nextCookies()] })
+const nativeAuthWithFirstPartyPlugins = betterAuth({ plugins: [betterAuthAdmin(), betterAuthJwt(), organization({}), nextCookies()] })
 const wrappedAuthWithFirstPartyPlugins = createDeesse({
   database,
   auth: { jwt: {}, nextCookies: true },
@@ -108,7 +108,7 @@ const nativeAuthWithFirstPartyOptions = betterAuth({
     cimd(firstPartyAuthOptions.mcp.cimd),
     deviceAuthorization(firstPartyAuthOptions.deviceAuthorization),
     bearer(firstPartyAuthOptions.bearer),
-    organization(),
+    organization({}),
     nextCookies(),
   ],
 })
@@ -428,9 +428,3 @@ void [parsedCount, missing, invalidFieldDefault, portableTransactions, insertedA
 void (null as unknown as [ConfigDatabaseExact, ConfigAuthExact, ConfigApiExact, ConfigPluginsExact, DatabaseExact, AuthExact, RouterExact, InstanceExact, DirectRouterExact, DirectAuthExact, ComposedDatabaseKeysExact, ComposedInstanceDatabaseKeysExact, AuthAdapterExact, DatabaseAdapterShapeExact, ContextDatabaseExact, InferredPluginRouterOutputExact, ContextualRouterKeysExact, NoConfigArgsOmitted, NoConfigContributionExact, NoConfigRequiresExact, NoConfigExtensionKeysExact, HandlerExact, PluginTupleExact, PluginRouterRegistryKeysExact, PluginDatabaseRegistryKeysExact, PluginExtensionRegistryKeysExact, RegistryUsernameSchemaExact, RegistryAuditSchemaExact, RegistryWidgetExact, RegistryMetricExact, PluginServerRegistryExact, PluginClientRegistryExact, PluginAuthSchemaExact, ArticleIdExact, ArticleSummaryExact, ArticlePublishedAtExact, ArticleJsonExact, RequestContextDatabaseExact, ArticleResultExact, ArticleNotFoundFieldsExact, ArticleInsertExact, ArticleUpdateExact, ArticleDeleteExact, UsernameModelRowKeysExact, UsernameModelRowFieldsExact, AuditModelRowKeysExact, AuditModelRowFieldsExact, UsernameRowExact, AuditRowsExact, ArticlePageExact, TransactionResultExact, ApiInputExact, ApiOutputExact, ClientApiExact, LinkedClientApiExact, MinimalClientApiExact, ClientAuthExact, BuiltInAuthExact, DeesseServerKeysExact, DeesseServerRouterExact, EmptyRouterExact, RegistrationArgsExact, RawArgsExact, ParsedHandlerArgsExact, HandlerContributionExact, RequiresExact, AuditRequiresExact, UsernameSchemaKeysExact, UsernameFieldTypeExact, UsernameApiContributionExact, UsernameServerPluginExact, UsernameClientPluginExact, ExtensionContributionExact, UsernameClientInputExact])
 void [configuredOutput, configuredOutputAmount, invalidConfiguredOutputAmount]
 void (null as unknown as ConfiguredPluginOutputExact)
-
-// TEMPORARY DIAGNOSTIC (remove after reading CI): print the two session types.
-declare const probeWrappedSession: WrappedSessionWithPlugins
-declare const probeNativeSession: NativeSessionWithPlugins
-const probeWrappedAsNative: "wrapped" = probeWrappedSession
-const probeNativeAsWrapped: "native" = probeNativeSession
