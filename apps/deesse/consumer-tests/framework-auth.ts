@@ -33,6 +33,17 @@ export type FrameworkAuthAssertions = [
   Assert<"role" extends keyof AdminOnlyUser ? true : false>,
 ]
 
+type CombinedApi = typeof withOrganizationAndAdmin.auth.api
+type OrganizationOnlyApi = typeof organizationOnly.auth.api
+type AdminOnlyApi = typeof adminOnly.auth.api
+
+export type FrameworkApiAssertions = [
+  Assert<"createOrganization" extends keyof CombinedApi ? true : false>,
+  Assert<"listUsers" extends keyof CombinedApi ? true : false>,
+  AssertFalse<"createOrganization" extends keyof AdminOnlyApi ? true : false>,
+  AssertFalse<"listUsers" extends keyof OrganizationOnlyApi ? true : false>,
+]
+
 // @ts-expect-error auth.plugins is not an auth option: Better Auth plugins enter through the plugins list
 createDeesse({ database, auth: { plugins: [] } })
 

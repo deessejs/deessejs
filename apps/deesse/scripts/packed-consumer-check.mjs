@@ -99,6 +99,7 @@ try {
   await writeFile(path.join(consumerDir, "consumer-tests/admin-exports.tsx"), await readFile(path.join(root, "apps/deesse/consumer-tests/admin-exports.tsx")))
   await writeFile(path.join(consumerDir, "consumer-tests/framework-auth.ts"), await readFile(path.join(root, "apps/deesse/consumer-tests/framework-auth.ts")))
   await writeFile(path.join(consumerDir, "consumer-tests/adapter-exports.ts"), await readFile(path.join(root, "apps/deesse-drizzle-adapter/consumer-tests/public-exports.ts")))
+  await writeFile(path.join(consumerDir, "consumer-tests/framework-runtime.mjs"), await readFile(path.join(root, "apps/deesse/consumer-tests/framework-runtime.mjs")))
 
   const pinned = {
     "@types/node": await catalogVersion("@types/node"),
@@ -107,6 +108,7 @@ try {
     "@orpc/server": await catalogVersion("@orpc/server"),
     "@better-auth/cimd": await catalogVersion("@better-auth/cimd"),
     "@better-auth/mcp": await catalogVersion("@better-auth/mcp"),
+    "@better-auth/memory-adapter": await catalogVersion("@better-auth/memory-adapter"),
     "@better-auth/oauth-provider": await catalogVersion("@better-auth/oauth-provider"),
     "better-auth": await catalogVersion("better-auth"),
     "deesse": `file:${path.relative(consumerDir, deesseTarball)}`,
@@ -155,6 +157,7 @@ try {
   run("pnpm", ["install", "--no-frozen-lockfile"], consumerDir)
   // oxlint-disable-next-line sonarjs/no-os-command-from-path -- pnpm is the locked package manager set up by the repo and CI workflow.
   run("pnpm", ["exec", "tsc", "--noEmit", "-p", "tsconfig.json"], consumerDir)
+  run(process.execPath, ["consumer-tests/framework-runtime.mjs"], consumerDir)
 
   const resolved = execFileSync(process.execPath, ["--input-type=module", "-e", [
     'import { realpathSync } from "node:fs"',

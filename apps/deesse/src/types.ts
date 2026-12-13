@@ -227,7 +227,7 @@ type PluginServerAuthTuples<TPlugins extends readonly AnyPlugin[]> =
 type ComposeBetterAuthOptions<
   TAuth extends BetterAuthOptions,
   TPlugins extends readonly AnyPlugin[],
-> = Omit<TAuth, "plugins" | keyof DeesseAuthPluginOptions> & {
+> = Omit<TAuth, keyof DeesseAuthPluginOptions> & {
   plugins: [
     ...PluginServerAuthTuples<TPlugins>,
     ...(AuthOptionValue<TAuth, "jwt"> extends never ? [] : [ReturnType<typeof import("better-auth/plugins").jwt>]),
