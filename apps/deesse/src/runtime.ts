@@ -6,6 +6,7 @@ import { RPCHandler } from "@orpc/server/fetch"
 import { bearer, deviceAuthorization, jwt, type JwtOptions } from "better-auth/plugins"
 import { nextCookies } from "better-auth/next-js"
 import { Hono, type Context, type Env, type Handler } from "hono"
+import { z } from "zod"
 import { DEESSE_AUTH_PATH, pathFromBaseURL as baseURLPathname, resolveDeesseIssuer, resolveDeessePaths } from "./paths.js"
 import type { AnyPlugin, AnyRouter, ApiRouter, BetterAuthInstance, BetterAuthOptions, ComposedBetterAuthOptions, DeesseApiOptions, DeesseAuthPluginOptions, DeesseBetterAuthOptions, DeesseDatabaseAdapterContract, DeesseDatabaseSchema, DeesseFieldDefinition, DeesseInstance, DeesseModelDefinition, DeesseServerApi, PluginContribution, PluginOutputRegistry } from "./types.js"
 import type { DeesseMountOptions, RuntimeOptions, RuntimePlugin } from "./runtime-types.js"
@@ -165,13 +166,19 @@ function mcpAuthPlugins(
   return [mcp(options), cimd(cimdOptions)]
 }
 
+const sessionResult = z.object({ session: z.object({}).loose(), user: z.object({}).loose() }).nullable()
+const getSessionFunction = z.function({
+  input: [z.object({ headers: z.instanceof(Headers) })],
+  output: z.promise(sessionResult),
+})
+
 function nativeJwtOptions(
   { sessionCookieCache, jwks, disableSettingJwtHeader, schema, adapter, ...claims }: DeesseJwtOptions,
   issuer: string | undefined,
 ): JwtOptions {
   return {
     sessionCookieCache,
-    jwks,
+    ...(jwks === undefined ? {} : { jwks }),
     disableSettingJwtHeader,
     schema,
     adapter,
@@ -305,8 +312,9 @@ export function createRuntime<
     plugins: nativeAuthPlugins as ComposedBetterAuthOptions<TAuth, TPlugins>["plugins"],
   } as ComposedBetterAuthOptions<TAuth, TPlugins>
   const auth: BetterAuthInstance<ComposedBetterAuthOptions<TAuth, TPlugins>> = betterAuth<ComposedBetterAuthOptions<TAuth, TPlugins>>(authOptions)
+  const getSession = getSessionFunction.parse(Reflect.get(auth.api, "getSession"))
   const getRequestContext = async (headers: Headers, request?: Request, host?: Readonly<Record<string, unknown>>) => {
-    const session = await auth.api.getSession({ headers })
+    const session = await getSession({ headers })
     return {
       database: options.database.database,
       request,
