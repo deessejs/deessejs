@@ -166,7 +166,7 @@ function mcpAuthPlugins(
 
 function authOptionPlugins<TAuth extends DeesseBetterAuthOptions>(auth: TAuth, issuer: string | undefined): {
   plugins: BetterAuthPlugin[]
-  options: Omit<TAuth, keyof DeesseAuthPluginOptions | "plugins">
+  options: Omit<TAuth, keyof DeesseAuthPluginOptions>
 } {
   const {
     jwt: jwtOptions,
