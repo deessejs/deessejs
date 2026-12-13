@@ -9,7 +9,8 @@ import { admin as deesseAdmin } from "deesse/plugins/admin"
 import { organization as deesseOrganization } from "deesse/plugins/organization"
 import { createOrganizationOptions } from "../src/auth/organization/plugin.js"
 import { authOptions } from "../src/auth/options.js"
-import { authConfig, stripePlugin } from "../src/auth/config.js"
+import { authConfig } from "../src/auth/config.js"
+import { stripe } from "../src/auth/stripe/plugin.js"
 import { authPluginOptions } from "../src/auth/plugin-options.js"
 import { nextCookies } from "better-auth/next-js"
 import { organizationPlugin } from "../src/auth/organization/plugin.js"
@@ -32,7 +33,7 @@ const nativeProductAuth = betterAuth({
     deviceAuthorization(authPluginOptions.deviceAuthorization),
     bearer(authPluginOptions.bearer),
     organizationPlugin,
-    ...(stripePlugin ? [stripePlugin] : []),
+    ...stripe.definition.handler().auth.serverPlugins,
     nextCookies(),
   ],
 })
