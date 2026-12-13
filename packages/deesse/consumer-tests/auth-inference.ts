@@ -62,7 +62,7 @@ type ComposedNativeAuth = BetterAuthInstance<
 >
 type ComposedNativeSession = ComposedNativeAuth["$Infer"]["Session"]["session"]
 type ComposedNativeUser = ComposedNativeAuth["$Infer"]["Session"]["user"]
-type AdminPluginOutput = PluginOutputOf<(typeof configuredProductPlugins)[number]>
+type AdminPluginOutput = PluginOutputOf<(typeof configuredProductPlugins)[1]>
 type AdminNativePlugin = AdminPluginOutput extends { auth: { serverPlugins: readonly (infer TPlugin)[] } }
   ? TPlugin
   : never
@@ -106,7 +106,7 @@ type ComposedAdminRolePresent = Assert<"role" extends keyof ComposedNativeUser ?
 type ComposedAdminBanPresent = Assert<"banned" extends keyof ComposedNativeUser ? true : false>
 
 const nativeWithoutPlugins = betterAuth({ plugins: [] })
-const deesseWithoutPlugins = createDeesse({ database, auth: { plugins: [] } })
+const deesseWithoutPlugins = createDeesse({ database, auth: {} })
 
 type NativeDefaultSession = typeof nativeWithoutPlugins.$Infer.Session.session
 type DeesseDefaultSession = typeof deesseWithoutPlugins.auth.$Infer.Session.session
