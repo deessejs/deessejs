@@ -106,9 +106,13 @@ export type DatabaseAdapter<TSchema extends DeesseDatabaseSchema = never, TCapab
   DeesseDatabaseAdapter<TSchema, TCapabilities>
 export type CapabilitiesOf<TAdapter extends DeesseDatabaseAdapterContract> = TAdapter["database"]["capabilities"]
 
+type NativeJwtClaimOptions = NonNullable<JwtOptions["jwt"]>
+/** Native JWT options with the claim options (`issuer`, `expirationTime`, ...) flattened next to them. */
+export type DeesseJwtOptions = Omit<JwtOptions, "jwt"> & NativeJwtClaimOptions
+
 export type DeesseAuthPluginOptions = {
-  /** Adds Better Auth's JWT/JWKS plugin with these native options. Omit to disable. */
-  jwt?: JwtOptions
+  /** Adds Better Auth's JWT/JWKS plugin. The native `jwt` claim options are flat here, such as `expirationTime`. Omit to disable. */
+  jwt?: DeesseJwtOptions
   /** MCP and CIMD are enabled together; the native MCP options require resource, loginPage, and consentPage. */
   mcp?: { options: McpOptions; cimd: CimdOptions }
   deviceAuthorization?: DeviceAuthorizationPluginOptions

@@ -285,7 +285,7 @@ describe("Deesse runtime composition", () => {
       auth: {
         baseURL: "http://localhost",
         secret: "deesse-auth-contribution-secret-long-enough",
-        jwt: { jwt: { issuer: "http://localhost" } },
+        jwt: { issuer: "http://localhost" },
       },
       plugins: [contributing()],
     })
@@ -324,7 +324,7 @@ describe("Deesse runtime composition", () => {
       auth: {
         baseURL: "http://localhost",
         secret: "deesse-admin-opt-in-test-secret-long-enough",
-        jwt: { jwt: { issuer: "http://localhost" } },
+        jwt: { issuer: "http://localhost" },
         nextCookies: true,
       },
       plugins: [deesseAdmin({ defaultRole: "user", adminRoles: ["admin"] }), usernameAuth()],
@@ -345,7 +345,7 @@ describe("Deesse runtime composition", () => {
       auth: {
         baseURL: "http://localhost",
         secret: "deesse-mcp-options-test-secret-long-enough",
-        jwt: { jwt: { issuer: "http://localhost" } },
+        jwt: { issuer: "http://localhost" },
         mcp: {
           options: {
             resource: "http://localhost:3001/api/v1/mcp",
@@ -420,7 +420,7 @@ describe("Deesse runtime composition", () => {
           cimd: { fetchClientMetadataResource: async () => new Response("{}") },
         },
       },
-    })).toThrow("MCP auth requires auth.jwt and either a configured publicOrigin or an explicit jwt.jwt.issuer")
+    })).toThrow("MCP auth requires auth.jwt and either a configured publicOrigin or an explicit jwt.issuer")
   })
 
   it("serializes invalid oRPC input and keeps request users isolated", async () => {
@@ -609,7 +609,7 @@ describe("Deesse runtime composition", () => {
       auth: {
         baseURL: "http://localhost",
         secret: "deesse-issuer-test-secret-long-enough",
-        jwt: { jwt: { issuer: "https://other.example.test/api/v2/auth" } },
+        jwt: { issuer: "https://other.example.test/api/v2/auth" },
       },
       publicOrigin: "https://api.example.test",
       paths: { apiPrefix: "/api/v2" },
@@ -619,7 +619,7 @@ describe("Deesse runtime composition", () => {
       auth: {
         baseURL: "http://localhost",
         secret: "deesse-issuer-test-secret-long-enough",
-        jwt: { jwt: { issuer: "ftp://auth.example.test" } },
+        jwt: { issuer: "ftp://auth.example.test" },
       },
     })).toThrow("Better Auth JWT issuer must be an HTTP or HTTPS URL")
   })

@@ -3,12 +3,13 @@ import { cimd } from "@better-auth/cimd"
 import { mcp } from "@better-auth/mcp"
 import { createRouterClient } from "@orpc/server"
 import { RPCHandler } from "@orpc/server/fetch"
-import { bearer, deviceAuthorization, jwt } from "better-auth/plugins"
+import { bearer, deviceAuthorization, jwt, type JwtOptions } from "better-auth/plugins"
 import { nextCookies } from "better-auth/next-js"
 import { Hono, type Context, type Env, type Handler } from "hono"
 import { DEESSE_AUTH_PATH, pathFromBaseURL as baseURLPathname, resolveDeesseIssuer, resolveDeessePaths } from "./paths.js"
 import type { AnyPlugin, AnyRouter, ApiRouter, BetterAuthInstance, BetterAuthOptions, ComposedBetterAuthOptions, DeesseApiOptions, DeesseAuthPluginOptions, DeesseBetterAuthOptions, DeesseDatabaseAdapterContract, DeesseDatabaseSchema, DeesseFieldDefinition, DeesseInstance, DeesseModelDefinition, DeesseServerApi, PluginContribution, PluginOutputRegistry } from "./types.js"
 import type { DeesseMountOptions, RuntimeOptions, RuntimePlugin } from "./runtime-types.js"
+import type { DeesseJwtOptions } from "./types.js"
 
 function orderedPlugins(plugins: readonly RuntimePlugin[]): readonly RuntimePlugin[] {
   const byId = new Map<string, RuntimePlugin>()
@@ -158,10 +159,24 @@ function mcpAuthPlugins(
     throw new Error("MCP auth requires a CIMD metadata resource fetcher")
   }
   if (!hasJwtIssuer) {
-    throw new Error("MCP auth requires auth.jwt and either a configured publicOrigin or an explicit jwt.jwt.issuer")
+    throw new Error("MCP auth requires auth.jwt and either a configured publicOrigin or an explicit jwt.issuer")
   }
 
   return [mcp(options), cimd(cimdOptions)]
+}
+
+function nativeJwtOptions(
+  { sessionCookieCache, jwks, disableSettingJwtHeader, schema, adapter, ...claims }: DeesseJwtOptions,
+  issuer: string | undefined,
+): JwtOptions {
+  return {
+    sessionCookieCache,
+    jwks,
+    disableSettingJwtHeader,
+    schema,
+    adapter,
+    jwt: { ...claims, issuer: issuer ?? claims.issuer },
+  }
 }
 
 function authOptionPlugins<TAuth extends DeesseBetterAuthOptions>(auth: TAuth, issuer: string | undefined): {
@@ -178,12 +193,10 @@ function authOptionPlugins<TAuth extends DeesseBetterAuthOptions>(auth: TAuth, i
     ...options
   } = auth
 
-  if (jwtOptions?.jwt?.issuer !== undefined && issuer !== undefined && jwtOptions.jwt.issuer !== issuer) {
+  if (jwtOptions?.issuer !== undefined && issuer !== undefined && jwtOptions.issuer !== issuer) {
     throw new Error(`Better Auth JWT issuer must match the configured Deesse issuer ${issuer}`)
   }
-  const resolvedJwtOptions = jwtOptions && issuer
-    ? { ...jwtOptions, jwt: { ...jwtOptions.jwt, issuer } }
-    : jwtOptions
+  const resolvedJwtOptions = jwtOptions && nativeJwtOptions(jwtOptions, issuer)
 
   const plugins: BetterAuthPlugin[] = [
     ...(resolvedJwtOptions ? [jwt(resolvedJwtOptions)] : []),
@@ -259,7 +272,7 @@ export function createRuntime<
   const configuredIssuer = options.publicOrigin
     ? resolveDeesseIssuer(options.publicOrigin, paths.auth)
     : undefined
-  const explicitIssuer = options.auth.jwt?.jwt?.issuer
+  const explicitIssuer = options.auth.jwt?.issuer
   const issuer = configuredIssuer ?? (explicitIssuer === undefined ? undefined : validateExplicitIssuer(explicitIssuer))
   assertAuthPath(options.auth, paths.auth)
   const plugins = orderedPlugins((options.plugins ?? []) as readonly RuntimePlugin[])
