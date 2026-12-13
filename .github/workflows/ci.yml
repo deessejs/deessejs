@@ -355,6 +355,9 @@ jobs:
         run: pnpm turbo test --filter=@workspace/api --filter=@workspace/database
 
       - name: Run avatar HTTP E2E against MinIO
+        env:
+          API_TEST_DATABASE_DISPOSABLE: "true"
+          API_TEST_DATABASE_URL: postgresql://test:test@localhost:5432/test
         run: pnpm --filter @workspace/api test:e2e:avatar
 
       - name: Run template image reference lifecycle tests
