@@ -167,9 +167,11 @@ function mcpAuthPlugins(
 }
 
 const sessionResult = z.object({ session: z.object({}).loose(), user: z.object({}).loose() }).nullable()
+type SessionResult = z.infer<typeof sessionResult>
+type GetSession = (input: { headers: Headers }) => Promise<SessionResult>
 const getSessionFunction = z.function({
   input: [z.object({ headers: z.instanceof(Headers) })],
-  output: z.promise(sessionResult),
+  output: sessionResult,
 })
 
 function nativeJwtOptions(
@@ -181,7 +183,7 @@ function nativeJwtOptions(
     ...(jwks === undefined ? {} : { jwks }),
     disableSettingJwtHeader,
     schema,
-    adapter,
+    ...(adapter === undefined ? {} : { adapter }),
     jwt: { ...claims, issuer: issuer ?? claims.issuer },
   }
 }
@@ -312,7 +314,7 @@ export function createRuntime<
     plugins: nativeAuthPlugins as ComposedBetterAuthOptions<TAuth, TPlugins>["plugins"],
   } as ComposedBetterAuthOptions<TAuth, TPlugins>
   const auth: BetterAuthInstance<ComposedBetterAuthOptions<TAuth, TPlugins>> = betterAuth<ComposedBetterAuthOptions<TAuth, TPlugins>>(authOptions)
-  const getSession = getSessionFunction.parse(Reflect.get(auth.api, "getSession"))
+  const getSession: GetSession = getSessionFunction.implementAsync(Reflect.get(auth.api, "getSession"))
   const getRequestContext = async (headers: Headers, request?: Request, host?: Readonly<Record<string, unknown>>) => {
     const session = await getSession({ headers })
     return {
