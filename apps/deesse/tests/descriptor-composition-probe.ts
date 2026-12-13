@@ -32,6 +32,6 @@ void withAdmin.api.createOrganization
 // @ts-expect-error admin is not composed into this auth instance
 void withOrganization.api.listUsers
 // @ts-expect-error compose requires exactly two descriptors
-void compose(organizationDesc)
+export const oneDescriptor = compose(organizationDesc)
 // @ts-expect-error a raw native plugin is not a framework descriptor
-void compose(organizationDesc, organization({}))
+export const rawPlugin = compose(organizationDesc, organization({}))
