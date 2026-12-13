@@ -13,5 +13,5 @@ export const deesse = createDeesse({
   auth: authOptions,
   publicOrigin: serverEnv.API_BASE_URL,
   paths: { apiPrefix: API_PREFIX },
-  plugins: [organization(createOrganizationOptions()), stripe, deesseAdmin({ defaultRole: "user", adminRoles: ["admin"] })],
+  plugins: [deesseAdmin({ defaultRole: "user", adminRoles: ["admin"] }), organization(createOrganizationOptions()), stripe],
 })
