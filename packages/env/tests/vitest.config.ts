@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url"
 import { vitestConfig } from "@workspace/vitest-config"
 
 /**
@@ -9,4 +10,6 @@ import { vitestConfig } from "@workspace/vitest-config"
  * defaults — the env package is load-bearing enough that the
  * shared defaults apply as-is.
  */
-export default vitestConfig()
+export default vitestConfig({
+  alias: { "@/": fileURLToPath(new URL("../src/", import.meta.url)) },
+})

@@ -18,6 +18,7 @@ export const SOURCE_ALIAS_WORKSPACES = {
   "packages/contracts": "src",
   "packages/registry": "src",
   "packages/storage": "src",
+  "packages/env": "src",
 }
 
 export const REPO_ROOT = fileURLToPath(new URL("../../", import.meta.url))

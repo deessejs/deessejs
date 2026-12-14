@@ -1,7 +1,7 @@
 import { createEnv } from "@t3-oss/env-core"
 
-import { loadDotenvSnapshot, loadRepoEnv, type EnvSnapshot } from "./loader.js"
-import { clientSchema, serverInputShape, type ServerEnv } from "./schema.js"
+import { loadDotenvSnapshot, loadRepoEnv, type EnvSnapshot } from "@/loader.js"
+import { clientSchema, serverInputShape, type ServerEnv } from "@/schema.js"
 
 /**
  * Mirror the snapshot into `process.env` so legacy consumers
