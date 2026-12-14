@@ -19,6 +19,9 @@ const aliasPatterns = SPECIFIER_CONTEXTS.map(
   (context) => new RegExp(`(${context})(["'])@\\/([^"'\\n]+)\\2`, "g")
 )
 
+// Any module-position alias that survived the rewrite.
+const remainingAlias = /\b(?:from|import)\s*\(?\s*["'`]@\//
+
 export function rewriteSourceAliases(source, file, outputRoot) {
   return aliasPatterns.reduce(
     (text, pattern) =>
@@ -54,10 +57,17 @@ async function main() {
   }
 
   const outputRoot = join(repoRoot, workspace, "dist")
+  const failures = []
   for (const file of await outputFiles(outputRoot)) {
     const source = await readFile(file, "utf8")
     const rewritten = rewriteSourceAliases(source, file, outputRoot)
     if (rewritten !== source) await writeFile(file, rewritten)
+    rewritten.split("\n").forEach((line, index) => {
+      if (remainingAlias.test(line)) failures.push(`${file}:${index + 1}: ${line.trim()}`)
+    })
+  }
+  if (failures.length > 0) {
+    throw new Error(`Source alias left in emitted output:\n${failures.join("\n")}`)
   }
 
   console.log(`Rewrote source aliases in ${resolve(outputRoot)}`)
