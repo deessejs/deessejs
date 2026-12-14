@@ -2,8 +2,9 @@ import { createORPCClient } from "@orpc/client"
 import { RPCLink } from "@orpc/client/fetch"
 import type { RouterClient } from "@orpc/server"
 import type { AvatarUploadResponseV1 } from "@workspace/contracts/v1"
+import { z } from "zod"
 import type { appRouter } from "../orpc/index.js"
-import { API_BASE_PATH, API_RPC_PATH } from "../constants/base-path.js"
+import { API_AUTH_PATH, API_BASE_PATH, API_RPC_PATH } from "../constants/base-path.js"
 
 /**
  * Browser-only transport options. Apps may supply the host and shape each
@@ -40,8 +41,20 @@ export async function getBlogPostsPage<TPost>(
   if (query.tag) params.set("tag", query.tag)
   const response = await globalThis.fetch(`/api/blog/posts?${params.toString()}`)
   if (!response.ok) throw new Error("Could not load posts")
-  const page: BlogPostsPage<TPost> = await response.json()
-  return page
+  const payload: unknown = await response.json()
+  return blogPostsPageSchema<TPost>().parse(payload)
+}
+
+/**
+ * Validates the page envelope at the boundary. Post items are checked only
+ * as present; the caller names the post type it renders.
+ */
+function blogPostsPageSchema<TPost>() {
+  return z.object({
+    posts: z.array(z.custom<TPost>()),
+    hasMore: z.boolean(),
+    page: z.number(),
+  })
 }
 
 /**
@@ -69,6 +82,56 @@ export function fetchPublishedDesignSystemCatalogue(
     new URL(`${API_BASE_PATH}/r/design-system.json`, origin),
     { cache: "no-store" },
   )
+}
+
+declare global {
+  var __deessejsAuthFetchInstalled: boolean | undefined
+}
+
+/**
+ * Rewrite Better Auth requests to the origin that `resolveOrigin` returns.
+ * Vercel previews need this because the build-time base URL points at
+ * production. The install is a browser-only no-op on the server and runs
+ * once per page, so Fast Refresh and HMR do not patch twice.
+ */
+export function installAuthOriginRewrite(resolveOrigin: () => string): void {
+  if (!("window" in globalThis)) return
+  if (globalThis.__deessejsAuthFetchInstalled) return
+  globalThis.__deessejsAuthFetchInstalled = true
+
+  const authPathPrefix = `${API_AUTH_PATH}/`
+  const originalFetch = globalThis.fetch.bind(globalThis)
+
+  globalThis.fetch = function patchedFetch(
+    input: RequestInfo | URL,
+    init?: RequestInit,
+  ): Promise<Response> {
+    const url = resolveRequestUrl(input)
+    if (url && url.pathname.startsWith(authPathPrefix)) {
+      const rewritten = new URL(url.pathname + url.search + url.hash, resolveOrigin())
+      return originalFetch(rewritten, init)
+    }
+    return originalFetch(input, init)
+  }
+}
+
+function resolveRequestUrl(input: RequestInfo | URL): URL | null {
+  if (typeof input === "string") {
+    try {
+      return new URL(input, getPageOrigin())
+    } catch {
+      return null
+    }
+  }
+  if (input instanceof URL) return input
+  if (typeof Request !== "undefined" && input instanceof Request) {
+    try {
+      return new URL(input.url)
+    } catch {
+      return null
+    }
+  }
+  return null
 }
 
 function getPageOrigin(): string {
