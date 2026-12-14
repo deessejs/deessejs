@@ -1,8 +1,13 @@
 import type { StorybookConfig } from "@storybook/react-vite"
+import { resolve } from "node:path"
 import { fileURLToPath } from "node:url"
-import { mergeConfig } from "vite"
+import { mergeConfig, normalizePath } from "vite"
 
 const webSource = fileURLToPath(new URL("../../web/src", import.meta.url))
+const cookiesSource = fileURLToPath(
+  new URL("../../../packages/cookies/src", import.meta.url)
+)
+const normalizedCookiesSource = normalizePath(cookiesSource)
 
 const config: StorybookConfig = {
   stories: ["../stories/**/*.mdx", "../stories/**/*.stories.@(ts|tsx)"],
@@ -19,6 +24,27 @@ const config: StorybookConfig = {
   },
   viteFinal: async (config) =>
     mergeConfig(config, {
+      plugins: [
+        {
+          name: "resolve-cookie-package-source-alias",
+          enforce: "pre",
+          resolveId(source, importer) {
+            if (
+              !source.startsWith("@/") ||
+              !importer ||
+              !normalizePath(importer).startsWith(`${normalizedCookiesSource}/`)
+            ) {
+              return null
+            }
+
+            return this.resolve(
+              resolve(cookiesSource, source.slice(2)),
+              importer,
+              { skipSelf: true }
+            )
+          },
+        },
+      ],
       resolve: {
         alias: {
           // Keep the app header's routing deterministic in Storybook.

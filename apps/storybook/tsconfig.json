@@ -8,7 +8,7 @@
     "types": ["node", "vite/client"],
     "noEmit": true,
     "paths": {
-      "@/*": ["../web/src/*"]
+      "@/*": ["../web/src/*", "../../packages/cookies/src/*"]
     }
   },
   "include": [".storybook", "api", "scripts", "stories", "vite.config.ts"],

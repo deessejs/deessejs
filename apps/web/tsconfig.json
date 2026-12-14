@@ -6,7 +6,7 @@
     "declaration": false,
     "declarationMap": false,
     "paths": {
-      "@/*": ["./src/*"],
+      "@/*": ["./src/*", "../../packages/cookies/src/*"],
       "@workspace/ui/*": ["../../packages/ui/src/*"],
       "@workspace/cookies": ["../../packages/cookies/src/index.ts"],
       "@workspace/cookies/*": ["../../packages/cookies/src/*"],

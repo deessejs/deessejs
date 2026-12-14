@@ -5,7 +5,6 @@
     "rootDir": "./src",
     "module": "ES2022",
     "moduleResolution": "Bundler",
-    "baseUrl": ".",
     "types": ["node"],
     "isolatedDeclarations": false,
     "paths": {
