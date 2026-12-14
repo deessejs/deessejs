@@ -6,18 +6,15 @@ const meta = {
   title: "Sections/Footer",
   component: AppFooter,
   tags: ["autodocs"],
+  args: {
+    newsletter: <NewsletterSignup onSubscribe={demoSubscribe} />,
+  },
 } satisfies Meta<typeof AppFooter>
 
 export default meta
 type Story = StoryObj<typeof meta>
 
-export const Default: Story = {
-  render: () => (
-    <AppFooter
-      newsletter={<NewsletterSignup onSubscribe={demoSubscribe} />}
-    />
-  ),
-}
+export const Default: Story = {}
 
 // Storybook has no API. The fake resolves locally and never performs a request.
 async function demoSubscribe() {
