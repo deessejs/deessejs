@@ -63,6 +63,12 @@ const fixtures = [
     source: appRootViolation,
     expected: 1,
   },
+  {
+    parent: "apps/ui/src",
+    file: "index.ts",
+    source: violations,
+    expected: 8,
+  },
 ]
 
 describe("source alias rule", () => {

@@ -98,6 +98,8 @@ jobs:
           team: ${{ vars.TURBO_TEAM }}
       - run: pnpm turbo build --filter=web --summarize
       - run: pnpm turbo typecheck --summarize
+      - name: Verify the public UI package from its independent consumer
+        run: pnpm --filter @deesse-example/ui-consumer typecheck
       - name: Typecheck create-deesse-app e2e harness
         # The e2e harness has its own tsconfig (tsconfig.e2e.json)
         # that includes test/e2e/**/*.ts. The main typecheck above
