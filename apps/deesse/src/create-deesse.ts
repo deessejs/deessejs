@@ -25,19 +25,22 @@ export function createDeesseRuntime<
     return instance
   }
 
-  return new Proxy<DeesseInstance<TDatabase, TAuth, TApi, TPlugins>>(Object.create(null), {
-    get(_target, property) {
-      return Reflect.get(getInstance(), property)
+  return new Proxy<DeesseInstance<TDatabase, TAuth, TApi, TPlugins>>(
+    Object.create(Object.prototype),
+    {
+      get(_target, property) {
+        return Reflect.get(getInstance(), property)
+      },
+      has(_target, property) {
+        return Reflect.has(getInstance(), property)
+      },
+      ownKeys() {
+        return Reflect.ownKeys(getInstance())
+      },
+      getOwnPropertyDescriptor(_target, property) {
+        const descriptor = Object.getOwnPropertyDescriptor(getInstance(), property)
+        return descriptor ? { ...descriptor, configurable: true } : undefined
+      },
     },
-    has(_target, property) {
-      return Reflect.has(getInstance(), property)
-    },
-    ownKeys() {
-      return Reflect.ownKeys(getInstance())
-    },
-    getOwnPropertyDescriptor(_target, property) {
-      const descriptor = Object.getOwnPropertyDescriptor(getInstance(), property)
-      return descriptor ? { ...descriptor, configurable: true } : undefined
-    },
-  })
+  )
 }
