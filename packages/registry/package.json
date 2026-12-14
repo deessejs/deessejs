@@ -21,7 +21,7 @@
   "types": "./dist/index.d.ts",
   "scripts": {
     "lint": "pnpm --dir ../../ exec oxlint --config .oxlintrc.json packages/registry --deny-warnings",
-    "build": "tsc",
+    "build": "tsc && tsc-alias -p tsconfig.json",
     "schema:generate": "node --experimental-strip-types scripts/generate-template-schema.mjs",
     "schema:check": "node --experimental-strip-types scripts/generate-template-schema.mjs --check",
     "block-schema:generate": "node --experimental-strip-types scripts/generate-block-schema.mjs",
@@ -43,6 +43,7 @@
     "@workspace/typescript-config": "workspace:*",
     "vitest": "catalog:",
     "@workspace/vitest-config": "workspace:*",
+    "tsc-alias": "catalog:",
     "typescript": "catalog:",
     "oxlint": "catalog:"
   }
