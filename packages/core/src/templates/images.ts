@@ -4,7 +4,7 @@ import {
   resolveTemplateImageStorage,
   type TemplateImageStorage,
   type TemplateImageStorageProvider,
-} from "./storage-port.js"
+} from "@/templates/storage-port.js"
 import {
   authorizeTemplateImageTarget,
   commitTemplateImageUpload,
@@ -18,7 +18,7 @@ import {
   getTemplateImageUpload,
   listExpiredTemplateImageUploadRows,
   transitionPendingTemplatePublicationImageReference,
-} from "./image-persistence.js"
+} from "@/templates/image-persistence.js"
 
 export function hasActiveTemplateImageReferences(refs: {
   working: boolean

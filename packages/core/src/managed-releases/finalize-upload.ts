@@ -7,7 +7,7 @@ import {
 import {
   finalizeManagedReleaseUpload,
   type ManagedReleaseUpload,
-} from "./persistence.js"
+} from "@/managed-releases/persistence.js"
 
 export class ManagedReleaseArchiveValidationError extends Error {
   constructor(readonly reason: "digest" | "descriptor") { super(reason) }

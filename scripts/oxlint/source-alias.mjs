@@ -16,6 +16,7 @@ export const SOURCE_ALIAS_WORKSPACES = {
   "packages/cache": "src",
   "packages/content": "src",
   "packages/contracts": "src",
+  "packages/core": "src",
   "packages/email": "src",
 }
 

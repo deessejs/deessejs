@@ -13,9 +13,12 @@ export * from "../lib/b"
 export { c } from "./c"
 export const d = await import("../lib/d")
 vi.mock("./e")
+export type M = import("../lib/m").M
+export type U = typeof import("./u")
 `
 
 const valid = `import a from "@/lib/a"
+type V = import("@/lib/v").V
 import type { T } from "@/lib/t"
 import { button } from "@workspace/ui/button"
 import react from "react"
@@ -39,7 +42,7 @@ const fixtures = [
     parent: "apps/web/src",
     file: "violations.ts",
     source: violations,
-    expected: 6,
+    expected: 8,
   },
   { parent: "apps/web/src", file: "valid.ts", source: valid, expected: 0 },
   {

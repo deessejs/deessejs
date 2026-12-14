@@ -14,7 +14,7 @@ import {
   type ManagedDatabaseOperation,
   type ManagedDatabaseResource,
   type ManagedDatabaseProjectAccess,
-} from "./persistence.js"
+} from "@/managed-databases/persistence.js"
 import { hasManagingRole } from "@workspace/auth/organization/roles"
 import {
   grantMigrationPrivileges,
@@ -22,9 +22,9 @@ import {
   listDatabaseTables,
   retrieveDirectNeonUri,
   selectDatabaseRows,
-} from "./neon.js"
-import { decryptDatabaseUri, encryptDatabaseUri } from "./secrets.js"
-import { provisionManagedDatabase } from "./provisioning.js"
+} from "@/managed-databases/neon.js"
+import { decryptDatabaseUri, encryptDatabaseUri } from "@/managed-databases/secrets.js"
+import { provisionManagedDatabase } from "@/managed-databases/provisioning.js"
 
 type ExistingCreate = NonNullable<Awaited<ReturnType<typeof findManagedDatabaseCreateOperation>>>
 

@@ -1,5 +1,5 @@
 import { serverEnv } from "@workspace/env/server"
-import { resolveFeatureFlagEnvironment } from "./catalog.js"
+import { resolveFeatureFlagEnvironment } from "@/feature-flags/catalog.js"
 
 export function currentFeatureFlagEnvironment() {
   return resolveFeatureFlagEnvironment({

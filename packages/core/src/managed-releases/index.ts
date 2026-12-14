@@ -4,25 +4,25 @@ import {
   listManagedReleasesForCaller,
   resolveManagedRelease,
   withdrawManagedRelease,
-} from "./use-cases.js"
+} from "@/managed-releases/use-cases.js"
 import {
   cleanupExpiredManagedReleaseUploads as cleanupExpiredManagedReleaseUploadsWithStorage,
   getManagedTemplateReleaseSummaries as getManagedTemplateReleaseSummariesWithStorage,
-} from "./providers.js"
+} from "@/managed-releases/providers.js"
 
 export {
   cleanupExpiredManagedReleaseUploads,
   type ManagedReleaseStagingStore,
-} from "./lifecycle.js"
+} from "@/managed-releases/lifecycle.js"
 export {
   getManagedTemplateReleaseSummaries,
   type ManagedReleasePreviewStore,
   type ManagedTemplateReleaseSummary,
-} from "./template-previews.js"
+} from "@/managed-releases/template-previews.js"
 export {
   finalizeManagedReleaseUploadFromStaging,
   ManagedReleaseArchiveValidationError,
-} from "./finalize-upload.js"
+} from "@/managed-releases/finalize-upload.js"
 export {
   beginManagedRelease,
   finalizeManagedRelease,
@@ -30,11 +30,11 @@ export {
   resolveManagedRelease,
   withdrawManagedRelease,
   ManagedReleaseUseCaseError,
-} from "./use-cases.js"
+} from "@/managed-releases/use-cases.js"
 export {
   cleanupExpiredManagedReleaseUploads as cleanupExpiredManagedReleaseUploadsWithStorage,
   getManagedTemplateReleaseSummaries as getManagedTemplateReleaseSummariesWithStorage,
-} from "./providers.js"
+} from "@/managed-releases/providers.js"
 export {
   createManagedReleaseUpload,
   failManagedReleaseUpload,
@@ -64,7 +64,7 @@ export {
   type ManagedReleaseListRow,
   type ManagedReleaseRecord,
   type ManagedReleaseUpload,
-} from "./persistence.js"
+} from "@/managed-releases/persistence.js"
 
 export const managedReleaseCapabilities = Object.freeze({
   beginManagedRelease,

@@ -1,11 +1,11 @@
 import { findOrganizationTemplateForSubmission, listCurrentOrganizationTemplatePublicationRows, listOrganizationTemplatePublicationRows, listOrganizationTemplateRows, withOrganizationTemplateMutation } from "@workspace/database/queries/organization/templates"
 import { hasManagingRole } from "@workspace/auth/organization/roles"
-import { findOrganizationForMemberById } from "../organization/membership.js"
+import { findOrganizationForMemberById } from "@/organization/membership.js"
 import type { TemplateSourceAdapter } from "@workspace/registry/v1"
-import { acquireTemplateRepository, type TemplateRepositoryProvider } from "./repository-acquisition.js"
-import { InvalidTemplateSourceError } from "./repository-source.js"
-import { storeTemplateRepositoryPreview } from "./repository-preview.js"
-import type { TemplateImageStorageProvider } from "./storage-port.js"
+import { acquireTemplateRepository, type TemplateRepositoryProvider } from "@/templates/repository-acquisition.js"
+import { InvalidTemplateSourceError } from "@/templates/repository-source.js"
+import { storeTemplateRepositoryPreview } from "@/templates/repository-preview.js"
+import type { TemplateImageStorageProvider } from "@/templates/storage-port.js"
 
 export async function listOrganizationTemplates(organizationId: string): Promise<Array<{
   id: string
