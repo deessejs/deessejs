@@ -54,13 +54,13 @@ export function sourceAliasRoot(filename) {
 
 // Returns the `@/` specifier that replaces a relative module specifier written
 // in `filename`, or null when the specifier must stay as it is: not relative,
-// not a module file (assets such as CSS), outside the source root, or written
-// in a file that is not inside an alias workspace.
+// not a module file (assets such as CSS), written outside the source root
+// (tests and scripts beside it), or leaving the source root.
 export function localAliasSpecifier(filename, specifier) {
   if (!specifier.startsWith("./") && !specifier.startsWith("../")) return null
   if (!MODULE_EXTENSIONS.has(extname(specifier))) return null
   const sourceRoot = sourceAliasRoot(filename)
-  if (sourceRoot === null) return null
+  if (sourceRoot === null || !isInside(filename, sourceRoot)) return null
   const target = resolve(dirname(filename), specifier)
   if (target === sourceRoot || !isInside(target, sourceRoot)) return null
   return `@/${relative(sourceRoot, target).split(sep).join("/")}`
