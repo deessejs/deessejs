@@ -33,9 +33,9 @@ function mapUseCaseFailure(error: ManagedReleaseUseCaseError): never {
   }
 }
 
-// Core failures with a category (archive, upload expiry, version) reach the
-// shared boundary. The insert failure keeps its explicit 500, an intentional
-// exception that is not a category projection.
+// Core failures with a category (target access, archive, upload expiry,
+// version) reach the shared boundary. The insert failure keeps its explicit
+// 500, an intentional exception that is not a category projection.
 function mapFinalizationError(error: unknown): never {
   if (error instanceof ManagedReleaseInsertFailedError) throw new ORPCError("INTERNAL_SERVER_ERROR")
   throw error

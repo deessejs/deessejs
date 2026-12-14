@@ -104,6 +104,9 @@ describe("managed release resolution", () => {
         const digest = createHash("sha256").update(archive).digest("hex")
         setManagedReleaseStorageForTests({ staging: fakeStore, sealed: fakeStore })
         const beginInput = { kind: "template" as const, slug, destination: "deessejs", version: "1.0.0", digest, descriptorDigest: createHash("sha256").update(JSON.stringify(descriptor)).digest("hex"), archiveSize: archive.byteLength, idempotencyKey: randomUUID() }
+        await expect(
+          call(appRouter.managedReleases.begin, { ...beginInput, slug: `${slug}-missing`, idempotencyKey: randomUUID() }, { context })
+        ).rejects.toMatchObject({ code: "NOT_FOUND" })
         const [attempt, duplicate] = await Promise.all([
           call(appRouter.managedReleases.begin, beginInput, { context }),
           call(appRouter.managedReleases.begin, beginInput, { context }),
@@ -187,7 +190,12 @@ describe("managed release resolution", () => {
         await expect(call(appRouter.templates.detail, { slug }, { context: publicContext })).resolves.toBeNull()
         await expect(call(appRouter.templates.resolve, { slug }, { context: publicContext })).resolves.toBeNull()
         await expect(call(appRouter.managedReleases.resolve, input, { context: contextFor(outsiderId) })).rejects.toMatchObject({ code: "NOT_FOUND" })
-        await expect(call(appRouter.managedReleases.resolve, input, { context: contextFor(noSeatUserId) })).rejects.toMatchObject({ code: "FORBIDDEN" })
+        await expect(
+          call(appRouter.managedReleases.resolve, input, { context: contextFor(noSeatUserId) })
+        ).rejects.toMatchObject({
+          code: "FORBIDDEN",
+          message: "An active Pro seat is required to access this protected release.",
+        })
         const result = await call(appRouter.managedReleases.resolve, input, { context: contextFor(memberId) })
         expect(result.release?.downloadUrl).toContain(`private/${suffix}`)
         expect(result.release?.preview).toContain(`private-preview/${suffix}`)

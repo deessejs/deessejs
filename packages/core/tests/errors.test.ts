@@ -9,7 +9,10 @@ import {
   createAvatarAccessDeniedError,
   createAvatarUploadInvalidError,
   createAvatarUploadNotFoundError,
+  createDatabaseOperationFailedError,
+  createManagedReleaseAccessDeniedError,
   createManagedReleaseArchiveInvalidError,
+  createManagedReleaseTargetNotFoundError,
   createManagedReleaseUploadExpiredError,
   createManagedReleaseVersionNotNewerError,
   createManagedDatabaseRecoveryRequiresReconciliationError,
@@ -33,7 +36,10 @@ import {
   DomainError,
   DatabaseConstraintConflictError,
   DatabaseConstraintViolationError,
+  DatabaseError,
   DatabaseOperationFailedError,
+  ManagedReleaseAccessDeniedError,
+  ManagedReleaseTargetNotFoundError,
   createGitHubProjectConfigInvalidError,
   createGitHubRepositoryRequestFailedError,
   createNeonProviderRequestFailedError,
@@ -73,6 +79,24 @@ describe("Core business errors", () => {
     expect(createManagedReleaseArchiveInvalidError("descriptor").fields.failure).toMatchObject({
       category: "bad-request",
       safeMessage: "Embedded descriptor digest does not match the publish request.",
+    })
+  })
+
+  it("classifies managed release target lookup and access failures", () => {
+    const notFound = createManagedReleaseTargetNotFoundError()
+    const accessDenied = createManagedReleaseAccessDeniedError(
+      "An active Pro seat is required to access this protected release."
+    )
+
+    expect(is(notFound, ManagedReleaseTargetNotFoundError)).toBe(true)
+    expect(notFound.fields.failure).toMatchObject({
+      category: "not-found",
+      safeMessage: "",
+    })
+    expect(is(accessDenied, ManagedReleaseAccessDeniedError)).toBe(true)
+    expect(accessDenied.fields.failure).toMatchObject({
+      category: "forbidden",
+      safeMessage: "An active Pro seat is required to access this protected release.",
     })
   })
 
@@ -314,6 +338,17 @@ describe("Core business errors", () => {
       expect(is(error, DependencyError)).toBe(true)
       expect(error.fields.failure.safeMessage).toBe(message)
     }
+  })
+
+  it("classifies database probe failures without retaining details in the message", () => {
+    const cause = new Error("private database host and credentials")
+    const failure = createDatabaseOperationFailedError(cause)
+
+    expect(is(failure, DatabaseOperationFailedError)).toBe(true)
+    expect(is(failure, DatabaseError)).toBe(true)
+    expect(is(failure, DependencyError)).toBe(true)
+    expect(failure.fields.failure.safeMessage).toBe("Database operation failed.")
+    expect(failure.message).toBe("Database operation failed.")
   })
 
   it("classifies object store failures internally while preserving a safe message", async () => {

@@ -1,4 +1,8 @@
 import { createHash, randomUUID } from "node:crypto"
+import {
+  createManagedReleaseAccessDeniedError,
+  createManagedReleaseTargetNotFoundError,
+} from "../errors/index.js"
 import { hasManagingRole } from "../auth/organization/roles.js"
 import { hasOrganizationProEntitlement } from "../organization/entitlement.js"
 import {
@@ -34,6 +38,9 @@ export class ManagedReleaseUseCaseError extends Error {
   constructor(readonly failure: ManagedReleaseFailure) { super(failure.message ?? failure.kind) }
 }
 function fail(failure: ManagedReleaseFailure): never {
+  if (failure.kind === "forbidden") {
+    throw createManagedReleaseAccessDeniedError(failure.message ?? "")
+  }
   throw new ManagedReleaseUseCaseError(failure)
 }
 function conflict(message: string): never {
@@ -67,7 +74,7 @@ async function requireOrganizationPublisher(userId: string, organizationId: stri
 
 async function authorizeTemplateTarget(userId: string, target: Target): Promise<Owner> {
   const row = await findManagedTemplateTarget(target.targetId)
-  if (!row) fail({ kind: "not-found" })
+  if (!row) throw createManagedReleaseTargetNotFoundError()
   if (row.ownerType === "platform") {
     if (target.destination !== "deessejs") fail({ kind: "forbidden" })
     await requirePlatformAdmin(userId)
@@ -85,7 +92,7 @@ async function authorizeTemplateTarget(userId: string, target: Target): Promise<
 
 async function authorizeBlockTarget(userId: string, target: Target): Promise<Owner> {
   const row = await findManagedBlockTarget(target.targetId)
-  if (!row) fail({ kind: "not-found" })
+  if (!row) throw createManagedReleaseTargetNotFoundError()
   if (row.ownerType === "platform") {
     if (row.publicationState !== "current" || row.reviewStatus !== "approved") fail({ kind: "not-found" })
     if (target.destination !== "deessejs") fail({ kind: "forbidden" })
@@ -142,7 +149,7 @@ export async function beginManagedRelease(input: {
     ownerType: platformTarget ? "platform" : "organization",
     ...(!platformTarget ? { organizationSlug: input.destination } : {}),
   })
-  if (!targetId) fail({ kind: "not-found" })
+  if (!targetId) throw createManagedReleaseTargetNotFoundError()
   const owner = await authorizeTarget(input.userId, { kind: input.kind, targetId, destination: input.destination })
   const fingerprint = sha(Buffer.from(JSON.stringify({ ...input, destination: owner.organizationId ?? "deessejs", slug: owner.slug })))
   const attempt = await findManagedReleaseUploadByKey({ userId: input.userId, idempotencyKey: input.idempotencyKey })

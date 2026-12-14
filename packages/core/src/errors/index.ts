@@ -481,6 +481,34 @@ export const ManagedReleaseAccessDeniedError: CoreErrorFactory<typeof managedRel
   inherits: ManagedReleaseError,
   message: ({ failure }) => failure.safeMessage,
 })
+
+export const createManagedReleaseTargetNotFoundError = (
+  safeMessage = ""
+) =>
+  ManagedReleaseTargetNotFoundError({
+    failure: createFailureDescriptor({
+      id: "managed-release.target-not-found",
+      category: "not-found",
+      safeMessage,
+    }),
+    domain: "domain",
+    family: "managed-release",
+    code: "MANAGED_RELEASE_TARGET_NOT_FOUND",
+  })
+
+export const createManagedReleaseAccessDeniedError = (
+  safeMessage = ""
+) =>
+  ManagedReleaseAccessDeniedError({
+    failure: createFailureDescriptor({
+      id: "managed-release.access-denied",
+      category: "forbidden",
+      safeMessage,
+    }),
+    domain: "domain",
+    family: "managed-release",
+    code: "MANAGED_RELEASE_ACCESS_DENIED",
+  })
 const managedReleaseArchiveInvalidFields = managedReleaseFields.extend({ code: z.literal("MANAGED_RELEASE_ARCHIVE_INVALID") })
 export const ManagedReleaseArchiveInvalidError: CoreErrorFactory<typeof managedReleaseArchiveInvalidFields> = error({
   name: "ManagedReleaseArchiveInvalidError",
@@ -618,6 +646,38 @@ export const DatabaseOperationFailedError: CoreErrorFactory<typeof databaseOpera
   inherits: DatabaseError,
   message: ({ failure }) => failure.safeMessage,
 })
+
+export const createDatabaseConstraintConflictError = (cause?: unknown) => {
+  const failure = DatabaseConstraintConflictError({
+    failure: createFailureDescriptor({
+      id: "database.constraint-conflict",
+      category: "conflict",
+      safeMessage: "Database constraint conflict.",
+    }),
+    domain: "dependency",
+    family: "database",
+    code: "CONFLICT",
+  })
+  if (cause !== undefined) {
+    failure.from(cause instanceof Error ? cause : new Error("Database constraint conflict"))
+  }
+  return failure
+}
+
+export const createDatabaseOperationFailedError = (cause: unknown) => {
+  const failure = DatabaseOperationFailedError({
+    failure: createFailureDescriptor({
+      id: "database.operation-failed",
+      category: "unavailable",
+      safeMessage: "Database operation failed.",
+    }),
+    domain: "dependency",
+    family: "database",
+    code: "INFRASTRUCTURE",
+  })
+  failure.from(cause instanceof Error ? cause : new Error("Database operation failed"))
+  return failure
+}
 
 const githubFields = dependencyFields.extend({ family: z.literal("github") })
 export const GitHubError: CoreErrorFactory<typeof githubFields> = error({
