@@ -46,7 +46,7 @@ export function NewsletterSignup({ demo = false, demoState = "idle", onSubscribe
   }
 
   return (
-    <section aria-labelledby="newsletter-title" className="max-w-xl lg:ml-auto">
+    <section aria-labelledby="newsletter-title" className="w-full lg:ml-auto lg:w-[340px]">
       <h2 id="newsletter-title" className="text-sm font-medium text-foreground">
         DeesseJS updates
       </h2>
@@ -67,12 +67,12 @@ export function NewsletterSignup({ demo = false, demoState = "idle", onSubscribe
             aria-describedby="newsletter-description newsletter-status"
             disabled={status === "submitting"}
             placeholder="you@example.com"
-            className="h-10 min-w-0 flex-1 rounded-md border border-input bg-background px-3 text-sm text-foreground shadow-sm outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-60"
+            className="h-10 lg:h-8 min-w-0 flex-1 rounded-md border border-input bg-background px-3 text-sm text-foreground shadow-sm outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-60"
           />
           <Button
             type="submit"
             disabled={status === "submitting"}
-            className="h-10 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground outline-none transition-colors hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50"
+            className="h-10 lg:h-8 rounded-md bg-primary px-4 lg:px-3 text-sm font-medium text-primary-foreground outline-none transition-colors hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50"
           >
             {status === "submitting" ? "Submitting…" : "Subscribe"}
           </Button>
