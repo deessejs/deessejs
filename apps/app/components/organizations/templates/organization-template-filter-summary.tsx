@@ -3,7 +3,7 @@ import { XIcon } from "lucide-react"
 import { type TemplateFilters } from "./template-table-model"
 import { formatCategory, formatLabel } from "./template-table-format"
 import { statusLabels } from "./template-filter-labels"
-import type { TemplateFilterChange } from "./organization-templates-table"
+import type { TemplateFilterChange } from "@/containers/organizations/templates/organization-templates-table"
 
 export function ActiveFilterSummary({
   filters,

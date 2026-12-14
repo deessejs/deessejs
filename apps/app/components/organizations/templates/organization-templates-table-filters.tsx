@@ -80,4 +80,4 @@ export function OrganizationTemplatesTableFilters({
 
 import { TemplateSearchFilter, StatusFilter, CategoryFilter, LabelFilter, SourceFilter, SortFilter } from "./organization-template-filter-controls"
 import { ActiveFilterSummary } from "./organization-template-filter-summary"
-import type { TemplateFilterChange } from "./organization-templates-table"
+import type { TemplateFilterChange } from "@/containers/organizations/templates/organization-templates-table"
