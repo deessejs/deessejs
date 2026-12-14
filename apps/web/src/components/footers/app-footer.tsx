@@ -5,6 +5,7 @@ import { CookiePreferencesButton } from "@workspace/cookies"
 
 import { ConwayBand } from "./conway-grid"
 import { FooterColumn, type FooterLink } from "./footer-column"
+import { NewsletterSignup } from "./newsletter-signup"
 
 const currentYear = new Date().getFullYear()
 
@@ -108,6 +109,7 @@ export function AppFooter() {
               that scale, infrastructure that works. Built with the DeesseJS
               ecosystem.
             </p>
+            <NewsletterSignup />
           </div>
 
           {footerSections.map((section) => (

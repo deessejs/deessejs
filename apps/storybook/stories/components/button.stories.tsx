@@ -5,7 +5,7 @@ import { Button } from "@workspace/ui/components/button"
 const meta = {
   title: "Components/Button",
   component: Button,
-  tags: ["autodocs"],
+  tags: ["!autodocs"],
   argTypes: {
     variant: {
       control: "select",

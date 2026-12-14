@@ -19,7 +19,7 @@ const julesAvatar = new URL("../assets/avatars/jules.svg", import.meta.url).href
 const meta = {
   title: "Components/Avatar",
   component: Avatar,
-  tags: ["autodocs"],
+  tags: ["!autodocs"],
   argTypes: {
     size: {
       control: "inline-radio",

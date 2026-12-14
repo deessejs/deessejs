@@ -4,7 +4,7 @@ import { Input } from "@workspace/ui/components/input"
 const meta = {
   title: "Components/Input",
   component: Input,
-  tags: ["autodocs"],
+  tags: ["!autodocs"],
   argTypes: {
     type: {
       control: "select",
