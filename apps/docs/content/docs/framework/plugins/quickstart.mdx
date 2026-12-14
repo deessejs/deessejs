@@ -29,18 +29,16 @@ This plugin has no arguments or database models. `plugin()` returns its registra
 
 ## Configure the runtime
 
-Create one root list for Deesse server plugins. The Organization integration and Admin behavior are opt-in. Better Auth is created inside `createDeesse()` from `auth` plus the server plugins contributed by this list:
+Create one root list for Deesse server plugins. The quick start opts into Organization support. Add the separate Admin plugin only when the application needs Admin roles and behavior. Better Auth is created inside `createDeesse()` from `auth` plus the server plugins contributed by this list:
 
 ```ts
 // apps/web/plugins.ts
-import { admin } from "deesse/plugins/admin"
 import { organization } from "deesse/plugins/organization"
 import { reportsPlugin } from "./plugins/reports.js"
 
 export const plugins = [
   reportsPlugin(),
   organization(),
-  admin(),
 ] as const
 ```
 
@@ -68,7 +66,7 @@ Set `DEESSE_PUBLIC_ORIGIN=https://api.example.com` in the server environment whe
 
 `paths.apiPrefix` defaults to `/api`. This example changes it to `/api/v1`, which resolves the auth endpoint to `/api/v1/auth` and the RPC endpoint to `/api/v1/rpc`. The clients must use the same path configuration.
 
-The default server auth plugin list is empty. `organization()` adds Better Auth's organization plugin. `admin()` is also opt-in and adds Better Auth's Admin plugin; include it only if the application needs Admin roles and behavior. Neither JWT nor MCP/CIMD is enabled by this generic setup.
+The framework adds no native Better Auth plugins by default. JWT, MCP/CIMD, device authorization, bearer, API key, and Next.js cookies require explicit auth options. MCP and CIMD are enabled together; MCP also requires `auth.jwt` and a canonical issuer. This example opts into `organization()`, which contributes Better Auth's Organization plugin. To enable Admin, import `admin` from `deesse/plugins/admin` and add `admin()` to this same root `plugins` list. Organization and Admin are Deesse server plugins, not native auth defaults.
 
 ## Expose the runtime in Next.js
 
