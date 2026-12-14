@@ -27,7 +27,7 @@ const nextConfig: NextConfig = {
       ],
     }
   },
-  transpilePackages: ["@workspace/ui", "@workspace/api", "@workspace/auth", "@workspace/utils", "@workspace/content"],
+  transpilePackages: ["@workspace/ui", "@workspace/api", "@workspace/core", "@workspace/utils", "@workspace/content"],
   images: {
     remotePatterns: [
       {

@@ -9,7 +9,7 @@ import { inArray } from "drizzle-orm"
 import sharp from "sharp"
 import { afterAll, beforeAll, describe, expect, it, inject } from "vitest"
 
-import { auth } from "@workspace/auth"
+import { deesse } from "@workspace/deesse"
 import { db } from "@workspace/database"
 import { session, storageObjects, user } from "@workspace/database/schema"
 
@@ -36,7 +36,7 @@ const s3 = () => {
 }
 
 const cookieFor = async (token: string) => {
-  const signature = createHmac("sha256", (await auth.$context).options.secret)
+  const signature = createHmac("sha256", (await deesse.auth.$context).options.secret)
     .update(token)
     .digest("base64")
   return `better-auth.session_token=${encodeURIComponent(`${token}.${signature}`)}`
@@ -80,7 +80,7 @@ describe("avatar HTTP E2E with PostgreSQL and MinIO", () => {
         )
           throw error
       })
-    const { api } = await import("../../src/index.js")
+    const { apiHost: api } = await import("../../src/host.js")
     const address = await new Promise<{ port: number }>((resolve, reject) => {
       server = serve(
         { fetch: api.fetch, hostname: "127.0.0.1", port: 0 },
@@ -198,6 +198,7 @@ describe("avatar HTTP E2E with PostgreSQL and MinIO", () => {
     })
     expect(firstImage.status).toBe(200)
     expect(firstImage.headers.get("content-type")).toBe("image/webp")
+    expect(firstImage.headers.get("cache-control")).toBe("private, no-store")
     const firstBytes = Buffer.from(await firstImage.arrayBuffer())
     expect(firstBytes.subarray(0, 4).toString()).toBe("RIFF")
 
