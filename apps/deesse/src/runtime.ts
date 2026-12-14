@@ -2,9 +2,9 @@ import { betterAuth } from "better-auth"
 import { createRouterClient } from "@orpc/server"
 import { RPCHandler } from "@orpc/server/fetch"
 import { Hono, type Context, type Env, type Handler } from "hono"
-import { DEESSE_AUTH_PATH, pathFromBaseURL as baseURLPathname, resolveDeessePaths } from "./paths.js"
-import type { AnyRouter, BetterAuthOptions, DeesseDatabaseSchema, DeesseFetchHandler, DeesseFieldDefinition, DeesseModelDefinition, DeesseServerApi, PluginContribution } from "./types.js"
-import type { DeesseMountOptions, RuntimeOptions, RuntimePlugin } from "./runtime-types.js"
+import { DEESSE_AUTH_PATH, pathFromBaseURL as baseURLPathname, resolveDeessePaths } from "@/paths.js"
+import type { AnyRouter, BetterAuthOptions, DeesseDatabaseSchema, DeesseFetchHandler, DeesseFieldDefinition, DeesseModelDefinition, DeesseServerApi, PluginContribution } from "@/types.js"
+import type { DeesseMountOptions, RuntimeOptions, RuntimePlugin } from "@/runtime-types.js"
 
 function orderedPlugins(plugins: readonly RuntimePlugin[]): readonly RuntimePlugin[] {
   const byId = new Map<string, RuntimePlugin>()

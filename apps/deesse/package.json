@@ -68,7 +68,7 @@
   },
   "types": "./dist/index.d.ts",
   "scripts": {
-    "build": "tsc -p tsconfig.build.json && tsc --noEmit -p tsconfig.consumer.json",
+    "build": "tsc -p tsconfig.build.json && tsc-alias -p tsconfig.build.json && tsc --noEmit -p tsconfig.consumer.json",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "lint": "pnpm --dir ../.. exec oxlint --config .oxlintrc.json apps/deesse --deny-warnings",
     "test": "vitest run"
@@ -112,6 +112,7 @@
     "next": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
+    "tsc-alias": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
   }

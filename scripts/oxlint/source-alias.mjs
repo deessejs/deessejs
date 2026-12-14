@@ -10,6 +10,7 @@ export const SOURCE_ALIAS_WORKSPACES = {
   "apps/app": ".",
   "apps/cli": "src",
   "apps/create-deesse-app": "src",
+  "apps/deesse": "src",
   "apps/docs": "src",
   "apps/ui": "src",
   "apps/web": "src",
