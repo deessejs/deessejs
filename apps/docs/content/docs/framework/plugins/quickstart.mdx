@@ -62,11 +62,11 @@ export const deesse = createDeesse({
 })
 ```
 
-Set `DEESSE_PUBLIC_ORIGIN=https://api.example.com` in the server environment when JWT or MCP needs a canonical origin. It must be an HTTP or HTTPS origin with no credentials, path, query, or fragment. With the environment variable set, omit `publicOrigin` and the runtime reads it during construction. To override the environment value in code, add `publicOrigin: "https://api.example.com"` to `createDeesse()`; the explicit option takes precedence. Supply the origin as trusted construction-time configuration. The runtime never infers it from request headers. With neither origin configured, JWT requires an explicit `auth.jwt.issuer`. MCP requires both `auth.jwt` and a resolvable canonical issuer. This generic quick start enables neither JWT nor MCP/CIMD.
+Set `DEESSE_PUBLIC_ORIGIN=https://api.example.com` in the server environment when enabling JSON Web Token (JWT) or Model Context Protocol (MCP). Use an HTTP or HTTPS origin with no credentials, path, query, or fragment. When this variable is set, omit `publicOrigin` and the runtime reads it during construction. To override the environment value in code, add `publicOrigin: "https://api.example.com"` to `createDeesse()`. This explicit option takes precedence. Supply the origin as trusted construction-time configuration. The runtime never infers it from request headers. Without an origin, JWT requires an explicit `auth.jwt.issuer`. MCP requires both `auth.jwt` and a canonical issuer. This generic quick start enables neither feature.
 
-`paths.apiPrefix` defaults to `/api`. This example changes it to `/api/v1`, which resolves the auth endpoint to `/api/v1/auth` and the RPC endpoint to `/api/v1/rpc`. The clients must use the same path configuration.
+`paths.apiPrefix` defaults to `/api`. This example changes it to `/api/v1`, which resolves the auth endpoint to `/api/v1/auth` and the remote procedure call (RPC) endpoint to `/api/v1/rpc`. The client must use the same path configuration.
 
-The framework adds no native Better Auth plugins by default. JWT, MCP/CIMD, device authorization, bearer, API key, and Next.js cookies require explicit auth options. MCP and CIMD always load together; MCP also requires `auth.jwt` and a canonical issuer. This example opts into `organization()`, which contributes the Organization plugin from Better Auth. To enable Admin, import `admin` from `deesse/plugins/admin` and add `admin()` to this same root `plugins` list. Organization and Admin use framework registrations, not native auth defaults.
+The framework adds no native Better Auth plugins by default. Set auth options to enable JWT, MCP, device authorization, bearer, API key, or Next.js cookies. MCP also loads the paired Client ID Metadata Documents (CIMD) plugin. It requires `auth.jwt` and a canonical issuer. This example opts into `organization()`, which contributes the Organization plugin from Better Auth. To enable Admin, import `admin` from `deesse/plugins/admin` and add `admin()` to this same root `plugins` list. Organization and Admin use framework registrations, not native auth defaults.
 
 ## Expose the runtime in Next.js
 
@@ -87,7 +87,7 @@ export const HEAD = handler
 export const OPTIONS = handler
 ```
 
-The same handler serves Better Auth at the resolved auth path and oRPC at the resolved RPC path. Export `OPTIONS` so requests reach CORS handling configured in the runtime instead of Next.js's automatic empty preflight response.
+The same handler serves Better Auth at the resolved auth path and oRPC at the resolved RPC path. Export `OPTIONS` to send preflight requests through the framework's cross-origin resource sharing (CORS) middleware. Without it, Next.js returns an empty response.
 
 ## Create and use a typed client
 
@@ -110,7 +110,7 @@ The same `paths.apiPrefix` keeps both client endpoints aligned with the runtime.
 const summary = await client.api.reports.summary()
 ```
 
-Better Auth client plugins are a separate, browser-side configuration. Add `auth.plugins` to `createClient()` only when browser code needs methods or inferred session fields from a corresponding Better Auth client plugin. For example, to type organization client methods, configure the matching Organization client plugin:
+Configure Better Auth client plugins in browser-side `createClient()` options. Add `auth.plugins` only when browser code needs methods or inferred session fields from a corresponding client plugin. For example, to type organization client methods, configure the matching Organization client plugin:
 
 ```ts
 import { organizationClient } from "better-auth/client/plugins"
