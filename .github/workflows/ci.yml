@@ -50,6 +50,10 @@ jobs:
         run: pnpm lint:app-component-folders
       - name: Test app route component folder boundary
         run: pnpm test:app-component-folders
+      - name: Test render layer boundary fixtures
+        run: pnpm test:render-layer-boundary
+      - name: Enforce render layer boundary in apps/app and apps/web components
+        run: pnpm lint:render-layer-boundary
       - name: Enforce TSX physical line limit
         run: pnpm lint:tsx-line-limit
       - name: Test TSX physical line limit
