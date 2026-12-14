@@ -50,7 +50,7 @@ vi.mock("@workspace/database/queries/organization/provisioning", async (importOr
   }),
 }))
 
-const { createOrganizationPlugin, organizationPlugin } = await import(
+const { createOrganizationPlugin } = await import(
   "../src/auth/organization/plugin.js"
 )
 
@@ -318,13 +318,13 @@ async function observe(options: {
 const scenarios = [
   {
     label: "shipped config, unverified invitee",
-    plugin: organizationPlugin,
+    plugin: createOrganizationPlugin(),
     requireEmailVerificationOnInvitation: true,
     verifyInvitee: false,
   },
   {
     label: "shipped config, verified invitee",
-    plugin: organizationPlugin,
+    plugin: createOrganizationPlugin(),
     requireEmailVerificationOnInvitation: true,
     verifyInvitee: true,
   },

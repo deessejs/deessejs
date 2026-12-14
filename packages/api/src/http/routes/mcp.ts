@@ -142,7 +142,6 @@ async function assertMcpToolAuthorization(
   }
 }
 
-const resource = serverEnv.MCP_RESOURCE_URL
 const createHandler = (
   core: CoreClient,
   identity: { userId: string | null; scopes: string[] },
@@ -293,6 +292,7 @@ async function isCurrentGlobalAdmin(userId: string | null): Promise<boolean> {
 }
 
 export const mountMcpRoutes = (api: Hono<ApiEnv>, core: CoreClient): void => {
+  const resource = serverEnv.MCP_RESOURCE_URL
   const issuer = deesse.issuer
   if (!issuer) throw new Error("MCP routes require a configured Deesse public origin")
   const resourceUrl = new URL(resource)

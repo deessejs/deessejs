@@ -3,11 +3,15 @@ import { mcp } from "@better-auth/mcp"
 import { betterAuth } from "better-auth"
 import { admin as betterAuthAdmin, bearer, deviceAuthorization, jwt } from "better-auth/plugins"
 import type { deesse } from "../src/index.js"
-import { authConfig } from "../src/auth/config.js"
+import { createAuthConfig } from "../src/auth/config.js"
 import { stripe } from "../src/auth/stripe/plugin.js"
-import { authPluginOptions } from "../src/auth/plugin-options.js"
+import { createAuthPluginOptions } from "../src/auth/plugin-options.js"
 import { nextCookies } from "better-auth/next-js"
-import { organizationPlugin } from "../src/auth/organization/plugin.js"
+import { createOrganizationPlugin } from "../src/auth/organization/plugin.js"
+
+const authConfig = createAuthConfig()
+const authPluginOptions = createAuthPluginOptions()
+const organizationPlugin = createOrganizationPlugin()
 
 type Assert<T extends true> = T
 

@@ -2,7 +2,7 @@ import { fetchClientMetadataResource } from "@better-auth/cimd/node"
 import type { DeesseAuthPluginOptions } from "deesse"
 import { serverEnv } from "@workspace/env/server"
 
-const mcpOptions: NonNullable<DeesseAuthPluginOptions["mcp"]> = {
+const createMcpOptions = (): NonNullable<DeesseAuthPluginOptions["mcp"]> => ({
   options: {
     resource: serverEnv.MCP_RESOURCE_URL,
     loginPage: "/oauth/login",
@@ -15,13 +15,13 @@ const mcpOptions: NonNullable<DeesseAuthPluginOptions["mcp"]> = {
     fetchClientMetadataResource,
     metadataProfile: "mcp-2026-07-28",
   },
-}
+})
 
-export const authPluginOptions = {
+export const createAuthPluginOptions = () => ({
   jwt: {
     disableSettingJwtHeader: true,
   },
-  mcp: mcpOptions,
+  mcp: createMcpOptions(),
   deviceAuthorization: { verificationUri: "/device" },
   bearer: {},
-} satisfies DeesseAuthPluginOptions
+} satisfies DeesseAuthPluginOptions)

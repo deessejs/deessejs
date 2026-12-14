@@ -6,7 +6,13 @@ import { isPersonalSubscriptionRequest } from "@workspace/core/auth/stripe/route
 import { HOST_ALLOWLIST } from "./host-allowlist.js"
 import { createStripePlugin } from "./stripe/config.js"
 
-export const stripePlugin = createStripePlugin(serverEnv)
+let stripePluginInstance: ReturnType<typeof createStripePlugin> | undefined
+
+// Built on first use, so importing this module reads no environment.
+export function getStripePlugin(): ReturnType<typeof createStripePlugin> {
+  if (stripePluginInstance === undefined) stripePluginInstance = createStripePlugin(serverEnv)
+  return stripePluginInstance
+}
 
 /**
  * Hosts the auth handler will accept requests from. Better Auth
@@ -40,7 +46,7 @@ function logEmailFailure(flow: string, userId: string, error: string): void {
 // Keep Better Auth's deeply inferred literal options out of this module's
 // declaration surface. The native instance is inferred from createDeesse;
 // auth/types.ts exposes its native $Infer session and user shapes.
-export const authConfig: BetterAuthOptions = {
+export const createAuthConfig = (): BetterAuthOptions => ({
   baseURL: {
     allowedHosts: [...HOST_ALLOWLIST],
     // Fallback used only when a direct `auth.api.X()` call doesn't forward
@@ -56,7 +62,7 @@ export const authConfig: BetterAuthOptions = {
         ? "http://localhost:3000"
         : "https://app.deessejs.com",
   },
-  ...(stripePlugin
+  ...(getStripePlugin()
     ? {
         hooks: {
           before: createAuthMiddleware(async (ctx) => {
@@ -239,5 +245,4 @@ export const authConfig: BetterAuthOptions = {
     "/organization/create",
     "/organization/list-invitations",
   ],
-
-} satisfies BetterAuthOptions
+})

@@ -9,8 +9,11 @@ import { createClient, deesseServer, type DeesseServer } from "deesse/react"
 import { admin as deesseAdmin } from "deesse/plugins/admin"
 import { organization as deesseOrganization } from "deesse/plugins/organization"
 import { nextCookies } from "better-auth/next-js"
-import { authConfig as firstPartyAuthConfig } from "../../../packages/deesse/src/auth/config.js"
-import { authPluginOptions as firstPartyAuthOptions } from "../../../packages/deesse/src/auth/plugin-options.js"
+import { createAuthConfig } from "../../../packages/deesse/src/auth/config.js"
+import { createAuthPluginOptions } from "../../../packages/deesse/src/auth/plugin-options.js"
+
+const firstPartyAuthConfig = createAuthConfig()
+const firstPartyAuthOptions = createAuthPluginOptions()
 import { cimd } from "@better-auth/cimd"
 import { mcp } from "@better-auth/mcp"
 

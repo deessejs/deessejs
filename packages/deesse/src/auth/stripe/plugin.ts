@@ -1,5 +1,5 @@
 import type { BetterAuthPlugin } from "better-auth"
-import { stripePlugin } from "../config.js"
+import { getStripePlugin } from "../config.js"
 
 function serverPlugins<const TPlugins extends readonly BetterAuthPlugin[]>(...plugins: TPlugins): TPlugins {
   return plugins
@@ -13,6 +13,9 @@ export const stripe = {
   id: "stripe" as const,
   definition: {
     id: "stripe" as const,
-    handler: () => ({ auth: { serverPlugins: stripePlugin ? serverPlugins(stripePlugin) : serverPlugins() } }),
+    handler: () => {
+      const stripePlugin = getStripePlugin()
+      return { auth: { serverPlugins: stripePlugin ? serverPlugins(stripePlugin) : serverPlugins() } }
+    },
   },
 }

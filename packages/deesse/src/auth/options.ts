@@ -1,9 +1,9 @@
 import type { DeesseBetterAuthOptions } from "deesse"
-import { authConfig } from "./config.js"
-import { authPluginOptions } from "./plugin-options.js"
+import { createAuthConfig } from "./config.js"
+import { createAuthPluginOptions } from "./plugin-options.js"
 
-export const authOptions = {
-  ...authConfig,
-  ...authPluginOptions,
+export const createAuthOptions = () => ({
+  ...createAuthConfig(),
+  ...createAuthPluginOptions(),
   nextCookies: true,
-} satisfies DeesseBetterAuthOptions
+} satisfies DeesseBetterAuthOptions)

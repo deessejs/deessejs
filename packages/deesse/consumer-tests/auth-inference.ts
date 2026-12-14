@@ -7,15 +7,20 @@ import type { Session, User } from "@workspace/deesse/auth/types"
 import { createDeesse, type BetterAuthInstance, type ComposedBetterAuthOptions, type DatabaseAdapter, type PluginOutputOf } from "deesse"
 import { admin as deesseAdmin } from "deesse/plugins/admin"
 import { organization as deesseOrganization } from "deesse/plugins/organization"
-import { createOrganizationOptions } from "../src/auth/organization/plugin.js"
-import { authOptions } from "../src/auth/options.js"
-import { authConfig } from "../src/auth/config.js"
+import { createOrganizationOptions, createOrganizationPlugin } from "../src/auth/organization/plugin.js"
+import { createAuthOptions } from "../src/auth/options.js"
+import { createAuthConfig } from "../src/auth/config.js"
 import { stripe } from "../src/auth/stripe/plugin.js"
-import { authPluginOptions } from "../src/auth/plugin-options.js"
+import { createAuthPluginOptions } from "../src/auth/plugin-options.js"
 import { nextCookies } from "better-auth/next-js"
-import { organizationPlugin } from "../src/auth/organization/plugin.js"
-import { databaseAdapter } from "../src/database.js"
+import { createDatabaseAdapter } from "../src/database.js"
 import { API_PREFIX } from "../src/api-prefix.js"
+
+const authOptions = createAuthOptions()
+const authConfig = createAuthConfig()
+const authPluginOptions = createAuthPluginOptions()
+const organizationPlugin = createOrganizationPlugin()
+const databaseAdapter = createDatabaseAdapter()
 
 type Equal<T, U> = (<V>() => V extends T ? 1 : 2) extends (<V>() => V extends U ? 1 : 2) ? true : false
 type Assert<T extends true> = T

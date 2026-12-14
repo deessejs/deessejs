@@ -8,7 +8,7 @@ import {
 
 /**
  * Resolve and validate the `requireEmailVerificationOnInvitation`
- * value at module load. The schema applies the default ("true")
+ * value when the options are built. The schema applies the default ("true")
  * when the env var is absent, so this is never undefined. The
  * guard refuses to start the process when the value is "false" AND
  * `NODE_ENV === "production"`, with no exception clause , the
@@ -16,9 +16,8 @@ import {
  * variable: any value other than the literal strings "true" and
  * "false" is rejected.
  *
- * Exported as a function (rather than evaluated at module load) so
- * tests can exercise each branch without having to reload the
- * module. The plugin still calls it eagerly at module load.
+ * Exported as a function so tests can exercise each branch without
+ * having to reload the module. The options call it when they are built.
  */
 export function resolveRequireEmailVerification(
   raw: string,
@@ -39,11 +38,6 @@ export function resolveRequireEmailVerification(
   return raw === "true"
 }
 
-const requireEmailVerificationOnInvitation = resolveRequireEmailVerification(
-  serverEnv.REQUIRE_EMAIL_VERIFICATION_ON_INVITATION,
-  process.env.NODE_ENV,
-)
-
 /**
  * Build the organization plugin.
  *
@@ -58,6 +52,10 @@ export function createOrganizationOptions(
     requireEmailVerificationOnInvitation?: boolean
   } = {},
 ) {
+  const requireEmailVerificationOnInvitation = resolveRequireEmailVerification(
+    serverEnv.REQUIRE_EMAIL_VERIFICATION_ON_INVITATION,
+    process.env.NODE_ENV,
+  )
   return {
     allowUserToCreateOrganization: (user) => user.emailVerified === true,
     creatorRole: "owner",
@@ -86,16 +84,3 @@ export function createOrganizationPlugin(
 ) {
   return organization(createOrganizationOptions(overrides))
 }
-
-/**
- * Better Auth `organization` plugin configuration.
- *
- * The `beforeCreateOrganization` hook validates the creation and
- * stores the marker that proves which attempt made the organization.
- * The `beforeUpdateOrganization` hook protects that marker from the
- * update endpoint, which accepts a metadata of its own.
- *
- * The other native hooks (delete, remove-member, update-role) are
- * left to Better Auth's defaults.
- */
-export const organizationPlugin = createOrganizationPlugin()
