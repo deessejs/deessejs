@@ -7,7 +7,10 @@ import { getServerSession, isAdministrator } from "../lib/admin-auth"
 
 vi.mock("deesse/plugins/admin/next", () => ({ AdminPage: vi.fn() }))
 vi.mock("@/components/admin/admin-layout", () => ({ AdminLayout: () => null }))
-vi.mock("next/headers", () => ({ headers: vi.fn() }))
+vi.mock("next/headers", () => ({
+  headers: vi.fn(),
+  cookies: vi.fn(async () => ({ get: () => undefined })),
+}))
 vi.mock("@/lib/app-config", () => ({ APP_URL: "https://app.deessejs.com" }))
 
 describe("registered product Admin pages", () => {
