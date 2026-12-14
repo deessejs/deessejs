@@ -20,7 +20,7 @@ export const dynamic = "force-dynamic"
 // mounts the existing Better Auth instance at the configured auth path.
 
 const apiHandler = toNextJsHandler({
-  handler: (request) => apiHost.fetch(request),
+  handler: async (request) => apiHost.fetch(request),
 })
 
 /**
