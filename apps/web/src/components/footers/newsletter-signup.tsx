@@ -45,7 +45,7 @@ export function NewsletterSignup({ demo = false, demoState = "idle" }: Newslette
   }
 
   return (
-    <section aria-labelledby="newsletter-title" className="mt-6 max-w-xl">
+    <section aria-labelledby="newsletter-title" className="max-w-xl lg:ml-auto">
       <h2 id="newsletter-title" className="text-sm font-medium text-foreground">
         DeesseJS updates
       </h2>
