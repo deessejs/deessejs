@@ -1546,6 +1546,9 @@ importers:
       '@workspace/typescript-config':
         specifier: workspace:*
         version: link:../typescript-config
+      tsc-alias:
+        specifier: 'catalog:'
+        version: 1.9.12
       typescript:
         specifier: 'catalog:'
         version: 6.0.3

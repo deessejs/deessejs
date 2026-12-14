@@ -1,4 +1,4 @@
-import { ITEMS } from "./items.js"
+import { ITEMS } from "@/shadcn-registry/items.js"
 
 /**
  * The catalogue index served by `GET /r/registry.json`. Derived
