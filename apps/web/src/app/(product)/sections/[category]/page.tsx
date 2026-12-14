@@ -5,7 +5,7 @@ import {
   SECTION_CATEGORY_ORDER,
   getSectionCategory,
 } from "@/components/catalog/sections/categories"
-import { PublishedDesignSystemCards } from "@/containers/catalog/published-design-system"
+import { PublishedDesignSystemCards } from "@/components/catalog/published-design-system"
 import {
   getPublishedDesignSystemItems,
   getDesignSystemCategory,

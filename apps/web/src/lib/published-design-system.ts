@@ -24,7 +24,7 @@ export async function getPublishedDesignSystemItems() {
   }
   return payload.items.map((value) => {
     const entry = PublishedDesignSystemEntryV1.parse(value)
-    return {
+    const item = {
       ...entry.registryItem,
       ...entry,
       name: entry.slug,
@@ -34,6 +34,11 @@ export async function getPublishedDesignSystemItems() {
       categories: [entry.metadata.category, ...entry.metadata.tags],
       previewImageUrl: entry.previewPath ? new URL(entry.previewPath, apiBaseUrl).toString() : null,
       installable: entry.registryItem.files.length > 0,
+    }
+    return {
+      ...item,
+      category: getDesignSystemCategory(item),
+      installUrl: registryItemUrl(item),
     }
   })
 }
