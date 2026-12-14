@@ -154,6 +154,7 @@ catalog:
   tailwindcss: ^4.3.2
   tar: ^7.5.22
   ts-api-utils: ^2.5.0
+  tsc-alias: ^1.9.12
   tsup: ^8.3.5
   tsx: ^4.23.0
   typescript: ^6.0.3

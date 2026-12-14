@@ -1,3 +1,15 @@
-import { vitestConfig } from "@workspace/vitest-config"
+import { fileURLToPath } from "node:url"
 
-export default vitestConfig({ setupFiles: [] })
+import { vitestConfig } from "@workspace/vitest-config"
+import { defineConfig, mergeConfig } from "vitest/config"
+
+export default mergeConfig(
+  vitestConfig({ setupFiles: [] }),
+  defineConfig({
+    resolve: {
+      alias: {
+        "@/": fileURLToPath(new URL("./src/", import.meta.url)),
+      },
+    },
+  })
+)

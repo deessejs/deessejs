@@ -13,7 +13,7 @@
   "types": "./dist/index.d.ts",
   "scripts": {
     "lint": "pnpm --dir ../../ exec oxlint --config .oxlintrc.json packages/cache --deny-warnings",
-    "build": "tsc",
+    "build": "tsc && tsc-alias -p tsconfig.json",
     "test": "vitest",
     "test:run": "vitest run",
     "typecheck": "tsc --noEmit"
@@ -27,6 +27,7 @@
     "@workspace/typescript-config": "workspace:*",
     "@workspace/vitest-config": "workspace:*",
     "oxlint": "catalog:",
+    "tsc-alias": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
   }

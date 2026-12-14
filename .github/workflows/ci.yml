@@ -161,6 +161,8 @@ jobs:
       - name: Validate env
         run: pnpm env:check
       - run: pnpm turbo build --summarize
+      - name: Verify packed output has no source alias specifiers
+        run: pnpm check:alias-free-output
 
   test-unit:
     name: Test (Unit)
