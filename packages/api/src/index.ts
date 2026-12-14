@@ -9,8 +9,8 @@ import {
   API_BASE_PATH,
   API_RPC_PATH,
   API_AUTH_PATH,
-} from "./constants/base-path.js"
-import { logger } from "./constants/logger.js"
+} from "@/constants/base-path.js"
+import { logger } from "@/constants/logger.js"
 import {
   onError as onApiError,
   requestId,
@@ -18,8 +18,8 @@ import {
   type ApiEnv,
   mountHttp,
   mountRpc,
-} from "./http/index.js"
-import { appRouter, type AppRouter } from "./orpc/index.js"
+} from "@/http/index.js"
+import { appRouter, type AppRouter } from "@/orpc/index.js"
 
 const api = new Hono<ApiEnv>().basePath(API_BASE_PATH)
 const core = createCoreClient()

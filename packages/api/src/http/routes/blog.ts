@@ -1,8 +1,8 @@
 import { posts } from "@workspace/content/feeds"
 import type { Hono } from "hono"
 import { serverEnv } from "@workspace/env/server"
-import { buildBlogFeed } from "../feeds/rss.js"
-import type { ApiEnv } from "../env.js"
+import { buildBlogFeed } from "@/http/feeds/rss.js"
+import type { ApiEnv } from "@/http/env.js"
 
 export const mountBlogRoutes = (api: Hono<ApiEnv>): void => {
   api.get("/blog/feed.xml", (c) => {

@@ -15,17 +15,17 @@ import {
 } from "@workspace/mcp"
 import { serverEnv } from "@workspace/env/server"
 import type { Hono } from "hono"
-import { API_BASE_PATH } from "../../constants/base-path.js"
-import { appRouter } from "../../orpc/index.js"
+import { API_BASE_PATH } from "@/constants/base-path.js"
+import { appRouter } from "@/orpc/index.js"
 import {
   createTemplateInput,
   updateTemplateInput,
-} from "../../orpc/routes/admin/templates.js"
+} from "@/orpc/routes/admin/templates.js"
 import {
   approveTemplatePublicationInput,
   rejectTemplatePublicationInput,
-} from "../../orpc/routes/admin/template-publications.js"
-import type { ApiEnv } from "../env.js"
+} from "@/orpc/routes/admin/template-publications.js"
+import type { ApiEnv } from "@/http/env.js"
 import {
   DesignSystemDraftInputV1,
   DesignSystemPublishInputV1,

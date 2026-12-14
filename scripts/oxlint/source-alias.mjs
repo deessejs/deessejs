@@ -15,6 +15,7 @@ export const SOURCE_ALIAS_WORKSPACES = {
   "apps/docs": "src",
   "apps/ui": "src",
   "apps/web": "src",
+  "packages/api": "src",
   "packages/auth": "src",
   "packages/cache": "src",
   "packages/content": "src",
