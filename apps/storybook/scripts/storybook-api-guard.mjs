@@ -93,81 +93,83 @@ export function readStorybookAliases() {
 // Walks the import graph from `roots`. Returns violations with the chain that reaches them.
 // Type-only imports are erased at compile time, so they are reported but not followed.
 export function checkStorybookGraph({ roots, aliases = [] }) {
-  const visited = new Set()
-  const queue = []
-  const violations = []
-  const typeOnlyImports = []
-  const externalPackages = new Set()
-
-  const enqueue = (file, chain) => {
-    if (visited.has(file)) return
-    visited.add(file)
-    queue.push({ file, chain })
-  }
+  const graph = { seen: new Set(), queue: [], violations: [], typeOnlyImports: [], externalPackages: new Set() }
 
   for (const root of roots) {
     const file = realpathSync(root)
-    enqueue(file, [toRepoPath(file)])
+    enqueue(graph, file, [toRepoPath(file)])
   }
 
-  for (let index = 0; index < queue.length; index += 1) {
-    const { file, chain } = queue[index]
-    const here = toRepoPath(file)
-    const ownForbiddenPath = forbiddenPathReason(file)
-    if (ownForbiddenPath) {
-      violations.push({ chain, message: `is a forbidden module (${ownForbiddenPath})` })
-    }
-
-    for (const edge of scanEdges(file)) {
-      const location = `${here}:${edge.line}`
-
-      if (edge.kind === "unsupported") {
-        violations.push({ chain, message: `${location} uses ${edge.detail}, which the guard cannot follow` })
-        continue
-      }
-
-      if (edge.kind === "type") {
-        typeOnlyImports.push({ from: location, specifier: edge.specifier })
-        continue
-      }
-
-      if (isForbiddenPackage(edge.specifier)) {
-        violations.push({ chain, message: `${location} imports forbidden package "${edge.specifier}"` })
-        continue
-      }
-
-      const resolved = resolveSpecifier(edge.specifier, file, aliases)
-      if (resolved.kind === "external") {
-        externalPackages.add(edge.specifier)
-        continue
-      }
-      if (resolved.kind === "unresolved") {
-        violations.push({
-          chain,
-          message: `${location} imports "${edge.specifier}" which cannot be resolved (${resolved.reason})`,
-        })
-        continue
-      }
-
-      const targetForbiddenPath = forbiddenPathReason(resolved.file)
-      if (targetForbiddenPath) {
-        violations.push({
-          chain,
-          message: `${location} imports "${edge.specifier}" which resolves to a forbidden module (${targetForbiddenPath})`,
-        })
-        continue
-      }
-
-      enqueue(resolved.file, [...chain, toRepoPath(resolved.file)])
-    }
+  for (let index = 0; index < graph.queue.length; index += 1) {
+    const { file, chain } = graph.queue[index]
+    inspectModule(graph, file, chain, aliases)
   }
 
   return {
-    visited: queue.map((item) => toRepoPath(item.file)),
-    violations: violations.map(({ chain, message }) => ({ chain: chain.join(" -> "), message })),
-    typeOnlyImports,
-    externalPackages: [...externalPackages].sort(),
+    visited: graph.queue.map((item) => toRepoPath(item.file)),
+    violations: graph.violations.map(({ chain, message }) => ({ chain: chain.join(" -> "), message })),
+    typeOnlyImports: graph.typeOnlyImports,
+    externalPackages: [...graph.externalPackages].sort(),
   }
+}
+
+function enqueue(graph, file, chain) {
+  if (graph.seen.has(file)) return
+  graph.seen.add(file)
+  graph.queue.push({ file, chain })
+}
+
+function fail(graph, chain, message) {
+  graph.violations.push({ chain, message })
+}
+
+function inspectModule(graph, file, chain, aliases) {
+  const ownForbiddenPath = forbiddenPathReason(file)
+  if (ownForbiddenPath) {
+    fail(graph, chain, `is a forbidden module (${ownForbiddenPath})`)
+  }
+  for (const edge of scanEdges(file)) {
+    inspectEdge(graph, { file, chain, edge, aliases })
+  }
+}
+
+function inspectEdge(graph, { file, chain, edge, aliases }) {
+  const location = `${toRepoPath(file)}:${edge.line}`
+
+  if (edge.kind === "unsupported") {
+    fail(graph, chain, `${location} uses ${edge.detail}, which the guard cannot follow`)
+    return
+  }
+  if (edge.kind === "type") {
+    graph.typeOnlyImports.push({ from: location, specifier: edge.specifier })
+    return
+  }
+  if (isForbiddenPackage(edge.specifier)) {
+    fail(graph, chain, `${location} imports forbidden package "${edge.specifier}"`)
+    return
+  }
+
+  const resolved = resolveSpecifier(edge.specifier, file, aliases)
+  if (resolved.kind === "external") {
+    graph.externalPackages.add(edge.specifier)
+    return
+  }
+  if (resolved.kind === "unresolved") {
+    fail(graph, chain, `${location} imports "${edge.specifier}" which cannot be resolved (${resolved.reason})`)
+    return
+  }
+
+  const targetForbiddenPath = forbiddenPathReason(resolved.file)
+  if (targetForbiddenPath) {
+    fail(
+      graph,
+      chain,
+      `${location} imports "${edge.specifier}" which resolves to a forbidden module (${targetForbiddenPath})`
+    )
+    return
+  }
+
+  enqueue(graph, resolved.file, [...chain, toRepoPath(resolved.file)])
 }
 
 function scanEdges(file) {
@@ -184,38 +186,11 @@ function scanEdges(file) {
 function scanSourceEdges(file, text, extension) {
   const sourceFile = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, scriptKindFor(extension))
   const edges = []
-  const lineOf = (node) => sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile)).line + 1
 
   const visit = (node) => {
-    if (ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier)) {
-      edges.push({
-        kind: node.importClause?.isTypeOnly ? "type" : "import",
-        specifier: node.moduleSpecifier.text,
-        line: lineOf(node),
-      })
-    } else if (ts.isExportDeclaration(node) && node.moduleSpecifier && ts.isStringLiteral(node.moduleSpecifier)) {
-      edges.push({
-        kind: node.isTypeOnly ? "type" : "import",
-        specifier: node.moduleSpecifier.text,
-        line: lineOf(node),
-      })
-    } else if (ts.isImportEqualsDeclaration(node) && ts.isExternalModuleReference(node.moduleReference)) {
-      edges.push({ kind: "unsupported", detail: "import = require()", line: lineOf(node) })
-    } else if (ts.isCallExpression(node)) {
-      const callee = node.expression
-      const [argument] = node.arguments
-      if (callee.kind === ts.SyntaxKind.ImportKeyword) {
-        if (argument && ts.isStringLiteralLike(argument)) {
-          edges.push({ kind: "import", specifier: argument.text, line: lineOf(node) })
-        } else {
-          edges.push({ kind: "unsupported", detail: "import() with a non-literal specifier", line: lineOf(node) })
-        }
-      } else if (isRequireCallee(callee)) {
-        edges.push({ kind: "unsupported", detail: "require()", line: lineOf(node) })
-      } else if (ts.isPropertyAccessExpression(callee) && ts.isMetaProperty(callee.expression) && callee.name.text.startsWith("glob")) {
-        edges.push({ kind: "unsupported", detail: "import.meta.glob()", line: lineOf(node) })
-      }
-    }
+    const line = sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile)).line + 1
+    const edge = declarationEdge(node, line) ?? (ts.isCallExpression(node) ? callEdge(node, line) : null)
+    if (edge) edges.push(edge)
     ts.forEachChild(node, visit)
   }
   visit(sourceFile)
@@ -223,21 +198,54 @@ function scanSourceEdges(file, text, extension) {
   return edges
 }
 
-// MDX is not parsed by TypeScript. Its imports are top-level statements, so they are matched line by line.
-// Fenced code blocks are blanked (keeping line numbers) so documented examples are not treated as imports.
-function scanMdxEdges(text) {
-  const withoutCode = text.replace(/^```[\s\S]*?^```/gm, (block) => block.replace(/[^\n]/g, ""))
-  const statement = /^\s*(import|export)\b([^"';]*?\bfrom)?\s*(["'])([^"']+)\3/gm
-  const edges = []
-  for (const match of withoutCode.matchAll(statement)) {
-    if (match[1] === "export" && !match[2]) continue
-    edges.push({
-      kind: /^\s*(import|export)\s+type\s/.test(match[0]) ? "type" : "import",
-      specifier: match[4],
-      line: withoutCode.slice(0, match.index).split("\n").length,
-    })
+function declarationEdge(node, line) {
+  if (ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier)) {
+    return { kind: node.importClause?.isTypeOnly ? "type" : "import", specifier: node.moduleSpecifier.text, line }
   }
-  return edges
+  if (ts.isExportDeclaration(node) && node.moduleSpecifier && ts.isStringLiteral(node.moduleSpecifier)) {
+    return { kind: node.isTypeOnly ? "type" : "import", specifier: node.moduleSpecifier.text, line }
+  }
+  if (ts.isImportEqualsDeclaration(node) && ts.isExternalModuleReference(node.moduleReference)) {
+    return { kind: "unsupported", detail: "import = require()", line }
+  }
+  return null
+}
+
+function callEdge(node, line) {
+  const callee = node.expression
+  if (callee.kind === ts.SyntaxKind.ImportKeyword) {
+    const [argument] = node.arguments
+    return argument && ts.isStringLiteralLike(argument)
+      ? { kind: "import", specifier: argument.text, line }
+      : { kind: "unsupported", detail: "import() with a non-literal specifier", line }
+  }
+  if (isRequireCallee(callee)) {
+    return { kind: "unsupported", detail: "require()", line }
+  }
+  if (isImportMetaGlob(callee)) {
+    return { kind: "unsupported", detail: "import.meta.glob()", line }
+  }
+  return null
+}
+
+// MDX is not parsed by TypeScript. Its import statements are parsed as TSX after fenced code blocks are blanked
+// (line numbers are kept), so documented examples are never read as imports.
+function scanMdxEdges(text) {
+  return scanSourceEdges("module.mdx", blankFencedCode(text), ".tsx")
+}
+
+function blankFencedCode(text) {
+  let inFence = false
+  return text
+    .split("\n")
+    .map((line) => {
+      if (line.trimStart().startsWith("```")) {
+        inFence = !inFence
+        return ""
+      }
+      return inFence ? "" : line
+    })
+    .join("\n")
 }
 
 function resolveSpecifier(specifier, fromFile, aliases) {
@@ -253,7 +261,7 @@ function resolveSpecifier(specifier, fromFile, aliases) {
 }
 
 function resolveModule(target) {
-  const withoutJsExtension = target.replace(/\.(?:m|c)?jsx?$/, "")
+  const withoutJsExtension = target.replace(/\.[mc]?jsx?$/, "")
   const candidates = [
     ...MODULE_EXTENSIONS.map((extension) => `${target}${extension}`),
     ...INDEX_FILES.map((index) => path.join(target, index)),
@@ -369,24 +377,35 @@ function findUrlPath(node, declarations) {
   let found
   const visit = (current) => {
     if (found !== undefined) return
-    if (ts.isIdentifier(current) && declarations.has(current.text)) {
-      visit(declarations.get(current.text))
+    const literal = urlLiteral(current)
+    if (literal !== undefined) {
+      found = literal
       return
     }
-    if (
-      ts.isNewExpression(current) &&
-      ts.isIdentifier(current.expression) &&
-      current.expression.text === "URL" &&
-      current.arguments?.[0] &&
-      ts.isStringLiteral(current.arguments[0])
-    ) {
-      found = current.arguments[0].text
+    if (ts.isIdentifier(current) && declarations.has(current.text)) {
+      visit(declarations.get(current.text))
       return
     }
     ts.forEachChild(current, visit)
   }
   visit(node)
   return found
+}
+
+function urlLiteral(node) {
+  if (!ts.isNewExpression(node) || !ts.isIdentifier(node.expression) || node.expression.text !== "URL") {
+    return undefined
+  }
+  const [first] = node.arguments ?? []
+  return first && ts.isStringLiteral(first) ? first.text : undefined
+}
+
+function isImportMetaGlob(callee) {
+  return (
+    ts.isPropertyAccessExpression(callee) &&
+    ts.isMetaProperty(callee.expression) &&
+    callee.name.text.startsWith("glob")
+  )
 }
 
 function propertyName(name) {
