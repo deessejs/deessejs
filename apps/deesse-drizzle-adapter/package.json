@@ -36,7 +36,7 @@
     }
   },
   "scripts": {
-    "build": "tsc && tsc --noEmit -p tsconfig.consumer.json && node ../../scripts/rewrite-source-alias-output.mjs apps/deesse-drizzle-adapter",
+    "build": "tsc && node ../../scripts/rewrite-source-alias-output.mjs apps/deesse-drizzle-adapter && tsc --noEmit -p tsconfig.consumer.json",
     "typecheck": "tsc --noEmit",
     "lint": "pnpm --dir ../.. exec oxlint --config .oxlintrc.json apps/deesse-drizzle-adapter --deny-warnings",
     "schema:generate": "node ./dist/cli.js",
