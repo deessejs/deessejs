@@ -9,13 +9,13 @@ Git owns the Components and Sections catalogues. The public website reads their 
 
 Browse Components at `/components` and Sections at `/sections`. Each category and item page uses the checked-in catalogue source. Catalogue entries can include visual examples without an installable registry item.
 
-Installable items use shadcn registry item files. A Component can provide a single component, while a Section can install multiple related files. Keep names and targets aligned with the destinations intended for the generated project. Registry routes return source text for installation, and the website displays that source without executing it.
+Installable items use shadcn registry item files. A Component can provide one component, while a Section can install several related files. Keep names and targets aligned with the destinations intended for the generated project. Registry routes return source text for installation, and the website displays that source without executing it.
 
 Review and publish catalogue metadata and installable source through the repository's normal Git workflow. The `published.ts` entries preserve stable versioned URLs for published items.
 
 ## Public registry paths
 
-The shadcn registry index and current item endpoints are:
+The shadcn registry exposes these index and current item endpoints:
 
 ```text
 /api/v1/r/registry.json
