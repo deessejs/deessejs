@@ -1,6 +1,7 @@
 "use client"
 
 import Link from "next/link"
+import type { ReactNode } from "react"
 import { usePathname } from "next/navigation"
 import {
   Sidebar,
@@ -23,7 +24,6 @@ import {
   MailIcon,
 } from "lucide-react"
 
-import { NavUser } from "@/components/sidebars/nav-user"
 import { DesignSystemNavigationItems } from "@/components/sidebars/design-system-navigation-items"
 
 const TEMPLATES_HREF = "/admin/templates"
@@ -33,7 +33,7 @@ const BLOCK_SUBMISSIONS_HREF = "/admin/blocks/submissions"
 const PROJECT_INQUIRIES_HREF = "/admin/project-inquiries"
 const PLAYBOOK_SIGNUPS_HREF = "/admin/playbook"
 
-export function AdminSidebar() {
+export function AdminSidebar({ account }: { account: ReactNode }) {
   const pathname = usePathname()
   const { setOpenMobile } = useSidebar()
   const isTemplatesActive =
@@ -164,7 +164,7 @@ export function AdminSidebar() {
         </SidebarGroup>
       </SidebarContent>
       <SidebarFooter className="border-t bg-background">
-        <NavUser />
+        {account}
       </SidebarFooter>
       <SidebarRail />
     </Sidebar>

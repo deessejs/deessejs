@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 
 import { clientEnv } from "@workspace/env/client"
 import { Pricing } from "@/components/pages/pricing"
+import { ProjectInquiryFormContainer } from "@/containers/pages/project-inquiry-form"
 
 export const metadata: Metadata = {
   title: "Pricing",
@@ -29,7 +30,9 @@ export default function PricingPage() {
       <Pricing.TechStack />
       <Pricing.Comparison />
       <Pricing.Personas />
-      <Pricing.EnterpriseReady />
+      <Pricing.EnterpriseReady
+        inquiryForm={<ProjectInquiryFormContainer idPrefix="pricing-project-inquiry" />}
+      />
       <Pricing.FAQ />
       <Pricing.FinalCta signupHref={signupHref} />
     </>

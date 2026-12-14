@@ -114,11 +114,17 @@ test("each forbidden target family fails", () => {
   ]
   const result = check("fail-families")
   assert.deepEqual(
-    result.violations.filter((violation) => violation.kind === "forbidden-import").map((violation) => violation.module),
-    families
+    result.violations
+      .filter((violation) => violation.kind === "forbidden-import")
+      .map((violation) => violation.module)
+      .sort(),
+    [...families].sort()
   )
   assert.deepEqual(
-    result.violations.filter((violation) => violation.kind === "network").map((violation) => violation.module),
+    result.violations
+      .filter((violation) => violation.kind === "network")
+      .map((violation) => violation.module)
+      .sort(),
     ["apps/app/components/families/fetch-call.tsx", "apps/app/components/families/xhr-constructor.tsx"]
   )
 })

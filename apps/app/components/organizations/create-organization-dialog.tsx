@@ -1,9 +1,7 @@
 "use client"
 
-import { client } from "@/lib/client"
 import { useState } from "react"
 import { useRouter } from "next/navigation"
-import { ORPCError } from "@orpc/client"
 import { Button } from "@workspace/ui/components/button"
 import {
   Dialog,
@@ -45,12 +43,19 @@ export type CreatedOrganization = {
 }
 
 /**
+ * The outcome of a creation, as the caller reports it. A refusal carries
+ * the declared code when the server gave one.
+ */
+export type CreateOrganizationResult =
+  | { ok: true; organization: CreatedOrganization }
+  | { ok: false; code: string | null }
+
+/**
  * Creates an organization.
  *
- * The dialog is a client component, so it calls the browser client
- * and not the server one: the server client is a server module, and
- * the browser is on the same origin as the API, so the session
- * travels on its own.
+ * The creation call comes from the caller through `onCreate`. The
+ * dialog renders the refusal the caller reports and does not read the
+ * transport error itself.
  *
  * The caller gives a name and nothing else. The slug is the
  * server's, and the organization the server created is the one the
@@ -68,10 +73,12 @@ export type CreatedOrganization = {
 export function CreateOrganizationDialog({
   open,
   onOpenChange,
+  onCreate,
   onCreated,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
+  onCreate: (name: string) => Promise<CreateOrganizationResult>
   onCreated?: (organization: CreatedOrganization) => void
 }) {
   const router = useRouter()
@@ -96,17 +103,19 @@ export function CreateOrganizationDialog({
     setCreating(true)
     setError(null)
     try {
-      const created = await client.rpc.organization.create({ name })
-      setName("")
-      handleOpenChange(false)
-      onCreated?.(created)
-      router.push(workspaceHomePath(created.slug))
-    } catch (failure) {
-      setCreating(false)
-      if (failure instanceof ORPCError) {
-        setError(REFUSALS[failure.code] ?? CREATE_FAILED_MESSAGE)
+      const result = await onCreate(name)
+      if (!result.ok) {
+        setCreating(false)
+        const refusal = result.code ? REFUSALS[result.code] : undefined
+        setError(refusal ?? CREATE_FAILED_MESSAGE)
         return
       }
+      setName("")
+      handleOpenChange(false)
+      onCreated?.(result.organization)
+      router.push(workspaceHomePath(result.organization.slug))
+    } catch {
+      setCreating(false)
       setError(CREATE_FAILED_MESSAGE)
     }
   }

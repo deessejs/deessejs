@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 
 import { Enterprise } from "@/components/pages/enterprise"
+import { ProjectInquiryFormContainer } from "@/containers/pages/project-inquiry-form"
 
 const title = "Enterprise software engineering | DeesseJS"
 const description =
@@ -19,7 +20,9 @@ export default function EnterprisePage() {
   return (
     <>
       <Enterprise.JsonLd />
-      <Enterprise.Hero />
+      <Enterprise.Hero
+        inquiryForm={<ProjectInquiryFormContainer idPrefix="enterprise-project-inquiry" />}
+      />
       <Enterprise.Technology />
       <Enterprise.TemplateShowcase />
     </>

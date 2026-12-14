@@ -9,6 +9,8 @@ import { SIDEBAR_COOKIE_NAME } from "@workspace/ui/lib/sidebar"
 
 import { AppHeader } from "@/components/headers/app-header"
 import { SettingsSidebar } from "@/components/sidebars/settings-sidebar"
+import { AccountNavUser } from "@/containers/account/account-nav-user"
+import { OrganizationSwitcherContainer } from "@/containers/organizations/organization-switcher"
 
 /**
  * Chrome for account settings and other account-level pages.
@@ -29,9 +31,12 @@ export default async function AccountLayout({
 
   return (
     <SidebarProvider defaultOpen={defaultOpen}>
-      <SettingsSidebar />
+      <SettingsSidebar
+        account={<AccountNavUser />}
+        organizationSwitcher={<OrganizationSwitcherContainer activeOrganization />}
+      />
       <SidebarInset>
-        <AppHeader leading={<SidebarTrigger />} user={false} />
+        <AppHeader leading={<SidebarTrigger />} />
         <main className="flex-1 p-6">{children}</main>
       </SidebarInset>
     </SidebarProvider>

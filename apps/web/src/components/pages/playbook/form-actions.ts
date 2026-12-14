@@ -1,13 +1,16 @@
-import { ORPCError } from "@orpc/client"
 import { toast } from "sonner"
 
-export function handlePlaybookSignupError(error: unknown): void {
-  if (!(error instanceof ORPCError)) {
+/**
+ * Shows the toast for a failed signup. `code` is the declared error code
+ * the server returned, or `null` when the request never produced one.
+ */
+export function handlePlaybookSignupError(code: string | null): void {
+  if (code === null) {
     toast.error("Something went wrong. Try again, or email support@deessejs.com.")
     return
   }
 
-  switch (error.code) {
+  switch (code) {
     case "DUPLICATE_SIGNUP":
       toast.error("We recently received a request for this email. Please wait a minute before trying again.")
       return

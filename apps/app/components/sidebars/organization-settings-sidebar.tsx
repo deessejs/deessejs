@@ -1,6 +1,7 @@
 "use client"
 
 import Link from "next/link"
+import type { ReactNode } from "react"
 import { usePathname } from "next/navigation"
 import {
   Sidebar,
@@ -17,8 +18,6 @@ import {
 } from "@workspace/ui/components/sidebar"
 import { CreditCardIcon, HomeIcon, SettingsIcon, UsersIcon } from "lucide-react"
 
-import { NavUser } from "@/components/sidebars/nav-user"
-import { OrganizationSwitcher } from "@/components/sidebars/organization-switcher"
 import {
   organizationSlugFromPathname,
   workspaceHomePath,
@@ -27,7 +26,13 @@ import {
   workspaceOrganizationSettingsPath,
 } from "@/lib/workspace-paths"
 
-export function OrganizationSettingsSidebar() {
+export function OrganizationSettingsSidebar({
+  account,
+  organizationSwitcher,
+}: {
+  account: ReactNode
+  organizationSwitcher: ReactNode
+}) {
   const pathname = usePathname()
   const { setOpenMobile } = useSidebar()
   const slug = organizationSlugFromPathname(pathname)
@@ -44,7 +49,7 @@ export function OrganizationSettingsSidebar() {
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader className="h-14 justify-center border-b bg-background px-2 py-1">
-        <OrganizationSwitcher preserveSettingsPath />
+        {organizationSwitcher}
       </SidebarHeader>
       <SidebarContent className="bg-background">
         <SidebarGroup>
@@ -120,7 +125,7 @@ export function OrganizationSettingsSidebar() {
         </SidebarGroup>
       </SidebarContent>
       <SidebarFooter className="border-t bg-background">
-        <NavUser />
+        {account}
       </SidebarFooter>
       <SidebarRail />
     </Sidebar>

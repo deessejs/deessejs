@@ -9,6 +9,7 @@ import { SIDEBAR_COOKIE_NAME } from "@workspace/ui/lib/sidebar"
 
 import { AppHeader } from "@/components/headers/app-header"
 import { AdminSidebar } from "@/components/sidebars/admin-sidebar"
+import { AccountNavUser } from "@/containers/account/account-nav-user"
 import { requireAdmin } from "@/lib/admin-auth"
 
 /**
@@ -38,9 +39,9 @@ export default async function AdminLayout({
 
   return (
     <SidebarProvider defaultOpen={defaultOpen}>
-      <AdminSidebar />
+      <AdminSidebar account={<AccountNavUser />} />
       <SidebarInset>
-        <AppHeader leading={<SidebarTrigger />} user={false} />
+        <AppHeader leading={<SidebarTrigger />} />
         <main className="flex-1 p-6">{children}</main>
       </SidebarInset>
     </SidebarProvider>
