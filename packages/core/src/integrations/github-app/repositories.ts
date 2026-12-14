@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { createGitHubRepositoryRequestFailedError } from "../../errors/index.js"
 
 const GITHUB_API_VERSION = "2022-11-28"
 const REPOSITORIES_PER_PAGE = 30
@@ -18,20 +19,13 @@ const repositoryPageSchema = z.object({
   repositories: z.array(githubRepositorySchema),
 })
 
-export class GitHubRepositoryRequestError extends Error {
-  constructor(readonly status: number) {
-    super("GitHub repository request failed")
-    this.name = "GitHubRepositoryRequestError"
-  }
-}
-
 export async function listGitHubInstallationRepositories(input: {
   installationId: string
   accessToken: string
   page: number
 }) {
   if (!/^\d{1,20}$/.test(input.installationId)) {
-    throw new GitHubRepositoryRequestError(400)
+    throw createGitHubRepositoryRequestFailedError(400)
   }
 
   const url = new URL(
@@ -51,13 +45,13 @@ export async function listGitHubInstallationRepositories(input: {
   })
 
   if (!response.ok) {
-    throw new GitHubRepositoryRequestError(response.status)
+    throw createGitHubRepositoryRequestFailedError(response.status)
   }
 
   const payload = await response.json()
   const parsed = repositoryPageSchema.safeParse(payload)
   if (!parsed.success) {
-    throw new GitHubRepositoryRequestError(502)
+    throw createGitHubRepositoryRequestFailedError(502)
   }
 
   return {

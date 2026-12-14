@@ -1,16 +1,12 @@
-import { CoreInternalError } from "../errors/index.js"
+import {
+  CoreInternalError,
+  createNeonProviderRequestFailedError,
+} from "../errors/index.js"
 import { randomBytes } from "node:crypto"
 import postgres from "postgres"
 import { serverEnv } from "@workspace/env/server"
 
 const API = "https://console.neon.tech/api/v2"
-
-export class NeonApiError extends Error {
-  constructor(readonly status: number) {
-    super(`Neon request failed (${status})`)
-    this.name = "NeonApiError"
-  }
-}
 
 async function neon(
   path: string,
@@ -28,7 +24,7 @@ async function neon(
     cache: "no-store",
   })
   const payload: unknown = await response.json().catch(() => null)
-  if (!response.ok) throw new NeonApiError(response.status)
+  if (!response.ok) throw createNeonProviderRequestFailedError(response.status)
   if (!payload) return {}
   if (typeof payload !== "object")
     throw new CoreInternalError("Neon returned an invalid response")
@@ -403,7 +399,7 @@ export async function neonProjectExists(projectId: string) {
     cache: "no-store",
   })
   if (response.status === 404) return false
-  if (!response.ok) throw new CoreInternalError(`Neon request failed (${response.status})`)
+  if (!response.ok) throw createNeonProviderRequestFailedError(response.status)
   return true
 }
 

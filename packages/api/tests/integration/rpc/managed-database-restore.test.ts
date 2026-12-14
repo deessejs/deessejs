@@ -12,7 +12,7 @@ import { githubProject, member, organization, user } from "@workspace/database/s
 import { appRouter } from "../../../src/orpc/index.js"
 import { createCoreClient } from "@workspace/core/client"
 import { encryptDatabaseUri } from "@workspace/core/managed-databases"
-import { NeonApiError } from "@workspace/core/managed-databases"
+import { createNeonProviderRequestFailedError } from "@workspace/core/errors"
 import { serverEnv } from "@workspace/env/server"
 
 const provider = vi.hoisted(() => ({
@@ -358,7 +358,7 @@ describe("managed database restore", () => {
 
     it("allows retry after Neon reports the recovery request is locked", async () => {
       provider.exists.mockResolvedValue(false)
-      provider.recover.mockRejectedValueOnce(new NeonApiError(423))
+      provider.recover.mockRejectedValueOnce(createNeonProviderRequestFailedError(423))
       provider.recover.mockResolvedValue(["br-mapped-branch"])
       provider.verify.mockResolvedValue([])
       const fixture = await createFixture()

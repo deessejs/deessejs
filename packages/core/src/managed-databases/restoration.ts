@@ -1,4 +1,8 @@
-import { CoreInternalError } from "../errors/index.js"
+import { is } from "@deessejs/errors"
+import {
+  CoreInternalError,
+  NeonProviderRequestFailedError,
+} from "../errors/index.js"
 import { randomUUID } from "node:crypto"
 import {
   abandonManagedDatabaseRestore,
@@ -17,7 +21,6 @@ import {
   type ManagedDatabaseResource,
 } from "./persistence.js"
 import {
-  NeonApiError,
   listDatabaseSchemas,
   listNeonBranchIds,
   neonProjectExists,
@@ -182,7 +185,8 @@ async function verifyRestore(resource: ManagedDatabaseResource, preparation: Res
 }
 
 async function recordRestoreFailure(resource: ManagedDatabaseResource, preparation: RestorePreparation, error: unknown) {
-  const retryable = error instanceof NeonApiError && (error.status === 423 || error.status === 503)
+  const retryable = is(error, NeonProviderRequestFailedError) &&
+    (error.fields.status === 423 || error.fields.status === 503)
   const expiredUncertain = error instanceof RestoreExpiredUncertainError
   const manualReconciliation = error instanceof RestoreNeedsManualReconciliationError
   const errorCode = retryable ? "provider_retryable" : expiredUncertain ? "recovery_expired_uncertain" : manualReconciliation ? "manual_reconciliation" : "restore_needs_reconciliation"

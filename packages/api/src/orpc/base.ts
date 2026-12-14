@@ -2,7 +2,7 @@ import { is } from "@deessejs/errors"
 import type { ORPCErrorOptions } from "@orpc/client"
 import { ORPCError, os } from "@orpc/server"
 import { failureDescriptorSchema } from "@workspace/contracts/v1"
-import { DeesseError } from "@workspace/core/errors"
+import { DeesseError, DependencyError } from "@workspace/core/errors"
 import type { BaseContext } from "./base-context.js"
 
 const categoryToOrpcCode = {
@@ -41,6 +41,9 @@ const errorCompatibility = os.middleware(async ({ next, procedure }) => {
     return await next()
   } catch (cause: unknown) {
     if (!is(cause, DeesseError)) throw cause
+    // Dependency failures are typed for internal classification only. Keep
+    // them on the existing generic redacted 500 transport path.
+    if (is(cause, DependencyError)) throw cause
 
     const declared = declaredErrorFor(
       procedure["~orpc"].errorMap,

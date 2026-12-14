@@ -35,11 +35,9 @@ export {
   signGitHubOAuthState,
 } from "./oauth-state.js"
 export {
-  GitHubProjectConfigRequestError,
   inspectGitHubProjectConfig,
 } from "./project-config.js"
 export {
-  GitHubRepositoryRequestError,
   listGitHubInstallationRepositories,
 } from "./repositories.js"
 export {

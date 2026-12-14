@@ -476,20 +476,56 @@ export const GitHubError: CoreErrorFactory<typeof githubFields> = error({
   inherits: DependencyError,
   message: ({ failure }) => failure.safeMessage,
 })
-const gitHubRepositoryRequestFailedFields = githubFields.extend({ code: z.literal("GITHUB_REPOSITORY_REQUEST_FAILED") })
+const gitHubRepositoryRequestFailedFields = githubFields.extend({
+  code: z.literal("GITHUB_REPOSITORY_REQUEST_FAILED"),
+  status: z.number().int().min(100).max(599).optional(),
+})
 export const GitHubRepositoryRequestFailedError: CoreErrorFactory<typeof gitHubRepositoryRequestFailedFields> = error({
   name: "GitHubRepositoryRequestFailedError",
   fields: gitHubRepositoryRequestFailedFields,
   inherits: GitHubError,
   message: ({ failure }) => failure.safeMessage,
 })
-const gitHubProjectConfigInvalidFields = githubFields.extend({ code: z.literal("GITHUB_PROJECT_CONFIG_INVALID") })
+const gitHubProjectConfigInvalidFields = githubFields.extend({
+  code: z.literal("GITHUB_PROJECT_CONFIG_INVALID"),
+  status: z.number().int().min(100).max(599),
+  reason: z.enum(["invalid_response", "response_too_large"]),
+})
 export const GitHubProjectConfigInvalidError: CoreErrorFactory<typeof gitHubProjectConfigInvalidFields> = error({
   name: "GitHubProjectConfigInvalidError",
   fields: gitHubProjectConfigInvalidFields,
   inherits: GitHubError,
   message: ({ failure }) => failure.safeMessage,
 })
+
+export const createGitHubRepositoryRequestFailedError = (status?: number) =>
+  GitHubRepositoryRequestFailedError({
+    failure: createFailureDescriptor({
+      id: "github.repository-request-failed",
+      category: "unavailable",
+      safeMessage: "GitHub repository request failed",
+    }),
+    domain: "dependency",
+    family: "github",
+    code: "GITHUB_REPOSITORY_REQUEST_FAILED",
+    ...(status === undefined ? {} : { status }),
+  })
+
+export const createGitHubProjectConfigInvalidError = (
+  reason: "invalid_response" | "response_too_large" = "invalid_response"
+) =>
+  GitHubProjectConfigInvalidError({
+    failure: createFailureDescriptor({
+      id: "github.project-config-invalid",
+      category: "unavailable",
+      safeMessage: "GitHub project configuration request failed",
+    }),
+    domain: "dependency",
+    family: "github",
+    code: "GITHUB_PROJECT_CONFIG_INVALID",
+    status: 502,
+    reason,
+  })
 
 const neonFields = dependencyFields.extend({ family: z.literal("neon") })
 export const NeonError: CoreErrorFactory<typeof neonFields> = error({
@@ -498,13 +534,29 @@ export const NeonError: CoreErrorFactory<typeof neonFields> = error({
   inherits: DependencyError,
   message: ({ failure }) => failure.safeMessage,
 })
-const neonProviderRequestFailedFields = neonFields.extend({ code: z.literal("NEON_PROVIDER_REQUEST_FAILED") })
+const neonProviderRequestFailedFields = neonFields.extend({
+  code: z.literal("NEON_PROVIDER_REQUEST_FAILED"),
+  status: z.number().int().min(100).max(599),
+})
 export const NeonProviderRequestFailedError: CoreErrorFactory<typeof neonProviderRequestFailedFields> = error({
   name: "NeonProviderRequestFailedError",
   fields: neonProviderRequestFailedFields,
   inherits: NeonError,
   message: ({ failure }) => failure.safeMessage,
 })
+
+export const createNeonProviderRequestFailedError = (status: number) =>
+  NeonProviderRequestFailedError({
+    failure: createFailureDescriptor({
+      id: "neon.provider-request-failed",
+      category: "unavailable",
+      safeMessage: `Neon request failed (${status})`,
+    }),
+    domain: "dependency",
+    family: "neon",
+    code: "NEON_PROVIDER_REQUEST_FAILED",
+    status,
+  })
 
 const storageFields = dependencyFields.extend({ family: z.literal("storage") })
 export const StorageError: CoreErrorFactory<typeof storageFields> = error({

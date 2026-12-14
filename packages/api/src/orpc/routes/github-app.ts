@@ -4,12 +4,10 @@ import { hasManagingRole } from "@workspace/core/auth/organization/roles"
 import { ProjectDisplayNameUpdateV1 } from "@workspace/contracts/v1"
 import { serverEnv } from "@workspace/env/server"
 import type { CoreClient } from "@workspace/core/client"
+import { is } from "@deessejs/errors"
 import {
-  GitHubRepositoryRequestError,
-} from "@workspace/core/integrations/github-app"
-import {
-  GitHubProjectConfigRequestError,
-} from "@workspace/core/integrations/github-app"
+  GitHubRepositoryRequestFailedError,
+} from "@workspace/core/errors"
 import { base } from "../base.js"
 import { authGuard } from "../middleware/auth-middleware.js"
 
@@ -170,9 +168,9 @@ const listRepositories = base
         page: input.page,
       })
     } catch (error) {
-      if (error instanceof GitHubRepositoryRequestError) {
-        if (error.status === 401) throw errors.GITHUB_ACCOUNT_REQUIRED()
-        if (error.status === 403 || error.status === 404) {
+      if (is(error, GitHubRepositoryRequestFailedError)) {
+        if (error.fields.status === 401) throw errors.GITHUB_ACCOUNT_REQUIRED()
+        if (error.fields.status === 403 || error.fields.status === 404) {
           throw errors.GITHUB_INSTALLATION_ACCESS_DENIED()
         }
       }
@@ -198,12 +196,12 @@ async function getRepositoryPageForInspection(
   try {
     return await core.githubApp.listGitHubInstallationRepositories(input)
   } catch (error) {
-    if (error instanceof GitHubRepositoryRequestError && error.status === 401) {
+    if (is(error, GitHubRepositoryRequestFailedError) && error.fields.status === 401) {
       throw errors.accountRequired()
     }
     if (
-      error instanceof GitHubRepositoryRequestError &&
-      [403, 404].includes(error.status)
+      is(error, GitHubRepositoryRequestFailedError) &&
+      (error.fields.status === 403 || error.fields.status === 404)
     ) {
       throw errors.installationAccessDenied()
     }
@@ -228,14 +226,14 @@ async function inspectProjectConfigOrThrow(
     return await core.githubApp.inspectGitHubProjectConfig(input)
   } catch (error) {
     if (
-      error instanceof GitHubProjectConfigRequestError &&
-      error.status === 401
+      is(error, GitHubRepositoryRequestFailedError) &&
+      error.fields.status === 401
     ) {
       throw errors.accountRequired()
     }
     if (
-      error instanceof GitHubProjectConfigRequestError &&
-      error.status === 403
+      is(error, GitHubRepositoryRequestFailedError) &&
+      error.fields.status === 403
     ) {
       throw errors.contentsForbidden()
     }
