@@ -1,6 +1,7 @@
 "use client"
 
 import { client } from "@/lib/client"
+import { uploadAvatarImage } from "@workspace/api/client/web"
 import { useState } from "react"
 import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
@@ -68,12 +69,7 @@ export function ProfileHeaderCard() {
         contentType,
         byteSize: file.size,
       })
-      const response = await fetch(upload.uploadUrl, {
-        method: "PUT",
-        headers: upload.requiredHeaders,
-        body: file,
-      })
-      if (!response.ok) throw new Error("Could not upload this image.")
+      await uploadAvatarImage(upload, file)
       await client.rpc.profile.avatar.complete({ uploadId: upload.uploadId })
       await queryClient.invalidateQueries({
         queryKey: profileAvatarQueryOptions().queryKey,

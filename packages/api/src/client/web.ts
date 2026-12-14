@@ -1,13 +1,17 @@
 import { createORPCClient } from "@orpc/client"
 import { RPCLink } from "@orpc/client/fetch"
 import type { RouterClient } from "@orpc/server"
+import type { AvatarUploadResponseV1 } from "@workspace/contracts/v1"
 import type { appRouter } from "../orpc/index.js"
 import { API_BASE_PATH, API_RPC_PATH } from "../constants/base-path.js"
 
-/** Browser-only transport options. Apps may supply host and fetch behavior. */
+/**
+ * Browser-only transport options. Apps may supply the host and shape each
+ * call's RequestInit from its context. The package performs the request.
+ */
 export type WebClientOptions<TContext extends Record<string, unknown> = Record<string, never>> = {
   url?: string | (() => string)
-  fetch?: (request: Request, init: RequestInit, options: { context?: TContext }) => Promise<Response>
+  requestInit?: (init: RequestInit, options: { context?: TContext }) => RequestInit
 }
 
 export type WebClient<TContext extends Record<string, unknown> = Record<string, never>> =
@@ -40,6 +44,23 @@ export async function getBlogPostsPage<TPost>(
   return page
 }
 
+/**
+ * Upload an image to the storage URL that the avatar procedure issued for it.
+ * It accepts only the issued upload, so the storage capability stays on the
+ * contract that created it.
+ */
+export async function uploadAvatarImage(
+  upload: Pick<AvatarUploadResponseV1, "uploadUrl" | "requiredHeaders">,
+  file: Blob,
+): Promise<void> {
+  const response = await globalThis.fetch(upload.uploadUrl, {
+    method: "PUT",
+    headers: upload.requiredHeaders,
+    body: file,
+  })
+  if (!response.ok) throw new Error("Could not upload this image.")
+}
+
 /** Fetch the published design-system catalogue from the API registry route. */
 export function fetchPublishedDesignSystemCatalogue(
   origin: URL | string,
@@ -67,9 +88,11 @@ function getPageOrigin(): string {
 export function createWebClient<TContext extends Record<string, unknown> = Record<string, never>>(
   options: WebClientOptions<TContext> = {},
 ): WebClient<TContext> {
+  const { requestInit } = options
   const link = new RPCLink({
     url: options.url ?? (() => new URL(API_RPC_PATH, getPageOrigin()).toString()),
-    ...(options.fetch ? { fetch: options.fetch } : {}),
+    fetch: (request, init, callOptions) =>
+      globalThis.fetch(request, requestInit ? requestInit(init, callOptions) : init),
   })
   return createORPCClient<WebClient<TContext>>(link)
 }

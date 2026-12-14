@@ -2,7 +2,7 @@ import "server-only"
 
 import { headers } from "next/headers"
 import { notFound, redirect } from "next/navigation"
-import { API_AUTH_PATH } from "@workspace/api/base-path"
+import { fetchAuthSession } from "@workspace/api/client/session"
 
 import { APP_URL } from "@/lib/app-config"
 
@@ -149,12 +149,9 @@ function resolveAppOrigin(requestHeaders: Headers): URL {
 async function getCurrentSession(): Promise<AdminSession | null> {
   const requestHeaders = await headers()
   const origin = resolveAppOrigin(requestHeaders)
-  const response = await fetch(
-    new URL(`${API_AUTH_PATH}/get-session`, origin),
-    {
-      headers: { cookie: requestHeaders.get("cookie") ?? "" },
-      cache: "no-store",
-    }
+  const response = await fetchAuthSession(
+    origin,
+    requestHeaders.get("cookie") ?? ""
   )
 
   if (!response.ok) {

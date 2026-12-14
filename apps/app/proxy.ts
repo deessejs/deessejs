@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server"
 import type { NextRequest } from "next/server"
-import { API_AUTH_PATH } from "@workspace/api/base-path"
+import { fetchAuthSession } from "@workspace/api/client/session"
 import { RESERVED_SLUGS } from "@workspace/auth/organization/reserved-slugs"
 
 import { ACCOUNT_PREFIX, SETTINGS_PREFIX } from "@/lib/settings-paths"
@@ -191,14 +191,10 @@ export async function proxy(request: NextRequest) {
   // preview deploy and falls back to `http://localhost:3001` —
   // which is not listening on Vercel. See the dev-comment on
   // `serverEnv.API_BASE_URL` for the same caveat.
-  const getSessionUrl = new URL(
-    `${API_AUTH_PATH}/get-session`,
-    request.nextUrl.origin
+  const response = await fetchAuthSession(
+    request.nextUrl.origin,
+    request.headers.get("cookie") ?? ""
   )
-  const response = await fetch(getSessionUrl, {
-    headers: { cookie: request.headers.get("cookie") ?? "" },
-    cache: "no-store",
-  })
   const session = response.ok
     ? parseGetSessionResponse(await response.json())
     : null

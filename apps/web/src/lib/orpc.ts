@@ -122,10 +122,7 @@ export type ORPCClient = WebClient<FetchCacheOptions>
 
 export const orpc: ORPCClient = createWebClient<FetchCacheOptions>({
   url: apiUrl,
-  fetch: (request, init, options) => globalThis.fetch(
-    request,
-    buildFetchIsrInit(init, options?.context?.cache),
-  ),
+  requestInit: (init, options) => buildFetchIsrInit(init, options?.context?.cache),
 })
 
 /**
