@@ -12,8 +12,8 @@ import {
   slugifyOrganizationName,
 } from "@workspace/core/auth/organization/policy"
 
-import { base } from "../../base.js"
-import { authGuard } from "../../middleware/auth-middleware.js"
+import { base } from "@/orpc/base.js"
+import { authGuard } from "@/orpc/middleware/auth-middleware.js"
 import { deesse } from "@workspace/deesse"
 const organizationSummary = z.object({
   id: z.string(),

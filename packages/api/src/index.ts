@@ -1,14 +1,14 @@
 import { Hono } from "hono"
 import { createCoreClient } from "@workspace/core/client"
-import { API_BASE_PATH, API_RPC_PATH } from "./constants/base-path.js"
+import { API_BASE_PATH, API_RPC_PATH } from "@/constants/base-path.js"
 import {
   onError as onApiError,
   session,
   type ApiEnv,
   mountHttp,
   mountRpc,
-} from "./http/index.js"
-import { appRouter, type AppRouter } from "./orpc/index.js"
+} from "@/http/index.js"
+import { appRouter, type AppRouter } from "@/orpc/index.js"
 
 // The product app reads the database and the environment while it is
 // mounted, so it is built on the first request. Importing this module
@@ -66,4 +66,4 @@ const api = {
 
 export { api, appRouter, type AppRouter }
 export { API_RPC_PATH, API_BASE_PATH }
-export { API_AUTH_PATH } from "./constants/base-path.js"
+export { API_AUTH_PATH } from "@/constants/base-path.js"

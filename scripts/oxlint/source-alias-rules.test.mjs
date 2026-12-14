@@ -19,6 +19,27 @@ export type U = typeof import("./u")
 
 const exportTypeViolations = `export type * from "../lib/t"
 export type { X } from "./x"
+export type { Y } from "./y"
+export type * as Z from "./z"
+`
+
+const astCoverage = `
+import "./side-effect"
+import value from "./value" with { type: "json" }
+export * from "./all"
+export { value } from "./named"
+export type { Shape } from "./type-export"
+export type Shape2 = import("./import-type").Shape2
+type Shape3 = typeof import("./typeof-import")
+const loaded = await import("./dynamic")
+vi.mock("./mock")
+vi.doMock("./do-mock")
+vi.unmock("./unmock")
+vi.doUnmock("./do-unmock")
+vi.importActual("./actual")
+vi.importMock("./import-mock")
+const message = "import fake from './string'"
+// import fake from "./comment"
 `
 
 const valid = `import a from "@/lib/a"
@@ -77,7 +98,13 @@ const fixtures = [
     parent: "apps/web/src",
     file: "export-type.ts",
     source: exportTypeViolations,
-    expected: 2,
+    expected: 4,
+  },
+  {
+    parent: "packages/api/src",
+    file: "ast-coverage.ts",
+    source: astCoverage,
+    expected: 14,
   },
 ]
 

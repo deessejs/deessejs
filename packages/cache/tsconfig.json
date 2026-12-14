@@ -4,7 +4,9 @@
     "outDir": "./dist",
     "rootDir": "./src",
     "types": ["node"],
-    "paths": { "@/*": ["./src/*"] }
+    "paths": {
+      "@/*": ["./src/*"]
+    }
   },
   "include": ["src/**/*"]
 }

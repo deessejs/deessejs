@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "node scripts/generate-feeds.mjs && tsc",
+    "build": "node scripts/generate-feeds.mjs && tsc && node ../../scripts/rewrite-source-alias-output.mjs packages/content",
     "test": "node --test scripts/frontmatter-fields.test.mjs"
   },
   "dependencies": {

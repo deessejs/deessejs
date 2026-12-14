@@ -1,11 +1,11 @@
 import { createDeesse } from "deesse"
 import { admin as deesseAdmin } from "deesse/plugins/admin"
 import { organization } from "deesse/plugins/organization"
-import { createOrganizationOptions } from "./auth/organization/plugin.js"
-import { stripe } from "./auth/stripe/plugin.js"
-import { createDatabaseAdapter } from "./database.js"
-import { createAuthOptions } from "./auth/options.js"
-import { API_PREFIX } from "./api-prefix.js"
+import { createOrganizationOptions } from "@/auth/organization/plugin.js"
+import { stripe } from "@/auth/stripe/plugin.js"
+import { createDatabaseAdapter } from "@/database.js"
+import { createAuthOptions } from "@/auth/options.js"
+import { API_PREFIX } from "@/api-prefix.js"
 import { serverEnv } from "@workspace/env/server"
 
 // The runtime reads the database and the environment when it is built, so it is

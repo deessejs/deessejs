@@ -3,9 +3,9 @@ import { existsSync } from "node:fs"
 import { mkdir, writeFile } from "node:fs/promises"
 import { dirname, relative, resolve, sep } from "node:path"
 import { pathToFileURL } from "node:url"
-import { generateAuthCliConfigSource } from "./auth-config-generator.js"
-import type { CliDatabaseSchema, CliPlugin } from "./cli.types.js"
-import { generateDrizzleSchemaSource } from "./schema-generator.js"
+import { generateAuthCliConfigSource } from "@/auth-config-generator.js"
+import type { CliDatabaseSchema, CliPlugin } from "@/cli.types.js"
+import { generateDrizzleSchemaSource } from "@/schema-generator.js"
 
 interface CliOptions {
   configPath?: string | undefined

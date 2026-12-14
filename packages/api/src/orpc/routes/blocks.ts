@@ -1,5 +1,5 @@
 import { z } from "zod"
-import { base } from "../base.js"
+import { base } from "@/orpc/base.js"
 
 export const list = base.handler(async ({ context }) => {
   const rows = await context.core.blocks.listPublishedBlocksForCaller({

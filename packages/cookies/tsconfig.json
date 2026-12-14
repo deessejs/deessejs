@@ -5,7 +5,8 @@
     "moduleResolution": "bundler",
     "module": "ESNext",
     "paths": {
-      "@workspace/ui/*": ["../ui/src/*"]
+      "@workspace/ui/*": ["../ui/src/*"],
+      "@/*": ["./src/*"]
     }
   },
   "include": ["."],

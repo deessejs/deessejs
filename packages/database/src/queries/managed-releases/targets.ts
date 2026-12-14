@@ -1,10 +1,10 @@
-import { targetIdCondition } from "../../internal/managed-releases/target-id-condition.js"
-import type { ManagedReleaseRow } from "./lifecycle.js"
+import { targetIdCondition } from "@/internal/managed-releases/target-id-condition.js"
+import type { ManagedReleaseRow } from "@/queries/managed-releases/lifecycle.js"
 import { and, desc, eq, inArray, isNull, or } from "drizzle-orm"
 
-import { db } from "../../client.js"
+import { db } from "@/client.js"
 
-import { blockPublications, managedReleases, member, organization, templates, user } from "../../schema/index.js"
+import { blockPublications, managedReleases, member, organization, templates, user } from "@/schema/index.js"
 
 export async function findManagedReleaseTarget(input: {
   kind: "template" | "block"

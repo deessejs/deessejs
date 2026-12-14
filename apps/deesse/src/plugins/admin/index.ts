@@ -1,8 +1,8 @@
 import { admin as betterAuthAdmin } from "better-auth/plugins"
 import type { ComponentType, ReactNode } from "react"
-import { plugin, type ConfiguredRegistration } from "../../index.js"
+import { plugin, type ConfiguredRegistration } from "@/index.js"
 import { z, type ZodType } from "zod"
-import { AdminOverview } from "./overview.js"
+import { AdminOverview } from "@/plugins/admin/overview.js"
 
 export type AdminPageAccess = "allow" | "unauthenticated" | "forbidden"
 

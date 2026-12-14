@@ -1,6 +1,6 @@
 import { Hono } from "hono"
 import { handle } from "hono/vercel"
-import type { DeesseHost } from "./runtime-types.js"
+import type { DeesseHost } from "@/runtime-types.js"
 
 export function toNextJsHandler(instance: DeesseHost) {
   const host = new Hono()

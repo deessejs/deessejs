@@ -7,10 +7,10 @@ import { bearer, deviceAuthorization, jwt, type JwtOptions } from "better-auth/p
 import { nextCookies } from "better-auth/next-js"
 import { Hono, type Context, type Env, type Handler } from "hono"
 import { z } from "zod"
-import { DEESSE_AUTH_PATH, pathFromBaseURL as baseURLPathname, resolveDeesseIssuer, resolveDeessePaths } from "./paths.js"
-import type { AnyPlugin, AnyRouter, ApiRouter, BetterAuthInstance, BetterAuthOptions, ComposedBetterAuthOptions, DeesseApiOptions, DeesseAuthPluginOptions, DeesseBetterAuthOptions, DeesseDatabaseAdapterContract, DeesseDatabaseSchema, DeesseFieldDefinition, DeesseInstance, DeesseModelDefinition, DeesseServerApi, PluginContribution, PluginOutputRegistry } from "./types.js"
-import type { DeesseMountOptions, RuntimeOptions, RuntimePlugin } from "./runtime-types.js"
-import type { DeesseJwtOptions } from "./types.js"
+import { DEESSE_AUTH_PATH, pathFromBaseURL as baseURLPathname, resolveDeesseIssuer, resolveDeessePaths } from "@/paths.js"
+import type { AnyPlugin, AnyRouter, ApiRouter, BetterAuthInstance, BetterAuthOptions, ComposedBetterAuthOptions, DeesseApiOptions, DeesseAuthPluginOptions, DeesseBetterAuthOptions, DeesseDatabaseAdapterContract, DeesseDatabaseSchema, DeesseFieldDefinition, DeesseInstance, DeesseModelDefinition, DeesseServerApi, PluginContribution, PluginOutputRegistry } from "@/types.js"
+import type { DeesseMountOptions, RuntimeOptions, RuntimePlugin } from "@/runtime-types.js"
+import type { DeesseJwtOptions } from "@/types.js"
 
 function orderedPlugins(plugins: readonly RuntimePlugin[]): readonly RuntimePlugin[] {
   const byId = new Map<string, RuntimePlugin>()

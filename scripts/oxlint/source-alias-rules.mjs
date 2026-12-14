@@ -2,10 +2,11 @@ import { localAliasSpecifier, VI_MODULE_METHODS } from "./source-alias.mjs"
 
 function isViModuleCall(node) {
   const callee = node.callee
+  if (callee?.type !== "MemberExpression") return false
+  if (callee.object?.type !== "Identifier" || callee.object.name !== "vi") {
+    return false
+  }
   return (
-    callee?.type === "MemberExpression" &&
-    callee.object?.type === "Identifier" &&
-    callee.object.name === "vi" &&
     callee.property?.type === "Identifier" &&
     VI_MODULE_METHODS.has(callee.property.name)
   )

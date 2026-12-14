@@ -163,7 +163,7 @@
   "types": "./dist/index.d.ts",
   "scripts": {
     "lint": "pnpm --dir ../../ exec oxlint --config .oxlintrc.json packages/core --deny-warnings",
-    "build": "tsc",
+    "build": "tsc && node ../../scripts/rewrite-source-alias-output.mjs packages/core",
     "test": "vitest",
     "test:run": "vitest run",
     "typecheck": "tsc --noEmit",

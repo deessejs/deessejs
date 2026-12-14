@@ -1,6 +1,6 @@
 import { ORPCError } from "@orpc/server"
 import { z } from "zod"
-import { adminProcedure } from "../../middleware/admin-middleware.js"
+import { adminProcedure } from "@/orpc/middleware/admin-middleware.js"
 
 export const list = adminProcedure.handler(async ({ context }) => {
   const rows = await context.core.blocks.listPendingBlockPublications()
