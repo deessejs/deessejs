@@ -19,4 +19,4 @@ The [package export map](https://github.com/deessejs/deessejs/blob/staging/apps/
 
 ## Runtime and database boundary
 
-The runtime builds its Better Auth instance from the `auth` options and registered plugins. Applications cannot supply a separate server auth instance. Runtime startup registers plugin schema contributions but doesn't create tables or run migrations. The application owns schema generation, migration review, and migration execution.
+The runtime builds its Better Auth instance from the `auth` options and registered plugins. Applications can't supply a separate server auth instance. Runtime startup registers plugin schema contributions but doesn't create tables or run migrations. The application owns schema generation, migration review, and migration execution.

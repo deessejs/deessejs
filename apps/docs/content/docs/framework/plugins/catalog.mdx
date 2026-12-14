@@ -20,7 +20,7 @@ The package also exports the framework core, React client, and Next.js host brid
 
 ## External integrations
 
-Applications add external Better Auth server plugins by wrapping them in a framework plugin and listing that registration in the root `plugins` list. Another framework plugin can also contribute them. Keep server plugins in the root list; `auth.plugins` configures browser plugins. For browser methods and inference, configure a corresponding Better Auth client plugin separately in the client options. These integrations don't appear as `deesse/plugins/*` exports. For example, the shipped Admin integration contributes Better Auth's `admin` plugin internally.
+Applications add external Better Auth server plugins by wrapping them in a framework plugin and listing that registration in the root `plugins` list. Another framework plugin can also contribute them. Keep server plugins in the root list; `auth.plugins` configures browser plugins. For browser methods and inference, configure a corresponding Better Auth client plugin separately in the client options. These integrations don't appear as `deesse/plugins/*` exports. For example, the shipped Admin integration contributes the Better Auth `admin` plugin internally.
 
 The `@deessejs/drizzle-adapter` package provides a database adapter. It connects an application-owned drizzle/Postgres client to the framework database service. It doesn't count as a plugin catalog item. Treat integrations from an application or Block as external unless the `deesse` export map lists them.
 
