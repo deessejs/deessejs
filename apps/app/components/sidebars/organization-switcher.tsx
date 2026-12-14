@@ -56,7 +56,7 @@ export type SwitchOrganizationResult = { ok: true } | { ok: false; message?: str
  * the session's selection, so the selection stays the caller's choice.
  *
  * The list, the session and the calls that change them come from
- * `containers/organizations/organization-switcher`. This component
+ * `app/(protected)/organization-switcher`. This component
  * owns the navigation, the failure message and the dialog state.
  *
  * The write comes before the navigation, because the write is what

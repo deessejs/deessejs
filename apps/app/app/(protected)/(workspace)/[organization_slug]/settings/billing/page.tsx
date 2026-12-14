@@ -1,4 +1,4 @@
-import { OrganizationBilling } from "@/containers/settings/organization-billing"
+import { OrganizationBilling } from "@/app/(protected)/(workspace)/[organization_slug]/settings/billing/organization-billing"
 import { readWorkspaceOrganization } from "@/lib/workspace-organization"
 
 export default async function Page({

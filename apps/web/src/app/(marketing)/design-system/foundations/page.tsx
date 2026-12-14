@@ -1,8 +1,8 @@
-import { ReferencePage } from "@/components/design-system/reference-page"
+import { ReferenceScreen } from "@/app/(marketing)/design-system/reference-screen"
 import { getReferenceMetadata } from "@/components/design-system/data"
 
 export const metadata = getReferenceMetadata("foundations")
 
 export default function Page() {
-  return <ReferencePage id="foundations" />
+  return <ReferenceScreen id="foundations" />
 }

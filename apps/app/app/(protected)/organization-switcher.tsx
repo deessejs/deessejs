@@ -1,0 +1,53 @@
+"use client"
+
+import { useQuery } from "@tanstack/react-query"
+import { usePathname } from "next/navigation"
+import { OrganizationSwitcher } from "@/components/sidebars/organization-switcher"
+import { client } from "@/lib/client"
+import { organizationAvatarQueryOptions } from "@/lib/organization-avatar-query"
+import { organizationSlugFromPathname } from "@/lib/workspace-paths"
+import { createOrganization, selectOrganization } from "@/lib/organization-calls"
+
+export function OrganizationSwitcherContainer({
+  activeOrganization = false,
+  preserveSettingsPath = false,
+}: {
+  activeOrganization?: boolean
+  preserveSettingsPath?: boolean
+}) {
+  const pathname = usePathname()
+  const { data: session } = client.auth.useSession()
+  const organizations = client.auth.useListOrganizations()
+  const slug = activeOrganization ? null : organizationSlugFromPathname(pathname)
+  const list = organizations.data ?? []
+  const activeOrganizationId = session?.session?.activeOrganizationId
+  const current = activeOrganization
+    ? list.find((organization) => organization.id === activeOrganizationId)
+    : list.find((organization) => organization.slug === slug)
+  const avatar = useQuery({
+    ...organizationAvatarQueryOptions(current?.slug ?? ""),
+    enabled: current !== undefined,
+  })
+
+  return (
+    <OrganizationSwitcher
+      activeOrganization={activeOrganization}
+      preserveSettingsPath={preserveSettingsPath}
+      organizations={list}
+      current={current}
+      slug={slug}
+      avatarUrl={avatar.data?.imageUrl}
+      isPending={organizations.isPending}
+      hasError={Boolean(organizations.error)}
+      activeOrganizationId={activeOrganizationId}
+      onSwitch={(organization) => selectOrganization(organization.id)}
+      onCreate={createOrganization}
+      onCreated={() => {
+        // The creation goes through the API and not through the
+        // plugin's own endpoint, so the plugin's listener never
+        // fires and the list has to be refreshed by hand.
+        void organizations.refetch()
+      }}
+    />
+  )
+}

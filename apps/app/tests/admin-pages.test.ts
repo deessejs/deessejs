@@ -3,7 +3,7 @@ import { AdminPage } from "deesse/plugins/admin/next"
 import { matchAdminPage } from "deesse/plugins/admin"
 import Page from "../app/(protected)/admin/[[...adminPath]]/page"
 import { AdminLayout } from "@/components/admin/admin-layout"
-import { AccountNavUser } from "@/containers/account/account-nav-user"
+import { AccountNavUser } from "@/app/(protected)/account-nav-user"
 import { adminPages } from "../lib/admin-pages"
 import { getServerSession, isAdministrator } from "../lib/admin-auth"
 
@@ -14,7 +14,7 @@ vi.mock("next/headers", () => ({
   cookies: vi.fn(async () => ({ get: () => undefined })),
 }))
 vi.mock("@/lib/app-config", () => ({ APP_URL: "https://app.deessejs.com" }))
-vi.mock("@/containers/account/account-nav-user", () => ({ AccountNavUser: () => null }))
+vi.mock("@/app/(protected)/account-nav-user", () => ({ AccountNavUser: () => null }))
 
 describe("registered product Admin pages", () => {
   it("retains every staging Admin page route in Deesse registration", () => {

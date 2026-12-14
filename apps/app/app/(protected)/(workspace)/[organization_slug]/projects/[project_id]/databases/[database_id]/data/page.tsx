@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation"
 import { ORPCError } from "@orpc/client"
-import { ManagedDatabaseDetail } from "@/containers/organizations/projects/managed-database-detail"
-import { ManagedDatabaseViewerPage } from "@/containers/organizations/projects/managed-database-viewer"
+import { ManagedDatabaseDetail } from "@/app/(protected)/(workspace)/[organization_slug]/projects/[project_id]/databases/managed-database/managed-database-detail"
+import { ManagedDatabaseViewerScreen } from "@/app/(protected)/(workspace)/[organization_slug]/projects/[project_id]/databases/managed-database/managed-database-viewer"
 import { orpc } from "@/lib/orpc"
 import { workspaceProjectDatabasesPath } from "@/lib/workspace-paths"
 
@@ -38,7 +38,7 @@ export default async function Page({
     )
   }
   return (
-    <ManagedDatabaseViewerPage
+    <ManagedDatabaseViewerScreen
       projectId={project_id}
       databaseId={database_id}
       basePath={basePath}

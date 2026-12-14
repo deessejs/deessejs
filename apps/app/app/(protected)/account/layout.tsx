@@ -9,8 +9,8 @@ import { SIDEBAR_COOKIE_NAME } from "@workspace/ui/lib/sidebar"
 
 import { AppHeader } from "@/components/headers/app-header"
 import { SettingsSidebar } from "@/components/sidebars/settings-sidebar"
-import { AccountNavUser } from "@/containers/account/account-nav-user"
-import { OrganizationSwitcherContainer } from "@/containers/organizations/organization-switcher"
+import { AccountNavUser } from "@/app/(protected)/account-nav-user"
+import { OrganizationSwitcherContainer } from "@/app/(protected)/organization-switcher"
 
 /**
  * Chrome for account settings and other account-level pages.

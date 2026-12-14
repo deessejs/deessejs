@@ -1,5 +1,5 @@
 import { AuthContainer } from "@/components/auth"
-import { ResetPasswordFormContainer } from "@/containers/auth/auth-forms"
+import { ResetPasswordFormContainer } from "@/app/(unprotected)/(auth)/auth-forms"
 
 export default async function Page({
 	searchParams,

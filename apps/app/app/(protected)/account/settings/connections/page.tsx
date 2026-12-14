@@ -1,13 +1,13 @@
 import {
   SettingsCard,
-  SettingsPage,
+  SettingsShell,
 } from "@/components/settings"
-import { ConnectedAccountsListContainer } from "@/containers/settings/account-connections"
-import { AuthorizedOAuthClients } from "@/containers/settings/authorized-oauth-clients"
+import { ConnectedAccountsListContainer } from "@/app/(protected)/account/settings/connections/account-connections"
+import { AuthorizedOAuthClients } from "@/app/(protected)/account/settings/connections/authorized-oauth-clients"
 
 export default function ConnectionsPage() {
   return (
-    <SettingsPage
+    <SettingsShell
       title="Connections"
       description="Manage linked social accounts and apps connected to your DeesseJS account."
     >
@@ -23,6 +23,6 @@ export default function ConnectionsPage() {
       >
         <AuthorizedOAuthClients />
       </SettingsCard>
-    </SettingsPage>
+    </SettingsShell>
   )
 }

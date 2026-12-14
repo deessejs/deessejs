@@ -1,7 +1,7 @@
 import type { ReactNode } from "react"
 
 import { AppHeader } from "@/components/headers/app-header"
-import { AccountNavUser } from "@/containers/account/account-nav-user"
+import { AccountNavUser } from "@/app/(protected)/account-nav-user"
 
 /**
  * Chrome for the organizations page.

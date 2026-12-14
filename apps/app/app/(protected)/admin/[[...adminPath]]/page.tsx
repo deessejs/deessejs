@@ -2,7 +2,7 @@ import { cookies } from "next/headers"
 import { AdminPage } from "deesse/plugins/admin/next"
 
 import { AdminLayout } from "@/components/admin/admin-layout"
-import { AccountNavUser } from "@/containers/account/account-nav-user"
+import { AccountNavUser } from "@/app/(protected)/account-nav-user"
 import { SIDEBAR_COOKIE_NAME } from "@workspace/ui/lib/sidebar"
 import { adminPages } from "@/lib/admin-pages"
 import { getServerSession, isAdministrator } from "@/lib/admin-auth"

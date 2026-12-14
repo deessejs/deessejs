@@ -1,5 +1,5 @@
 import { AuthContainer } from "@/components/auth"
-import { SignupFormContainer } from "@/containers/auth/auth-forms"
+import { SignupFormContainer } from "@/app/(unprotected)/(auth)/auth-forms"
 import { safeRedirect } from "@workspace/utils/safe-redirect"
 
 export default async function Page({

@@ -1,4 +1,4 @@
-import { ProjectGeneralSettings } from "@/containers/organizations/projects/project-general-settings"
+import { ProjectGeneralSettings } from "@/app/(protected)/(workspace)/[organization_slug]/projects/[project_id]/settings/project-general-settings"
 import { readWorkspaceProject } from "@/lib/workspace-project"
 
 export default async function Page({

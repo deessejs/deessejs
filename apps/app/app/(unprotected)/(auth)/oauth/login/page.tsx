@@ -1,5 +1,5 @@
 import { AuthContainer } from "@/components/auth"
-import { LoginFormContainer } from "@/containers/auth/auth-forms"
+import { LoginFormContainer } from "@/app/(unprotected)/(auth)/auth-forms"
 
 export default function OAuthLoginPage() {
   return (

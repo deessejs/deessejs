@@ -1,5 +1,5 @@
 import { AuthContainer } from "@/components/auth"
-import { OAuthConsentFormContainer } from "@/containers/auth/auth-forms"
+import { OAuthConsentFormContainer } from "@/app/(unprotected)/(auth)/auth-forms"
 
 export default function OAuthConsentPage() {
   return (

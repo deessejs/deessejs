@@ -1,13 +1,13 @@
-import { SettingsPage } from "@/components/settings"
-import { DeleteAccountDialogContainer } from "@/containers/settings/account-forms"
+import { SettingsShell } from "@/components/settings"
+import { DeleteAccountDialogContainer } from "@/app/(protected)/account/settings/account-forms"
 
 export default function DeleteAccountPage() {
   return (
-    <SettingsPage
+    <SettingsShell
       title="Delete account"
       description="Permanently remove your account and all associated data."
     >
       <DeleteAccountDialogContainer />
-    </SettingsPage>
+    </SettingsShell>
   )
 }

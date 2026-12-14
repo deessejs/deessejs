@@ -141,6 +141,40 @@ function isAppRoutePage(filename) {
   )
 }
 
+const COMPONENT_MODULE = /(?:^|\/)apps\/(?:app\/components|web\/src\/components)\//
+
+function isComponentModule(filename) {
+  return COMPONENT_MODULE.test(filename.replaceAll("\\", "/"))
+}
+
+function isFunctionBinding(declarator) {
+  const init = declarator.init
+  return (
+    declarator.id.type === "Identifier" &&
+    (init?.type === "ArrowFunctionExpression" ||
+      init?.type === "FunctionExpression")
+  )
+}
+
+function declaredFunctionIdentifiers(statement) {
+  const declaration =
+    statement.type === "ExportNamedDeclaration" ||
+    statement.type === "ExportDefaultDeclaration"
+      ? statement.declaration
+      : statement
+  if (declaration?.type === "FunctionDeclaration") {
+    return declaration.id ? [declaration.id] : []
+  }
+  if (declaration?.type !== "VariableDeclaration") return []
+  return declaration.declarations
+    .filter(isFunctionBinding)
+    .map((declarator) => declarator.id)
+}
+
+function isPageNamedComponentName(name) {
+  return /^[A-Z]/.test(name) && (name === "Page" || name.endsWith("Page"))
+}
+
 function asyncFunction(node) {
   return (
     node &&
@@ -1074,6 +1108,35 @@ const plugin = {
               )
             ) {
               check(node.value, node.key?.name)
+            }
+          },
+        }
+      },
+    },
+    "no-page-named-component": {
+      meta: {
+        type: "problem",
+        schema: [],
+        docs: {
+          description:
+            "Forbid top-level UI components named Page or ending in Page inside apps/app and apps/web components directories. Page screens belong to the Next.js route that renders them. Types and non-component functions are not checked.",
+        },
+        messages: {
+          name: "Components in components/ must not be named Page or end with Page. Move the screen into its Next.js route.",
+        },
+      },
+      create(context) {
+        const filename = context.filename ?? context.getFilename?.() ?? ""
+        if (!isComponentModule(filename)) return {}
+
+        return {
+          Program(program) {
+            for (const statement of program.body ?? []) {
+              for (const identifier of declaredFunctionIdentifiers(statement)) {
+                if (isPageNamedComponentName(identifier.name)) {
+                  context.report({ node: identifier, messageId: "name" })
+                }
+              }
             }
           },
         }

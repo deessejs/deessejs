@@ -1,9 +1,9 @@
-import { SettingsCard, SettingsPage } from "@/components/settings"
-import { SessionsTableContainer } from "@/containers/settings/account-sessions"
+import { SettingsCard, SettingsShell } from "@/components/settings"
+import { SessionsTableContainer } from "@/app/(protected)/account/settings/sessions/account-sessions"
 
 export default function SessionsPage() {
   return (
-    <SettingsPage
+    <SettingsShell
       title="Sessions"
       description="Manage your active sessions and signed-in devices."
     >
@@ -13,6 +13,6 @@ export default function SessionsPage() {
       >
         <SessionsTableContainer />
       </SettingsCard>
-    </SettingsPage>
+    </SettingsShell>
   )
 }

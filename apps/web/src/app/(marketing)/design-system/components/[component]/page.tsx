@@ -6,7 +6,7 @@ import {
   type ComponentSlug,
   type ReferencePageId,
 } from "@/components/design-system/data"
-import { ReferencePage } from "@/components/design-system/reference-page"
+import { ReferenceScreen } from "@/app/(marketing)/design-system/reference-screen"
 
 export const dynamicParams = false
 
@@ -34,7 +34,7 @@ export default async function Page({
   const { component } = await params
   if (!COMPONENT_PAGES.some(([slug]) => slug === component)) notFound()
   return (
-    <ReferencePage
+    <ReferenceScreen
       id={`components.${component}` as `components.${ComponentSlug}`}
     />
   )

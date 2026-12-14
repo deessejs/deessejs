@@ -27,7 +27,7 @@ The [root guide](../../AGENTS.md) holds the rules that cut across every workspac
 | `next.config.ts` | App configuration, including the public project schema rewrite to the API package. |
 | `app/api/[[...route]]/route.ts` | The catch-all that exposes the API under the active base path. |
 | `components/` | Rendering only: the auth forms, the settings panels, the sidebars, the providers. A component never calls a service. |
-| `containers/` | Orchestration outside `components/`: the containers call the browser client, the query hooks and the navigation-bound calls, then pass data and callbacks down as typed props. Pages and layouts render them. |
+| `app/**/` route-local modules | Orchestration beside the route that uses it: a route-local client module calls the browser client, the query hooks and the navigation-bound calls, then passes data and callbacks down as typed props to `components/`. Helpers shared by several routes live in `lib/`. |
 
 ## Routes
 
@@ -75,7 +75,7 @@ The tests live in `tests/`: `proxy.test.ts` covers the guard, `settings-paths.te
 
 ## Render layer boundary
 
-`components/` renders only. It may hold local interaction state, typed props and callbacks, and local form state. A component must not reach, directly or through a helper, the product API, auth, the database, `@orpc/*`, the Better Auth runtime clients, `@tanstack/react-query`, `fetch()` or `XMLHttpRequest`, the app service client modules, or `next/headers`. Pages, layouts, route handlers and the containers in `containers/` call services and pass the results down. `scripts/check-render-layer-boundary.mjs` enforces this in CI; a type-only import is allowed and is reported.
+`components/` renders only. It may hold local interaction state, typed props and callbacks, and local form state. A component must not reach, directly or through a helper, the product API, auth, the database, `@orpc/*`, the Better Auth runtime clients, `@tanstack/react-query`, `fetch()` or `XMLHttpRequest`, the app service client modules, or `next/headers`. Pages, layouts, route handlers and the route-local modules beside them call services and pass the results down. `scripts/check-render-layer-boundary.mjs` enforces this in CI; a type-only import is allowed and is reported. A component in `components/` must not be named `Page` or end with `Page`: a page screen belongs to its Next.js route. The `project/no-page-named-component` oxlint rule enforces this through `pnpm lint`. Types and non-component functions are not checked.
 
 ## Hooks and effects
 

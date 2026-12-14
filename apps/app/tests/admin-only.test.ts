@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { getCurrentAdmin } from "@/lib/admin-auth"
-import { AdminOnly } from "@/containers/admin/admin-only"
+import { AdminOnly } from "@/app/(protected)/admin-only"
 
 vi.mock("@/lib/admin-auth", () => ({
   getCurrentAdmin: vi.fn(),

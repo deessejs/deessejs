@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 
 import { clientEnv } from "@workspace/env/client"
 import { Pricing } from "@/components/pages/pricing"
-import { ProjectInquiryFormContainer } from "@/containers/pages/project-inquiry-form"
+import { ProjectInquiryFormContainer } from "@/app/(marketing)/project-inquiry-form"
 
 export const metadata: Metadata = {
   title: "Pricing",

@@ -1,6 +1,6 @@
 import { hasManagingRole } from "@workspace/core/auth/organization/roles"
 
-import { OrganizationProjectImportPage } from "@/containers/organizations/projects/organization-project-import-page"
+import { OrganizationProjectImportScreen } from "@/app/(protected)/(workspace)/[organization_slug]/projects/import/organization-project-import-screen"
 import { orpc } from "@/lib/orpc"
 import { readWorkspaceOrganization } from "@/lib/workspace-organization"
 
@@ -20,7 +20,7 @@ export default async function Page({
     : { status: null, unavailable: false }
 
   return (
-    <OrganizationProjectImportPage
+    <OrganizationProjectImportScreen
       organizationSlug={organization_slug}
       organizationName={organization.name}
       canManage={canManage}

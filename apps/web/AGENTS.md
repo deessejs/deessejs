@@ -21,7 +21,7 @@ The [root guide](../../AGENTS.md) holds the rules that cut across every workspac
 | `src/registry/catalogue.ts` | The catalogue data behind both routes. |
 | `content/` | The MDX sources: `posts/`, `knowledge-base/`, `releases/`, `authors/`. |
 | `src/components/catalog/` | The shared catalogue components. |
-| `src/containers/` | Orchestration outside `src/components/`: the containers call the browser clients and pass the results down as typed props. |
+| `src/app/**/` route-local modules | Orchestration beside the route that uses it: the modules call the browser clients and pass the results down as typed props to `src/components/`. |
 
 ## Conventions
 
@@ -33,7 +33,7 @@ The [root guide](../../AGENTS.md) holds the rules that cut across every workspac
 
 ## Render layer boundary
 
-`src/components/` renders only. A component must not reach, directly or through a helper, the product API, auth, the database, `@orpc/*`, the Better Auth runtime clients, `@tanstack/react-query`, `fetch()` or `XMLHttpRequest`, the web service client modules, or `next/headers`. Pages, layouts and `src/containers/` call the clients and pass the results down. `scripts/check-render-layer-boundary.mjs` enforces this in CI; a type-only import is allowed and is reported.
+`src/components/` renders only. A component must not reach, directly or through a helper, the product API, auth, the database, `@orpc/*`, the Better Auth runtime clients, `@tanstack/react-query`, `fetch()` or `XMLHttpRequest`, the web service client modules, or `next/headers`. Pages, layouts and the route-local modules beside them call the clients and pass the results down. `scripts/check-render-layer-boundary.mjs` enforces this in CI; a type-only import is allowed and is reported. A component in `src/components/` must not be named `Page` or end with `Page`: a page screen belongs to its Next.js route. The `project/no-page-named-component` oxlint rule enforces this through `pnpm lint`.
 
 ## Hooks and effects
 

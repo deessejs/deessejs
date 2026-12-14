@@ -15,7 +15,7 @@ import { ShieldCheckIcon, ShieldXIcon } from "lucide-react"
  *   - denied → ExpiredPanel with reason="denied"
  *
  * All async state (the device claim read and the approve and deny
- * mutations) is read by `containers/auth/auth-forms`, which passes the
+ * mutations) is read by `app/(unprotected)/(auth)/auth-forms`, which passes the
  * status and the actions down. The form is a pure renderer; no
  * `useState` / `useEffect` for the state machine.
  */

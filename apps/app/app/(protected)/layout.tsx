@@ -1,5 +1,5 @@
 import type { ReactNode } from "react"
-import { AdminOnly } from "@/containers/admin/admin-only"
+import { AdminOnly } from "@/app/(protected)/admin-only"
 import { AdminBubble } from "@/components/admin/admin-bubble"
 
 /**

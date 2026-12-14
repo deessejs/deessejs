@@ -1,4 +1,4 @@
-import { ManagedDatabasesPilot } from "@/containers/organizations/projects/managed-databases-pilot"
+import { ManagedDatabasesPilot } from "@/app/(protected)/(workspace)/[organization_slug]/projects/[project_id]/managed-databases-pilot/managed-databases-pilot"
 
 export default async function Page({
   params,

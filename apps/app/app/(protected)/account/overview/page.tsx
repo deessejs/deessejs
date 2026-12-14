@@ -4,7 +4,7 @@ import { PageSkeleton } from "@/components/loading/page-skeleton"
 import {
   AccountIdentityCard,
   OrganizationMembershipsCard,
-  SettingsPage,
+  SettingsShell,
 } from "@/components/settings"
 import { client } from "@/lib/client"
 
@@ -18,33 +18,33 @@ export default function AccountOverviewPage() {
 
   if (session.error) {
     return (
-      <SettingsPage
+      <SettingsShell
         title="Account overview"
         description="Your account and the organizations you can access."
       >
         <p className="text-sm text-destructive" role="alert">
           Your account information could not be loaded.
         </p>
-      </SettingsPage>
+      </SettingsShell>
     )
   }
 
   const user = session.data?.user
   if (!user) {
     return (
-      <SettingsPage
+      <SettingsShell
         title="Account overview"
         description="Your account and the organizations you can access."
       >
         <p className="text-sm text-destructive" role="alert">
           Sign in again to view your account overview.
         </p>
-      </SettingsPage>
+      </SettingsShell>
     )
   }
 
   return (
-    <SettingsPage
+    <SettingsShell
       title="Account overview"
       description="Your account and the organizations you can access."
     >
@@ -53,6 +53,6 @@ export default function AccountOverviewPage() {
         organizations={organizations.data ?? []}
         error={Boolean(organizations.error)}
       />
-    </SettingsPage>
+    </SettingsShell>
   )
 }

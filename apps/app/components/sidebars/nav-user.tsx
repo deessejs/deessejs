@@ -41,7 +41,7 @@ function getAvatarUrl(email: string, image?: string | null): string {
  * the menu in either presentation.
  *
  * The session, the avatar and the sign-out call come from
- * `containers/account/account-nav-user`. This component owns the
+ * `app/(protected)/account-nav-user`. This component owns the
  * dialog and the pending state only.
  */
 export function NavUser({

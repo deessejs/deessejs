@@ -1,9 +1,9 @@
 import { Suspense } from "react"
 import { orpc } from "@/lib/orpc"
-import { OrganizationTemplateCreateButton } from "@/containers/organizations/templates/organization-template-interactions"
+import { OrganizationTemplateCreateButton } from "@/app/(protected)/(workspace)/[organization_slug]/templates/organization-template-interactions"
 import { OrganizationTemplatesDescription } from "@/components/organizations/templates/organization-templates-description"
-import { OrganizationTemplatesEmptyState } from "@/containers/organizations/templates/organization-templates-empty-state"
-import { OrganizationTemplatesTable } from "@/containers/organizations/templates/organization-templates-table"
+import { OrganizationTemplatesEmptyState } from "@/app/(protected)/(workspace)/[organization_slug]/templates/organization-templates-empty-state"
+import { OrganizationTemplatesTable } from "@/app/(protected)/(workspace)/[organization_slug]/templates/organization-templates-table"
 
 export default async function Page({
   params,

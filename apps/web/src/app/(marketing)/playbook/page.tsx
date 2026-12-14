@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 
 import { Playbook } from "@/components/pages/playbook"
-import { PlaybookSignupFormContainer } from "@/containers/pages/playbook-signup-form"
+import { PlaybookSignupFormContainer } from "@/app/(marketing)/playbook/playbook-signup-form"
 
 /**
  * Playbook lead-magnet landing page at `/playbook`.

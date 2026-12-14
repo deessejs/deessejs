@@ -1,5 +1,5 @@
 import { connection } from "next/server"
-import { OrganizationsSelectionContainer } from "@/containers/organizations/organizations-selection"
+import { OrganizationsSelectionContainer } from "@/app/(protected)/organizations/organizations-selection"
 
 /**
  * The page lists every organization the caller belongs to, and the

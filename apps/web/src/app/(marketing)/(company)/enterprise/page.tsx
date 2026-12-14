@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 
-import { Enterprise } from "@/containers/pages/enterprise"
-import { ProjectInquiryFormContainer } from "@/containers/pages/project-inquiry-form"
+import { Enterprise } from "@/app/(marketing)/(company)/enterprise/enterprise"
+import { ProjectInquiryFormContainer } from "@/app/(marketing)/project-inquiry-form"
 
 const title = "Enterprise software engineering | DeesseJS"
 const description =

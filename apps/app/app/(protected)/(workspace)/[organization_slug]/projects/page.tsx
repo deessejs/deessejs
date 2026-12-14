@@ -1,5 +1,5 @@
 
-import { OrganizationProjectsPage } from "@/containers/organizations/projects/organization-projects-page"
+import { OrganizationProjectsScreen } from "@/app/(protected)/(workspace)/[organization_slug]/projects/organization-projects-screen"
 import { orpc } from "@/lib/orpc"
 
 export default async function Page({
@@ -14,7 +14,7 @@ export default async function Page({
     .catch(() => null)
 
   return (
-    <OrganizationProjectsPage
+    <OrganizationProjectsScreen
       projects={projects}
     />
   )

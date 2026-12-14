@@ -393,6 +393,15 @@
     },
     {
       "files": [
+        "apps/app/components/**/*.{js,jsx,ts,tsx,mjs,cjs,mts,cts}",
+        "apps/web/src/components/**/*.{js,jsx,ts,tsx,mjs,cjs,mts,cts}"
+      ],
+      "rules": {
+        "project/no-page-named-component": "error"
+      }
+    },
+    {
+      "files": [
         "apps/cli/src/utils/add-*.ts",
         "apps/cli/test/unit/add-*.test.ts"
       ],

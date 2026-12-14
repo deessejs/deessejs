@@ -9,7 +9,7 @@ import { SidebarInset, SidebarProvider, SidebarTrigger } from "@workspace/ui/com
 import { SIDEBAR_COOKIE_NAME } from "@workspace/ui/lib/sidebar"
 import { AppHeader } from "@/components/headers/app-header"
 import { WorkspaceCreateMenu } from "@/components/headers/workspace-create-menu"
-import { WorkspaceSidebarContainer } from "@/containers/sidebars/workspace-sidebar"
+import { WorkspaceSidebarContainer } from "@/app/(protected)/(workspace)/[organization_slug]/workspace-sidebar"
 import { OrganizationProvider } from "@/components/providers/organization-provider"
 import { organizationContextKey } from "@/lib/dashboard-context-keys"
 

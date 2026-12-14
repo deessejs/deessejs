@@ -1,13 +1,13 @@
-import { AccountInvitations } from "@/containers/organizations/account-invitations"
-import { SettingsPage } from "@/components/settings"
+import { AccountInvitations } from "@/app/(protected)/account/invites/account-invitations"
+import { SettingsShell } from "@/components/settings"
 
 export default function InvitationsPage() {
   return (
-    <SettingsPage
+    <SettingsShell
       title="Invitations"
       description="Review organization invitations sent to your verified email address."
     >
       <AccountInvitations />
-    </SettingsPage>
+    </SettingsShell>
   )
 }
