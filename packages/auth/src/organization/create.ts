@@ -1,5 +1,5 @@
-import { auth } from "../auth.js"
-import { PROVISIONING_MARKER_KEY } from "./provisioning.js"
+import { auth } from "@/auth.js"
+import { PROVISIONING_MARKER_KEY } from "@/organization/provisioning.js"
 
 /**
  * The typed calls to the organization plugin.

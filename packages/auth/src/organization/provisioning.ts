@@ -17,7 +17,7 @@ import {
   assertOrganizationLogoUrl,
   assertOrganizationName,
   assertOrganizationSlug,
-} from "./policy.js"
+} from "@/organization/policy.js"
 
 /**
  * The provisioning of an organization.

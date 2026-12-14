@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto"
 import { APIError } from "better-auth/api"
 
-import { RESERVED_SLUGS } from "./reserved-slugs.js"
+import { RESERVED_SLUGS } from "@/organization/reserved-slugs.js"
 
 /**
  * Organization policy helpers.

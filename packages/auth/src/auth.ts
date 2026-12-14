@@ -12,15 +12,15 @@ import { db } from "@workspace/database"
 import * as schema from "@workspace/database"
 import { serverEnv } from "@workspace/env/server"
 import { sendAuthEmail, templates } from "@workspace/email"
-import { HOST_ALLOWLIST } from "./host-allowlist.js"
+import { HOST_ALLOWLIST } from "@/host-allowlist.js"
 import {
   AUTH_BASE_PATH,
   createAuthIssuer,
   getAuthIssuerProtocol,
-} from "./issuer.js"
-import { organizationPlugin } from "./organization/plugin.js"
-import { createStripePlugin } from "./stripe/config.js"
-import { isPersonalSubscriptionRequest } from "./stripe/route-guard.js"
+} from "@/issuer.js"
+import { organizationPlugin } from "@/organization/plugin.js"
+import { createStripePlugin } from "@/stripe/config.js"
+import { isPersonalSubscriptionRequest } from "@/stripe/route-guard.js"
 
 const stripePlugin = createStripePlugin(serverEnv)
 
