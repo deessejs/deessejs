@@ -6,7 +6,8 @@ import { hasManagingRole } from "@workspace/auth/organization/roles"
 import { Button } from "@workspace/ui/components/button"
 import { PlusIcon } from "lucide-react"
 import { useOrganization } from "@/hooks/workspace/use-organization"
-import { AddOrganizationBlockDialog } from "./add-organization-block-dialog"
+import { AddOrganizationBlockDialog } from "@/components/organizations/blocks/add-organization-block-dialog"
+import { importOrganizationBlock } from "./organization-block-calls"
 
 export function OrganizationBlockCreateButton() {
   const { slug, role } = useOrganization()
@@ -24,7 +25,7 @@ export function OrganizationBlockCreateButton() {
       <AddOrganizationBlockDialog
         open={open}
         onOpenChange={setOpen}
-        organizationSlug={slug}
+        onImport={(value) => importOrganizationBlock(slug, value)}
         onCreated={() => router.refresh()}
       />
     </>
@@ -57,7 +58,7 @@ export function OrganizationBlockEmptyState() {
         <AddOrganizationBlockDialog
           open={open}
           onOpenChange={setOpen}
-          organizationSlug={slug}
+          onImport={(value) => importOrganizationBlock(slug, value)}
           onCreated={() => router.refresh()}
         />
       ) : null}

@@ -1,8 +1,6 @@
 "use client"
 
-import { client } from "@/lib/client"
 import { useState } from "react"
-import { ORPCError } from "@orpc/client"
 import { Dialog, DialogContent } from "@workspace/ui/components/dialog"
 import { Input } from "@workspace/ui/components/input"
 import { Field } from "./add-organization-block-field"
@@ -11,16 +9,22 @@ import { AddOrganizationBlockActions } from "./add-organization-block-actions"
 import { Textarea } from "@workspace/ui/components/textarea"
 import { useForm } from "@tanstack/react-form"
 
-import { defaults, failures, schema } from "./add-organization-block-form"
+import {
+  defaults,
+  failures,
+  schema,
+  type FormValues,
+} from "./add-organization-block-form"
+import type { OrganizationBlockCallResult } from "@/containers/organizations/organization-block-calls"
 export function AddOrganizationBlockDialog({
   open,
   onOpenChange,
-  organizationSlug,
+  onImport,
   onCreated,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
-  organizationSlug: string
+  onImport: (value: FormValues) => Promise<OrganizationBlockCallResult>
   onCreated: () => void
 }) {
   const [failure, setFailure] = useState<string | null>(null)
@@ -29,22 +33,17 @@ export function AddOrganizationBlockDialog({
     validators: { onSubmit: schema },
     onSubmit: async ({ value }) => {
       setFailure(null)
-      try {
-        await client.rpc.organization.blocks.create({
-          organizationSlug,
-          ...value,
-        })
-        form.reset()
-        onOpenChange(false)
-        onCreated()
-      } catch (error) {
+      const result = await onImport(value)
+      if (!result.ok) {
         setFailure(
-          error instanceof ORPCError
-            ? (failures[error.code] ??
-                "The block could not be imported. Check its descriptor and try again.")
-            : "The block could not be imported. Check its descriptor and try again."
+          (result.code !== null ? failures[result.code] : undefined) ??
+            "The block could not be imported. Check its descriptor and try again."
         )
+        return
       }
+      form.reset()
+      onOpenChange(false)
+      onCreated()
     },
   })
 
