@@ -63,7 +63,14 @@ export function installAndImportTarball(workspace, tarball) {
   const entries = Object.keys(manifest.exports ?? {}).filter((key) => key !== "./package.json")
   for (const entry of entries) {
     const specifier = `${manifest.name}${entry.slice(1)}`
-    execFileSync("node", ["--input-type=module", "-e", `await import(${JSON.stringify(specifier)})`], {
+    // Non-JavaScript exports, such as a stylesheet, cannot be imported by Node.
+    // They must still resolve to a file inside the installed package.
+    const target = manifest.exports[entry]
+    const file = typeof target === "string" ? target : (target.default ?? target.import)
+    const statement = /\.(m|c)?js$/.test(file)
+      ? `await import(${JSON.stringify(specifier)})`
+      : `import.meta.resolve(${JSON.stringify(specifier)})`
+    execFileSync("node", ["--input-type=module", "-e", statement], {
       cwd: consumer,
       stdio: "inherit",
     })
