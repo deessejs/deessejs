@@ -724,8 +724,8 @@ const FETCH_CHILD_KEYS = [
 
 function visitTree(visitor, node, parent = null) {
   node.parent = parent
-  if (node.type === "Identifier") visitor.Identifier(node)
-  if (node.type === "MemberExpression") visitor.MemberExpression(node)
+  if (node.type === "Identifier") visitor.Identifier?.(node)
+  if (node.type === "MemberExpression") visitor.MemberExpression?.(node)
   for (const key of FETCH_CHILD_KEYS) {
     const value = node[key]
     for (const child of Array.isArray(value) ? value : [value]) {
@@ -833,12 +833,10 @@ describe("project fetch rules", () => {
     assert.equal(reports.length, 0)
   })
 
-  it("ignores fetch outside the two apps", () => {
-    const { visitor, reports } = fetchRule(
-      "/repo/packages/api/src/client/web.ts"
-    )
-    visitTree(visitor, declarator("transport", identifier("fetch")))
-    assert.equal(reports.length, 0)
+  it("registers no handlers outside the two apps", () => {
+    const { visitor } = fetchRule("/repo/packages/api/src/client/web.ts")
+    assert.equal(visitor.Identifier, undefined)
+    assert.equal(visitor.MemberExpression, undefined)
   })
 
   it("rejects fetch references in app source and leaves package transport allowed", async () => {
