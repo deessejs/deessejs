@@ -22,7 +22,7 @@ The root export groups the available domain modules. Add a domain subpath to `pa
 ## Boundaries
 
 - `packages/api` stays responsible for Hono/oRPC adapters, request and session checks, procedure contract wiring, and error-to-wire mapping.
-- `packages/auth` remains the source of truth for organization policies, role checks and entitlements.
+- Core owns the product Better Auth configuration, plugins, and organization policy, role, and entitlement rules under `src/auth/`.
 - Database reads and writes use `packages/database`; schema and migration ownership stay there.
 - Product-domain provider integrations live under their domain in core. Reuse lower-level packages such as storage and cache. Core never imports `@workspace/api`.
 

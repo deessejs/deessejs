@@ -119,7 +119,7 @@ export function AppFooter({ newsletter }: { newsletter: ReactNode }) {
             />
           ))}
 
-          <div className="col-span-2 md:col-span-3 lg:col-span-3">
+          <div className="col-span-2 flex flex-col md:col-span-3 lg:col-span-3">
             {newsletter}
           </div>
         </div>

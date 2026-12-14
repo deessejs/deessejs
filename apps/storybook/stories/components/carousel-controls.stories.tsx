@@ -14,12 +14,34 @@ const meta = {
   title: "Components/Carousel Controls",
   component: CarouselPrevious,
   tags: ["autodocs"],
+  argTypes: {
+    variant: {
+      control: "select",
+      options: ["default", "secondary", "outline", "ghost", "destructive", "link"],
+      description: "Button treatment for the previous-slide control.",
+    },
+    size: {
+      control: "select",
+      options: [
+        "xs",
+        "sm",
+        "default",
+        "lg",
+        "icon",
+        "icon-xs",
+        "icon-sm",
+        "icon-lg",
+      ],
+      description: "Button size.",
+    },
+  },
 } satisfies Meta<typeof CarouselPrevious>
 export default meta
 type Story = StoryObj<typeof meta>
 
 export const Default: Story = {
-  render: () => (
+  args: { variant: "outline", size: "icon" },
+  render: (args) => (
     <Carousel className="mx-12 w-full max-w-lg">
       <CarouselContent>
         {[1, 2, 3].map((item) => (
@@ -32,7 +54,7 @@ export const Default: Story = {
           </CarouselItem>
         ))}
       </CarouselContent>
-      <CarouselPrevious />
+      <CarouselPrevious {...args} />
       <CarouselNext />
     </Carousel>
   ),

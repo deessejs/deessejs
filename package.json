@@ -2,7 +2,7 @@
   "name": "deessejs",
   "version": "0.0.1",
   "private": true,
-  "description": "DeesseJS main app — the monorepo that powers the deessejs organization.",
+  "description": "DeesseJS main app: the monorepo that powers the deessejs organization.",
   "scripts": {
     "build": "turbo build",
     "dev": "turbo dev",
@@ -16,7 +16,7 @@
     "db:migrate": "pnpm --filter @workspace/database db:migrate",
     "db:push": "pnpm --filter @workspace/database db:push",
     "db:studio": "pnpm --filter @workspace/database db:studio",
-    "auth:generate": "pnpm --filter @workspace/auth auth:generate",
+    "auth:generate": "pnpm --filter @workspace/core auth:generate",
     "env:check": "node --experimental-strip-types scripts/env-check.ts",
     "lint:directives": "node scripts/check-lint-directives.mjs",
     "lint:core-api-database-boundary": "node scripts/check-core-api-database-boundary.mjs",
@@ -31,7 +31,8 @@
     "test:react-rules": "node --test scripts/oxlint/project-react-rules.test.mjs",
     "test:source-alias": "node --test scripts/oxlint/source-alias-rules.test.mjs scripts/check-alias-free-output.test.mjs scripts/rewrite-source-alias-output.test.mjs",
     "check:alias-free-output": "node scripts/check-alias-free-output.mjs",
-    "lint:guard": "pnpm exec oxlint --config .oxlintrc.json scripts/check-lint-directives.mjs --max-warnings=0",
+    "test:no-dynamic-import": "node --test scripts/oxlint/no-dynamic-import.test.mjs",
+    "lint:guard": "pnpm exec oxlint --config .oxlintrc.json scripts/check-lint-directives.mjs --max-warnings=0 && pnpm test:no-dynamic-import",
     "dedupe:check": "pnpm dedupe --check",
     "complex:collect": "node --experimental-strip-types scripts/complexity-collect.ts",
     "complex:report": "node --experimental-strip-types scripts/complexity-report.ts"

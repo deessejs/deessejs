@@ -5,22 +5,38 @@ import {
   type HighlighterCore,
 } from "shiki/core"
 import { createJavaScriptRegexEngine } from "shiki/engine/javascript"
+import bash from "shiki/langs/shellscript.mjs"
+import css from "shiki/langs/css.mjs"
+import diff from "shiki/langs/diff.mjs"
+import html from "shiki/langs/html.mjs"
+import javascript from "shiki/langs/javascript.mjs"
+import json from "shiki/langs/json.mjs"
+import jsx from "shiki/langs/jsx.mjs"
+import markdown from "shiki/langs/markdown.mjs"
+import python from "shiki/langs/python.mjs"
+import sql from "shiki/langs/sql.mjs"
+import tsx from "shiki/langs/tsx.mjs"
+import typescript from "shiki/langs/typescript.mjs"
+import yaml from "shiki/langs/yaml.mjs"
+import githubDark from "shiki/themes/github-dark.mjs"
+import githubLight from "shiki/themes/github-light.mjs"
 
-// Add the languages you need. Each one loads the first time it is used.
+// Add the languages you need. The grammars are registered with the bundle
+// that renders the highlighter, and each one is compiled the first time it is used.
 const languages = {
-  bash: () => import("shiki/langs/shellscript.mjs"),
-  css: () => import("shiki/langs/css.mjs"),
-  diff: () => import("shiki/langs/diff.mjs"),
-  html: () => import("shiki/langs/html.mjs"),
-  javascript: () => import("shiki/langs/javascript.mjs"),
-  json: () => import("shiki/langs/json.mjs"),
-  jsx: () => import("shiki/langs/jsx.mjs"),
-  markdown: () => import("shiki/langs/markdown.mjs"),
-  python: () => import("shiki/langs/python.mjs"),
-  sql: () => import("shiki/langs/sql.mjs"),
-  tsx: () => import("shiki/langs/tsx.mjs"),
-  typescript: () => import("shiki/langs/typescript.mjs"),
-  yaml: () => import("shiki/langs/yaml.mjs"),
+  bash,
+  css,
+  diff,
+  html,
+  javascript,
+  json,
+  jsx,
+  markdown,
+  python,
+  sql,
+  tsx,
+  typescript,
+  yaml,
 }
 
 const aliases: Record<string, keyof typeof languages> = {
@@ -39,10 +55,7 @@ let highlighter: Promise<HighlighterCore> | undefined
 
 function getHighlighter() {
   highlighter ??= createHighlighterCore({
-    themes: [
-      import("shiki/themes/github-light.mjs"),
-      import("shiki/themes/github-dark.mjs"),
-    ],
+    themes: [githubLight, githubDark],
     langs: [],
     engine: createJavaScriptRegexEngine({ forgiving: true }),
   })

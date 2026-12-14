@@ -16,8 +16,8 @@
  * there, so a misconfigured CI is visible in the log aggregator.
  *
  * The fixtures are written straight to the tables. The session cookie
- * is signed the way Better Auth signs it — the token, a dot, and the
- * base64 HMAC of the token under the auth secret — so the request
+ * is signed the way Better Auth signs it: the token, a dot, and the
+ * base64 HMAC of the token under the auth secret, so the request
  * travels the same path a browser's would, and a session row is the
  * only thing that has to exist for the caller to be a caller.
  */
@@ -28,7 +28,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import { inject } from "vitest"
 import { call } from "@orpc/server"
 
-import { auth } from "@workspace/auth"
+import { deesse } from "@workspace/deesse"
 import { createCoreClient } from "@workspace/core/client"
 import { db } from "@workspace/database"
 import {
@@ -41,7 +41,7 @@ import {
 } from "@workspace/database/schema"
 import { serverEnv } from "@workspace/env/server"
 
-import { api } from "../../../src/index.js"
+import { apiHost as api } from "../../../src/host.js"
 import { appRouter } from "../../../src/orpc/index.js"
 
 const POSTGRES_READY = inject("postgres:ready") === true
@@ -58,15 +58,17 @@ const SESSION_COOKIE_NAME = "better-auth.session_token"
 const wrapper = vi.hoisted(() => {
   return {
     mode: "real" as "real" | "fail-before" | "fail-after",
+    createdOrganizationId: undefined as string | undefined,
   }
 })
 
-vi.mock("@workspace/auth/organization/create", async (importOriginal) => {
+vi.mock("@workspace/core/auth/organization/create", async (importOriginal) => {
   const original =
-    await importOriginal<typeof import("@workspace/auth/organization/create")>()
+    await importOriginal<typeof import("@workspace/core/auth/organization/create")>()
   return {
     ...original,
     createOrganization: async (input: {
+      auth: { api: unknown }
       name: string
       slug: string
       marker: string
@@ -79,8 +81,10 @@ vi.mock("@workspace/auth/organization/create", async (importOriginal) => {
         const { db: database } = await import("@workspace/database")
         const { organization: organizations } =
           await import("@workspace/database/schema")
+        const createdOrganizationId = `org-mock-${randomUUID()}`
+        wrapper.createdOrganizationId = createdOrganizationId
         await database.insert(organizations).values({
-            id: `org-mock-${randomUUID()}`,
+            id: createdOrganizationId,
             name: input.name,
             slug: input.slug,
             createdAt: new Date(),
@@ -111,6 +115,7 @@ const createdOrganizations: string[] = []
 
 afterEach(async () => {
   wrapper.mode = "real"
+  wrapper.createdOrganizationId = undefined
   const users = createdUsers.splice(0)
   const organizations = createdOrganizations.splice(0)
   if (users.length > 0) {
@@ -140,7 +145,7 @@ afterEach(async () => {
  * a cookie the server rejects, which is a confusing way to fail.
  */
 const authSecret = async (): Promise<string> => {
-  const context = await auth.$context
+  const context = await deesse.auth.$context
   return context.options.secret
 }
 
@@ -1033,13 +1038,17 @@ describe("organization creation", () => {
 
       expect(res.status).toBe(500)
       expect(errorOf(res.body).code).toBe("ORGANIZATION_CREATE_FAILED")
+      const createdOrganizationId = wrapper.createdOrganizationId
+      if (!createdOrganizationId) {
+        throw new Error("The failure stub did not record its organization ID")
+      }
 
-      // The organization this attempt wrote is gone, and the slug is
-      // free again.
+      // The exact row this attempt wrote is gone. Other parallel fixtures
+      // can use the same display name, so the assertion must not count by name.
       const rows = await db
         .select({ id: organization.id })
         .from(organization)
-        .where(eq(organization.name, "Acme"))
+        .where(eq(organization.id, createdOrganizationId))
       expect(rows).toHaveLength(0)
     })
 
@@ -1189,10 +1198,11 @@ describe("organization creation", () => {
     it("refuses a creation whose marker names no pending operation", async () => {
       const actor = await createActor()
       const { createOrganization: createThroughPlugin } =
-        await import("@workspace/auth/organization/create")
+        await import("@workspace/core/auth/organization/create")
 
       await expect(
         createThroughPlugin({
+          auth: deesse.auth,
           name: "Acme",
           slug: uniqueId("acme"),
           marker: uniqueId("op"),
@@ -1222,9 +1232,10 @@ describe("organization creation", () => {
         .where(eq(organizationProvisioning.id, operationId))
 
       const { createOrganization: createThroughPlugin } =
-        await import("@workspace/auth/organization/create")
+        await import("@workspace/core/auth/organization/create")
       await expect(
         createThroughPlugin({
+          auth: deesse.auth,
           name: "Acme",
           slug: "acme",
           marker: operationId,
@@ -1266,8 +1277,9 @@ describe("organization creation", () => {
           await tx`SELECT id FROM organization_provisioning WHERE id = ${operationId} FOR UPDATE`
 
           const { createOrganization: createThroughPlugin } =
-            await import("@workspace/auth/organization/create")
+            await import("@workspace/core/auth/organization/create")
           const creation = createThroughPlugin({
+            auth: deesse.auth,
             name: "Acme",
             slug,
             marker: operationId,
@@ -1367,8 +1379,9 @@ describe("organization creation", () => {
       const rows = await db
         .select({ id: organization.id })
         .from(organization)
-        .where(eq(organization.name, "Acme"))
-      expect(rows).toHaveLength(1)
+        .innerJoin(member, eq(member.organizationId, organization.id))
+        .where(eq(member.userId, actor.id))
+      expect(rows).toEqual([{ id: orphan.id }])
     })
   }
 })

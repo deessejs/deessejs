@@ -37,7 +37,7 @@ export type InternalToolsPillarTool = {
 const betterAuthRbacFile: InternalToolsPillarSnippet = {
   tabName: "auth.sso.rbac.ts",
   lang: "typescript",
-  code: `import { betterAuth } from "@workspace/auth"
+  code: `import { betterAuth } from "better-auth"
 import { roles } from "@workspace/contracts"
 
 export const auth = betterAuth({
@@ -90,7 +90,7 @@ export const isOnForOrg = (orgId: string, flagName: string) =>
 const impersonateFile: InternalToolsPillarSnippet = {
   tabName: "impersonate.ts",
   lang: "typescript",
-  code: `import { impersonate } from "@workspace/auth"
+  code: `import { impersonate } from "@/lib/auth-operations"
 import { audit } from "@workspace/contracts"
 
 export const impersonateUser = (operatorId: string, userId: string) =>

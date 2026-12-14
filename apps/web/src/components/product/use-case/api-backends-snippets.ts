@@ -96,7 +96,7 @@ const openapiGenFile: ApiBackendsPillarSnippet = {
   tabName: "openapi-gen.ts",
   lang: "typescript",
   code: `import { generateOpenAPI } from "@orpc/openapi"
-import { router } from "./router"
+import { router } from "@/components/product/use-case/router"
 
 export const writeSpec = async (path: string) => {
   const spec = await generateOpenAPI(router, {
@@ -124,7 +124,7 @@ test("listInvoices returns the rows for the org", async () => {
 const serviceTokenFile: ApiBackendsPillarSnippet = {
   tabName: "service-token.ts",
   lang: "typescript",
-  code: `import { issueServiceToken } from "@workspace/auth"
+  code: `import { issueServiceToken } from "@/lib/service-tokens"
 
 export const mintToken = (serviceId: string) =>
   issueServiceToken({

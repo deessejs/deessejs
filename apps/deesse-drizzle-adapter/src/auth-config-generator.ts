@@ -14,7 +14,7 @@ export function generateAuthCliConfigSource(configSpecifier: string): string {
     "",
     "export const auth = deesse?.auth ?? betterAuth({",
     "  ...deesseConfig.auth,",
-    "  plugins: [...(deesseConfig.auth.plugins ?? []), ...contributedServerPlugins],",
+    "  plugins: contributedServerPlugins,",
     "})",
     "",
   ].join("\n")
