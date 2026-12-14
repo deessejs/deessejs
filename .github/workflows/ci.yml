@@ -159,6 +159,12 @@ jobs:
       - name: Validate env
         run: pnpm env:check
       - run: pnpm turbo build --summarize
+      - name: Install Chromium for the Storybook API guard
+        run: pnpm --filter @workspace/storybook exec playwright install --with-deps chromium
+      - name: Test Storybook API guard (static graph, fixtures, runtime requests)
+        env:
+          NEXT_PUBLIC_API_BASE_URL: http://guard.invalid/api/v1
+        run: pnpm --filter @workspace/storybook test:guard
 
   test-unit:
     name: Test (Unit)
