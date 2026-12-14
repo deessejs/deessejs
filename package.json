@@ -29,7 +29,7 @@
     "lint:tsx-line-limit": "node scripts/check-tsx-line-limit.mjs",
     "test:tsx-line-limit": "node --test scripts/check-tsx-line-limit.test.mjs",
     "test:react-rules": "node --test scripts/oxlint/project-react-rules.test.mjs",
-    "test:source-alias": "node --test scripts/oxlint/source-alias-rules.test.mjs scripts/check-alias-free-output.test.mjs",
+    "test:source-alias": "node --test scripts/oxlint/source-alias-rules.test.mjs scripts/check-alias-free-output.test.mjs scripts/rewrite-source-alias-output.test.mjs",
     "check:alias-free-output": "node scripts/check-alias-free-output.mjs",
     "lint:guard": "pnpm exec oxlint --config .oxlintrc.json scripts/check-lint-directives.mjs --max-warnings=0",
     "dedupe:check": "pnpm dedupe --check",

@@ -1,16 +1,36 @@
 import { readdir, readFile, writeFile } from "node:fs/promises"
 import { dirname, join, relative, resolve, sep } from "node:path"
-import { fileURLToPath } from "node:url"
+import { fileURLToPath, pathToFileURL } from "node:url"
 
-const repoRoot = fileURLToPath(new URL("../", import.meta.url))
-const [workspace] = process.argv.slice(2)
-if (!workspace || workspace.includes("..")) {
-  throw new Error("Pass a workspace path below the repository root")
-}
-
-const outputRoot = join(repoRoot, workspace, "dist")
 const outputExtensions = [".js", ".mjs", ".cjs", ".d.ts", ".d.mts", ".d.cts"]
-const aliasSpecifier = /(["'])@\/([^"'\n]+)\1/g
+
+// Only module specifier positions are rewritten: `from` clauses (import, export
+// and `export type`), side-effect imports, `import()` (including
+// `typeof import()` in types) and vi module helpers. Other quoted strings that
+// happen to start with `@/` are left untouched.
+const SPECIFIER_CONTEXTS = [
+  String.raw`\bfrom\s*`,
+  String.raw`\bimport\s*\(\s*`,
+  String.raw`\bimport\s+`,
+  String.raw`\bvi\.(?:mock|doMock|unmock|doUnmock|importActual|importMock)\(\s*`,
+]
+
+const aliasPatterns = SPECIFIER_CONTEXTS.map(
+  (context) => new RegExp(`(${context})(["'])@\\/([^"'\\n]+)\\2`, "g")
+)
+
+export function rewriteSourceAliases(source, file, outputRoot) {
+  return aliasPatterns.reduce(
+    (text, pattern) =>
+      text.replace(pattern, (_match, prefix, quote, specifier) => {
+        let path = relative(dirname(file), join(outputRoot, specifier))
+        path = path.split(sep).join("/")
+        if (!path.startsWith(".")) path = `./${path}`
+        return `${prefix}${quote}${path}${quote}`
+      }),
+    source
+  )
+}
 
 async function outputFiles(directory) {
   const entries = await readdir(directory, { withFileTypes: true })
@@ -26,15 +46,23 @@ async function outputFiles(directory) {
   return nested.flat()
 }
 
-for (const file of await outputFiles(outputRoot)) {
-  const source = await readFile(file, "utf8")
-  const rewritten = source.replace(aliasSpecifier, (_match, quote, specifier) => {
-    const target = join(outputRoot, specifier)
-    let path = relative(dirname(file), target).split(sep).join("/")
-    if (!path.startsWith(".")) path = `./${path}`
-    return `${quote}${path}${quote}`
-  })
-  if (rewritten !== source) await writeFile(file, rewritten)
+async function main() {
+  const repoRoot = fileURLToPath(new URL("../", import.meta.url))
+  const [workspace] = process.argv.slice(2)
+  if (!workspace || workspace.includes("..")) {
+    throw new Error("Pass a workspace path below the repository root")
+  }
+
+  const outputRoot = join(repoRoot, workspace, "dist")
+  for (const file of await outputFiles(outputRoot)) {
+    const source = await readFile(file, "utf8")
+    const rewritten = rewriteSourceAliases(source, file, outputRoot)
+    if (rewritten !== source) await writeFile(file, rewritten)
+  }
+
+  console.log(`Rewrote source aliases in ${resolve(outputRoot)}`)
 }
 
-console.log(`Rewrote source aliases in ${resolve(outputRoot)}`)
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  await main()
+}

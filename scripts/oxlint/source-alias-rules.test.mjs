@@ -17,6 +17,10 @@ export type M = import("../lib/m").M
 export type U = typeof import("./u")
 `
 
+const exportTypeViolations = `export type * from "../lib/t"
+export type { X } from "./x"
+`
+
 const valid = `import a from "@/lib/a"
 type V = import("@/lib/v").V
 import type { T } from "@/lib/t"
@@ -68,6 +72,12 @@ const fixtures = [
     file: "index.ts",
     source: violations,
     expected: 8,
+  },
+  {
+    parent: "apps/web/src",
+    file: "export-type.ts",
+    source: exportTypeViolations,
+    expected: 2,
   },
 ]
 
