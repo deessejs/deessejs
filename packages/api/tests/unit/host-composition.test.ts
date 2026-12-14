@@ -83,9 +83,9 @@ describe("first-party API host composition", () => {
 
   it("creates one request ID middleware and runs outer middleware once before product fallback", async () => {
     expect(new URL(process.env.DATABASE_URL ?? "").hostname).toBe("127.0.0.1")
-    expect(middlewareCalls.requestIdFactory).toBe(1)
-    expect(middlewareCalls.secureHeadersFactory).toBe(1)
-    expect(middlewareCalls.corsFactory).toBe(1)
+    expect(middlewareCalls.requestIdFactory).toBe(0)
+    expect(middlewareCalls.secureHeadersFactory).toBe(0)
+    expect(middlewareCalls.corsFactory).toBe(0)
 
     const productFetch = vi.spyOn(productApi, "fetch")
     const response = await apiHost.request("/api/v1/no-such-route", {
@@ -95,6 +95,9 @@ describe("first-party API host composition", () => {
       },
     })
 
+    expect(middlewareCalls.requestIdFactory).toBe(1)
+    expect(middlewareCalls.secureHeadersFactory).toBe(1)
+    expect(middlewareCalls.corsFactory).toBe(1)
     expect(response.status).toBe(404)
     await expect(response.json()).resolves.toMatchObject({
       code: "NOT_FOUND",
