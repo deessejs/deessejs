@@ -9,6 +9,7 @@ import { Input } from "@workspace/ui/components/input"
 import type { Post } from "@/lib/blog/types"
 import { BLOG_PAGE_SIZE } from "@/lib/blog/posts"
 import { useBlogHistoryPagination } from "@/hooks/blog/use-blog-history-pagination"
+import { getBlogPostsPage } from "@workspace/api/client/web"
 
 import { PostCardGrid } from "./blog-post-grid"
 
@@ -72,11 +73,9 @@ export function BlogSearch({
     setLoadError(false)
     try {
       const tag = pathname.startsWith("/blog/tag/")
-        ? `&tag=${encodeURIComponent(decodeURIComponent(pathname.slice("/blog/tag/".length)))}`
-        : ""
-      const response = await fetch(`/api/blog/posts?page=${nextPage}${tag}`)
-      if (!response.ok) throw new Error("Could not load posts")
-      const result: { posts: Post[] } = await response.json()
+        ? decodeURIComponent(pathname.slice("/blog/tag/".length))
+        : undefined
+      const result = await getBlogPostsPage<Post>({ page: nextPage, tag })
       const known = new Set(visible.map((post) => post.slug))
       const additions = result.posts.filter((post) => !known.has(post.slug))
       setLoadedPosts((current) => [...current, ...additions])

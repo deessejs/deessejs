@@ -2,7 +2,7 @@ import { createORPCClient } from "@orpc/client"
 import { RPCLink } from "@orpc/client/fetch"
 import type { RouterClient } from "@orpc/server"
 import type { appRouter } from "../orpc/index.js"
-import { API_RPC_PATH } from "../constants/base-path.js"
+import { API_BASE_PATH, API_RPC_PATH } from "../constants/base-path.js"
 
 /** Browser-only transport options. Apps may supply host and fetch behavior. */
 export type WebClientOptions<TContext extends Record<string, unknown> = Record<string, never>> = {
@@ -12,6 +12,43 @@ export type WebClientOptions<TContext extends Record<string, unknown> = Record<s
 
 export type WebClient<TContext extends Record<string, unknown> = Record<string, never>> =
   RouterClient<typeof appRouter, TContext>
+
+export type BlogPostsPageQuery = {
+  page: number
+  tag?: string | undefined
+}
+
+export type BlogPostsPage<TPost> = {
+  posts: ReadonlyArray<TPost>
+  hasMore: boolean
+  page: number
+}
+
+/**
+ * Load one page of blog posts. The request goes to the web origin's
+ * `/api/blog/posts`, which `apps/web` rewrites to the API blog route, so the
+ * call stays same-origin. The caller names the post type it renders.
+ */
+export async function getBlogPostsPage<TPost>(
+  query: BlogPostsPageQuery,
+): Promise<BlogPostsPage<TPost>> {
+  const params = new URLSearchParams({ page: String(query.page) })
+  if (query.tag) params.set("tag", query.tag)
+  const response = await globalThis.fetch(`/api/blog/posts?${params.toString()}`)
+  if (!response.ok) throw new Error("Could not load posts")
+  const page: BlogPostsPage<TPost> = await response.json()
+  return page
+}
+
+/** Fetch the published design-system catalogue from the API registry route. */
+export function fetchPublishedDesignSystemCatalogue(
+  origin: URL | string,
+): Promise<Response> {
+  return globalThis.fetch(
+    new URL(`${API_BASE_PATH}/r/design-system.json`, origin),
+    { cache: "no-store" },
+  )
+}
 
 function getPageOrigin(): string {
   const pageLocation = Reflect.get(globalThis, "location")

@@ -1,12 +1,10 @@
 import { API_BASE_PATH } from "@workspace/api/base-path"
+import { fetchPublishedDesignSystemCatalogue } from "@workspace/api/client/web"
 import { PublishedDesignSystemEntryV1 } from "@workspace/contracts/v1"
 import { apiBaseUrl } from "./preview-urls"
 
 export async function getPublishedDesignSystemItems() {
-  const response = await fetch(
-    new URL(`${API_BASE_PATH}/r/design-system.json`, apiBaseUrl),
-    { cache: "no-store" }
-  )
+  const response = await fetchPublishedDesignSystemCatalogue(apiBaseUrl)
   if (!response.ok)
     throw new Error(
       `Could not load the published design-system catalogue (${response.status}).`
