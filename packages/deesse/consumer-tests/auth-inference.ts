@@ -13,14 +13,16 @@ import { createAuthConfig } from "../src/auth/config.js"
 import { stripe } from "../src/auth/stripe/plugin.js"
 import { createAuthPluginOptions } from "../src/auth/plugin-options.js"
 import { nextCookies } from "better-auth/next-js"
-import { createDatabaseAdapter } from "../src/database.js"
+import { drizzleAdapter } from "@deessejs/drizzle-adapter"
+import { db } from "@workspace/database"
+import * as databaseSchema from "@workspace/database/schema"
 import { API_PREFIX } from "../src/api-prefix.js"
 
 const authOptions = createAuthOptions()
 const authConfig = createAuthConfig()
 const authPluginOptions = createAuthPluginOptions()
 const organizationPlugin = createOrganizationPlugin()
-const databaseAdapter = createDatabaseAdapter()
+const databaseAdapter = drizzleAdapter(db, { schema: databaseSchema })
 
 type Equal<T, U> = (<V>() => V extends T ? 1 : 2) extends (<V>() => V extends U ? 1 : 2) ? true : false
 type Assert<T extends true> = T

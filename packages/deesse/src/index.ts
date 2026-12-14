@@ -3,25 +3,15 @@ import { admin as deesseAdmin } from "deesse/plugins/admin"
 import { organization } from "deesse/plugins/organization"
 import { createOrganizationOptions } from "./auth/organization/plugin.js"
 import { stripe } from "./auth/stripe/plugin.js"
-import { createDatabaseAdapter } from "./database.js"
 import { createAuthOptions } from "./auth/options.js"
 import { API_PREFIX } from "./api-prefix.js"
-import { serverEnv } from "@workspace/env/server"
+import { drizzleAdapter } from "@deessejs/drizzle-adapter"
+import { db } from "@workspace/database"
+import * as schema from "@workspace/database/schema"
 
-// The framework defers this object configuration until its first property is
-// used. Imports stay safe for Next.js builds, and requests keep one runtime.
 export const deesse = createDeesse({
-  get database() {
-    return createDatabaseAdapter()
-  },
-  get auth() {
-    return createAuthOptions()
-  },
-  get publicOrigin() {
-    return serverEnv.API_BASE_URL
-  },
+  database: drizzleAdapter(db, { schema }),
+  auth: createAuthOptions(),
   paths: { apiPrefix: API_PREFIX },
-  get plugins() {
-    return [deesseAdmin({ defaultRole: "user", adminRoles: ["admin"] }), organization(createOrganizationOptions()), stripe] as const
-  },
+  plugins: [deesseAdmin({ defaultRole: "user", adminRoles: ["admin"] }), organization(createOrganizationOptions()), stripe],
 })

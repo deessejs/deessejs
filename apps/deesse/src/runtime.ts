@@ -148,9 +148,9 @@ function pathFromBaseURL(baseURL: BetterAuthOptions["baseURL"]): string | undefi
 
 const PUBLIC_ORIGIN_ENVIRONMENT_VARIABLE = "DEESSE_PUBLIC_ORIGIN"
 
-/** Reads the server-side public origin. An empty value counts as unset. The origin is validated by resolveDeesseIssuer, never inferred from a request. */
+/** Reads the server-side public origin. Explicit options win, followed by the product API origin and the framework environment value. */
 function publicOriginFromEnvironment(): string | undefined {
-  return process.env[PUBLIC_ORIGIN_ENVIRONMENT_VARIABLE] || undefined
+  return process.env.API_BASE_URL || process.env[PUBLIC_ORIGIN_ENVIRONMENT_VARIABLE] || undefined
 }
 
 function mcpAuthPlugins(
@@ -167,7 +167,7 @@ function mcpAuthPlugins(
     throw new Error("MCP auth requires a CIMD metadata resource fetcher")
   }
   if (!hasJwtIssuer) {
-    throw new Error(`MCP auth requires auth.jwt and either publicOrigin, ${PUBLIC_ORIGIN_ENVIRONMENT_VARIABLE}, or an explicit jwt.issuer`)
+    throw new Error(`MCP auth requires auth.jwt and either publicOrigin, API_BASE_URL, ${PUBLIC_ORIGIN_ENVIRONMENT_VARIABLE}, or an explicit jwt.issuer`)
   }
 
   return [mcp(options), cimd(cimdOptions)]
@@ -290,7 +290,7 @@ export function createRuntime<
   const explicitIssuer = options.auth.jwt?.issuer
   const issuer = configuredIssuer ?? (explicitIssuer === undefined ? undefined : validateExplicitIssuer(explicitIssuer))
   if (issuer === undefined && options.auth.jwt) {
-    throw new Error(`Deesse JWT requires a public origin: set publicOrigin, set ${PUBLIC_ORIGIN_ENVIRONMENT_VARIABLE}, or set an explicit jwt.issuer`)
+    throw new Error(`Deesse JWT requires a public origin: set publicOrigin, API_BASE_URL, ${PUBLIC_ORIGIN_ENVIRONMENT_VARIABLE}, or an explicit jwt.issuer`)
   }
   assertAuthPath(options.auth, paths.auth)
   const plugins = orderedPlugins((options.plugins ?? []) as readonly RuntimePlugin[])

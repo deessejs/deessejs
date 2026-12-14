@@ -47,11 +47,9 @@ export function resolveRequireEmailVerification(
  * production the first time an option was added here, and the whole
  * point of the probe is that it measures what ships.
  */
-export function createOrganizationOptions(
-  overrides: {
-    requireEmailVerificationOnInvitation?: boolean
-  } = {},
-) {
+const buildOrganizationOptions = (overrides: {
+  requireEmailVerificationOnInvitation?: boolean
+} = {}) => {
   const requireEmailVerificationOnInvitation = resolveRequireEmailVerification(
     serverEnv.REQUIRE_EMAIL_VERIFICATION_ON_INVITATION,
     process.env.NODE_ENV,
@@ -77,6 +75,36 @@ export function createOrganizationOptions(
     sendInvitationEmail,
     ...overrides,
   } satisfies OrganizationOptions
+}
+
+type ResolvedOrganizationOptions = ReturnType<typeof buildOrganizationOptions>
+
+export function createOrganizationOptions(
+  overrides: {
+    requireEmailVerificationOnInvitation?: boolean
+  } = {},
+): ResolvedOrganizationOptions {
+  let options: ResolvedOrganizationOptions | undefined
+  const getOptions = () => {
+    options ??= buildOrganizationOptions(overrides)
+    return options
+  }
+
+  return new Proxy<ResolvedOrganizationOptions>(Object.create(Object.prototype), {
+    get(_target, property) {
+      return Reflect.get(getOptions(), property)
+    },
+    has(_target, property) {
+      return Reflect.has(getOptions(), property)
+    },
+    ownKeys() {
+      return Reflect.ownKeys(getOptions())
+    },
+    getOwnPropertyDescriptor(_target, property) {
+      const descriptor = Object.getOwnPropertyDescriptor(getOptions(), property)
+      return descriptor ? { ...descriptor, configurable: true } : undefined
+    },
+  })
 }
 
 export function createOrganizationPlugin(

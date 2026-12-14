@@ -10,17 +10,12 @@ export function createDeesseRuntime<
 >(
   options: DeesseConfig<TDatabase, TAuth, TApi, TPlugins>,
 ): DeesseInstance<TDatabase, TAuth, TApi, TPlugins> {
-  const hasDeferredConfiguration = Reflect.ownKeys(options).some((property) =>
-    Object.getOwnPropertyDescriptor(options, property)?.get !== undefined,
-  )
-  if (!hasDeferredConfiguration) return createRuntime(options)
-
   let instance: DeesseInstance<TDatabase, TAuth, TApi, TPlugins> | undefined
   const getInstance = () => {
     if (instance === undefined) {
-      // Resolve config accessors once, at the first framework property access.
-      // This keeps server-only configuration and database adapters out of build-time imports.
-      instance = createRuntime({ ...options })
+      // Build the runtime only when a consumer needs one of its capabilities.
+      // This keeps import-time framework declarations safe in server builds.
+      instance = createRuntime(options)
     }
     return instance
   }
