@@ -8,7 +8,7 @@
     "types": ["node"],
     "isolatedDeclarations": false,
     "paths": {
-      "@/*": ["${configDir}/src/*"]
+      "@/*.js": ["${configDir}/src/*.ts"]
     }
   },
   "include": ["src/**/*"],
