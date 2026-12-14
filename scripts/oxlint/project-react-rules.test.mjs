@@ -701,3 +701,130 @@ describe("Next.js async page component name rule", () => {
     }
   })
 })
+
+function fetchRule(filename, scope = { set: new Map(), upper: null }) {
+  const reports = []
+  const visitor = plugin.rules["no-ambient-fetch"].create({
+    filename,
+    sourceCode: { getScope: () => scope },
+    report: (report) => reports.push(report),
+  })
+  return { visitor, reports }
+}
+
+function fetchCall(callee) {
+  return { type: "CallExpression", callee }
+}
+
+describe("project fetch rules", () => {
+  it("flags ambient fetch calls in apps/web and apps/app", () => {
+    const { visitor, reports } = fetchRule("/repo/apps/web/src/lib/data.ts")
+    visitor.CallExpression(
+      fetchCall({ type: "Identifier", name: "fetch" })
+    )
+    visitor.CallExpression(
+      fetchCall({
+        type: "MemberExpression",
+        computed: false,
+        object: { type: "Identifier", name: "globalThis" },
+        property: { type: "Identifier", name: "fetch" },
+      })
+    )
+    visitor.CallExpression(
+      fetchCall({
+        type: "MemberExpression",
+        computed: false,
+        object: { type: "Identifier", name: "window" },
+        property: { type: "Identifier", name: "fetch" },
+      })
+    )
+    assert.equal(reports.length, 3)
+  })
+
+  it("ignores fetch bound by a local declaration or import", () => {
+    const scope = {
+      set: new Map([["fetch", { defs: [{ type: "ImportBinding" }] }]]),
+      upper: null,
+    }
+    const { visitor, reports } = fetchRule(
+      "/repo/apps/app/lib/transport.ts",
+      scope
+    )
+    visitor.CallExpression(
+      fetchCall({ type: "Identifier", name: "fetch" })
+    )
+    assert.equal(reports.length, 0)
+  })
+
+  it("ignores fetch calls outside the two apps and non-call member reads", () => {
+    const { visitor, reports } = fetchRule(
+      "/repo/packages/api/src/client/web.ts"
+    )
+    visitor.CallExpression(
+      fetchCall({ type: "Identifier", name: "fetch" })
+    )
+    const member = fetchRule("/repo/apps/app/lib/interceptor.ts")
+    member.visitor.CallExpression(
+      fetchCall({
+        type: "MemberExpression",
+        computed: false,
+        object: {
+          type: "MemberExpression",
+          computed: false,
+          object: { type: "Identifier", name: "window" },
+          property: { type: "Identifier", name: "fetch" },
+        },
+        property: { type: "Identifier", name: "bind" },
+      })
+    )
+    assert.equal(reports.length, 0)
+    assert.equal(member.reports.length, 0)
+  })
+
+  it("rejects ambient fetch in app source and leaves package transport allowed", async () => {
+    const appDirectory = await mkdtemp(
+      join(process.cwd(), "apps/web/src/lib/.ambient-fetch-rule-")
+    )
+    const packageDirectory = await mkdtemp(
+      join(process.cwd(), "packages/api/src/client/.ambient-fetch-rule-")
+    )
+    const appFile = join(appDirectory, "fixture.ts")
+    const packageFile = join(packageDirectory, "fixture.ts")
+    try {
+      const source = 'export const load = () => fetch("/api/blog/posts")\n'
+      await writeFile(appFile, source)
+      await writeFile(packageFile, source)
+      const oxlint = join(process.cwd(), "node_modules/.bin/oxlint")
+      const lint = (file) =>
+        spawnSync(
+          oxlint,
+          ["--config", ".oxlintrc.json", "--format", "json", file],
+          { cwd: process.cwd(), encoding: "utf8" }
+        )
+      const appResult = lint(appFile)
+      assert.equal(appResult.error, undefined, appResult.error?.message)
+      assert.equal(
+        (JSON.parse(appResult.stdout).diagnostics ?? []).filter(
+          (diagnostic) => diagnostic.code === "project(no-ambient-fetch)"
+        ).length,
+        1,
+        appResult.stderr || appResult.stdout
+      )
+
+      const packageResult = lint(packageFile)
+      assert.equal(packageResult.error, undefined, packageResult.error?.message)
+      assert.equal(
+        (JSON.parse(packageResult.stdout).diagnostics ?? []).filter(
+          (diagnostic) => diagnostic.code === "project(no-ambient-fetch)"
+        ).length,
+        0,
+        packageResult.stderr || packageResult.stdout
+      )
+    } finally {
+      await Promise.all([
+        rm(appDirectory, { recursive: true, force: true }),
+        rm(packageDirectory, { recursive: true, force: true }),
+      ])
+    }
+  })
+})
