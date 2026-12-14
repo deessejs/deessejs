@@ -6,6 +6,7 @@ import { Input } from "@workspace/ui/components/input"
 import { Field } from "./add-organization-block-field"
 import { AddOrganizationBlockHeader } from "./add-organization-block-header"
 import { AddOrganizationBlockActions } from "./add-organization-block-actions"
+import { AddOrganizationBlockFailure } from "./add-organization-block-failure"
 import { Textarea } from "@workspace/ui/components/textarea"
 import { useForm } from "@tanstack/react-form"
 
@@ -187,11 +188,7 @@ export function AddOrganizationBlockDialog({
               )}
             </form.Field>
           </Field>
-          {failure ? (
-            <p className="text-sm text-destructive" role="alert">
-              {failure}
-            </p>
-          ) : null}
+          <AddOrganizationBlockFailure message={failure} />
           <AddOrganizationBlockActions
             isSubmitting={form.state.isSubmitting}
             onCancel={() => handleOpenChange(false)}
