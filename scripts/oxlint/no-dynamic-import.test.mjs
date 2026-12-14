@@ -203,7 +203,16 @@ describe("no runtime dynamic import in first-party source", () => {
   it("does not apply the rule to test files", async () => {
     const fixture = lint(
       `${fixtureRoot}/tests/dynamic.test.ts`,
-      'export async function load() {\n  return await import("node:path")\n}\n'
+      [
+        'import assert from "node:assert/strict"',
+        'import { it } from "node:test"',
+        "",
+        'it("loads a builtin module at runtime", async () => {',
+        '  const path = await import("node:path")',
+        '  assert.equal(typeof path.join, "function")',
+        "})",
+        "",
+      ].join("\n")
     )
     const result = await run([fixture])
     assert.equal(result.status, 0, result.output)
