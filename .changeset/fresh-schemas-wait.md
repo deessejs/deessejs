@@ -3,4 +3,4 @@
 'deesse': patch
 ---
 
-Allow the Drizzle adapter to receive a static schema so lazy database clients stay untouched during adapter construction. The first-party Deesse configuration now uses a plain object with the native adapter, and runtime, auth, and plugin initialization waits until the framework is first used.
+Allow the Drizzle adapter to receive a static schema so adapter construction does not read the database client. The framework also accepts `API_BASE_URL` as the public origin when no explicit origin is configured.

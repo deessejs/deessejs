@@ -22,6 +22,6 @@ describe("first-party declarative configuration import", () => {
   it("creates the framework declaration without initializing the database or reading server env", async () => {
     const config = await import("../src/index.js")
 
-    expect(config.deesse).toBeDefined()
+    expect(config.getDeesse).toBeTypeOf("function")
   }, 30_000)
 })

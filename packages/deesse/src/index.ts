@@ -9,9 +9,20 @@ import { drizzleAdapter } from "@deessejs/drizzle-adapter"
 import { db } from "@workspace/database"
 import * as schema from "@workspace/database/schema"
 
-export const deesse = createDeesse({
-  database: drizzleAdapter(db, { schema }),
-  auth: createAuthOptions(),
-  paths: { apiPrefix: API_PREFIX },
-  plugins: [deesseAdmin({ defaultRole: "user", adminRoles: ["admin"] }), organization(createOrganizationOptions()), stripe],
-})
+// Reads the validated environment when it runs, so it is called only from
+// getDeesse. Importing this module reads no environment.
+const buildDeesse = () =>
+  createDeesse({
+    database: drizzleAdapter(db, { schema }),
+    auth: createAuthOptions(),
+    paths: { apiPrefix: API_PREFIX },
+    plugins: [deesseAdmin({ defaultRole: "user", adminRoles: ["admin"] }), organization(createOrganizationOptions()), stripe],
+  })
+
+type Deesse = ReturnType<typeof buildDeesse>
+let instance: Deesse | undefined
+
+export const getDeesse = (): Deesse => {
+  instance ??= buildDeesse()
+  return instance
+}

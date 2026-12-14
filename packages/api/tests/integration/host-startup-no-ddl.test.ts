@@ -65,8 +65,8 @@ describe.skipIf(!POSTGRES_READY)("first-party host startup schema behavior", () 
     try {
       const before = await schemaSnapshot(sql)
       const { apiHost } = await import("../../src/host.js")
-      const { deesse } = await import("@workspace/deesse")
-      await deesse.auth.$context
+      const { getDeesse } = await import("@workspace/deesse")
+      await getDeesse().auth.$context
       const health = await apiHost.request("/api/v1/health")
 
       expect(health.status).toBe(200)

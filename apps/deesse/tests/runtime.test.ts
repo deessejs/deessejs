@@ -18,39 +18,6 @@ const base = os.$context<RequestContext>()
 describe("Deesse runtime composition", () => {
   beforeEach(() => vi.stubEnv("API_BASE_URL", ""))
 
-  it("composes a plain object configuration once across simultaneous first access", async () => {
-    const handler = vi.fn(() => ({}))
-    const feature = plugin({ id: "first-use", handler })
-    const initializeSchema = vi.fn()
-    const database = {
-      database: { capabilities: { transactions: true as const } } as unknown as DeesseDatabaseService,
-      authAdapter: memoryAdapter({ user: [], session: [], account: [], verification: [] }),
-      initializeSchema,
-    } satisfies DatabaseAdapter
-    const app = createDeesse({
-      database,
-      auth: {
-        baseURL: "http://localhost",
-        secret: "deesse-lazy-runtime-test-secret-long-enough",
-      },
-      plugins: [feature()],
-    })
-
-    expect(handler).not.toHaveBeenCalled()
-    expect(initializeSchema).not.toHaveBeenCalled()
-    const firstAccesses = await Promise.all([
-      Promise.resolve().then(() => app.paths.auth),
-      Promise.resolve().then(() => app.issuer),
-      Promise.resolve().then(() => app.plugins.get("first-use")),
-    ])
-
-    expect(firstAccesses[0]).toBe("/api/auth")
-    expect(firstAccesses[1]).toBeUndefined()
-    expect(firstAccesses[2]).toBeDefined()
-    expect(handler).toHaveBeenCalledTimes(1)
-    expect(initializeSchema).toHaveBeenCalledTimes(1)
-  })
-
   it("retains each processed plugin output by id after one parsed handler call", () => {
     const handler = vi.fn(({ amount }: { amount: number }) => ({ amount, label: amount.toFixed(2) }))
     const configured = plugin({

@@ -5,7 +5,7 @@ import {
   createInsufficientScopeError,
 } from "better-auth/oauth2"
 import { HTTPException } from "hono/http-exception"
-import { deesse } from "@workspace/deesse"
+import { getDeesse } from "@workspace/deesse"
 import { isCurrentGlobalAdmin as isCurrentGlobalAdminUser } from "@workspace/core/admin"
 import type { CoreClient } from "@workspace/core/client"
 import {
@@ -293,12 +293,12 @@ async function isCurrentGlobalAdmin(userId: string | null): Promise<boolean> {
 
 export const mountMcpRoutes = (api: Hono<ApiEnv>, core: CoreClient): void => {
   const resource = serverEnv.MCP_RESOURCE_URL
-  const issuer = deesse.issuer
+  const issuer = getDeesse().issuer
   if (!issuer) throw new Error("MCP routes require a configured Deesse public origin")
   const resourceUrl = new URL(resource)
   const path = resourceUrl.pathname.slice(API_BASE_PATH.length)
   const metadataPrefix = "/.well-known/oauth-protected-resource"
-  const protectedHandler = deesse.auth.$context.then((authContext) =>
+  const protectedHandler = getDeesse().auth.$context.then((authContext) =>
     createMcpProtectedRequestHandler(
       {
         issuer,

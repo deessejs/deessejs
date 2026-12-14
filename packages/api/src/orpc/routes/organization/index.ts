@@ -14,7 +14,7 @@ import {
 
 import { base } from "../../base.js"
 import { authGuard } from "../../middleware/auth-middleware.js"
-import { deesse } from "@workspace/deesse"
+import { getDeesse } from "@workspace/deesse"
 const organizationSummary = z.object({
   id: z.string(),
   slug: z.string(),
@@ -468,7 +468,7 @@ export const create = base
     let created
     try {
       created = await options.context.core.organization.provisionOrganization({
-        auth: deesse.auth,
+        auth: getDeesse().auth,
         userId: options.context.user.id,
         name: input.name,
         slug: input.slug ?? slugifyOrganizationName(input.name),

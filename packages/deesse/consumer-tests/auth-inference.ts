@@ -2,7 +2,7 @@ import { cimd } from "@better-auth/cimd"
 import { mcp } from "@better-auth/mcp"
 import { betterAuth, type Auth as BetterAuthAuth } from "better-auth"
 import { admin as betterAuthAdmin, bearer, deviceAuthorization, jwt } from "better-auth/plugins"
-import { deesse as productDeesse } from "@workspace/deesse"
+import { getDeesse } from "@workspace/deesse"
 import type { Session, User } from "@workspace/deesse/auth/types"
 import { createDeesse, type BetterAuthInstance, type ComposedBetterAuthOptions, type DatabaseAdapter, type PluginOutputOf } from "deesse"
 import { admin as deesseAdmin } from "deesse/plugins/admin"
@@ -78,8 +78,8 @@ type AdminNativeAuth = BetterAuthAuth<{ plugins: [AdminNativePlugin] }>
 type AdminContributionUser = AdminNativeAuth["$Infer"]["Session"]["user"]
 type ConfiguredSession = typeof configuredDeesse.auth.$Infer.Session.session
 type ConfiguredUser = typeof configuredDeesse.auth.$Infer.Session.user
-type PublicProductSession = typeof productDeesse.auth.$Infer.Session.session
-type PublicProductUser = typeof productDeesse.auth.$Infer.Session.user
+type PublicProductSession = ReturnType<typeof getDeesse>["auth"]["$Infer"]["Session"]["session"]
+type PublicProductUser = ReturnType<typeof getDeesse>["auth"]["$Infer"]["Session"]["user"]
 
 type NativeOrganizationFieldPresent = Assert<
   "activeOrganizationId" extends keyof NativeProductSession ? true : false
