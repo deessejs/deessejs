@@ -721,6 +721,9 @@ importers:
       react-dom:
         specifier: 'catalog:'
         version: 19.3.0(react@19.3.0)
+      tsc-alias:
+        specifier: 'catalog:'
+        version: 1.9.12
       typescript:
         specifier: 'catalog:'
         version: 6.0.3
@@ -773,6 +776,9 @@ importers:
       postgres:
         specifier: 'catalog:'
         version: 3.4.9
+      tsc-alias:
+        specifier: 'catalog:'
+        version: 1.9.12
       typescript:
         specifier: 'catalog:'
         version: 6.0.3
@@ -932,6 +938,9 @@ importers:
       oxlint:
         specifier: 'catalog:'
         version: 1.90.0(oxlint-tsgolint@7.0.2005)
+      tsc-alias:
+        specifier: 'catalog:'
+        version: 1.9.12
       typescript:
         specifier: 'catalog:'
         version: 6.0.3
@@ -1438,6 +1447,9 @@ importers:
       tar:
         specifier: 'catalog:'
         version: 7.5.22
+      tsc-alias:
+        specifier: 'catalog:'
+        version: 1.9.12
       vitest:
         specifier: 'catalog:'
         version: 4.1.10(@types/node@24.13.2)(@vitest/coverage-v8@4.1.10)(vite@8.3.5(@types/node@24.13.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.0)(yaml@2.9.1))
@@ -1721,6 +1733,9 @@ importers:
       pg-mem:
         specifier: ^3.0.0
         version: 3.0.14(kysely@0.29.2)(postgres@3.4.9)
+      tsc-alias:
+        specifier: 'catalog:'
+        version: 1.9.12
       vitest:
         specifier: 'catalog:'
         version: 4.1.10(@types/node@24.13.2)(@vitest/coverage-v8@4.1.10)(vite@8.3.5(@types/node@24.13.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.0)(yaml@2.9.1))
@@ -1795,6 +1810,9 @@ importers:
       '@workspace/vitest-config':
         specifier: workspace:*
         version: link:../vitest-config
+      tsc-alias:
+        specifier: 'catalog:'
+        version: 1.9.12
       typescript:
         specifier: 'catalog:'
         version: 6.0.3
@@ -1820,6 +1838,9 @@ importers:
       oxlint:
         specifier: 'catalog:'
         version: 1.90.0(oxlint-tsgolint@7.0.2005)
+      tsc-alias:
+        specifier: 'catalog:'
+        version: 1.9.12
 
   packages/registry:
     dependencies:
@@ -1848,6 +1869,9 @@ importers:
       oxlint:
         specifier: 'catalog:'
         version: 1.90.0(oxlint-tsgolint@7.0.2005)
+      tsc-alias:
+        specifier: 'catalog:'
+        version: 1.9.12
       typescript:
         specifier: 'catalog:'
         version: 6.0.3
@@ -1879,6 +1903,9 @@ importers:
       oxlint:
         specifier: 'catalog:'
         version: 1.90.0(oxlint-tsgolint@7.0.2005)
+      tsc-alias:
+        specifier: 'catalog:'
+        version: 1.9.12
       typescript:
         specifier: 'catalog:'
         version: 6.0.3

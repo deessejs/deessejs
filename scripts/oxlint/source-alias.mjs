@@ -27,6 +27,7 @@ export const SOURCE_ALIAS_WORKSPACES = {
   "packages/mcp": "src",
   "packages/registry": "src",
   "packages/storage": "src",
+  "packages/vitest-config": "src",
 }
 
 export const REPO_ROOT = fileURLToPath(new URL("../../", import.meta.url))
