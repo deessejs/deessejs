@@ -26,7 +26,7 @@ import {
   organizationBillingState,
   organizationProSeatCapacity,
 } from "@/lib/organization-billing-state"
-import { hasManagingRole } from "@workspace/auth/organization/roles"
+import { hasManagingRole } from "@workspace/core/auth/organization/roles"
 
 describe("organization billing", () => {
   beforeEach(() => {

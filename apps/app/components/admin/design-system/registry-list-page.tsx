@@ -1,10 +1,8 @@
 import Link from "next/link"
 import { DesignSystemCatalogue } from "@/components/admin/design-system/catalogue"
-import { requireAdmin } from "@/lib/admin-auth"
 import { orpc } from "@/lib/orpc"
 
 export async function RegistryListPage({ kind }: { kind: "component" | "section" }) {
-  await requireAdmin()
   const { items } = await orpc.admin.designSystem.list()
   const filtered = items.filter((item) => item.kind === kind)
   const title = kind === "component" ? "Components" : "Sections"

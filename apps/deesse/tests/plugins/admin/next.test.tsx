@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server"
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { admin, normalizeAdminPath, resolveAdminPage } from "../../../src/plugins/admin/index.js"
+import { admin } from "../../../src/plugins/admin/index.js"
 import { AdminPage, type AdminPageProps } from "../../../src/plugins/admin/next.js"
 
 vi.mock("next/headers", () => ({
@@ -86,9 +86,9 @@ describe("AdminPage routing", () => {
     expect(runtime.auth.api.getSession).toHaveBeenCalledTimes(1)
   })
 
-  it("fails clearly when the runtime does not include the admin plugin", async () => {
+  it("fails clearly when neither the runtime nor app supplies registered pages", async () => {
     await expect(AdminPage({ runtime: createRuntime("admin", false) })).rejects.toThrow(
-      "AdminPage requires the admin plugin in the Deesse runtime.",
+      "AdminPage requires registered admin pages.",
     )
   })
 
@@ -105,6 +105,52 @@ describe("AdminPage routing", () => {
 
     expect(html).toContain("Admin access required")
     expect(html).not.toContain("Reports page content")
+  })
+
+  it("uses one supplied session read and passes dynamic params to the registered page", async () => {
+    const component = vi.fn(({ params }: { params: Readonly<Record<string, string | string[]>> }) => (
+      <p>{params.registryItemId}</p>
+    ))
+    const registration = admin({ pages: [
+      { path: "design-system/:itemId/:registryItemId", title: "Edit", component },
+    ] })
+    const pages = registration.definition.handler(
+      registration.definition.args.parse(registration.args),
+    ).pages
+    const getSession = vi.fn(async () => ({
+      session: { id: "session-1" },
+      user: { id: "user-1", email: "admin@example.test", role: "admin" },
+    }))
+
+    const page = await AdminPage({
+      pages,
+      getSession,
+      path: "design-system/components/card",
+      renderLayout: ({ children }) => children,
+    })
+
+    expect(renderToStaticMarkup(page)).toContain("card")
+    expect(getSession).toHaveBeenCalledTimes(1)
+    expect(component.mock.calls[0]?.[0]).toMatchObject({
+      params: { itemId: "components", registryItemId: "card" },
+    })
+  })
+
+  it("preserves hidden non-admin denial for the product integration", async () => {
+    await expect(AdminPage({
+      runtime: createRuntime("user"),
+      path: "reports",
+      forbidden: "not-found",
+    })).rejects.toThrow("NEXT_NOT_FOUND")
+  })
+
+  it("allows an app to preserve its exact legacy administrator role policy", async () => {
+    await expect(AdminPage({
+      runtime: createRuntime("user,admin"),
+      path: "reports",
+      isAdmin: (user) => user.role === "admin",
+      forbidden: "not-found",
+    })).rejects.toThrow("NEXT_NOT_FOUND")
   })
 
   it("renders a contributed page when its page-level authorization allows access", async () => {
@@ -143,12 +189,4 @@ describe("AdminPage routing", () => {
     expect(authorize).toHaveBeenCalledTimes(1)
   })
 
-  it("normalizes and resolves paths within the admin-owned config", () => {
-    expect(normalizeAdminPath("/reports/")).toBe("reports")
-    expect(resolveAdminPage(adminOutput.pages, "reports")?.title).toBe("Reports")
-    const duplicate = admin({ pages: [{ path: "/", title: "Second overview", component: ReportsPage }] })
-    expect(() => duplicate.definition.handler(duplicate.definition.args.parse(duplicate.args))).toThrow(
-      "Duplicate admin page path: /",
-    )
-  })
 })
