@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server"
 import type { NextRequest } from "next/server"
 import { fetchAuthSession } from "@workspace/api/client/session"
-import { RESERVED_SLUGS } from "@workspace/auth/organization/reserved-slugs"
+import { RESERVED_SLUGS } from "@workspace/core/auth/organization/reserved-slugs"
 
 import { ACCOUNT_PREFIX, SETTINGS_PREFIX } from "@/lib/settings-paths"
 import { ORGANIZATIONS_PATH } from "@/lib/workspace-paths"

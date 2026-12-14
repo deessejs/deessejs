@@ -1,10 +1,9 @@
-import { headers } from "next/headers"
 import { redirect } from "next/navigation"
-import { auth } from "@workspace/auth"
 
 import { AuthContainer } from "@/components/auth"
 import { DeviceForm } from "@/components/auth/device-form"
 import { userCodeSchema } from "@/components/auth/schemas"
+import { getServerSession } from "@/lib/admin-auth"
 
 /**
  * Device authorization verification page.
@@ -36,7 +35,7 @@ import { userCodeSchema } from "@/components/auth/schemas"
  *      legitimately-expired device-code record. There is no
  *      point telling an unauthenticated visitor that the URL
  *      was bad — they cannot act on the information.
- *   3. Call `auth.api.getSession({ headers })`. If null,
+ *   3. Read the session through the app-owned auth HTTP client. If null,
  *      `redirect("/login?redirect=...")` so the user signs in
  *      first, then comes back with the `user_code` intact.
  *      The redirect is server-side so the Approve/Deny
@@ -53,7 +52,7 @@ import { userCodeSchema } from "@/components/auth/schemas"
  *
  * This page does NOT gate on `emailVerified`.
  * The verification gate that protects `/home` and `/account/settings`
- * (`packages/auth/src/auth.ts` `emailVerification` block, where
+ * (`packages/core/src/auth/index.ts` `emailVerification` block, where
  * `sendOnSignUp: true` and `sendOnSignIn: true` are both set
  * explicitly) is unchanged; the
  * device page is not a protected prefix.
@@ -81,7 +80,7 @@ export default async function Page({
 	// "Expired" panel and never hand a value to DeviceForm.
 	const userCode = parsed.success ? parsed.data : null
 
-	// Gate on session before rendering the form. `auth.api.getSession`
+	// Gate on session before rendering the form. `getServerSession`
 	// reads either the session cookie (from the web sign-in) or the
 	// Bearer header (which `bearer()` plugin enables) — the
 	// CLI's `fetchUserIdentity` uses the latter path; this
@@ -92,7 +91,7 @@ export default async function Page({
 	// unchanged. The redirect is server-side (not a client-side
 	// useEffect) so the Approve/Deny buttons never flash for a
 	// user who shouldn't see them.
-	const session = await auth.api.getSession({ headers: await headers() })
+	const session = await getServerSession()
 	if (!session?.user && userCode) {
 		const returnPath = `/device?user_code=${encodeURIComponent(userCode)}`
 		redirect(`/login?redirect=${encodeURIComponent(returnPath)}`)

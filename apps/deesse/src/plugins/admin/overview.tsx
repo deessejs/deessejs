@@ -1,15 +1,13 @@
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@deessejs/ui"
-
 export function AdminOverview() {
   return (
-    <Card className="max-w-2xl">
-      <CardHeader>
-        <CardTitle>Your admin dashboard is ready</CardTitle>
-        <CardDescription>Your workspace</CardDescription>
-      </CardHeader>
-      <CardContent className="text-sm leading-6 text-muted-foreground">
+    <section className="max-w-2xl rounded-lg border bg-card text-card-foreground">
+      <header className="grid gap-1 border-b p-6">
+        <h2 className="font-semibold">Your admin dashboard is ready</h2>
+        <p className="text-sm text-muted-foreground">Your workspace</p>
+      </header>
+      <div className="p-6 text-sm leading-6 text-muted-foreground">
         Pages configured by your application appear in this dashboard.
-      </CardContent>
-    </Card>
+      </div>
+    </section>
   )
 }

@@ -159,6 +159,8 @@ jobs:
       - name: Validate env
         run: pnpm env:check
       - run: pnpm turbo build --summarize
+      - name: Prove the packed framework in an isolated installed consumer
+        run: node apps/deesse/scripts/packed-consumer-check.mjs
 
   test-unit:
     name: Test (Unit)
@@ -334,7 +336,6 @@ jobs:
       - name: Build dependencies
         run: >-
           pnpm turbo build
-          --filter=@workspace/auth
           --filter=@workspace/api
           --filter=@workspace/database
           --filter=@deessejs/cli
@@ -353,9 +354,12 @@ jobs:
         # constraint tests run against this real PostgreSQL service.
         # The package's own suite is a no-op without a database, so the
         # unit job stays green.
-        run: pnpm turbo test --filter=@workspace/auth --filter=@workspace/api --filter=@workspace/database
+        run: pnpm turbo test --filter=@workspace/api --filter=@workspace/database
 
       - name: Run avatar HTTP E2E against MinIO
+        env:
+          API_TEST_DATABASE_DISPOSABLE: "true"
+          API_TEST_DATABASE_URL: postgresql://test:test@localhost:5432/test
         run: pnpm --filter @workspace/api test:e2e:avatar
 
       - name: Run template image reference lifecycle tests

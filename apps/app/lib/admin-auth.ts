@@ -1,7 +1,6 @@
 import "server-only"
 
 import { headers } from "next/headers"
-import { notFound, redirect } from "next/navigation"
 import { fetchAuthSession } from "@workspace/api/client/session"
 
 import { APP_URL } from "@/lib/app-config"
@@ -10,7 +9,7 @@ const STAGING_APP_ORIGIN = "https://staging-app.deessejs.com"
 
 type AdminSession = {
   session: { id: string }
-  user: { id: string; role: string | null }
+  user: { id: string; email: string; role: string | null }
 }
 
 function isAdminSession(value: unknown): value is AdminSession {
@@ -33,10 +32,11 @@ function isAdminSessionDetails(value: unknown): value is { id: string } {
 
 function isAdminUser(
   value: unknown
-): value is { id: string; role: string | null } {
+): value is { id: string; email: string; role: string | null } {
   if (typeof value !== "object" || value === null) return false
-  if (!("id" in value) || !("role" in value)) return false
+  if (!("id" in value) || !("email" in value) || !("role" in value)) return false
   if (typeof value.id !== "string") return false
+  if (typeof value.email !== "string") return false
   return typeof value.role === "string" || value.role === null
 }
 
@@ -146,8 +146,10 @@ function resolveAppOrigin(requestHeaders: Headers): URL {
   }
 }
 
-async function getCurrentSession(): Promise<AdminSession | null> {
-  const requestHeaders = await headers()
+export async function getServerSession(
+  forwardedHeaders?: Headers,
+): Promise<AdminSession | null> {
+  const requestHeaders = forwardedHeaders ?? await headers()
   const origin = resolveAppOrigin(requestHeaders)
   const response = await fetchAuthSession(
     origin,
@@ -166,60 +168,22 @@ async function getCurrentSession(): Promise<AdminSession | null> {
 }
 
 /**
+ * The product's global administrator policy: the exact role `admin`.
+ * Multi-role values such as `user,admin` do not grant administration. The
+ * Admin page, the Admin-only UI and the Blog API apply the same rule.
+ */
+export function isAdministrator(user: { role?: unknown }): boolean {
+  return user.role === "admin"
+}
+
+/**
  * Read the current global administrator from the trusted server session.
  * Returns null for anonymous users and authenticated non-admins.
  */
 export async function getCurrentAdmin(): Promise<{ userId: string } | null> {
-  const currentUser = await getCurrentSession()
+  const currentUser = await getServerSession()
 
-  if (currentUser?.user.role !== "admin") return null
+  if (!currentUser || !isAdministrator(currentUser.user)) return null
 
   return { userId: currentUser.user.id }
-}
-
-/**
- * Server-only guard for the `/admin/*` route area.
- *
- * Implements RFC "DeesseJS Administration Routes — V1" §6.1.
- *
- * Flow:
- *   1. Resolve the current session through the app's HTTP API endpoint,
- *      forwarding only the request cookie and opting out of fetch caching.
- *   2. Missing or expired session → `redirect` to the existing sign-in
- *      route with a `redirect` query so the user returns to
- *      `/admin/home` after authenticating. The post-login wiring that
- *      consumes this query is added in the same PR; until it lands,
- *      the parameter is ignored and the user lands on `/home` (the
- *      existing behaviour), which is the safe fallback.
- *   3. Authenticated user whose global role is not exactly `"admin"`
- *      → `notFound()`. The role check uses strict equality; the admin
- *      plugin's `role` column is a string (or comma-separated string
- *      for multi-role), but V1 only ever writes a single value, and
- *      substring / comma-split checks would be wrong: `"superadmin"`
- *      is not `"admin"`, and `"admin,user"` is two roles, not one.
- *   4. Otherwise return the actor's user id. The caller is responsible
- *      for re-reading the current role from the database if it needs
- *      to act on data — this helper authorizes the *route*, not the
- *      *action* (see RFC §6.3 for the action-level invariant that
- *      future Server Actions / Route Handlers must enforce).
- *
- * The current Better Auth install does not enable cookie caching or
- * any secondary session storage, so the API's `/get-session` endpoint
- * reads the session joined to the current user from the database. The
- * role returned here is live for this render, not a snapshot. If cookie
- * caching is introduced, this helper must re-read `user.role` from the
- * database rather than trusting a cached session payload.
- */
-export async function requireAdmin(): Promise<{ userId: string }> {
-  const result = await getCurrentSession()
-
-  if (!isAdminSession(result)) {
-    redirect("/login?redirect=%2Fadmin%2Fhome")
-  }
-
-  if (result.user.role !== "admin") {
-    notFound()
-  }
-
-  return { userId: result.user.id }
 }

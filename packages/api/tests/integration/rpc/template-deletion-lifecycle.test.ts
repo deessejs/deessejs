@@ -5,9 +5,10 @@
 import { createHmac, randomUUID } from "node:crypto"
 import { eq, inArray } from "drizzle-orm"
 import { afterEach, describe, expect, inject, it } from "vitest"
-import { auth } from "@workspace/auth"
-import type { ObjectStorage } from "@workspace/storage"
+import { deesse } from "@workspace/deesse"
 import { db } from "@workspace/database"
+import type { ObjectStorage } from "@workspace/storage"
+import { setManagedReleaseStorageForTests } from "@workspace/core/managed-releases/storage"
 import {
   member,
   organization,
@@ -17,8 +18,7 @@ import {
   templates,
   user,
 } from "@workspace/database/schema"
-import { setManagedReleaseStorageForTests } from "@workspace/core/managed-releases/storage"
-import { api } from "../../../src/index.js"
+import { apiHost as api } from "../../../src/host.js"
 
 const POSTGRES_READY = inject("postgres:ready") === true
 const SESSION_COOKIE_NAME = "better-auth.session_token"
@@ -38,7 +38,7 @@ const fakeStorage: ObjectStorage = {
 }
 const fakeReleaseStorage = { staging: fakeStorage, sealed: fakeStorage }
 
-const authSecret = async () => (await auth.$context).options.secret
+const authSecret = async () => (await deesse.auth.$context).options.secret
 
 async function actor(role: "user" | "admin" = "user") {
   const id = `template-delete-user-${randomUUID()}`
