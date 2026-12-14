@@ -18,7 +18,7 @@
   "types": "./dist/index.d.ts",
   "scripts": {
     "lint": "pnpm --dir ../../ exec oxlint --config .oxlintrc.json packages/email --deny-warnings",
-    "build": "tsc",
+    "build": "tsc && tsc-alias -p tsconfig.json",
     "test": "vitest",
     "test:run": "vitest run",
     "test:coverage": "vitest run --coverage",
@@ -33,6 +33,7 @@
     "resend": "catalog:"
   },
   "devDependencies": {
+    "tsc-alias": "catalog:",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
