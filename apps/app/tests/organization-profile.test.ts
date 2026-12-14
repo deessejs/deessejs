@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { organizationProfileSchema } from "../components/settings/organization-profile"
+import { organizationProfileSchema } from "../containers/settings/organization-profile"
 
 describe("organization profile form validation", () => {
   it("accepts a valid name and HTTPS logo URL", () => {

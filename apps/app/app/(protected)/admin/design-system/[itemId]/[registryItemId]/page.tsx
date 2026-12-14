@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation"
-import { DesignSystemEditor } from "@/components/admin/design-system/editor"
+import { DesignSystemEditor } from "@/containers/admin/design-system/editor"
 import { requireAdmin } from "@/lib/admin-auth"
 import { orpc } from "@/lib/orpc"
 

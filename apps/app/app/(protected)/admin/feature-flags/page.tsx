@@ -1,5 +1,5 @@
 import { requireAdmin } from "@/lib/admin-auth"
-import { ManagedDatabasesFlagControl } from "@/components/admin/managed-databases-flag-control"
+import { ManagedDatabasesFlagControl } from "@/containers/admin/managed-databases-flag-control"
 import {
   Card,
   CardContent,

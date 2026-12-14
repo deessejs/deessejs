@@ -1,6 +1,6 @@
 import { requireAdmin } from "@/lib/admin-auth"
 import { orpc } from "@/lib/orpc"
-import { AdminTemplatePublicationReviewActions } from "@/components/admin/templates/admin-template-publication-review-actions"
+import { AdminTemplatePublicationReviewActions } from "@/containers/admin/templates/admin-template-publication-review-actions"
 import { Badge } from "@workspace/ui/components/badge"
 import Link from "next/link"
 import { ExternalLinkIcon } from "lucide-react"

@@ -1,6 +1,5 @@
 export { AccountIdentityCard } from "./account-identity-card"
 export { DangerZone } from "./danger-zone"
 export { OrganizationMembershipsCard } from "./organization-memberships-card"
-export { ProfileHeaderCard } from "./profile-header-card"
 export { SettingsCard } from "./settings-card"
 export { SettingsPage } from "./settings-page"

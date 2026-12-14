@@ -12,16 +12,16 @@ import {
   DialogTitle,
 } from "@workspace/ui/components/dialog"
 import { useForm } from "@tanstack/react-form"
-import { TemplateFormFields, templateFormSchema } from "./template-form-fields"
+import { TemplateFormFields, templateFormSchema } from "@/components/admin/templates/template-form-fields"
 import type {
   EditableTemplate,
-} from "./template-form-fields"
+} from "@/components/admin/templates/template-form-fields"
 
 import {
   getDefaultValues, getFailureMessage, changeTemplateField,
   closeTemplateDialog, getSubmitLabel, getFieldError,
-} from "./create-template-dialog-helpers"
-import { saveTemplate } from "./save-template-action"
+} from "@/containers/admin/templates/create-template-dialog-helpers"
+import { saveTemplate } from "@/containers/admin/templates/save-template-action"
 
 export function CreateTemplateDialog({
   open,

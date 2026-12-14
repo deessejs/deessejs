@@ -1,7 +1,7 @@
 import { requireAdmin } from "@/lib/admin-auth"
 import { orpc } from "@/lib/orpc"
-import { AdminTemplateCreateButton } from "@/components/admin/templates/admin-template-editor"
-import { AdminTemplatesCatalog } from "@/components/admin/templates/admin-templates-catalog"
+import { AdminTemplateCreateButton } from "@/containers/admin/templates/admin-template-editor"
+import { AdminTemplatesCatalog } from "@/containers/admin/templates/admin-templates-catalog"
 
 export default async function Page() {
   await requireAdmin()

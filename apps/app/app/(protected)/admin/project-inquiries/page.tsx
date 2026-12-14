@@ -1,5 +1,5 @@
 import { requireAdmin } from "@/lib/admin-auth"
-import { AdminProjectInquiriesWorkspace } from "@/components/admin/project-inquiries/admin-project-inquiries-workspace"
+import { AdminProjectInquiriesWorkspace } from "@/containers/admin/project-inquiries/admin-project-inquiries-workspace"
 
 export default async function Page() {
   await requireAdmin()

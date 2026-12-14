@@ -9,7 +9,7 @@ import { Input } from "@workspace/ui/components/input"
 
 import { getInitials } from "@/lib/initials"
 import { useForm } from "@tanstack/react-form"
-import { ProfileAvatarControls } from "./profile-avatar-controls"
+import { ProfileAvatarControls } from "@/components/settings/profile-avatar-controls"
 
 const profileAvatarQueryOptions = () =>
   queryOptions({

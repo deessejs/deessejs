@@ -1,8 +1,5 @@
-import {
-	ProfileHeaderCard,
-	SettingsCard,
-	SettingsPage,
-} from "@/components/settings"
+import { SettingsCard, SettingsPage } from "@/components/settings"
+import { ProfileHeaderCard } from "@/containers/settings/profile-header-card"
 import { EmailFormContainer, PasswordFormContainer } from "@/containers/settings/account-forms"
 
 export default function ProfilePage() {

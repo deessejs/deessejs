@@ -1,4 +1,4 @@
-import { AdminPlaybookSignupsPage } from "@/components/admin/playbook-signups-page"
+import { AdminPlaybookSignupsPage } from "@/containers/admin/playbook-signups-page"
 import { requireAdmin } from "@/lib/admin-auth"
 
 export default async function Page() {

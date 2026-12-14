@@ -1,6 +1,6 @@
 import { requireAdmin } from "@/lib/admin-auth"
 import { orpc } from "@/lib/orpc"
-import { AdminBlockSubmissionReview } from "@/components/admin/blocks/admin-block-submission-review"
+import { AdminBlockSubmissionReview } from "@/containers/admin/blocks/admin-block-submission-review"
 
 export default async function Page() {
   await requireAdmin()

@@ -1,6 +1,6 @@
 import { ORPCError } from "@orpc/client"
 import { CATEGORY_SLUGS } from "@workspace/core/templates/labels"
-import type { EditableTemplate, TemplateFormValues } from "./template-form-fields"
+import type { EditableTemplate, TemplateFormValues } from "@/components/admin/templates/template-form-fields"
 import { switchTemplateSource } from "@/lib/template-source-form"
 
 const defaults: TemplateFormValues = {

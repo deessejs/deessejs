@@ -25,12 +25,12 @@ import {
 } from "@/lib/organization-billing-state"
 import { workspaceBillingSettingsPath } from "@/lib/workspace-paths"
 
-import type { BillingOrganization } from "./organization-billing-types"
+import type { BillingOrganization } from "@/components/settings/organization-billing-types"
 
 
-import { BillingDetails, BillingActions } from "./organization-billing-parts"
+import { BillingDetails, BillingActions } from "@/containers/settings/organization-billing-parts"
 
-import { ProSeatManager } from "./organization-pro-seat-manager"
+import { ProSeatManager } from "@/containers/settings/organization-pro-seat-manager"
 
 export function OrganizationBilling({
   organization,

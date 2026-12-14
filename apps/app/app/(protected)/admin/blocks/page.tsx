@@ -1,7 +1,7 @@
 import { requireAdmin } from "@/lib/admin-auth"
 import { orpc } from "@/lib/orpc"
 import { AdminOfficialBlocksCatalog } from "@/components/admin/blocks/admin-official-blocks-catalog"
-import { AdminOfficialBlockCreateButton } from "@/components/admin/blocks/admin-official-block-create-button"
+import { AdminOfficialBlockCreateButton } from "@/containers/admin/blocks/admin-official-block-create-button"
 import { Badge } from "@workspace/ui/components/badge"
 import {
   Card,

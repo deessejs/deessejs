@@ -3,7 +3,7 @@ import {
   SettingsPage,
 } from "@/components/settings"
 import { ConnectedAccountsListContainer } from "@/containers/settings/account-connections"
-import { AuthorizedOAuthClients } from "@/components/settings/authorized-oauth-clients"
+import { AuthorizedOAuthClients } from "@/containers/settings/authorized-oauth-clients"
 
 export default function ConnectionsPage() {
   return (

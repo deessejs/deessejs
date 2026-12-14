@@ -3,7 +3,7 @@
 import { useState } from "react"
 import { Button } from "@workspace/ui/components/button"
 import { PlusIcon } from "lucide-react"
-import { CreateTemplateDialog } from "./create-template-dialog"
+import { CreateTemplateDialog } from "@/containers/admin/templates/create-template-dialog"
 
 export function AdminTemplateCreateButton({ label }: { label: string }) {
   const [open, setOpen] = useState(false)

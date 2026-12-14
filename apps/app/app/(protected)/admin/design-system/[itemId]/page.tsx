@@ -1,8 +1,8 @@
 import { notFound } from "next/navigation"
 import { requireAdmin } from "@/lib/admin-auth"
 import { orpc } from "@/lib/orpc"
-import { DesignSystemEditor } from "@/components/admin/design-system/editor"
-import { RegistryListPage } from "@/components/admin/design-system/registry-list-page"
+import { DesignSystemEditor } from "@/containers/admin/design-system/editor"
+import { RegistryListPage } from "@/containers/admin/design-system/registry-list-page"
 
 async function getDesignSystemItem(itemId: string) {
   try {

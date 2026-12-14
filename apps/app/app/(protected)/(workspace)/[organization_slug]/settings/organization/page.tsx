@@ -8,8 +8,8 @@ import {
 
 import { readWorkspaceOrganization } from "@/lib/workspace-organization"
 import { orpc } from "@/lib/orpc"
-import { GitHubAppIntegration } from "@/components/settings/github-app-integration"
-import { OrganizationProfile } from "@/components/settings/organization-profile"
+import { GitHubAppIntegration } from "@/containers/settings/github-app-integration"
+import { OrganizationProfile } from "@/containers/settings/organization-profile"
 
 /**
  * The organization's general page.
