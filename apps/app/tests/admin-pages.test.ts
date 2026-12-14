@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest"
 import { AdminPage } from "deesse/plugins/admin/next"
 import { matchAdminPage } from "deesse/plugins/admin"
 import Page from "../app/(protected)/admin/[[...adminPath]]/page"
+import { AdminLayout } from "@/components/admin/admin-layout"
 import { adminPages } from "../lib/admin-pages"
 import { getServerSession, isAdministrator } from "../lib/admin-auth"
 
@@ -71,6 +72,14 @@ describe("product Admin page wiring", () => {
     expect(element.props.isAdmin({ role: "admin" })).toBe(true)
     expect(element.props.isAdmin({ role: "user,admin" })).toBe(false)
     expect(element.props.isAdmin({ role: "user" })).toBe(false)
+  })
+
+  it("renders the account menu with sign-out in the admin sidebar", async () => {
+    const element = await Page({ params: Promise.resolve({ adminPath: ["home"] }) })
+    const layout = element.props.renderLayout({ children: null })
+
+    expect(layout.type).toBe(AdminLayout)
+    expect(layout.props.account.type.name).toBe("AccountNavUser")
   })
 
   it("redirects anonymous visitors to sign-in and answers forbidden users with not-found", async () => {

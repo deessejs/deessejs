@@ -10,7 +10,7 @@ import { AdminSidebar } from "@/components/sidebars/admin-sidebar"
 
 /**
  * Layout for the `/admin/*` route area (RFC: "DeesseJS Administration
- * Routes — V1" §6.2).
+ * Routes: V1" §6.2).
  *
  * Admin is a sibling of the workspace under `(protected)` and owns a
  * dedicated sidebar because workspace navigation is organization-specific.
@@ -21,13 +21,15 @@ import { AdminSidebar } from "@/components/sidebars/admin-sidebar"
 export function AdminLayout({
   children,
   defaultOpen,
+  account,
 }: {
   children: ReactNode
   defaultOpen: boolean
+  account: ReactNode
 }) {
   return (
     <SidebarProvider defaultOpen={defaultOpen}>
-      <AdminSidebar account={null} />
+      <AdminSidebar account={account} />
       <SidebarInset>
         <AppHeader leading={<SidebarTrigger />} />
         <main className="flex-1 p-6">{children}</main>
