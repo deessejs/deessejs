@@ -4,6 +4,10 @@ import type { CoreClient } from "@workspace/core/client"
 import { MyOrganizationsListResponseV1 } from "@workspace/contracts/v1"
 import { hasManagingRole } from "@workspace/core/auth/organization/roles"
 import {
+  createOrganizationAccessDeniedError,
+  createOrganizationEmailVerificationRequiredError,
+} from "@workspace/core/errors"
+import {
   assertOrganizationName,
   slugifyOrganizationName,
 } from "@workspace/core/auth/organization/policy"
@@ -109,7 +113,7 @@ const resolveForCaller = async (
     }
   },
   slug: string,
-  accessDenied: () => ORPCError<"ORGANIZATION_ACCESS_DENIED", unknown>
+  accessDenied: () => unknown
 ) => {
   const org = await options.context.core.organization.findForMember({
     userId: options.context.user.id,
@@ -134,7 +138,7 @@ export const bySlug = base
     const org = await resolveForCaller(
       options,
       input.slug,
-      options.errors.ORGANIZATION_ACCESS_DENIED
+      createOrganizationAccessDeniedError
     )
     return options.next({
       context: { ...options.context, organization: org },
@@ -161,10 +165,10 @@ export const settings = base
     const org = await resolveForCaller(
       options,
       input.slug,
-      options.errors.ORGANIZATION_ACCESS_DENIED
+      createOrganizationAccessDeniedError
     )
     if (!hasManagingRole(org.role)) {
-      throw options.errors.ORGANIZATION_ACCESS_DENIED()
+      throw createOrganizationAccessDeniedError()
     }
     return options.next({
       context: { ...options.context, organization: org },
@@ -182,7 +186,7 @@ export const proEntitlement = base
     const org = await resolveForCaller(
       options,
       input.slug,
-      options.errors.ORGANIZATION_ACCESS_DENIED
+      createOrganizationAccessDeniedError
     )
     return options.next({
       context: { ...options.context, organization: org },
@@ -205,10 +209,10 @@ export const proSeatAssignments = base
     const org = await resolveForCaller(
       options,
       input.slug,
-      options.errors.ORGANIZATION_ACCESS_DENIED
+      createOrganizationAccessDeniedError
     )
     if (!hasManagingRole(org.role)) {
-      throw options.errors.ORGANIZATION_ACCESS_DENIED()
+      throw createOrganizationAccessDeniedError()
     }
     return options.next({ context: { ...options.context, organization: org } })
   })
@@ -232,10 +236,10 @@ export const setProSeatAssignment = base
     const org = await resolveForCaller(
       options,
       input.slug,
-      options.errors.ORGANIZATION_ACCESS_DENIED
+      createOrganizationAccessDeniedError
     )
     if (!hasManagingRole(org.role)) {
-      throw options.errors.ORGANIZATION_ACCESS_DENIED()
+      throw createOrganizationAccessDeniedError()
     }
     return options.next({ context: { ...options.context, organization: org } })
   })
@@ -258,10 +262,10 @@ export const pendingInvitations = base
     const org = await resolveForCaller(
       options,
       input.slug,
-      options.errors.ORGANIZATION_ACCESS_DENIED
+      createOrganizationAccessDeniedError
     )
     if (!hasManagingRole(org.role)) {
-      throw options.errors.ORGANIZATION_ACCESS_DENIED()
+      throw createOrganizationAccessDeniedError()
     }
     return options.next({
       context: { ...options.context, organization: org },
@@ -433,7 +437,7 @@ export const create = base
     // carries no code of ours and would be reported as a server
     // failure, which is the wrong shape for a refusal.
     if (options.context.user.emailVerified !== true) {
-      throw options.errors.ORGANIZATION_EMAIL_VERIFICATION_REQUIRED()
+      throw createOrganizationEmailVerificationRequiredError()
     }
 
     // The name has to be one the policy accepts. The policy's own

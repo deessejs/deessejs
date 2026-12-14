@@ -6,6 +6,7 @@ import type {
   ManagedDatabaseOperation,
   ManagedDatabaseResource,
 } from "@workspace/core/managed-databases"
+import { createProjectUnavailableToCallerError } from "@workspace/core/errors"
 import { base } from "../../base.js"
 import { authGuard } from "../../middleware/auth-middleware.js"
 
@@ -82,7 +83,9 @@ const databaseList = base
       userId: context.user.id,
       projectId: input.projectId,
     })
-    if (result.kind !== "listed") throw e.PROJECT_NOT_FOUND()
+    if (result.kind !== "listed") {
+      throw createProjectUnavailableToCallerError("Project not found.")
+    }
     return {
       databases: result.resources.map((row) => ({
         ...row,

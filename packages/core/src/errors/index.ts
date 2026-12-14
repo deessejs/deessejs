@@ -76,6 +76,19 @@ export const OrganizationAccessDeniedError: CoreErrorFactory<typeof organization
   inherits: OrganizationError,
   message: ({ failure }) => failure.safeMessage,
 })
+
+export const createOrganizationAccessDeniedError = () =>
+  OrganizationAccessDeniedError({
+    failure: createFailureDescriptor({
+      id: "organization.access-denied",
+      category: "forbidden",
+      safeMessage: "You cannot access this organization.",
+    }),
+    domain: "domain",
+    family: "organization",
+    code: "ORGANIZATION_ACCESS_DENIED",
+    declaredCode: "ORGANIZATION_ACCESS_DENIED",
+  })
 const organizationMemberNotFoundFields = organizationFields.extend({ code: z.literal("ORGANIZATION_MEMBER_NOT_FOUND") })
 export const OrganizationMemberNotFoundError: CoreErrorFactory<typeof organizationMemberNotFoundFields> = error({
   name: "OrganizationMemberNotFoundError",
@@ -104,6 +117,18 @@ export const OrganizationSlugReservedError: CoreErrorFactory<typeof organization
   inherits: OrganizationError,
   message: ({ failure }) => failure.safeMessage,
 })
+
+export const createOrganizationSlugReservedError = (slug: string) =>
+  OrganizationSlugReservedError({
+    failure: createFailureDescriptor({
+      id: "organization.slug-reserved",
+      category: "bad-request",
+      safeMessage: `Organization slug "${slug}" is reserved.`,
+    }),
+    domain: "domain",
+    family: "organization",
+    code: "ORGANIZATION_SLUG_RESERVED",
+  })
 const organizationEmailVerificationRequiredFields = organizationFields.extend({ code: z.literal("ORGANIZATION_EMAIL_VERIFICATION_REQUIRED") })
 export const OrganizationEmailVerificationRequiredError: CoreErrorFactory<typeof organizationEmailVerificationRequiredFields> = error({
   name: "OrganizationEmailVerificationRequiredError",
@@ -111,6 +136,19 @@ export const OrganizationEmailVerificationRequiredError: CoreErrorFactory<typeof
   inherits: OrganizationError,
   message: ({ failure }) => failure.safeMessage,
 })
+
+export const createOrganizationEmailVerificationRequiredError = () =>
+  OrganizationEmailVerificationRequiredError({
+    failure: createFailureDescriptor({
+      id: "organization.email-verification-required",
+      category: "forbidden",
+      safeMessage: "Verify your email before creating an organization.",
+    }),
+    domain: "domain",
+    family: "organization",
+    code: "ORGANIZATION_EMAIL_VERIFICATION_REQUIRED",
+    declaredCode: "ORGANIZATION_EMAIL_VERIFICATION_REQUIRED",
+  })
 
 const projectFields = domainFields.extend({ family: z.literal("project") })
 export const ProjectError: CoreErrorFactory<typeof projectFields> = error({
@@ -126,6 +164,19 @@ export const ProjectUnavailableToCallerError: CoreErrorFactory<typeof projectUna
   inherits: ProjectError,
   message: ({ failure }) => failure.safeMessage,
 })
+
+export const createProjectUnavailableToCallerError = (safeMessage: string) =>
+  ProjectUnavailableToCallerError({
+    failure: createFailureDescriptor({
+      id: "project.not-found",
+      category: "not-found",
+      safeMessage,
+    }),
+    domain: "domain",
+    family: "project",
+    code: "PROJECT_NOT_FOUND",
+    declaredCode: "PROJECT_NOT_FOUND",
+  })
 const projectManagerRequiredFields = projectFields.extend({ code: z.literal("PROJECT_MANAGER_REQUIRED") })
 export const ProjectManagerRequiredError: CoreErrorFactory<typeof projectManagerRequiredFields> = error({
   name: "ProjectManagerRequiredError",
@@ -133,6 +184,19 @@ export const ProjectManagerRequiredError: CoreErrorFactory<typeof projectManager
   inherits: ProjectError,
   message: ({ failure }) => failure.safeMessage,
 })
+
+export const createProjectManagerRequiredError = () =>
+  ProjectManagerRequiredError({
+    failure: createFailureDescriptor({
+      id: "project.manager-required",
+      category: "forbidden",
+      safeMessage: "An organization owner or admin is required to rename projects.",
+    }),
+    domain: "domain",
+    family: "project",
+    code: "PROJECT_MANAGER_REQUIRED",
+    declaredCode: "PROJECT_MANAGEMENT_REQUIRED",
+  })
 
 const templateFields = domainFields.extend({ family: z.literal("template") })
 export const TemplateError: CoreErrorFactory<typeof templateFields> = error({
@@ -148,6 +212,18 @@ export const TemplateNotFoundError: CoreErrorFactory<typeof templateNotFoundFiel
   inherits: TemplateError,
   message: ({ failure }) => failure.safeMessage,
 })
+
+export const createTemplateNotFoundError = () =>
+  TemplateNotFoundError({
+    failure: createFailureDescriptor({
+      id: "template.not-found",
+      category: "not-found",
+      safeMessage: "",
+    }),
+    domain: "domain",
+    family: "template",
+    code: "TEMPLATE_NOT_FOUND",
+  })
 const templateSourceInvalidFields = templateFields.extend({ code: z.literal("TEMPLATE_SOURCE_INVALID") })
 export const TemplateSourceInvalidError: CoreErrorFactory<typeof templateSourceInvalidFields> = error({
   name: "TemplateSourceInvalidError",
@@ -155,6 +231,22 @@ export const TemplateSourceInvalidError: CoreErrorFactory<typeof templateSourceI
   inherits: TemplateError,
   message: ({ failure }) => failure.safeMessage,
 })
+
+export const createTemplateSourceInvalidError = (input: {
+  declaredCode: string
+  safeMessage: string
+}) =>
+  TemplateSourceInvalidError({
+    failure: createFailureDescriptor({
+      id: "template.source-invalid",
+      category: "bad-request",
+      safeMessage: input.safeMessage,
+    }),
+    domain: "domain",
+    family: "template",
+    code: "TEMPLATE_SOURCE_INVALID",
+    declaredCode: input.declaredCode,
+  })
 const templateSlugInvalidFields = templateFields.extend({ code: z.literal("TEMPLATE_SLUG_INVALID") })
 export const TemplateSlugInvalidError: CoreErrorFactory<typeof templateSlugInvalidFields> = error({
   name: "TemplateSlugInvalidError",
@@ -162,6 +254,22 @@ export const TemplateSlugInvalidError: CoreErrorFactory<typeof templateSlugInval
   inherits: TemplateError,
   message: ({ failure }) => failure.safeMessage,
 })
+
+export const createTemplateSlugInvalidError = (input: {
+  declaredCode: string
+  safeMessage: string
+}) =>
+  TemplateSlugInvalidError({
+    failure: createFailureDescriptor({
+      id: "template.slug-invalid",
+      category: "bad-request",
+      safeMessage: input.safeMessage,
+    }),
+    domain: "domain",
+    family: "template",
+    code: "TEMPLATE_SLUG_INVALID",
+    declaredCode: input.declaredCode,
+  })
 const templateDescriptorInvalidFields = templateFields.extend({ code: z.literal("TEMPLATE_DESCRIPTOR_INVALID") })
 export const TemplateDescriptorInvalidError: CoreErrorFactory<typeof templateDescriptorInvalidFields> = error({
   name: "TemplateDescriptorInvalidError",
@@ -169,6 +277,22 @@ export const TemplateDescriptorInvalidError: CoreErrorFactory<typeof templateDes
   inherits: TemplateError,
   message: ({ failure }) => failure.safeMessage,
 })
+
+export const createTemplateDescriptorInvalidError = (input: {
+  declaredCode: string
+  safeMessage: string
+}) =>
+  TemplateDescriptorInvalidError({
+    failure: createFailureDescriptor({
+      id: "template.descriptor-invalid",
+      category: "bad-request",
+      safeMessage: input.safeMessage,
+    }),
+    domain: "domain",
+    family: "template",
+    code: "TEMPLATE_DESCRIPTOR_INVALID",
+    declaredCode: input.declaredCode,
+  })
 
 const designSystemFields = domainFields.extend({ family: z.literal("design-system") })
 export const DesignSystemError: CoreErrorFactory<typeof designSystemFields> = error({
@@ -295,12 +419,14 @@ export const OrganizationProvisioningError: CoreErrorFactory<typeof organization
   message: ({ failure }) => failure.safeMessage,
 })
 
-export const createOrganizationSlugInvalidError = () =>
+export const createOrganizationSlugInvalidError = (
+  safeMessage = "That organization slug cannot be used."
+) =>
   OrganizationProvisioningError({
     failure: createFailureDescriptor({
       id: "organization.slug-invalid",
       category: "bad-request",
-      safeMessage: "That organization slug cannot be used.",
+      safeMessage,
     }),
     domain: "domain",
     family: "organization",
@@ -439,6 +565,30 @@ export const ManagedDatabaseRestoreClaimLostError: CoreErrorFactory<typeof manag
   inherits: ManagedDatabaseRecoveryError,
   message: ({ failure }) => failure.safeMessage,
 })
+
+export const createManagedDatabaseRecoveryRequiresReconciliationError = () =>
+  ManagedDatabaseRecoveryRequiresReconciliationError({
+    failure: createFailureDescriptor({
+      id: "managed-database-recovery.requires-reconciliation",
+      category: "precondition",
+      safeMessage: "The existing Neon project requires manual reconciliation.",
+    }),
+    domain: "domain",
+    family: "managed-database-recovery",
+    code: "RECOVERY_REQUIRES_RECONCILIATION",
+  })
+
+export const createManagedDatabaseRestoreClaimLostError = () =>
+  ManagedDatabaseRestoreClaimLostError({
+    failure: createFailureDescriptor({
+      id: "managed-database-recovery.restore-claim-lost",
+      category: "conflict",
+      safeMessage: "The restore claim is no longer current.",
+    }),
+    domain: "domain",
+    family: "managed-database-recovery",
+    code: "RESTORE_CLAIM_LOST",
+  })
 
 const databaseFields = dependencyFields.extend({ family: z.literal("database") })
 export const DatabaseError: CoreErrorFactory<typeof databaseFields> = error({

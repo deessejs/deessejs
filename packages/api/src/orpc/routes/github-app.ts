@@ -4,6 +4,11 @@ import { hasManagingRole } from "@workspace/core/auth/organization/roles"
 import { ProjectDisplayNameUpdateV1 } from "@workspace/contracts/v1"
 import { serverEnv } from "@workspace/env/server"
 import type { CoreClient } from "@workspace/core/client"
+import {
+  createOrganizationAccessDeniedError,
+  createProjectManagerRequiredError,
+  createProjectUnavailableToCallerError,
+} from "@workspace/core/errors"
 import { is } from "@deessejs/errors"
 import {
   GitHubRepositoryRequestFailedError,
@@ -102,7 +107,7 @@ export const status = base
       context.user.id,
       input.slug
     )
-    if (!organization) throw errors.ORGANIZATION_ACCESS_DENIED()
+    if (!organization) throw createOrganizationAccessDeniedError()
 
     const [installation, linkedAccount] = await Promise.all([
       context.core.githubApp.getGitHubAppInstallation(organization.id),
@@ -144,7 +149,7 @@ const listRepositories = base
       input.slug
     )
     if (!organization || !hasManagingRole(organization.role)) {
-      throw errors.ORGANIZATION_ACCESS_DENIED()
+      throw createOrganizationAccessDeniedError()
     }
 
     const installation = await context.core.githubApp.getGitHubInstallationId(
@@ -258,7 +263,7 @@ const inspectConfiguration = base
       input.slug
     )
     if (!organization || !hasManagingRole(organization.role)) {
-      throw errors.ORGANIZATION_ACCESS_DENIED()
+      throw createOrganizationAccessDeniedError()
     }
 
     const installation = await context.core.githubApp.getGitHubInstallationId(
@@ -341,7 +346,7 @@ const listProjects = base
       context.user.id,
       input.slug
     )
-    if (!organization) throw errors.ORGANIZATION_ACCESS_DENIED()
+    if (!organization) throw createOrganizationAccessDeniedError()
 
     const projects = await context.core.githubApp.getGitHubProjects(organization.id)
 
@@ -398,14 +403,18 @@ const getProject = base
       context.user.id,
       input.slug
     )
-    if (!organization) throw errors.ORGANIZATION_ACCESS_DENIED()
+    if (!organization) throw createOrganizationAccessDeniedError()
 
     const project = await context.core.githubApp.getGitHubProject({
       projectId: input.projectId,
       organizationId: organization.id,
     })
 
-    if (!project) throw errors.PROJECT_NOT_FOUND()
+    if (!project) {
+      throw createProjectUnavailableToCallerError(
+        "This project was not found in this organization."
+      )
+    }
 
     const check = await context.core.githubApp.getLatestGitHubProjectCheck(
       project.id
@@ -454,9 +463,9 @@ const updateProjectDisplayName = base
       context.user.id,
       input.slug
     )
-    if (!organization) throw errors.ORGANIZATION_ACCESS_DENIED()
+    if (!organization) throw createOrganizationAccessDeniedError()
     if (!hasManagingRole(organization.role)) {
-      throw errors.PROJECT_MANAGEMENT_REQUIRED()
+      throw createProjectManagerRequiredError()
     }
 
     const displayName = input.displayName?.trim() || null
@@ -465,7 +474,11 @@ const updateProjectDisplayName = base
       organizationId: organization.id,
       displayName,
     })
-    if (!updated) throw errors.PROJECT_NOT_FOUND()
+    if (!updated) {
+      throw createProjectUnavailableToCallerError(
+        "This project was not found in this organization."
+      )
+    }
 
     return { success: true as const, displayName }
   })
@@ -488,7 +501,7 @@ const importProject = base
       input.slug
     )
     if (!organization || !hasManagingRole(organization.role)) {
-      throw errors.ORGANIZATION_ACCESS_DENIED()
+      throw createOrganizationAccessDeniedError()
     }
 
     const installation = await context.core.githubApp.getGitHubInstallationId(
@@ -592,7 +605,7 @@ export const disconnect = base
       input.slug
     )
     if (!organization || !hasManagingRole(organization.role)) {
-      throw errors.ORGANIZATION_ACCESS_DENIED()
+      throw createOrganizationAccessDeniedError()
     }
 
     await context.core.githubApp.disconnectGitHubAppInstallation(

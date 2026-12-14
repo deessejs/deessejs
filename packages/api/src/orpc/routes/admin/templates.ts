@@ -8,6 +8,7 @@ import { serverEnv } from "@workspace/env/server"
 import { getAvatarStorage } from "@workspace/core/avatars/storage"
 import { githubTemplateRepositoryProvider } from "@workspace/core/integrations/github"
 import { createGitHubTemplateSourceAdapter } from "@workspace/registry/v1"
+import { createTemplateSourceInvalidError } from "@workspace/core/errors"
 
 const adminTemplate = z.object({
   id: z.string().uuid(),
@@ -132,7 +133,12 @@ export const create = adminProcedure
       })
       if (created.kind === "forbidden") throw new ORPCError("FORBIDDEN")
       if (created.kind === "conflict") throw errors.TEMPLATE_SLUG_CONFLICT()
-      if (created.kind === "invalid-source") throw errors.TEMPLATE_GITHUB_SOURCE_INVALID()
+      if (created.kind === "invalid-source") {
+        throw createTemplateSourceInvalidError({
+          declaredCode: "TEMPLATE_GITHUB_SOURCE_INVALID",
+          safeMessage: "Use a URL to a public GitHub repository.",
+        })
+      }
       if (created.kind === "fetch-failed") throw errors.TEMPLATE_GITHUB_FETCH_FAILED()
       return created.row
     } catch (error) {

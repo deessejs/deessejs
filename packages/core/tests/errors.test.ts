@@ -12,13 +12,24 @@ import {
   createManagedReleaseArchiveInvalidError,
   createManagedReleaseUploadExpiredError,
   createManagedReleaseVersionNotNewerError,
+  createManagedDatabaseRecoveryRequiresReconciliationError,
+  createManagedDatabaseRestoreClaimLostError,
   DeesseError,
+  createOrganizationAccessDeniedError,
+  createOrganizationEmailVerificationRequiredError,
   DesignSystemAccessDeniedError,
   DesignSystemError,
   DependencyError,
   createOrganizationCreateFailedError,
   createOrganizationCreateInProgressError,
   createOrganizationSlugInvalidError,
+  createOrganizationSlugReservedError,
+  createProjectManagerRequiredError,
+  createProjectUnavailableToCallerError,
+  createTemplateDescriptorInvalidError,
+  createTemplateNotFoundError,
+  createTemplateSlugInvalidError,
+  createTemplateSourceInvalidError,
   DomainError,
   DatabaseConstraintConflictError,
   DatabaseConstraintViolationError,
@@ -31,6 +42,15 @@ import {
   OrganizationProSeatCapacityExceededError,
   OrganizationProSeatRequiredError,
   OrganizationProvisioningError,
+  OrganizationSlugReservedError,
+  ProjectManagerRequiredError,
+  ProjectUnavailableToCallerError,
+  TemplateDescriptorInvalidError,
+  TemplateNotFoundError,
+  TemplateSlugInvalidError,
+  TemplateSourceInvalidError,
+  ManagedDatabaseRecoveryRequiresReconciliationError,
+  ManagedDatabaseRestoreClaimLostError,
   StorageOperationFailedError,
 } from "../src/errors/index.js"
 import { DesignSystemUseCaseError } from "../src/design-system/use-cases.js"
@@ -96,6 +116,106 @@ describe("Core business errors", () => {
       expect(error.fields.failure.safeMessage).toBe(message)
       expect(error.message).toBe(message)
     }
+  })
+
+  it("keeps organization policy failures typed with the existing declared projection", () => {
+    const cases = [
+      [
+        createOrganizationAccessDeniedError(),
+        "ORGANIZATION_ACCESS_DENIED",
+        "You cannot access this organization.",
+      ],
+      [
+        createOrganizationEmailVerificationRequiredError(),
+        "ORGANIZATION_EMAIL_VERIFICATION_REQUIRED",
+        "Verify your email before creating an organization.",
+      ],
+      [
+        createOrganizationSlugInvalidError(),
+        "ORGANIZATION_SLUG_INVALID",
+        "That organization slug cannot be used.",
+      ],
+    ] as const
+
+    for (const [error, code, message] of cases) {
+      expect(error.fields.code).toBe(code)
+      expect(error.fields.declaredCode).toBe(code)
+      expect(error.fields.failure.safeMessage).toBe(message)
+    }
+
+    const reserved = createOrganizationSlugReservedError("admin")
+    expect(is(reserved, OrganizationSlugReservedError)).toBe(true)
+    expect(reserved.fields.failure.safeMessage).toBe(
+      'Organization slug "admin" is reserved.'
+    )
+  })
+
+  it("retains project and template leaf classifications and route declarations", () => {
+    const projectNotFound = createProjectUnavailableToCallerError(
+      "This project was not found in this organization."
+    )
+    expect(is(projectNotFound, ProjectUnavailableToCallerError)).toBe(true)
+    expect(projectNotFound.fields.declaredCode).toBe("PROJECT_NOT_FOUND")
+    expect(projectNotFound.fields.failure.safeMessage).toBe(
+      "This project was not found in this organization."
+    )
+
+    const projectManager = createProjectManagerRequiredError()
+    expect(is(projectManager, ProjectManagerRequiredError)).toBe(true)
+    expect(projectManager.fields.declaredCode).toBe("PROJECT_MANAGEMENT_REQUIRED")
+
+    const templateNotFound = createTemplateNotFoundError()
+    expect(is(templateNotFound, TemplateNotFoundError)).toBe(true)
+    expect(templateNotFound.fields.failure.category).toBe("not-found")
+    expect(templateNotFound.fields.failure.safeMessage).toBe("")
+
+    const templateCases = [
+      [
+        createTemplateSourceInvalidError({
+          declaredCode: "TEMPLATE_GITHUB_SOURCE_INVALID",
+          safeMessage: "Use a URL to a public GitHub repository.",
+        }),
+        TemplateSourceInvalidError,
+        "TEMPLATE_SOURCE_INVALID",
+        "TEMPLATE_GITHUB_SOURCE_INVALID",
+      ],
+      [
+        createTemplateSlugInvalidError({
+          declaredCode: "TEMPLATE_SLUG_INVALID",
+          safeMessage: "Use a lowercase template slug with letters, numbers, and hyphens.",
+        }),
+        TemplateSlugInvalidError,
+        "TEMPLATE_SLUG_INVALID",
+        "TEMPLATE_SLUG_INVALID",
+      ],
+      [
+        createTemplateDescriptorInvalidError({
+          declaredCode: "TEMPLATE_DESCRIPTOR_INVALID",
+          safeMessage: 'The selected commit must contain an installable "deesse-template.json" descriptor.',
+        }),
+        TemplateDescriptorInvalidError,
+        "TEMPLATE_DESCRIPTOR_INVALID",
+        "TEMPLATE_DESCRIPTOR_INVALID",
+      ],
+    ] as const
+
+    for (const [error, factory, code, declaredCode] of templateCases) {
+      expect(is(error, factory)).toBe(true)
+      expect(error.fields.code).toBe(code)
+      expect(error.fields.declaredCode).toBe(declaredCode)
+    }
+  })
+
+  it("classifies managed database recovery decisions without defining a wire projection", () => {
+    const reconciliation = createManagedDatabaseRecoveryRequiresReconciliationError()
+    expect(is(reconciliation, ManagedDatabaseRecoveryRequiresReconciliationError)).toBe(true)
+    expect(reconciliation.fields).not.toHaveProperty("declaredCode")
+    expect(reconciliation.fields.failure.category).toBe("precondition")
+
+    const claimLost = createManagedDatabaseRestoreClaimLostError()
+    expect(is(claimLost, ManagedDatabaseRestoreClaimLostError)).toBe(true)
+    expect(claimLost.fields).not.toHaveProperty("declaredCode")
+    expect(claimLost.fields.failure.category).toBe("conflict")
   })
 
   it("matches a leaf through its domain and family parents", () => {
