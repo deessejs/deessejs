@@ -146,6 +146,13 @@ function pathFromBaseURL(baseURL: BetterAuthOptions["baseURL"]): string | undefi
   return baseURLPathname(configuredURL)
 }
 
+const PUBLIC_ORIGIN_ENVIRONMENT_VARIABLE = "DEESSE_PUBLIC_ORIGIN"
+
+/** Reads the server-side public origin. An empty value counts as unset. The origin is validated by resolveDeesseIssuer, never inferred from a request. */
+function publicOriginFromEnvironment(): string | undefined {
+  return process.env[PUBLIC_ORIGIN_ENVIRONMENT_VARIABLE] || undefined
+}
+
 function mcpAuthPlugins(
   configuration: RuntimeOptions["auth"]["mcp"],
   hasJwtIssuer: boolean,
@@ -160,7 +167,7 @@ function mcpAuthPlugins(
     throw new Error("MCP auth requires a CIMD metadata resource fetcher")
   }
   if (!hasJwtIssuer) {
-    throw new Error("MCP auth requires auth.jwt and either a configured publicOrigin or an explicit jwt.issuer")
+    throw new Error(`MCP auth requires auth.jwt and either publicOrigin, ${PUBLIC_ORIGIN_ENVIRONMENT_VARIABLE}, or an explicit jwt.issuer`)
   }
 
   return [mcp(options), cimd(cimdOptions)]
@@ -278,11 +285,13 @@ export function createRuntime<
   const TPlugins extends readonly AnyPlugin[],
 >(options: RuntimeOptions<TDatabase, TAuth, TApi, TPlugins>): DeesseInstance<TDatabase, TAuth, TApi, TPlugins> {
   const paths = resolveDeessePaths(options.paths)
-  const configuredIssuer = options.publicOrigin
-    ? resolveDeesseIssuer(options.publicOrigin, paths.auth)
-    : undefined
+  const publicOrigin = options.publicOrigin || publicOriginFromEnvironment()
+  const configuredIssuer = publicOrigin ? resolveDeesseIssuer(publicOrigin, paths.auth) : undefined
   const explicitIssuer = options.auth.jwt?.issuer
   const issuer = configuredIssuer ?? (explicitIssuer === undefined ? undefined : validateExplicitIssuer(explicitIssuer))
+  if (issuer === undefined && options.auth.jwt) {
+    throw new Error(`Deesse JWT requires a public origin: set publicOrigin, set ${PUBLIC_ORIGIN_ENVIRONMENT_VARIABLE}, or set an explicit jwt.issuer`)
+  }
   assertAuthPath(options.auth, paths.auth)
   const plugins = orderedPlugins((options.plugins ?? []) as readonly RuntimePlugin[])
   const parsedPlugins = plugins.map((item) => ({ item, args: parsePluginArgs(item) }))

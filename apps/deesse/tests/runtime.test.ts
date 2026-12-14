@@ -5,7 +5,7 @@ import { os, type RouterClient } from "@orpc/server"
 import { username } from "better-auth/plugins"
 import { Hono } from "hono"
 import { z } from "zod"
-import { describe, expect, it, vi } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 import { createDeesse, plugin } from "../src/index.js"
 import { admin as deesseAdmin } from "../src/plugins/admin/index.js"
 import { createClient, deesseServer } from "../src/react.js"
@@ -420,7 +420,7 @@ describe("Deesse runtime composition", () => {
           cimd: { fetchClientMetadataResource: async () => new Response("{}") },
         },
       },
-    })).toThrow("MCP auth requires auth.jwt and either a configured publicOrigin or an explicit jwt.issuer")
+    })).toThrow("MCP auth requires auth.jwt and either publicOrigin, DEESSE_PUBLIC_ORIGIN, or an explicit jwt.issuer")
   })
 
   it("serializes invalid oRPC input and keeps request users isolated", async () => {
@@ -672,5 +672,133 @@ describe("Deesse runtime composition", () => {
     await expect(response.text()).resolves.toBe("product RPC")
     expect(calls).toEqual(["POST /api/v1/rpc/organization/create"])
     expect(getSession).not.toHaveBeenCalled()
+  })
+})
+
+describe("Deesse public origin", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
+  const jwtPluginOptions = (runtime: { auth: { options: object } }) => {
+    const plugins = (runtime.auth.options as { plugins?: { id: string; options?: { jwt?: { issuer?: string } } }[] }).plugins ?? []
+    return plugins.find((plugin) => plugin.id === "jwt")?.options
+  }
+
+  it("derives the issuer from DEESSE_PUBLIC_ORIGIN when publicOrigin is omitted, and JWT uses the same value", () => {
+    vi.stubEnv("DEESSE_PUBLIC_ORIGIN", "https://api.example.test")
+    const database = {
+      database: { capabilities: { transactions: true as const } } as unknown as DeesseDatabaseService,
+      authAdapter: memoryAdapter({ user: [], session: [], account: [], verification: [], jwks: [] }),
+    } satisfies DatabaseAdapter
+    const runtime = createDeesse({
+      database,
+      auth: { secret: "deesse-env-origin-test-secret-long-enough", jwt: {} },
+    })
+
+    expect(runtime.issuer).toBe("https://api.example.test/api/auth")
+    expect(jwtPluginOptions(runtime)?.jwt?.issuer).toBe(runtime.issuer)
+  })
+
+  it("lets an explicit publicOrigin win over DEESSE_PUBLIC_ORIGIN", () => {
+    vi.stubEnv("DEESSE_PUBLIC_ORIGIN", "https://env.example.test")
+    const database = {
+      database: { capabilities: { transactions: true as const } } as unknown as DeesseDatabaseService,
+      authAdapter: memoryAdapter({ user: [], session: [], account: [], verification: [], jwks: [] }),
+    } satisfies DatabaseAdapter
+    const runtime = createDeesse({
+      database,
+      auth: { secret: "deesse-explicit-origin-test-secret-long-enough", jwt: {} },
+      publicOrigin: "https://explicit.example.test",
+    })
+
+    expect(runtime.issuer).toBe("https://explicit.example.test/api/auth")
+    expect(jwtPluginOptions(runtime)?.jwt?.issuer).toBe("https://explicit.example.test/api/auth")
+  })
+
+  it.each([
+    ["a path", "https://api.example.test/path", "must be an origin without credentials, path, query, or fragment"],
+    ["a query", "https://api.example.test?next=1", "must be an origin without credentials, path, query, or fragment"],
+    ["credentials", "https://user:secret@api.example.test", "must be an origin without credentials, path, query, or fragment"],
+    ["a non-HTTP scheme", "ftp://api.example.test", "must use HTTP or HTTPS"],
+  ])("rejects DEESSE_PUBLIC_ORIGIN with %s", (_label, value, message) => {
+    vi.stubEnv("DEESSE_PUBLIC_ORIGIN", value)
+    const database = {
+      database: { capabilities: { transactions: true as const } } as unknown as DeesseDatabaseService,
+      authAdapter: memoryAdapter({ user: [], session: [], account: [], verification: [] }),
+    } satisfies DatabaseAdapter
+
+    expect(() => createDeesse({
+      database,
+      auth: { secret: "deesse-invalid-env-origin-secret-long-enough", jwt: {} },
+    })).toThrow(message)
+  })
+
+  it("fails clearly when JWT is enabled and neither publicOrigin nor DEESSE_PUBLIC_ORIGIN is set", () => {
+    vi.stubEnv("DEESSE_PUBLIC_ORIGIN", "")
+    const database = {
+      database: { capabilities: { transactions: true as const } } as unknown as DeesseDatabaseService,
+      authAdapter: memoryAdapter({ user: [], session: [], account: [], verification: [] }),
+    } satisfies DatabaseAdapter
+
+    expect(() => createDeesse({
+      database,
+      auth: { secret: "deesse-missing-origin-secret-long-enough", jwt: {} },
+    })).toThrow("Deesse JWT requires a public origin: set publicOrigin, set DEESSE_PUBLIC_ORIGIN, or set an explicit jwt.issuer")
+  })
+
+  it("keeps an explicit jwt.issuer as a valid origin source without publicOrigin", () => {
+    const database = {
+      database: { capabilities: { transactions: true as const } } as unknown as DeesseDatabaseService,
+      authAdapter: memoryAdapter({ user: [], session: [], account: [], verification: [], jwks: [] }),
+    } satisfies DatabaseAdapter
+    const runtime = createDeesse({
+      database,
+      auth: { secret: "deesse-explicit-issuer-only-secret-long-enough", jwt: { issuer: "https://issuer.example.test/api/auth" } },
+    })
+
+    expect(runtime.issuer).toBe("https://issuer.example.test/api/auth")
+  })
+
+  it("leaves the no-auth composition unchanged when no origin is configured", () => {
+    const database = {
+      database: { capabilities: { transactions: true as const } } as unknown as DeesseDatabaseService,
+      authAdapter: memoryAdapter({ user: [], session: [], account: [], verification: [] }),
+    } satisfies DatabaseAdapter
+    const runtime = createDeesse({
+      database,
+      auth: { secret: "deesse-no-auth-origin-secret-long-enough" },
+    })
+
+    expect(runtime.issuer).toBeUndefined()
+  })
+
+  it("gives Better Auth, JWT and MCP one shared issuer", () => {
+    vi.stubEnv("DEESSE_PUBLIC_ORIGIN", "https://api.example.test")
+    const database = {
+      database: { capabilities: { transactions: true as const } } as unknown as DeesseDatabaseService,
+      authAdapter: memoryAdapter({ user: [], session: [], account: [], verification: [], jwks: [] }),
+    } satisfies DatabaseAdapter
+    const runtime = createDeesse({
+      database,
+      auth: {
+        secret: "deesse-shared-issuer-secret-long-enough",
+        jwt: {},
+        mcp: {
+          options: {
+            resource: "https://api.example.test/api/mcp",
+            loginPage: "/oauth/login",
+            consentPage: "/oauth/consent",
+          },
+          cimd: { fetchClientMetadataResource: async () => new Response("{}") },
+        },
+      },
+    })
+    const pluginIds = (runtime.auth.options as { plugins?: { id: string }[] }).plugins?.map(({ id }) => id) ?? []
+
+    expect(runtime.issuer).toBe("https://api.example.test/api/auth")
+    expect(runtime.auth.options.basePath).toBe("/api/auth")
+    expect(jwtPluginOptions(runtime)?.jwt?.issuer).toBe(runtime.issuer)
+    expect(pluginIds).toContain("mcp")
   })
 })
