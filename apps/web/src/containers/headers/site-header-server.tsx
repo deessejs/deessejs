@@ -16,8 +16,8 @@
 // escape hatch for server-only data inside an otherwise client
 // tree — server-resolved prop pattern.
 
-import { UserMenuServer } from "./user-menu-server"
-import { SiteHeader } from "./site-header"
+import { UserMenuServer } from "@/containers/headers/user-menu-server"
+import { SiteHeader } from "@/components/headers/site-header"
 
 export function SiteHeaderServer() {
   return (

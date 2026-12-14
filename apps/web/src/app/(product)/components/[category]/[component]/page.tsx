@@ -16,7 +16,7 @@ import {
 import {
   PublishedDesignSystemDetail,
   PublishedDesignSystemHeader,
-} from "@/components/catalog/published-design-system"
+} from "@/containers/catalog/published-design-system"
 
 export const dynamic = "force-dynamic"
 

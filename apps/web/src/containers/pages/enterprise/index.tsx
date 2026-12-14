@@ -26,19 +26,19 @@
  * The inquiry form and FAQ accordion are Client Components. The rest
  * of the page stays server rendered.
  */
-import { FAQSection } from "./faq-section"
-import { FinalCta } from "./final-cta"
-import { Hero } from "./hero"
-import { Inquiry } from "./inquiry"
-import { JsonLd } from "./json-ld"
-import { Personas } from "./personas"
-import { ProcessTimeline } from "./process-timeline"
-import { ProofPoints } from "./proof-points"
-import { TrustAndCompliance } from "./trust-and-compliance"
-import { EngagementModels } from "./engagement-models"
-import { Technology } from "./technology"
-import { EngineeringStandards } from "./engineering-standards"
-import { TemplateShowcase } from "./template-showcase"
+import { FAQSection } from "@/components/pages/enterprise/faq-section"
+import { FinalCta } from "@/components/pages/enterprise/final-cta"
+import { Hero } from "@/components/pages/enterprise/hero"
+import { Inquiry } from "@/components/pages/enterprise/inquiry"
+import { JsonLd } from "@/components/pages/enterprise/json-ld"
+import { Personas } from "@/components/pages/enterprise/personas"
+import { ProcessTimeline } from "@/components/pages/enterprise/process-timeline"
+import { ProofPoints } from "@/components/pages/enterprise/proof-points"
+import { TrustAndCompliance } from "@/components/pages/enterprise/trust-and-compliance"
+import { EngagementModels } from "@/components/pages/enterprise/engagement-models"
+import { Technology } from "@/components/pages/enterprise/technology"
+import { EngineeringStandards } from "@/components/pages/enterprise/engineering-standards"
+import { TemplateShowcase } from "@/containers/pages/enterprise/template-showcase"
 
 export const Enterprise = {
   JsonLd,

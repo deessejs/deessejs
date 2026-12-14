@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
 
-import { PublishedDesignSystemIndexCards } from "@/components/catalog/published-design-system"
+import { PublishedDesignSystemIndexCards } from "@/containers/catalog/published-design-system"
 import { getPublishedDesignSystemItems } from "@/lib/published-design-system"
 
 export const dynamic = "force-dynamic"
