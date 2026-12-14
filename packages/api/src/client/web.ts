@@ -1,7 +1,7 @@
 import { createORPCClient } from "@orpc/client"
 import { RPCLink } from "@orpc/client/fetch"
 import type { RouterClient } from "@orpc/server"
-import type { AvatarUploadResponseV1 } from "@workspace/contracts/v1"
+import { BlogPostsPageV1, type AvatarUploadResponseV1 } from "@workspace/contracts/v1"
 import { z } from "zod"
 import type { appRouter } from "../orpc/index.js"
 import { API_AUTH_PATH, API_BASE_PATH, API_RPC_PATH } from "../constants/base-path.js"
@@ -42,25 +42,13 @@ export async function getBlogPostsPage<TPost>(
   const response = await globalThis.fetch(`/api/blog/posts?${params.toString()}`)
   if (!response.ok) throw new Error("Could not load posts")
   const payload: unknown = await response.json()
-  return blogPostsPageSchema<TPost>().parse(payload)
+  return BlogPostsPageV1(z.custom<TPost>()).parse(payload)
 }
 
 /**
- * Validates the page envelope at the boundary. Post items are checked only
- * as present; the caller names the post type it renders.
- */
-function blogPostsPageSchema<TPost>() {
-  return z.object({
-    posts: z.array(z.custom<TPost>()),
-    hasMore: z.boolean(),
-    page: z.number(),
-  })
-}
-
-/**
- * Upload an image to the storage URL that the avatar procedure issued for it.
- * It accepts only the issued upload, so the storage capability stays on the
- * contract that created it.
+ * Send an image to the `uploadUrl` and `requiredHeaders` of an upload the
+ * avatar procedure issued. The type narrows the input to those two fields but
+ * does not check the URL. The trust boundary is the procedure that issued it.
  */
 export async function uploadAvatarImage(
   upload: Pick<AvatarUploadResponseV1, "uploadUrl" | "requiredHeaders">,
@@ -100,14 +88,16 @@ type FetchInput = Parameters<typeof fetch>[0]
 export function installAuthOriginRewrite(resolveOrigin: () => string): void {
   if (!("window" in globalThis)) return
   if (globalThis.__deessejsAuthFetchInstalled) return
-  globalThis.__deessejsAuthFetchInstalled = true
 
   const authPathPrefix = `${API_AUTH_PATH}/`
   const originalFetch = globalThis.fetch.bind(globalThis)
 
   // Reflect.set replaces the global without assigning to a property that
-  // @types/node declares as a function.
-  Reflect.set(globalThis, "fetch", function patchedFetch(
+  // @types/node declares as a function. It returns false when the global is
+  // not writable, so the failure is raised here instead of leaving auth
+  // requests unrewritten. The once-per-page flag is set only after success,
+  // so a failed install can be retried.
+  const installed = Reflect.set(globalThis, "fetch", function patchedFetch(
     input: FetchInput,
     init?: RequestInit,
   ): Promise<Response> {
@@ -118,6 +108,10 @@ export function installAuthOriginRewrite(resolveOrigin: () => string): void {
     }
     return originalFetch(input, init)
   })
+  if (!installed) {
+    throw new Error("Could not install the auth origin rewrite: globalThis.fetch is not writable.")
+  }
+  globalThis.__deessejsAuthFetchInstalled = true
 }
 
 function resolveRequestUrl(input: FetchInput): URL | null {

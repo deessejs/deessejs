@@ -18,6 +18,7 @@ export {
   CommunityBlocksListResponseV1,
   type OrganizationBlockV1 as OrganizationBlockV1Type,
 } from "./organization-block.js"
+export { BlogPostsPageV1 } from "./blog-posts-page.js"
 export {
   TemplatesListResponseV1,
   type TemplatesListResponseV1 as TemplatesListResponseV1Type,
