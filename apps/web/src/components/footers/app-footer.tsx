@@ -5,6 +5,7 @@ import { CookiePreferencesButton } from "@workspace/cookies"
 
 import { ConwayBand } from "./conway-grid"
 import { FooterColumn, type FooterLink } from "./footer-column"
+import type { ReactNode } from "react"
 
 const currentYear = new Date().getFullYear()
 
@@ -84,7 +85,7 @@ const footerSections: ReadonlyArray<{
   },
 ]
 
-export function AppFooter() {
+export function AppFooter({ newsletter }: { newsletter: ReactNode }) {
   return (
     <footer className="border-t border-border bg-background">
       <div className="container mx-auto px-6 py-12">
@@ -117,6 +118,10 @@ export function AppFooter() {
               links={section.links}
             />
           ))}
+
+          <div className="col-span-2 flex flex-col md:col-span-3 lg:col-span-3">
+            {newsletter}
+          </div>
         </div>
 
         {/* Conway signature band — bleeds to the container max-width,

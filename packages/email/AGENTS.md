@@ -28,7 +28,7 @@ The [root guide](../../AGENTS.md) holds the rules that cut across every workspac
 
 ## Ownership boundary
 
-`packages/email` is the only workspace that owns email delivery transports, provider clients and message templates. Other workspaces may have domain-specific adapters, such as auth callbacks, but those adapters must delegate sending here. Do not duplicate provider setup or templates in `packages/api` or `packages/auth`, and do not treat their domain-specific adapters as interchangeable. Keep the public interface here focused on sending and rendering email.
+`packages/email` is the only workspace that owns email delivery transports, provider clients and message templates. Other workspaces may have domain-specific adapters, such as auth callbacks, but those adapters must delegate sending here. Do not duplicate provider setup or templates in `packages/api` or `packages/core`, and do not treat their domain-specific adapters as interchangeable. Keep the public interface here focused on sending and rendering email.
 
 ## Conventions
 
@@ -57,6 +57,6 @@ pnpm lint
 ## Related guides
 
 - [Root guide](../../AGENTS.md)
-- [packages/auth](../auth/AGENTS.md)
+- [packages/core](../core/AGENTS.md)
 - [packages/api](../api/AGENTS.md)
 - [packages/env](../env/AGENTS.md)

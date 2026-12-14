@@ -23,6 +23,6 @@ describe("Deesse Drizzle schema generation", () => {
     expect(source).toContain('const args = "args" in registration ? definition.args.parse(registration.args) : undefined')
     expect(source).toContain('"args" in registration ? definition.handler(args) : definition.handler()')
     expect(source).toContain("contribution.auth?.serverPlugins")
-    expect(source).toContain("plugins: [...(deesseConfig.auth.plugins ?? []), ...contributedServerPlugins]")
+    expect(source).toContain("plugins: contributedServerPlugins")
   })
 })

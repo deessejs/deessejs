@@ -21,7 +21,7 @@ import "./fetch-auth-interceptor"
 
 /**
  * Better Auth is mounted on Hono at `${API_BASE_PATH}/auth/*` (see
- * `packages/api/src/index.ts` and `packages/api/src/constants/base-path.ts`).
+ * `packages/api/src/host.ts` and `packages/api/src/constants/base-path.ts`).
  * Without `basePath`, the client hits `${baseURL}/api/auth/*`, which
  * returns 404 and silently aborts the signup / signin flow.
  * `API_AUTH_PATH` is the single source of truth — the Hono server
@@ -29,7 +29,7 @@ import "./fetch-auth-interceptor"
  *
  * The subpath `@workspace/api/base-path` is imported (not the main
  * barrel) because it pulls only the path constants. Importing from
- * `@workspace/api` would also drag `@workspace/auth` →
+ * `@workspace/api` would also drag `@workspace/core/auth` →
  * `@workspace/database` → `postgres` into the client bundle, which
  * Turbopack cannot satisfy (node builtins `net`/`tls`/`perf_hooks`).
  *
@@ -65,7 +65,7 @@ import "./fetch-auth-interceptor"
  * cast on the export below is the matching fix for the TS2883
  * inference issue that surfaces on `createAuthClient({...})` with
  * multiple plugins — the same workaround applied in
- * `packages/auth/src/auth.ts`. The `satisfies BetterAuthClientOptions`
+ * `packages/core/src/auth/index.ts`. The `satisfies BetterAuthClientOptions`
  * on the options object keeps the literal types narrow so the cast
  * narrows the public type to the configured client (and the
  * plugin-augmented `user.role` surface flows through).

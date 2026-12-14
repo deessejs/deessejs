@@ -6,14 +6,22 @@ const meta = {
   title: "Components/Label",
   component: Label,
   tags: ["autodocs"],
+  argTypes: {
+    children: {
+      control: "text",
+      name: "Label",
+      description: "Text associated with the form control.",
+    },
+  },
 } satisfies Meta<typeof Label>
 export default meta
 type Story = StoryObj<typeof meta>
 export const Default: Story = {
-  render: () => (
+  args: { children: "Enable notifications" },
+  render: (args) => (
     <div className="flex items-center gap-2">
       <Switch id="notifications" defaultChecked />
-      <Label htmlFor="notifications">Enable notifications</Label>
+      <Label htmlFor="notifications">{args.children}</Label>
     </div>
   ),
 }

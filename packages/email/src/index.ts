@@ -14,18 +14,25 @@ import {
 } from "./invitation.js"
 import {
   subscribeToPlaybookUpdates,
+  subscribeToNewsletter,
   type SubscribeToPlaybookUpdatesResult,
+  type NewsletterSubscriptionResult,
 } from "./contacts.js"
 import type { MailerTransport, SendArgs } from "./types.js"
 
 export { mailer, type MailerTransport, type SendArgs }
 export { sendAuthEmail, type SendEmailResult }
 export { sendOrganizationInvitationEmail, type OrganizationInvitationEmail }
-export { subscribeToPlaybookUpdates, type SubscribeToPlaybookUpdatesResult }
+export {
+  subscribeToPlaybookUpdates,
+  subscribeToNewsletter,
+  type SubscribeToPlaybookUpdatesResult,
+  type NewsletterSubscriptionResult,
+}
 
 /**
  * Re-export the templates under a `templates` namespace for ergonomic imports
- * from packages/auth:
+ * from packages/core/src/auth:
  *
  *   import { sendAuthEmail, templates } from "@workspace/email"
  *   templates.VerifyEmail({ url, userEmail: user.email })

@@ -82,7 +82,7 @@ describe.skipIf(!serverEnv.TEST_DATABASE_URL)("template catalog tables", () => {
     expect(cause?.message).toMatch(pattern)
   }
 
-  // The integration job runs one migrated database for @workspace/auth,
+  // The integration job runs one migrated database for @workspace/core,
   // @workspace/api and this package. These two tables are written
   // only here, so the rows are cleaned between cases. The snapshot
   // goes first: it references templates.
