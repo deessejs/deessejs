@@ -1,5 +1,7 @@
 "use client"
 
+import type { AuthResult } from "@/components/auth/auth-result"
+
 import { useState } from "react"
 import { toast } from "sonner"
 import { Button } from "@workspace/ui/components/button"
@@ -9,7 +11,7 @@ import { useForm } from "@tanstack/react-form"
 export function EmailForm({
   onSend,
 }: {
-  onSend: (email: string) => Promise<{ error?: { message?: string } | null }>
+  onSend: (email: string) => Promise<AuthResult>
 }) {
   const [sent, setSent] = useState(false)
   const [submitting, setSubmitting] = useState(false)

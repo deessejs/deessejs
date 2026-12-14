@@ -10,8 +10,7 @@ import { Separator } from "@workspace/ui/components/separator"
 import { Field, PasswordField } from "./field"
 import { loginSchema } from "@/components/auth/schemas"
 
-/** The result of an authentication call, as the container reports it. */
-export type AuthResult = { error?: { message?: string } | null }
+import type { AuthResult } from "./auth-result"
 
 export function LoginForm({
 	continueOAuthFlow = false,

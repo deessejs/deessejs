@@ -51,7 +51,7 @@ export function NavUser({
   onSignOut,
 }: {
   presentation?: "header" | "sidebar"
-  user: { name: string; email: string; image?: string | null } | null | undefined
+  user: { name: string; email: string; image?: string | null | undefined } | null | undefined
   profileAvatarUrl?: string | null
   onSignOut: () => Promise<void>
 }) {

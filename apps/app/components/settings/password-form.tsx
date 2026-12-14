@@ -1,5 +1,7 @@
 "use client"
 
+import type { AuthResult } from "@/components/auth/auth-result"
+
 import { useState } from "react"
 import { toast } from "sonner"
 import { Button } from "@workspace/ui/components/button"
@@ -12,7 +14,7 @@ export function PasswordForm({
   onChangePassword: (input: {
     currentPassword: string
     newPassword: string
-  }) => Promise<{ error?: { message?: string } | null }>
+  }) => Promise<AuthResult>
 }) {
   const [saved, setSaved] = useState(false)
   const [submitting, setSubmitting] = useState(false)

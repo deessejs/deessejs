@@ -5,7 +5,7 @@ import { useForm } from "@tanstack/react-form"
 import { toast } from "sonner"
 import { Button } from "@workspace/ui/components/button"
 import type { useOAuthConsentRequest } from "@/hooks/use-oauth-consent-request"
-import type { AuthResult } from "./login-form"
+import type { AuthResult } from "./auth-result"
 import {
   CONSENT_SCOPE_DESCRIPTIONS,
   safeHttpsUrl,

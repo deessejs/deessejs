@@ -5,7 +5,7 @@ import { toast } from "sonner"
 import { Button } from "@workspace/ui/components/button"
 import { GoogleIcon } from "./icons/google-icon"
 import { GitHubIcon } from "./icons/github-icon"
-import type { AuthResult } from "./login-form"
+import type { AuthResult } from "./auth-result"
 
 export function OAuthButtons({
 	onSignIn,

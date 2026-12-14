@@ -1,5 +1,7 @@
 "use client"
 
+import type { AuthResult } from "@/components/auth/auth-result"
+
 import { useState } from "react"
 import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
@@ -19,7 +21,7 @@ const CONFIRM_TEXT = "DELETE"
 export function DeleteAccountDialog({
 	onDelete,
 }: {
-	onDelete: () => Promise<{ error?: { message?: string } | null }>
+	onDelete: () => Promise<AuthResult>
 }) {
 	const [open, setOpen] = useState(false)
 	const [confirm, setConfirm] = useState("")

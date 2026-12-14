@@ -1,5 +1,5 @@
 import { connection } from "next/server"
-import { OrganizationsSelection } from "@/components/organizations/selection/organizations-selection"
+import { OrganizationsSelectionContainer } from "@/containers/organizations/organizations-selection"
 
 /**
  * The page lists every organization the caller belongs to, and the
@@ -23,7 +23,7 @@ export default async function Page() {
           <h2 id="organization-selection-heading" className="sr-only">
             Choose an organization
           </h2>
-          <OrganizationsSelection />
+          <OrganizationsSelectionContainer />
         </section>
       </div>
     </div>

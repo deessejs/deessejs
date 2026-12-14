@@ -39,11 +39,11 @@ export type SwitcherOrganization = {
   id: string
   slug: string
   name: string
-  logo?: string | null
+  logo?: string | null | undefined
 }
 
 /** The outcome of a switch, as the container reports it. */
-export type SwitchOrganizationResult = { ok: true } | { ok: false; message?: string }
+export type SwitchOrganizationResult = { ok: true } | { ok: false; message?: string | undefined }
 
 /**
  * The organization the page belongs to, and the way to another one.

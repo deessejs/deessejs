@@ -125,7 +125,7 @@ export function SessionsTable({
   sessionsFailed: boolean
   onRetry: () => void
   revokePending: boolean
-  revokingToken: string | undefined
+  revokingToken: AccountSession["token"] | undefined
   revokeOtherPending: boolean
   onRevokeSession: (
     token: AccountSession["token"],

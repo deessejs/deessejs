@@ -7,7 +7,7 @@ import { toast } from "sonner"
 import { Button } from "@workspace/ui/components/button"
 import { Field } from "./field"
 import { forgotPasswordSchema } from "@/components/auth/schemas"
-import type { AuthResult } from "./login-form"
+import type { AuthResult } from "./auth-result"
 
 export function ForgotPasswordForm({
 	onRequestReset,
