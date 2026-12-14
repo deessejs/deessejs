@@ -34,6 +34,7 @@ catalog:
   "@better-auth/memory-adapter": ^1.7.7
   "@better-auth/oauth-provider": ^1.7.25
   "@better-auth/stripe": ^1.7.25
+  jose: ^6.2.3
   "@changesets/changelog-git": ^0.2.1
   "@changesets/cli": ^2.31.0
   "@content-collections/cli": ^0.1.9
