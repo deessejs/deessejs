@@ -1,15 +1,13 @@
 ---
 title: Create and register a plugin
-description: Add a small typed API plugin to a DeesseJS runtime and call it from an application.
+description: Add a typed API plugin and connect it to Next.js and the React client.
 ---
 
-This guide adds a `reports.summary` endpoint that returns an example monthly summary. It uses the runtime API without a model or database migration. The [routes guide](./routes-and-clients) adds authorization to this feature. The [Admin guide](./admin) adds its navigation page.
+This guide adds a small `reports.summary` procedure, registers it with the Deesse runtime, exposes the runtime through a Next.js App Router handler, and calls the procedure from a typed client.
 
-## Before you begin
+The examples follow the repository's `staging` source. Check the installed `deesse` package exports before copying staging-only APIs into an application using the stable npm release. You need a configured `DatabaseAdapter`, a Better Auth secret, and an application with the optional React and Next.js peer dependencies installed.
 
-Use an application that already depends on `deesse` and `@orpc/server`, has a compatible database adapter and Better Auth configuration, and exports its configured `deesse` instance. This guide adds a plugin to that existing setup.
-
-## Define the plugin
+## Define a plugin
 
 Create `apps/web/plugins/reports.ts`:
 
@@ -27,49 +25,105 @@ export const reportsPlugin = plugin({
 })
 ```
 
-`plugin()` creates a registration factory. This definition has no `args` schema, so register it by calling `reportsPlugin()`. Give every plugin a unique `id`.
+This plugin has no arguments or database models. `plugin()` returns its registration factory, so add `reportsPlugin()` to the runtime's root plugin list.
 
-## Register it in the runtime
+## Configure the runtime
 
-Add the registration to the existing `createDeesse` configuration in `apps/web/deesse.config.ts`. Keep the application's existing database and auth configuration:
+Create one root list for Deesse server plugins. The Organization integration and Admin behavior are opt-in. Better Auth is created inside `createDeesse()` from `auth` plus the server plugins contributed by this list:
 
 ```ts
-import { createDeesse } from "deesse"
+// apps/web/plugins.ts
+import { admin } from "deesse/plugins/admin"
+import { organization } from "deesse/plugins/organization"
 import { reportsPlugin } from "./plugins/reports.js"
+
+export const plugins = [
+  reportsPlugin(),
+  organization(),
+  admin(),
+] as const
+```
+
+Use the configured database adapter from your application's database module. For an example that creates a PostgreSQL connection and Drizzle adapter, see the [Next.js example configuration](https://github.com/deessejs/deessejs/blob/staging/examples/next-shadcn-admin/apps/web/deesse.config.ts).
+
+```ts
+// apps/web/deesse.config.ts
+import { createDeesse } from "deesse"
+import { database } from "./database.js"
+import { plugins } from "./plugins.js"
 
 export const deesse = createDeesse({
   database,
-  auth,
-  plugins: [reportsPlugin()],
+  auth: {
+    baseURL: process.env.BETTER_AUTH_URL ?? "http://localhost:3000",
+    secret: process.env.BETTER_AUTH_SECRET!,
+    emailAndPassword: { enabled: true },
+  },
+  paths: { apiPrefix: "/api/v1" },
+  plugins,
 })
 ```
 
-The complete `createDeesse` configuration can also include an application API router. Runtime composition checks plugin IDs and declared `requires` dependencies, then mounts the composed oRPC API at `/api/rpc`.
+Set `DEESSE_PUBLIC_ORIGIN=https://api.example.com` in the server environment when JWT or MCP needs a canonical origin. It must be an HTTP or HTTPS origin with no credentials, path, query, or fragment. With the environment variable set, omit `publicOrigin` and Deesse reads it during construction. To override the environment value in code, add `publicOrigin: "https://api.example.com"` to `createDeesse()`; the explicit option takes precedence. The origin is trusted construction-time configuration, never inferred from request headers. With neither origin configured, JWT requires an explicit `auth.jwt.issuer`. MCP requires both `auth.jwt` and a resolvable canonical issuer. This generic quick start enables neither JWT nor MCP/CIMD.
 
-## Call the endpoint
+`paths.apiPrefix` defaults to `/api`. This example changes it to `/api/v1`, which resolves the auth endpoint to `/api/v1/auth` and the RPC endpoint to `/api/v1/rpc`. The clients must use the same path configuration.
 
-For browser code, create the typed client once in an application-owned module:
+The default server auth plugin list is empty. `organization()` adds Better Auth's organization plugin. `admin()` is also opt-in and adds Better Auth's Admin plugin; include it only if the application needs Admin roles and behavior. Neither JWT nor MCP/CIMD is enabled by this generic setup.
+
+## Expose the runtime in Next.js
+
+Create `apps/web/app/api/[[...route]]/route.ts`:
 
 ```ts
+import { toNextJsHandler } from "deesse/next"
+import { deesse } from "@/deesse.config"
+
+const handler = toNextJsHandler(deesse)
+
+export const GET = handler
+export const POST = handler
+export const PUT = handler
+export const PATCH = handler
+export const DELETE = handler
+export const HEAD = handler
+export const OPTIONS = handler
+```
+
+The same handler serves Better Auth at the resolved auth path and oRPC at the resolved RPC path. Export `OPTIONS` so requests reach the runtime's CORS handling instead of Next.js's automatic empty preflight response.
+
+## Create and use a typed client
+
+Create the client in an application-owned module:
+
+```ts
+// apps/web/lib/deesse-client.ts
 import { createClient, deesseServer } from "deesse/react"
-import type { deesse } from "./deesse.config.js"
+import type { deesse } from "@/deesse.config"
 
-export const client = createClient({ server: deesseServer<typeof deesse>() })
+export const client = createClient({
+  server: deesseServer<typeof deesse>(),
+  paths: { apiPrefix: "/api/v1" },
+})
 ```
 
-The inferred client can call the router at `client.api.reports.summary()`. In server code, call the composed API directly and pass request headers so Better Auth can resolve the caller:
+The same `paths.apiPrefix` keeps both client endpoints aligned with the runtime. The client can call the inferred procedure:
 
 ```ts
-import { headers } from "next/headers"
-import { deesse } from "./deesse.config.js"
-
-const result = await deesse.api.reports.summary({ headers: await headers() })
+const summary = await client.api.reports.summary()
 ```
 
-`deesse/react` exports `createClient` and `deesseServer`. `deesse/next` exports `toNextJsHandler`, which connects the runtime to a Next.js route handler. See [Routes, contracts, and clients](./routes-and-clients) for route and authorization boundaries.
+Better Auth client plugins are a separate, browser-side configuration. Add `auth.plugins` to `createClient()` only when browser code needs methods or inferred session fields from a corresponding Better Auth client plugin. For example, to type organization client methods, configure the matching Organization client plugin:
 
-## Next steps
+```ts
+import { organizationClient } from "better-auth/client/plugins"
 
-- Add a model when the feature needs persistence. Start with [database additions and migrations](./database).
-- Add authentication checks inside protected procedures. See [routes, contracts, and clients](./routes-and-clients).
-- Add a dashboard entry with the [Admin plugin](./admin).
+export const client = createClient({
+  server: deesseServer<typeof deesse>(),
+  paths: { apiPrefix: "/api/v1" },
+  auth: { plugins: [organizationClient()] },
+})
+```
+
+This client-only `auth.plugins` option does not configure server auth. Server plugins such as `organization()` and `admin()` belong in the root Deesse `plugins` list.
+
+For a protected procedure, make the authorization decision inside its server handler and pass request headers for direct server calls. See [Routes, contracts, and clients](./routes-and-clients). For database models and migrations, see [Database additions and migrations](./database).

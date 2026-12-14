@@ -3,31 +3,20 @@ title: Framework
 description: Build DeesseJS applications from reusable framework plugins.
 ---
 
-The `deesse` package provides a server runtime, typed React client, host bridges, and framework plugins. Plugins add code and capabilities to a running DeesseJS instance.
+The `deesse` package provides a server runtime, a typed React client, host bridges, and framework plugins. A plugin adds reusable behavior such as an API router, a database schema contribution, or an authentication integration.
 
-Use a **plugin** for reusable runtime behavior, such as an API router, schema contribution, or authentication integration. See the [Plugins introduction](./plugins) for the plugin contract and guides. Use a [Registry Block](/docs/registry/blocks) to distribute files, dependencies, environment declarations, or supported configuration edits. A block can install and register a plugin. Plugins also work on their own.
+## Start here
 
-## Start with the task
+- [Create and register a plugin](./plugins/quickstart): connect a plugin, a Next.js route handler, and a typed client.
+- [Plugin guides](./plugins): browse the shipped plugins, database workflow, route patterns, and optional Admin UI.
+- [Registry Blocks](/docs/registry/blocks): distribute files, dependencies, environment declarations, and supported project edits. A Block can install a plugin, but plugins also work on their own.
 
-<Cards>
-  <Card title="Build with plugins" href="./plugins">
-    Learn the plugin contract, create and register a plugin, and explore the
-    built-in catalog and Admin integration.
-  </Card>
-  <Card title="Distribute files with Blocks" href="/docs/registry/blocks">
-    Use Registry Blocks to deliver files, dependencies, and supported project
-    configuration changes.
-  </Card>
-</Cards>
+## Package status
 
-## Published packages and examples
+This documentation follows the public framework source on the repository's `staging` branch. Some staging APIs may not be present in the latest published npm version. Before using an example, compare it with the export map and version of the `deesse` package installed in your application. The repository's [framework README](https://github.com/deessejs/deessejs/blob/staging/apps/deesse/README.md) describes the currently implemented runtime slice.
 
-These examples target `deesse@1.1.0` and `@deessejs/cli@3.6.1`. On December 5, 2026, npm `latest` pointed to these versions. The documented commands exist in both. Repository source tracks `staging`. Check npm for changes after your installed version.
+The [package export map](https://github.com/deessejs/deessejs/blob/staging/apps/deesse/package.json) lists supported entry points. The runnable [Next.js Admin example](https://github.com/deessejs/deessejs/tree/staging/examples/next-shadcn-admin) shows the framework composed with PostgreSQL, the Drizzle adapter, Better Auth, and the optional Blog and Admin plugins.
 
-The [`deesse` package exports](https://github.com/deessejs/deessejs/blob/31a506620bb5579fa45c0c4c2b705e73a22b26ac/apps/deesse/package.json) list supported entry points. See the [first-party Posts plugin](https://github.com/deessejs/deessejs/blob/31a506620bb5579fa45c0c4b2b705e73a22b26ac/examples/next-shadcn-monorepo/apps/web/plugins/posts.ts) for a database-backed plugin with an oRPC router. The [CLI block guide](/docs/cli-blocks) covers block inspection. This section covers authoring and installation.
+## Runtime and database boundary
 
-## Current boundaries
-
-When the runtime starts, plugin database contributions pass schema to the adapter. Startup doesn't create tables or run migrations. The application generates schema, reviews migrations, and runs them. Block installation copies declared files and applies supported manifest operations. It doesn't execute arbitrary scripts, provision accounts, or update blocks.
-
-The [DeesseJS overview](/docs/what-is-deessejs) describes the product and its framework package.
+The runtime composes its own Better Auth instance from the `auth` options and registered plugins. It does not accept a preconstructed server auth instance. Runtime startup registers plugin schema contributions but does not create tables or run migrations. The application owns schema generation, migration review, and migration execution.
