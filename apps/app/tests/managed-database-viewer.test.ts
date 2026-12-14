@@ -9,7 +9,7 @@ vi.mock("@tanstack/react-query", async (importOriginal) => {
   return { ...actual, useQuery: useQueryMock }
 })
 
-import { ManagedDatabaseViewer } from "@/components/organizations/projects/managed-database-viewer"
+import { ManagedDatabaseViewer } from "@/containers/organizations/projects/managed-database-viewer"
 
 function renderViewer() {
   return renderToStaticMarkup(

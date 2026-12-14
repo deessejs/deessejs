@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation"
 import { ORPCError } from "@orpc/client"
-import { ManagedDatabaseDetail } from "@/components/organizations/projects/managed-database-detail"
-import { ManagedDatabaseViewerPage } from "@/components/organizations/projects/managed-database-viewer"
+import { ManagedDatabaseDetail } from "@/containers/organizations/projects/managed-database-detail"
+import { ManagedDatabaseViewerPage } from "@/containers/organizations/projects/managed-database-viewer"
 import { orpc } from "@/lib/orpc"
 import { workspaceProjectDatabasesPath } from "@/lib/workspace-paths"
 

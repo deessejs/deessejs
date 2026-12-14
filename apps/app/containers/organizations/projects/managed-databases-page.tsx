@@ -195,4 +195,4 @@ export function ManagedDatabasesPage() {
   )
 }
 
-import { RetryManagedDatabase } from "./retry-managed-database"
+import { RetryManagedDatabase } from "@/containers/organizations/projects/retry-managed-database"

@@ -1,5 +1,5 @@
 
-import { OrganizationProjectsPage } from "@/components/organizations/projects/organization-projects-page"
+import { OrganizationProjectsPage } from "@/containers/organizations/projects/organization-projects-page"
 import { orpc } from "@/lib/orpc"
 
 export default async function Page({

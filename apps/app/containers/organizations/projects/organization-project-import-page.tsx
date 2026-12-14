@@ -10,7 +10,7 @@ import {
   CardTitle,
 } from "@workspace/ui/components/card"
 
-import { GitHubRepositoryBrowser } from "@/components/organizations/projects/github-repository-browser"
+import { GitHubRepositoryBrowser } from "@/containers/organizations/projects/github-repository-browser"
 import {
   workspaceOrganizationSettingsPath,
   workspaceProjectsPath,

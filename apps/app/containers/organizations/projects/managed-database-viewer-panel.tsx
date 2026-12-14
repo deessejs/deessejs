@@ -4,9 +4,9 @@ import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { Button } from "@workspace/ui/components/button"
 import { managedDatabaseRowsQueryOptions, managedDatabaseSchemasQueryOptions, managedDatabaseTablesQueryOptions } from "@/lib/managed-database-query"
-import { PAGE_SIZE } from "./managed-database-viewer-types"
-import { SchemaExplorer } from "./managed-database-schema-explorer"
-import { TableResults } from "./managed-database-table-results"
+import { PAGE_SIZE } from "@/components/organizations/projects/managed-database-viewer-types"
+import { SchemaExplorer } from "@/components/organizations/projects/managed-database-schema-explorer"
+import { TableResults } from "@/components/organizations/projects/managed-database-table-results"
 
 export function ManagedDatabaseViewer({
   projectId,
