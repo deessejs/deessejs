@@ -1,5 +1,5 @@
-import type { deesse } from "../index.js"
+import type { getDeesse } from "../index.js"
 
-export type Session = typeof deesse.auth.$Infer.Session.session
+export type Session = ReturnType<typeof getDeesse>["auth"]["$Infer"]["Session"]["session"]
 
-export type User = typeof deesse.auth.$Infer.Session.user
+export type User = ReturnType<typeof getDeesse>["auth"]["$Infer"]["Session"]["user"]
