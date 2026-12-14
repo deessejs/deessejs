@@ -714,6 +714,8 @@ describe("Deesse runtime composition", () => {
 })
 
 describe("Deesse public origin", () => {
+  beforeEach(() => vi.stubEnv("API_BASE_URL", ""))
+
   afterEach(() => {
     vi.unstubAllEnvs()
   })
