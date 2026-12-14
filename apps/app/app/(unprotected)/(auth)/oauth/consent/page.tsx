@@ -1,5 +1,5 @@
 import { AuthContainer } from "@/components/auth"
-import { OAuthConsentForm } from "@/components/auth/oauth-consent-form"
+import { OAuthConsentFormContainer } from "@/containers/auth/auth-forms"
 
 export default function OAuthConsentPage() {
   return (
@@ -9,7 +9,7 @@ export default function OAuthConsentPage() {
         description="Review what this app can access before you continue."
       />
       <AuthContainer.Content>
-        <OAuthConsentForm />
+        <OAuthConsentFormContainer />
       </AuthContainer.Content>
     </AuthContainer.Root>
   )

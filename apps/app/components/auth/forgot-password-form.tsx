@@ -1,6 +1,5 @@
 "use client"
 
-import { client } from "@/lib/client"
 import Link from "next/link"
 import { useState } from "react"
 import { useForm } from "@tanstack/react-form"
@@ -8,8 +7,13 @@ import { toast } from "sonner"
 import { Button } from "@workspace/ui/components/button"
 import { Field } from "./field"
 import { forgotPasswordSchema } from "@/components/auth/schemas"
+import type { AuthResult } from "./login-form"
 
-export function ForgotPasswordForm() {
+export function ForgotPasswordForm({
+	onRequestReset,
+}: {
+	onRequestReset: (email: string) => Promise<AuthResult>
+}) {
 	const [sent, setSent] = useState(false)
 
 	const form = useForm({
@@ -18,10 +22,7 @@ export function ForgotPasswordForm() {
 			onSubmit: forgotPasswordSchema,
 		},
 		onSubmit: async ({ value }) => {
-			const { error } = await client.auth.requestPasswordReset({
-				email: value.email,
-				redirectTo: "/reset-password",
-			})
+			const { error } = await onRequestReset(value.email)
 			// Always succeed to avoid email enumeration
 			setSent(true)
 			if (error) {

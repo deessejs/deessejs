@@ -1,20 +1,27 @@
 "use client"
 
-import { client } from "@/lib/client"
 import { Suspense, useState } from "react"
 import { useSearchParams } from "next/navigation"
 import { Button } from "@workspace/ui/components/button"
 import { MailIcon } from "lucide-react"
 
-export function VerifyEmailPage() {
+export function VerifyEmailPage({
+  onResend,
+}: {
+  onResend: (input: { email: string; callbackURL: string }) => Promise<unknown>
+}) {
   return (
     <Suspense fallback={null}>
-      <VerifyEmailPageContent />
+      <VerifyEmailPageContent onResend={onResend} />
     </Suspense>
   )
 }
 
-function VerifyEmailPageContent() {
+function VerifyEmailPageContent({
+  onResend,
+}: {
+  onResend: (input: { email: string; callbackURL: string }) => Promise<unknown>
+}) {
   const searchParams = useSearchParams()
   const [resent, setResent] = useState(false)
   const [resending, setResending] = useState(false)
@@ -23,7 +30,7 @@ function VerifyEmailPageContent() {
     setResending(true)
     const email = searchParams.get("email")
     if (email) {
-      await client.auth.sendVerificationEmail({
+      await onResend({
         email,
         callbackURL: searchParams.get("redirectTo") ?? "/home",
       })

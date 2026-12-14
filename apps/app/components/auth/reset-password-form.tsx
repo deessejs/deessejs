@@ -1,6 +1,5 @@
 "use client"
 
-import { client } from "@/lib/client"
 import { useState } from "react"
 import Link from "next/link"
 import { useForm } from "@tanstack/react-form"
@@ -8,12 +7,14 @@ import { toast } from "sonner"
 import { Button } from "@workspace/ui/components/button"
 import { PasswordField } from "./field"
 import { resetPasswordSchema } from "@/components/auth/schemas"
+import type { AuthResult } from "./login-form"
 
-interface ResetPasswordFormProps {
-	token: string
-}
 
-export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
+export function ResetPasswordForm({
+	onReset,
+}: {
+	onReset: (newPassword: string, onSuccess: () => void) => Promise<AuthResult>
+}) {
 	const [done, setDone] = useState(false)
 
 	const form = useForm({
@@ -25,15 +26,9 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
 			onSubmit: resetPasswordSchema,
 		},
 		onSubmit: async ({ value }) => {
-			const { error } = await client.auth.resetPassword(
-				{ newPassword: value.password },
-				{
-					query: { token },
-					onSuccess: () => {
-						setDone(true)
-					},
-				}
-			)
+			const { error } = await onReset(value.password, () => {
+				setDone(true)
+			})
 			if (error) {
 				toast.error(error.message ?? "Could not reset password")
 			}

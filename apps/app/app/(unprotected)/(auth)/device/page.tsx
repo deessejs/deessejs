@@ -3,7 +3,7 @@ import { redirect } from "next/navigation"
 import { auth } from "@workspace/auth"
 
 import { AuthContainer } from "@/components/auth"
-import { DeviceForm } from "@/components/auth/device-form"
+import { DeviceFormContainer } from "@/containers/auth/auth-forms"
 import { userCodeSchema } from "@/components/auth/schemas"
 
 /**
@@ -105,7 +105,7 @@ export default async function Page({
 				description="The DeesseJS CLI is requesting permission to act on your behalf. Approve to continue, or deny to cancel."
 			/>
 			<AuthContainer.Content>
-				<DeviceForm userCode={userCode} />
+				<DeviceFormContainer userCode={userCode} />
 			</AuthContainer.Content>
 		</AuthContainer.Root>
 	)

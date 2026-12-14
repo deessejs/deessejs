@@ -1,4 +1,5 @@
-import { AuthContainer, LoginForm } from "@/components/auth"
+import { AuthContainer } from "@/components/auth"
+import { LoginFormContainer } from "@/containers/auth/auth-forms"
 
 export default function OAuthLoginPage() {
   return (
@@ -8,7 +9,7 @@ export default function OAuthLoginPage() {
         description="Sign in to DeesseJS to continue connecting your account."
       />
       <AuthContainer.Content>
-        <LoginForm continueOAuthFlow />
+        <LoginFormContainer continueOAuthFlow />
       </AuthContainer.Content>
     </AuthContainer.Root>
   )

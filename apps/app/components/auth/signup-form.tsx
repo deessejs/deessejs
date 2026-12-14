@@ -1,21 +1,30 @@
 "use client"
 
-import { client } from "@/lib/client"
 import Link from "next/link"
-import { useRouter } from "next/navigation"
 import { useForm } from "@tanstack/react-form"
 import { toast } from "sonner"
 import { Button } from "@workspace/ui/components/button"
 import { Separator } from "@workspace/ui/components/separator"
-import { OAuthButtons } from "./oauth-buttons"
+import type { ReactNode } from "react"
+import type { AuthResult } from "./login-form"
 import { Field, PasswordField } from "./field"
 import { PasswordStrength } from "./password-strength"
 import { signupSchema } from "@/components/auth/schemas"
 
 export function SignupForm({
 	redirectTo = "/home",
-}: { redirectTo?: string } = {}) {
-	const router = useRouter()
+	onSignUp,
+	socialButtons,
+}: {
+	redirectTo?: string
+	onSignUp: (value: {
+		name: string
+		email: string
+		password: string
+		confirmPassword: string
+	}) => Promise<AuthResult>
+	socialButtons: ReactNode
+}) {
 
 	const form = useForm({
 		defaultValues: {
@@ -38,21 +47,7 @@ export function SignupForm({
 			onSubmit: signupSchema,
 		},
 		onSubmit: async ({ value }) => {
-			const { error } = await client.auth.signUp.email(
-				{
-					email: value.email,
-					password: value.password,
-					name: value.name,
-				},
-				{
-					callbackURL: redirectTo,
-					onSuccess: () => {
-						const params = new URLSearchParams({ email: value.email })
-						if (redirectTo !== "/home") params.set("redirectTo", redirectTo)
-						router.push(`/verify-email?${params.toString()}`)
-					},
-				}
-			)
+			const { error } = await onSignUp(value)
 			if (error) {
 				toast.error(error.message ?? "Could not create account")
 			}
@@ -152,7 +147,7 @@ export function SignupForm({
 				</div>
 			</div>
 
-			<OAuthButtons callbackURL={redirectTo} />
+			{socialButtons}
 
 			<p className="text-center text-sm text-muted-foreground">
 				Already have an account?{" "}

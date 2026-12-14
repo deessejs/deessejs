@@ -1,4 +1,5 @@
-import { AuthContainer, ResetPasswordForm } from "@/components/auth"
+import { AuthContainer } from "@/components/auth"
+import { ResetPasswordFormContainer } from "@/containers/auth/auth-forms"
 
 export default async function Page({
 	searchParams,
@@ -15,7 +16,7 @@ export default async function Page({
 				description="Choose a new password for your account."
 			/>
 			<AuthContainer.Content>
-				<ResetPasswordForm token={token} />
+				<ResetPasswordFormContainer token={token} />
 			</AuthContainer.Content>
 		</AuthContainer.Root>
 	)

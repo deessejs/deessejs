@@ -1,6 +1,7 @@
 import { safeRedirect } from "@workspace/utils/safe-redirect"
 
-import { AuthContainer, LoginForm } from "@/components/auth"
+import { AuthContainer } from "@/components/auth"
+import { LoginFormContainer } from "@/containers/auth/auth-forms"
 
 /**
  * Login page (RFC: "DeesseJS Administration Routes — V1" §6.5).
@@ -39,7 +40,7 @@ export default async function Page({
         description="Enter your credentials to access your account."
       />
       <AuthContainer.Content>
-        <LoginForm redirectTo={redirectTo} />
+        <LoginFormContainer redirectTo={redirectTo} />
       </AuthContainer.Content>
     </AuthContainer.Root>
   )

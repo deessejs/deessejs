@@ -1,36 +1,27 @@
 "use client"
 
-import { client } from "@/lib/client"
 import { useState } from "react"
 import { toast } from "sonner"
 import { Button } from "@workspace/ui/components/button"
-import { safeRedirect } from "@workspace/utils/safe-redirect"
 import { GoogleIcon } from "./icons/google-icon"
 import { GitHubIcon } from "./icons/github-icon"
+import type { AuthResult } from "./login-form"
 
-interface OAuthButtonsProps {
-	callbackURL?: string
-	continueOAuthFlow?: boolean
-}
-
-export function OAuthButtons({ callbackURL = "/home", continueOAuthFlow = false }: OAuthButtonsProps) {
+export function OAuthButtons({
+	onSignIn,
+}: {
+	onSignIn: (provider: "google" | "github") => Promise<AuthResult>
+}) {
 	const [loading, setLoading] = useState<string | null>(null)
 
 	async function handleOAuth(provider: "google" | "github") {
 		setLoading(provider)
-		// Validate callbackURL to defeat open-redirect via protocol-relative URLs
-		// (//evil.com) and backslash bypass (/\\evil.com). See CVE-2025-27143.
-		const safeCallback = continueOAuthFlow ? undefined : safeRedirect(callbackURL)
-		const { error } = await client.auth.signIn.social({
-			provider,
-			...(safeCallback ? { callbackURL: safeCallback } : {}),
-		})
+		const { error } = await onSignIn(provider)
 		setLoading(null)
 
 		if (error) {
 			toast.error(error.message ?? "Authentication failed")
 		}
-		// better-auth handles the post-signIn.social redirect to callbackURL by default; no redirectPlugin() is wired.
 	}
 
 	return (

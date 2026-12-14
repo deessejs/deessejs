@@ -1,24 +1,27 @@
 "use client"
 
-import { client } from "@/lib/client"
+import type { ReactNode } from "react"
 import Link from "next/link"
-import { useRouter } from "next/navigation"
 import { useForm } from "@tanstack/react-form"
 import { toast } from "sonner"
 import { Button } from "@workspace/ui/components/button"
 import { Checkbox } from "@workspace/ui/components/checkbox"
 import { Separator } from "@workspace/ui/components/separator"
-import { safeRedirect } from "@workspace/utils/safe-redirect"
-import { OAuthButtons } from "./oauth-buttons"
 import { Field, PasswordField } from "./field"
 import { loginSchema } from "@/components/auth/schemas"
 
-export function LoginForm({
-	redirectTo = "/home",
-	continueOAuthFlow = false,
-}: { redirectTo?: string; continueOAuthFlow?: boolean } = {}) {
-	const router = useRouter()
+/** The result of an authentication call, as the container reports it. */
+export type AuthResult = { error?: { message?: string } | null }
 
+export function LoginForm({
+	continueOAuthFlow = false,
+	onSignIn,
+	socialButtons,
+}: {
+	continueOAuthFlow?: boolean
+	onSignIn: (value: { email: string; password: string }) => Promise<AuthResult>
+	socialButtons: ReactNode
+}) {
 	const form = useForm({
 		defaultValues: {
 			email: "",
@@ -28,18 +31,7 @@ export function LoginForm({
 			onSubmit: loginSchema,
 		},
 		onSubmit: async ({ value }) => {
-			// The page already passed `redirectTo` through `safeRedirect`,
-			// but the workspace Oxlint rule
-			// (`.oxlintrc.json`) flags any
-			// `router.push` whose target originates from a
-			// search-param-adjacent flow. Re-running the helper
-			// here is idempotent and keeps the call site
-			// self-contained.
-			const target = safeRedirect(redirectTo, "/home")
-			const { error } = await client.auth.signIn.email(
-				value,
-				continueOAuthFlow ? undefined : { onSuccess: () => router.push(target) },
-			)
+			const { error } = await onSignIn(value)
 			if (error) {
 				toast.error(error.message ?? "Invalid credentials")
 			}
@@ -119,11 +111,7 @@ export function LoginForm({
 				</div>
 			</div>
 
-			<OAuthButtons
-				{...(continueOAuthFlow
-					? { continueOAuthFlow }
-					: { callbackURL: redirectTo })}
-			/>
+			{socialButtons}
 
 			{!continueOAuthFlow && (
 				<p className="text-center text-sm text-muted-foreground">

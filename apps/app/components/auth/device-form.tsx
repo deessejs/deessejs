@@ -1,8 +1,6 @@
 "use client"
 
 import Link from "next/link"
-import { toast } from "sonner"
-import { useDeviceClaim } from "@/hooks/use-device-flow"
 import { Button } from "@workspace/ui/components/button"
 import { Separator } from "@workspace/ui/components/separator"
 import { ShieldCheckIcon, ShieldXIcon } from "lucide-react"
@@ -16,14 +14,32 @@ import { ShieldCheckIcon, ShieldXIcon } from "lucide-react"
  *   - claimed, pending → approve / deny buttons
  *   - denied → ExpiredPanel with reason="denied"
  *
- * All async state (the read of client.auth.device, the approve
- * mutation, the deny mutation) lives in `useDeviceClaim` in
- * `@/hooks/use-device-flow`. The form is a pure renderer; no
+ * All async state (the device claim read and the approve and deny
+ * mutations) is read by `containers/auth/auth-forms`, which passes the
+ * status and the actions down. The form is a pure renderer; no
  * `useState` / `useEffect` for the state machine.
  */
-export function DeviceForm({ userCode }: { userCode: string | null }) {
-	const { status, isLoading, isError, error, approve, deny } =
-		useDeviceClaim(userCode)
+export function DeviceForm({
+	userCode,
+	status,
+	isLoading,
+	isError,
+	errorMessage,
+	approving,
+	denying,
+	onApprove,
+	onDeny,
+}: {
+	userCode: string | null
+	status: "pending" | "approved" | "denied" | undefined
+	isLoading: boolean
+	isError: boolean
+	errorMessage: string
+	approving: boolean
+	denying: boolean
+	onApprove: () => void
+	onDeny: () => void
+}) {
 
 	// State 4: invalid or missing user_code — render the same
 	// "Expired" panel as a real expiry. Hiding the bad-URL
@@ -35,27 +51,10 @@ export function DeviceForm({ userCode }: { userCode: string | null }) {
 	// reasons are "user_code not found", "no session to
 	// claim", or "server error", and the user action is the
 	// same in every case: re-run `deesse auth login`.
-	if (isError) return <ExpiredPanel reason={error?.message ?? ""} />
+	if (isError) return <ExpiredPanel reason={errorMessage} />
 
 	if (status === "approved") return <ApprovedPanel />
 	if (status === "denied") return <ExpiredPanel reason="denied" />
-
-	const handleApprove = () => {
-		approve.mutate(undefined, {
-			onSuccess: () =>
-				toast.success(
-					"Device approved. You can close this tab and return to your terminal.",
-				),
-			onError: (err: Error) => toast.error(err.message),
-		})
-	}
-
-	const handleDeny = () => {
-		deny.mutate(undefined, {
-			onSuccess: () => toast.success("Device request denied."),
-			onError: (err: Error) => toast.error(err.message),
-		})
-	}
 
 	// Loading: keep the pending panel shell; the read resolves
 	// to either "pending" or one of the panels above on the
@@ -78,18 +77,18 @@ export function DeviceForm({ userCode }: { userCode: string | null }) {
 				<div className="flex flex-col gap-2">
 					<Button
 						type="button"
-						disabled={approve.isPending || deny.isPending}
-						onClick={handleApprove}
+						disabled={approving || denying}
+						onClick={onApprove}
 					>
-						{approve.isPending ? "Approving…" : "Approve device"}
+						{approving ? "Approving…" : "Approve device"}
 					</Button>
 					<Button
 						type="button"
 						variant="outline"
-						disabled={approve.isPending || deny.isPending}
-						onClick={handleDeny}
+						disabled={approving || denying}
+						onClick={onDeny}
 					>
-						{deny.isPending ? "Denying…" : "Deny"}
+						{denying ? "Denying…" : "Deny"}
 					</Button>
 				</div>
 			)}

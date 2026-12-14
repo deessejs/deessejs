@@ -1,4 +1,5 @@
-import { AuthContainer, SignupForm } from "@/components/auth"
+import { AuthContainer } from "@/components/auth"
+import { SignupFormContainer } from "@/containers/auth/auth-forms"
 import { safeRedirect } from "@workspace/utils/safe-redirect"
 
 export default async function Page({
@@ -19,7 +20,7 @@ export default async function Page({
 				description="Sign up to get started."
 			/>
 			<AuthContainer.Content>
-				<SignupForm redirectTo={redirectTo} />
+				<SignupFormContainer redirectTo={redirectTo} />
 			</AuthContainer.Content>
 		</AuthContainer.Root>
 	)

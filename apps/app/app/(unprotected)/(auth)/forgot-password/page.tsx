@@ -1,4 +1,5 @@
-import { AuthContainer, ForgotPasswordForm } from "@/components/auth"
+import { AuthContainer } from "@/components/auth"
+import { ForgotPasswordFormContainer } from "@/containers/auth/auth-forms"
 
 export default function ForgotPasswordPage() {
 	return (
@@ -8,7 +9,7 @@ export default function ForgotPasswordPage() {
 				description="Enter your email and we'll send you a reset link."
 			/>
 			<AuthContainer.Content>
-				<ForgotPasswordForm />
+				<ForgotPasswordFormContainer />
 			</AuthContainer.Content>
 		</AuthContainer.Root>
 	)
