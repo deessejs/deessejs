@@ -13,10 +13,10 @@ The `deesse` package provides a server runtime, a typed React client, host bridg
 
 ## Package status
 
-This documentation follows the public framework source on the repository's `staging` branch. Some staging APIs may not be present in the latest published npm version. Before using an example, compare it with the export map and version of the `deesse` package installed in your application. The repository's [framework README](https://github.com/deessejs/deessejs/blob/staging/apps/deesse/README.md) describes the currently implemented runtime slice.
+This documentation follows the public framework source on the repository's `staging` branch. Some features on staging may not appear in the latest published npm version. Before using an example, compare it with the export map and version of the `deesse` package installed in your application. The repository's [framework README](https://github.com/deessejs/deessejs/blob/staging/apps/deesse/README.md) describes the currently implemented runtime slice.
 
-The [package export map](https://github.com/deessejs/deessejs/blob/staging/apps/deesse/package.json) lists supported entry points. The runnable [Next.js Admin example](https://github.com/deessejs/deessejs/tree/staging/examples/next-shadcn-admin) shows the framework composed with PostgreSQL, the Drizzle adapter, Better Auth, and the optional Blog and Admin plugins.
+The [package export map](https://github.com/deessejs/deessejs/blob/staging/apps/deesse/package.json) lists supported entry points. The runnable [Next.js Admin example](https://github.com/deessejs/deessejs/tree/staging/examples/next-shadcn-admin) shows the framework composed with PostgreSQL, the drizzle adapter, Better Auth, and the optional Blog and Admin plugins.
 
 ## Runtime and database boundary
 
-The runtime composes its own Better Auth instance from the `auth` options and registered plugins. It does not accept a preconstructed server auth instance. Runtime startup registers plugin schema contributions but does not create tables or run migrations. The application owns schema generation, migration review, and migration execution.
+The runtime builds its Better Auth instance from the `auth` options and registered plugins. Applications cannot supply a separate server auth instance. Runtime startup registers plugin schema contributions but doesn't create tables or run migrations. The application owns schema generation, migration review, and migration execution.

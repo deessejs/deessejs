@@ -3,9 +3,9 @@ title: Create and register a plugin
 description: Add a typed API plugin and connect it to Next.js and the React client.
 ---
 
-This guide adds a small `reports.summary` procedure, registers it with the Deesse runtime, exposes the runtime through a Next.js App Router handler, and calls the procedure from a typed client.
+This guide adds a small `reports.summary` procedure, registers it with the framework runtime, exposes the runtime through a Next.js App Router handler, and calls the procedure from a typed client.
 
-The examples follow the repository's `staging` source. Check the installed `deesse` package exports before copying staging-only APIs into an application using the stable npm release. You need a configured `DatabaseAdapter`, a Better Auth secret, and an application with the optional React and Next.js peer dependencies installed.
+The examples follow the repository's `staging` source. Check the installed `deesse` package exports before copying staging-only features into an application using the stable npm release. You need a configured `DatabaseAdapter`, a Better Auth secret, and an application with the optional React and Next.js peer dependencies installed.
 
 ## Define a plugin
 
@@ -25,11 +25,11 @@ export const reportsPlugin = plugin({
 })
 ```
 
-This plugin has no arguments or database models. `plugin()` returns its registration factory, so add `reportsPlugin()` to the runtime's root plugin list.
+This plugin has no arguments or database models. `plugin()` returns its registration factory, so add `reportsPlugin()` to the root runtime plugin list.
 
 ## Configure the runtime
 
-Create one root list for Deesse server plugins. The quick start opts into Organization support. Add the separate Admin plugin only when the application needs Admin roles and behavior. Better Auth is created inside `createDeesse()` from `auth` plus the server plugins contributed by this list:
+Create one root list for framework server plugins. The quick start opts into Organization support. Add the separate Admin plugin only when the application needs Admin roles and behavior. `createDeesse()` builds Better Auth from `auth` plus the server plugins contributed by this list:
 
 ```ts
 // apps/web/plugins.ts
@@ -42,7 +42,7 @@ export const plugins = [
 ] as const
 ```
 
-Use the configured database adapter from your application's database module. For an example that creates a PostgreSQL connection and Drizzle adapter, see the [Next.js example configuration](https://github.com/deessejs/deessejs/blob/staging/examples/next-shadcn-admin/apps/web/deesse.config.ts).
+Use the configured database adapter from your application's database module. For an example that creates a PostgreSQL connection and drizzle adapter, see the [Next.js example configuration](https://github.com/deessejs/deessejs/blob/staging/examples/next-shadcn-admin/apps/web/deesse.config.ts).
 
 ```ts
 // apps/web/deesse.config.ts
@@ -62,11 +62,11 @@ export const deesse = createDeesse({
 })
 ```
 
-Set `DEESSE_PUBLIC_ORIGIN=https://api.example.com` in the server environment when JWT or MCP needs a canonical origin. It must be an HTTP or HTTPS origin with no credentials, path, query, or fragment. With the environment variable set, omit `publicOrigin` and Deesse reads it during construction. To override the environment value in code, add `publicOrigin: "https://api.example.com"` to `createDeesse()`; the explicit option takes precedence. The origin is trusted construction-time configuration, never inferred from request headers. With neither origin configured, JWT requires an explicit `auth.jwt.issuer`. MCP requires both `auth.jwt` and a resolvable canonical issuer. This generic quick start enables neither JWT nor MCP/CIMD.
+Set `DEESSE_PUBLIC_ORIGIN=https://api.example.com` in the server environment when JWT or MCP needs a canonical origin. It must be an HTTP or HTTPS origin with no credentials, path, query, or fragment. With the environment variable set, omit `publicOrigin` and the runtime reads it during construction. To override the environment value in code, add `publicOrigin: "https://api.example.com"` to `createDeesse()`; the explicit option takes precedence. Supply the origin as trusted construction-time configuration. The runtime never infers it from request headers. With neither origin configured, JWT requires an explicit `auth.jwt.issuer`. MCP requires both `auth.jwt` and a resolvable canonical issuer. This generic quick start enables neither JWT nor MCP/CIMD.
 
 `paths.apiPrefix` defaults to `/api`. This example changes it to `/api/v1`, which resolves the auth endpoint to `/api/v1/auth` and the RPC endpoint to `/api/v1/rpc`. The clients must use the same path configuration.
 
-The framework adds no native Better Auth plugins by default. JWT, MCP/CIMD, device authorization, bearer, API key, and Next.js cookies require explicit auth options. MCP and CIMD are enabled together; MCP also requires `auth.jwt` and a canonical issuer. This example opts into `organization()`, which contributes Better Auth's Organization plugin. To enable Admin, import `admin` from `deesse/plugins/admin` and add `admin()` to this same root `plugins` list. Organization and Admin are Deesse server plugins, not native auth defaults.
+The framework adds no native Better Auth plugins by default. JWT, MCP/CIMD, device authorization, bearer, API key, and Next.js cookies require explicit auth options. MCP and CIMD always load together; MCP also requires `auth.jwt` and a canonical issuer. This example opts into `organization()`, which contributes the Organization plugin from Better Auth. To enable Admin, import `admin` from `deesse/plugins/admin` and add `admin()` to this same root `plugins` list. Organization and Admin use framework registrations, not native auth defaults.
 
 ## Expose the runtime in Next.js
 
@@ -87,7 +87,7 @@ export const HEAD = handler
 export const OPTIONS = handler
 ```
 
-The same handler serves Better Auth at the resolved auth path and oRPC at the resolved RPC path. Export `OPTIONS` so requests reach the runtime's CORS handling instead of Next.js's automatic empty preflight response.
+The same handler serves Better Auth at the resolved auth path and oRPC at the resolved RPC path. Export `OPTIONS` so requests reach CORS handling configured in the runtime instead of Next.js's automatic empty preflight response.
 
 ## Create and use a typed client
 
@@ -122,6 +122,6 @@ export const client = createClient({
 })
 ```
 
-This client-only `auth.plugins` option does not configure server auth. Server plugins such as `organization()` and `admin()` belong in the root Deesse `plugins` list.
+This client-only `auth.plugins` option doesn't configure server auth. Server plugins such as `organization()` and `admin()` belong in the root framework `plugins` list.
 
 For a protected procedure, make the authorization decision inside its server handler and pass request headers for direct server calls. See [Routes, contracts, and clients](./routes-and-clients). For database models and migrations, see [Database additions and migrations](./database).

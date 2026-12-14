@@ -3,7 +3,7 @@ title: Built-in plugin catalog
 description: Identify the plugins and plugin-related exports shipped by the framework package.
 ---
 
-The framework source on `staging` exposes a small set of plugins. Staging exports can differ from the latest published npm version; compare with the package version installed by your application.
+The framework source tracks the `staging` branch and exposes a small set of plugins. Exports on that branch can differ from the latest published npm version; compare with the package version installed by your application.
 
 ## Shipped by the framework
 
@@ -11,7 +11,7 @@ The framework source on `staging` exposes a small set of plugins. Staging export
 | --- | --- | --- |
 | `deesse/plugins/blog` | A `blogPlugin()` that contributes a `posts` model and `blog` API router. | Includes published reads and role-guarded management procedures. It doesn't provide public blog pages. |
 | `deesse/plugins/blog/admin` | The Blog plugin's optional `blogAdminPages` definition. | Import it and pass it to the Admin plugin. The framework doesn't discover pages automatically. |
-| `deesse/plugins/organization` | `organization(options?)`, a Deesse registration for Better Auth's Organization plugin. | Opt-in. Register it in the root Deesse `plugins` list. Add the separate Better Auth Organization client plugin only when browser code needs its client methods or inferred types. |
+| `deesse/plugins/organization` | `organization(options?)`, a framework registration for the Organization plugin from Better Auth. | Opt-in. Register it in the root framework `plugins` list. Add the separate Better Auth Organization client plugin only when browser code needs its methods or inferred types. |
 | `deesse/plugins/admin` | `admin({ pages })`, the `adminPage` helper, and page/access types. | Opt-in. Adds the Better Auth Admin server plugin and an Overview page. |
 | `deesse/plugins/admin/next` | The async `AdminPage` renderer for a Next.js App Router route. | Resolves the session, checks the `admin` role, invokes optional page authorization, then renders or redirects/denies/not-founds. |
 | `deesse/plugins/admin/styles.css` | Tailwind CSS source registration for the built-in Admin UI components. | Import after Tailwind and `@deessejs/ui/tailwind.css`. |
@@ -20,7 +20,7 @@ The package also exports the framework core, React client, and Next.js host brid
 
 ## External integrations
 
-Applications add external Better Auth server plugins by wrapping them in a framework plugin and listing that registration in the root `plugins` list. Another framework plugin can also contribute them. Server plugins are not passed through `auth.plugins`. For browser methods and inference, a corresponding Better Auth client plugin can be configured separately in the client options. These integrations don't appear as `deesse/plugins/*` exports. For example, the shipped Admin integration contributes the Better Auth `admin` plugin internally.
+Applications add external Better Auth server plugins by wrapping them in a framework plugin and listing that registration in the root `plugins` list. Another framework plugin can also contribute them. Keep server plugins in the root list; `auth.plugins` configures browser plugins. For browser methods and inference, configure a corresponding Better Auth client plugin separately in the client options. These integrations don't appear as `deesse/plugins/*` exports. For example, the shipped Admin integration contributes Better Auth's `admin` plugin internally.
 
 The `@deessejs/drizzle-adapter` package provides a database adapter. It connects an application-owned drizzle/Postgres client to the framework database service. It doesn't count as a plugin catalog item. Treat integrations from an application or Block as external unless the `deesse` export map lists them.
 
