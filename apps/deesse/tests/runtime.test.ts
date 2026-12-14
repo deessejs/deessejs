@@ -797,8 +797,8 @@ describe("Deesse public origin", () => {
     const pluginIds = (runtime.auth.options as { plugins?: { id: string }[] }).plugins?.map(({ id }) => id) ?? []
 
     expect(runtime.issuer).toBe("https://api.example.test/api/auth")
-    expect(runtime.auth.options.basePath).toBe("/api/auth")
+    expect(runtime.auth.options).toHaveProperty("basePath", "/api/auth")
     expect(jwtPluginOptions(runtime)?.jwt?.issuer).toBe(runtime.issuer)
-    expect(pluginIds).toContain("mcp")
+    expect(pluginIds).toEqual(["jwt", "oauth-provider", "cimd"])
   })
 })
