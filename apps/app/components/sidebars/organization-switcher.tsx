@@ -19,7 +19,6 @@ import {
 } from "@/lib/workspace-paths"
 import {
   CreateOrganizationDialog,
-  type CreatedOrganization,
   type CreateOrganizationResult,
 } from "@/components/organizations/create-organization-dialog"
 import { OrganizationSwitcherIdentity } from "./organization-switcher-avatar"

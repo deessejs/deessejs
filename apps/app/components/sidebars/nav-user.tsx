@@ -52,16 +52,16 @@ export function NavUser({
 }: {
   presentation?: "header" | "sidebar"
   user: { name: string; email: string; image?: string | null | undefined } | null | undefined
-  profileAvatarUrl?: string | null
+  profileAvatarUrl?: string | null | undefined
   onSignOut: () => Promise<void>
 }) {
   const [loggingOut, setLoggingOut] = useState(false)
   const [logoutDialogOpen, setLogoutDialogOpen] = useState(false)
 
-  function handleLogout() {
+  async function handleLogout() {
     setLoggingOut(true)
     setLogoutDialogOpen(false)
-    void onSignOut()
+    await onSignOut()
   }
 
   // No session — render an anonymous "Guest" placeholder
@@ -134,7 +134,7 @@ export function NavUser({
         open={logoutDialogOpen}
         onOpenChange={setLogoutDialogOpen}
         isLoggingOut={loggingOut}
-        onLogout={handleLogout}
+        onLogout={() => void handleLogout()}
       />
     </>
   )
