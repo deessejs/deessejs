@@ -102,7 +102,9 @@ export function installAuthOriginRewrite(resolveOrigin: () => string): void {
   const authPathPrefix = `${API_AUTH_PATH}/`
   const originalFetch = globalThis.fetch.bind(globalThis)
 
-  globalThis.fetch = function patchedFetch(
+  // Reflect.set replaces the global without assigning to a property that
+  // @types/node declares as a function.
+  Reflect.set(globalThis, "fetch", function patchedFetch(
     input: RequestInfo | URL,
     init?: RequestInit,
   ): Promise<Response> {
@@ -112,7 +114,7 @@ export function installAuthOriginRewrite(resolveOrigin: () => string): void {
       return originalFetch(rewritten, init)
     }
     return originalFetch(input, init)
-  }
+  })
 }
 
 function resolveRequestUrl(input: RequestInfo | URL): URL | null {
