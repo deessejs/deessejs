@@ -27,7 +27,7 @@
   },
   "types": "./dist/index.d.ts",
   "scripts": {
-    "build": "tsc && node scripts/check-auth-inference.mjs && node ../../scripts/rewrite-source-alias-output.mjs packages/deesse",
+    "build": "tsc && node ../../scripts/rewrite-source-alias-output.mjs packages/deesse && node scripts/check-auth-inference.mjs",
     "typecheck": "tsc --noEmit",
     "lint": "pnpm --dir ../.. exec oxlint --config .oxlintrc.json packages/deesse --deny-warnings",
     "test": "vitest",
