@@ -147,27 +147,13 @@ jobs:
       # exists only in the migrations (the TypeScript schema lacks it).
       - name: Compare the migrated schema with the TypeScript schema
         run: |
-          set -euo pipefail
-          CATALOG=.github/db/schema-catalog.sql
-          MIGRATED="$RUNNER_TEMP/catalog-migrated.txt"
-          FROM_TS="$RUNNER_TEMP/catalog-typescript.txt"
-          psql "$DATABASE_URL" -X -q -A -t -v ON_ERROR_STOP=1 -f "$CATALOG" > "$MIGRATED"
-          psql "$TS_SCHEMA_DATABASE_URL" -X -q -A -t -v ON_ERROR_STOP=1 -f "$CATALOG" > "$FROM_TS"
-          for f in "$MIGRATED" "$FROM_TS"; do
-            if [ ! -s "$f" ]; then
-              echo "Empty catalog: $f. The comparison would pass on nothing."
-              exit 1
-            fi
-          done
-          echo "Catalog lines per kind (migrated | typescript):"
-          for f in "$MIGRATED" "$FROM_TS"; do
-            awk -F'|' '{ count[$1]++ } END { for (kind in count) print kind, count[kind] }' "$f" | sort
-            echo "--"
-          done
-          if ! diff -u "$FROM_TS" "$MIGRATED"; then
-            echo "The committed migrations do not produce the schema declared in packages/database/src/schema."
-            echo "'-' lines: in the TypeScript schema only (missing from the migrations)."
-            echo "'+' lines: in the migrations only (missing from the TypeScript schema)."
-            exit 1
-          fi
-          echo "Migrated schema matches the TypeScript schema."
+          bash .github/db/compare-catalogs.sh "$TS_SCHEMA_DATABASE_URL" "$DATABASE_URL" "$RUNNER_TEMP/compare"
+
+      # Behaviour cases for the comparator. The positive case adds a
+      # throwaway table to copies of the schema and the migrations and
+      # must pass. Each negative case mutates a copy of the migrated
+      # database and must fail with the expected kind and object. Every
+      # case runs in its own database and nothing is committed. The job
+      # fails if any case does not behave as expected.
+      - name: Check the comparator against positive and negative cases
+        run: bash .github/db/schema-cases.sh
