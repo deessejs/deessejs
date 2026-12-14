@@ -414,22 +414,39 @@ function isLocalBinding(variable) {
   return Boolean(variable?.defs?.length)
 }
 
-function isAmbientFetchCall(context, node) {
-  const scope = context.sourceCode?.getScope?.(node) ?? context.getScope?.()
-  const callee = node.callee
-  if (callee.type === "Identifier")
-    return (
-      callee.name === "fetch" &&
-      !isLocalBinding(resolveVariable(scope, callee.name))
-    )
+function isPropertyNamePosition(node) {
+  const parent = node.parent
+  if (!parent) return false
   if (
-    callee.type === "MemberExpression" &&
-    memberName(callee) === "fetch" &&
-    callee.object.type === "Identifier" &&
-    GLOBAL_FETCH_OBJECTS.has(callee.object.name)
+    parent.type === "MemberExpression" &&
+    parent.property === node &&
+    !parent.computed
   )
-    return !isLocalBinding(resolveVariable(scope, callee.object.name))
-  return false
+    return true
+  return (
+    (parent.type === "Property" ||
+      parent.type === "PropertyDefinition" ||
+      parent.type === "MethodDefinition") &&
+    parent.key === node &&
+    !parent.computed &&
+    !parent.shorthand
+  )
+}
+
+function isAmbientFetchReference(context, node) {
+  const scope = context.sourceCode?.getScope?.(node) ?? context.getScope?.()
+  if (node.type === "Identifier") {
+    if (node.name !== "fetch") return false
+    if (node.parent?.type?.startsWith("TS")) return false
+    if (isPropertyNamePosition(node)) return false
+    return !isLocalBinding(resolveVariable(scope, "fetch"))
+  }
+  if (memberName(node) !== "fetch") return false
+  return (
+    node.object.type === "Identifier" &&
+    GLOBAL_FETCH_OBJECTS.has(node.object.name) &&
+    !isLocalBinding(resolveVariable(scope, node.object.name))
+  )
 }
 
 const plugin = {
@@ -984,17 +1001,19 @@ const plugin = {
         schema: [],
         messages: {
           ambient:
-            "Apps must not call fetch directly. Call a typed client from a workspace package (for example @workspace/api/client/web or @workspace/api/client/session) instead.",
+            "Apps must not reference fetch directly, whether called, assigned, passed or aliased. Call a typed client from a workspace package (for example @workspace/api/client/web or @workspace/api/client/session) instead.",
         },
       },
       create(context) {
         const filename = context.filename ?? context.getFilename?.()
         if (!/(?:^|[/\\])apps[/\\](?:app|web)[/\\]/.test(filename)) return {}
+        const report = (node) => {
+          if (isAmbientFetchReference(context, node))
+            context.report({ node, messageId: "ambient" })
+        }
         return {
-          CallExpression(node) {
-            if (isAmbientFetchCall(context, node))
-              context.report({ node, messageId: "ambient" })
-          },
+          Identifier: report,
+          MemberExpression: report,
         }
       },
     },
