@@ -1,4 +1,5 @@
 import { toNextJsHandler } from "deesse/next"
+import { apiHost } from "@workspace/api/host"
 import { getApiRequestPath } from "@/lib/api-route-path"
 
 // The server composition reads DATABASE_URL when its module is loaded.
@@ -19,10 +20,7 @@ export const dynamic = "force-dynamic"
 // mounts the existing Better Auth instance at the configured auth path.
 
 const apiHandler = toNextJsHandler({
-  handler: async (request) => {
-    const { apiHost } = await import("@workspace/api/host")
-    return apiHost.fetch(request)
-  },
+  handler: (request) => apiHost.fetch(request),
 })
 
 /**
