@@ -17,6 +17,7 @@
       "deesse/plugins/organization": ["./src/plugins/organization/index.ts"],
       "deesse/plugins/blog": ["./src/plugins/blog/index.ts"],
       "deesse/plugins/blog/admin": ["./src/plugins/blog/admin/index.ts"],
+      "@/auth/*": ["../../packages/deesse/src/auth/*"],
       "@/*": ["./src/*"]
     }
   },

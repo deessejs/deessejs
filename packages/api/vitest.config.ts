@@ -81,6 +81,11 @@ const config: UserConfig = {
   },
   test: {
     ...(shared.test ?? {}),
+    server: {
+      deps: {
+        inline: ["@workspace/database"],
+      },
+    },
     projects: [
       {
         extends: true,
