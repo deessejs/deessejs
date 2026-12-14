@@ -73,7 +73,7 @@
   },
   "types": "./dist/index.d.ts",
   "scripts": {
-    "build": "tsc -p tsconfig.build.json && tsc --noEmit -p tsconfig.consumer.json && node ../../scripts/rewrite-source-alias-output.mjs apps/deesse",
+    "build": "tsc -p tsconfig.build.json && node ../../scripts/rewrite-source-alias-output.mjs apps/deesse && tsc --noEmit -p tsconfig.consumer.json",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "lint": "pnpm --dir ../.. exec oxlint --config .oxlintrc.json apps/deesse --deny-warnings",
     "test": "vitest run"
