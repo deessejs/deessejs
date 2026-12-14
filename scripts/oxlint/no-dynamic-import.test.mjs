@@ -8,7 +8,7 @@ import project from "./project-type-rules.mjs"
 
 const root = fileURLToPath(new URL("../..", import.meta.url))
 const fixtureRoot = `apps/no-dynamic-import-fixture-${process.pid}`
-const rejected = "Runtime dynamic import() is not allowed in first-party source"
+const rejected = "Runtime dynamic import() is not allowed in application and package source"
 
 function lint(relativePath, source) {
   return { relativePath, source }
@@ -21,7 +21,6 @@ async function run(fixtures) {
     await writeFile(path, fixture.source)
   }
   try {
-    // oxlint-disable-next-line sonarjs/no-os-command-from-path -- pnpm is the locked package manager set up by the repo and CI workflow.
     const result = spawnSync(
       "pnpm",
       [
@@ -151,6 +150,27 @@ describe("no runtime dynamic import in first-party source", () => {
       1
     )
     assert.equal(cliLoaderNode({ parentType: "BlockStatement" }).length, 1)
+  })
+
+  it("reports an unrelated import() in the CLI loader file and admits only the loader", async () => {
+    const fixture = lint(
+      `${fixtureRoot}/src/apps/deesse-drizzle-adapter/src/cli.ts`,
+      [
+        'import { pathToFileURL } from "node:url"',
+        "async function loadContributions(modulePath: string) {",
+        '  const unrelated = await import("node:path")',
+        '  const label = "cli"',
+        "  const pluginModule = await import(pathToFileURL(modulePath).href)",
+        "  return [unrelated, label, pluginModule]",
+        "}",
+        "",
+      ].join("\n")
+    )
+    const result = await run([fixture])
+    assert.notEqual(result.status, 0, result.output)
+    assert.match(result.output, /cli\.ts:3:/, result.output)
+    assert.doesNotMatch(result.output, /cli\.ts:5:/, result.output)
+    assert.equal(result.output.split(rejected).length - 1, 1, result.output)
   })
 
   it("allows a static import", async () => {

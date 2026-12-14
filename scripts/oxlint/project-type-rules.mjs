@@ -222,6 +222,11 @@ function cliCommandModulePath(filename) {
   return normalized.slice(markerIndex + marker.length)
 }
 
+// The only runtime import() this rule admits is the operator-supplied module
+// loader in apps/deesse-drizzle-adapter/src/cli.ts. The contract: one call, on
+// the local path passed with --config or --plugins, and no other use. The match
+// is by statement shape inside loadContributions, not by file, so any other
+// import() in that file is still reported.
 function isCallerSuppliedCliModuleImport(context, node) {
   const filename = (
     context.filename ??
@@ -463,7 +468,7 @@ const plugin = {
         schema: [],
         messages: {
           dynamic:
-            "Runtime dynamic import() is not allowed in first-party source. Use a static import, or a lazy factory in the owning package.",
+            "Runtime dynamic import() is not allowed in application and package source (apps/*/src, apps/*/app, apps/*/lib, packages/*/src). Use a static import, or a lazy factory in the owning package.",
         },
       },
       create(context) {
