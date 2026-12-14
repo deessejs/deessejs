@@ -3,15 +3,15 @@ title: Components and Sections
 description: How to browse and install the Git-owned Components and Sections catalogues.
 ---
 
-The Components and Sections catalogues are maintained in Git. The public website renders their entries from `apps/web/src/components/catalog/`. Installable shadcn registry items live in `packages/content/src/shadcn-registry/`, with checked-in published version metadata in `published.ts`. There is no live admin editor for these catalogues.
+Git owns the Components and Sections catalogues. The public website reads their entries from `apps/web/src/components/catalog/`. Installable shadcn registry items live in `packages/content/src/shadcn-registry/`, with checked-in published version metadata in `published.ts`. These catalogues have no live admin editor.
 
 ## Public catalogue pages
 
-Browse Components at `/components` and Sections at `/sections`. Each category and item page is derived from the checked-in catalogue source. Catalogue entries can include visual examples that do not have an installable registry item.
+Browse Components at `/components` and Sections at `/sections`. Each category and item page uses the checked-in catalogue source. Catalogue entries can include visual examples without an installable registry item.
 
-Installable items use shadcn registry item files. A Component can provide a single component, while a Section can install multiple related files. Keep names and targets aligned with the destinations intended for the generated project. Registry source is served as text for installation; the website does not execute registry source.
+Installable items use shadcn registry item files. A Component can provide a single component, while a Section can install multiple related files. Keep names and targets aligned with the destinations intended for the generated project. Registry routes return source text for installation, and the website displays that source without executing it.
 
-Changes to catalogue metadata and installable source are reviewed and published through the repository's normal Git workflow. The `published.ts` entries preserve stable versioned URLs for published items.
+Review and publish catalogue metadata and installable source through the repository's normal Git workflow. The `published.ts` entries preserve stable versioned URLs for published items.
 
 ## Public registry paths
 
@@ -32,7 +32,7 @@ Published immutable versions use:
 /api/v1/r/versions/sections/{slug}/{version}.json
 ```
 
-These URLs are backed by checked-in registry sources. The web catalogue pages do not depend on registry database reads.
+These URLs read checked-in registry sources. The web catalogue pages use no registry database reads.
 
 From a project configured for shadcn, install an item using its registry URL. Set `API_BASE_URL` to the app origin configured for your environment, then run:
 
@@ -40,4 +40,4 @@ From a project configured for shadcn, install an item using its registry URL. Se
 pnpm dlx shadcn@latest add "$API_BASE_URL/api/v1/r/components/example.json"
 ```
 
-Replace the example URL with the item's registry URL. Review source before installation. Each registry item contains source code, and shadcn copies its files into the project.
+Replace the example URL with the item's registry URL. Review source before installation. Each registry item contains source code, and shadcn copies those files into the project.
