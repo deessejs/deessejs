@@ -29,6 +29,24 @@ const config: UserConfig = {
   resolve: {
     alias: [
       {
+        find: /^@\/client\.js$/,
+        replacement: fileURLToPath(
+          new URL("../database/src/client.ts", import.meta.url)
+        ),
+      },
+      {
+        find: /^@\/schema\//,
+        replacement: fileURLToPath(
+          new URL("../database/src/schema/", import.meta.url)
+        ),
+      },
+      {
+        find: /^@\/queries\//,
+        replacement: fileURLToPath(
+          new URL("../database/src/queries/", import.meta.url)
+        ),
+      },
+      {
         find: /^@\//,
         replacement: fileURLToPath(new URL("./src/", import.meta.url)),
       },
@@ -41,7 +59,10 @@ const config: UserConfig = {
       {
         find: /^@workspace\/database\/queries\/design-system\/items$/,
         replacement: fileURLToPath(
-          new URL("../database/src/queries/design-system/items.ts", import.meta.url)
+          new URL(
+            "../database/src/queries/design-system/items.ts",
+            import.meta.url
+          )
         ),
       },
       {
@@ -78,7 +99,9 @@ const config: UserConfig = {
           name: "integration",
           include: ["tests/integration/**/*.test.ts"],
           setupFiles: [
-            fileURLToPath(new URL("./tests/integration-env.ts", import.meta.url)),
+            fileURLToPath(
+              new URL("./tests/integration-env.ts", import.meta.url)
+            ),
             "@workspace/env/server",
           ],
           globalSetup: "./tests/globalSetup.ts",
