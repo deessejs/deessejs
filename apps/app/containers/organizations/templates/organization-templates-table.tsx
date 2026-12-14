@@ -19,11 +19,6 @@ import {
 import { OrganizationTemplatesTableFilters } from "@/components/organizations/templates/organization-templates-table-filters"
 import { OrganizationTemplatesTableResults } from "@/components/organizations/templates/organization-templates-table-results"
 
-export type TemplateFilterChange = <K extends keyof TemplateFilters>(
-  key: K,
-  value: TemplateFilters[K]
-) => void
-
 export function OrganizationTemplatesTable({
   templates,
 }: {

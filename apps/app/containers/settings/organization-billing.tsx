@@ -28,7 +28,7 @@ import { workspaceBillingSettingsPath } from "@/lib/workspace-paths"
 import type { BillingOrganization } from "@/components/settings/organization-billing-types"
 
 
-import { BillingDetails, BillingActions } from "@/containers/settings/organization-billing-parts"
+import { BillingDetails, BillingActions } from "@/components/settings/organization-billing-parts"
 
 import { ProSeatManager } from "@/containers/settings/organization-pro-seat-manager"
 

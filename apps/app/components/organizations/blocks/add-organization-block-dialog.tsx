@@ -15,7 +15,7 @@ import {
   schema,
   type FormValues,
 } from "./add-organization-block-form"
-import type { OrganizationBlockCallResult } from "@/containers/organizations/organization-block-calls"
+import type { OrganizationBlockCallResult } from "./organization-block-types"
 export function AddOrganizationBlockDialog({
   open,
   onOpenChange,
@@ -33,17 +33,23 @@ export function AddOrganizationBlockDialog({
     validators: { onSubmit: schema },
     onSubmit: async ({ value }) => {
       setFailure(null)
-      const result = await onImport(value)
-      if (!result.ok) {
+      try {
+        const result = await onImport(value)
+        if (!result.ok) {
+          setFailure(
+            (result.code !== null ? failures[result.code] : undefined) ??
+              "The block could not be imported. Check its descriptor and try again."
+          )
+          return
+        }
+        form.reset()
+        onOpenChange(false)
+        onCreated()
+      } catch {
         setFailure(
-          (result.code !== null ? failures[result.code] : undefined) ??
-            "The block could not be imported. Check its descriptor and try again."
+          "The block could not be imported. Check its descriptor and try again."
         )
-        return
       }
-      form.reset()
-      onOpenChange(false)
-      onCreated()
     },
   })
 

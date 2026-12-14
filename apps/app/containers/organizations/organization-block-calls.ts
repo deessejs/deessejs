@@ -1,10 +1,7 @@
 import { client } from "@/lib/client"
 import { ORPCError } from "@orpc/client"
 import type { FormValues } from "@/components/organizations/blocks/add-organization-block-form"
-
-export type OrganizationBlockCallResult =
-  | { ok: true }
-  | { ok: false; code: string | null }
+import type { OrganizationBlockCallResult } from "@/components/organizations/blocks/organization-block-types"
 
 export async function importOrganizationBlock(
   organizationSlug: string,
