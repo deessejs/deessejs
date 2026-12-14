@@ -20,7 +20,7 @@
 
 import { appUrl, apiBaseUrl } from "@/lib/preview-urls"
 import { AuthClientProvider } from "@/hooks/auth/auth-client-provider"
-import { UserMenu } from "./user-menu"
+import { UserMenu } from "@/components/headers/user-menu"
 
 export function UserMenuServer({ variant }: { variant: "desktop" | "mobile" }) {
   return (

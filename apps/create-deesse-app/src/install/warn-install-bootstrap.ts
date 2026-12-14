@@ -1,6 +1,6 @@
 import pc from "picocolors"
 
-import type { InstallStrategy } from "../pm/install-strategy.js"
+import type { InstallStrategy } from "@/pm/install-strategy.js"
 
 const dim = (s: string): string =>
   pc.isColorSupported ? `\x1b[2m${s}\x1b[22m` : s

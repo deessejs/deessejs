@@ -8,7 +8,7 @@ import { toast } from "sonner"
 
 import { workspaceHomePath } from "@/lib/workspace-paths"
 
-import { InvitationPresentation } from "./invitation-presentation"
+import { InvitationPresentation } from "@/components/organizations/invitation-presentation"
 
 function invitationQueryOptions(invitationId: string, userId?: string) {
   return queryOptions({

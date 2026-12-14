@@ -1,0 +1,120 @@
+import assert from "node:assert/strict"
+import { spawnSync } from "node:child_process"
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises"
+import { join, relative, resolve } from "node:path"
+import { describe, it } from "node:test"
+import { REPO_ROOT } from "./source-alias.mjs"
+
+const RULE_CODE = "source-alias(no-relative-source-import)"
+
+const violations = `import a from "./a"
+import type { T } from "./t"
+export * from "../lib/b"
+export { c } from "./c"
+export const d = await import("../lib/d")
+vi.mock("./e")
+`
+
+const valid = `import a from "@/lib/a"
+import type { T } from "@/lib/t"
+import { button } from "@workspace/ui/button"
+import react from "react"
+import "./styles.css"
+import { y } from "../../../../packages/ui/src/y"
+`
+
+const outsideSourceRoot = `import a from "../../src/lib/a"
+`
+
+const notAliasWorkspace = `import a from "./a"
+`
+
+const appRootViolation = `import b from "../lib/b"
+`
+
+// Each fixture file lints on its own, so the expected count is the number of
+// relative module specifiers the rule must reject in that file.
+const fixtures = [
+  {
+    parent: "apps/web/src",
+    file: "violations.ts",
+    source: violations,
+    expected: 6,
+  },
+  { parent: "apps/web/src", file: "valid.ts", source: valid, expected: 0 },
+  {
+    parent: "apps/web/tests",
+    file: "outside.ts",
+    source: outsideSourceRoot,
+    expected: 0,
+  },
+  {
+    parent: "examples/next-shadcn-monorepo/apps/web/src",
+    file: "example.ts",
+    source: notAliasWorkspace,
+    expected: 0,
+  },
+  {
+    parent: "apps/app",
+    file: "root.ts",
+    source: appRootViolation,
+    expected: 1,
+  },
+]
+
+describe("source alias rule", () => {
+  it("rejects relative source imports and allows the valid forms", async () => {
+    const directories = []
+    try {
+      const files = []
+      for (const fixture of fixtures) {
+        const parent = join(REPO_ROOT, fixture.parent)
+        const directory = await mkdtemp(join(parent, ".source-alias-rule-"))
+        directories.push(directory)
+        const file = join(directory, fixture.file)
+        await mkdir(directory, { recursive: true })
+        await writeFile(file, fixture.source)
+        files.push({ ...fixture, file })
+      }
+
+      const oxlint = join(REPO_ROOT, "node_modules/.bin/oxlint")
+      const result = spawnSync(
+        oxlint,
+        [
+          "--config",
+          ".oxlintrc.json",
+          "--format",
+          "json",
+          "--threads=1",
+          ...files.map(({ file }) => relative(REPO_ROOT, file)),
+        ],
+        { cwd: REPO_ROOT, encoding: "utf8" }
+      )
+      assert.equal(result.error, undefined, result.error?.message)
+      const diagnostics = JSON.parse(result.stdout).diagnostics ?? []
+      const aliasDiagnostics = diagnostics.filter(
+        (diagnostic) => diagnostic.code === RULE_CODE
+      )
+
+      for (const { file, expected } of files) {
+        const reported = aliasDiagnostics.filter(
+          (diagnostic) => resolve(REPO_ROOT, diagnostic.filename) === file
+        )
+        assert.equal(
+          reported.length,
+          expected,
+          `${relative(REPO_ROOT, file)}: ${result.stdout}`
+        )
+        for (const diagnostic of reported) {
+          assert.match(diagnostic.message, /through the local source alias/)
+        }
+      }
+    } finally {
+      await Promise.all(
+        directories.map((directory) =>
+          rm(directory, { recursive: true, force: true })
+        )
+      )
+    }
+  })
+})

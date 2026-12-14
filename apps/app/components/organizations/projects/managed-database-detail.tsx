@@ -7,10 +7,10 @@ import {
 } from "@/lib/managed-database-query"
 import { useOptionalProject } from "@/hooks/workspace/use-project"
 
-import { type ManagedDatabaseDetailItem, type ManagedDatabaseSection } from "./managed-database-detail-types"
-import { ManagedDatabaseHeader } from "./managed-database-header"
-import { DeletionStatusNotice } from "./managed-database-status-notice"
-import { ManagedDatabaseSections } from "./managed-database-sections"
+import { type ManagedDatabaseDetailItem, type ManagedDatabaseSection } from "@/components/organizations/projects/managed-database-detail-types"
+import { ManagedDatabaseHeader } from "@/components/organizations/projects/managed-database-header"
+import { DeletionStatusNotice } from "@/components/organizations/projects/managed-database-status-notice"
+import { ManagedDatabaseSections } from "@/components/organizations/projects/managed-database-sections"
 
 export function ManagedDatabaseDetail({
   projectId: projectIdFallback,

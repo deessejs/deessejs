@@ -1,7 +1,7 @@
 import * as crossSpawn from "cross-spawn"
 
-import { installFailed } from "../errors/index.js"
-import type { InstallCommand } from "../pm/manager.js"
+import { installFailed } from "@/errors/index.js"
+import type { InstallCommand } from "@/pm/manager.js"
 
 export type RunInstallResult =
   | { ok: true }

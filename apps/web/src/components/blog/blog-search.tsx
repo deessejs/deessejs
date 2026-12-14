@@ -10,7 +10,7 @@ import type { Post } from "@/lib/blog/types"
 import { BLOG_PAGE_SIZE } from "@/lib/blog/posts"
 import { useBlogHistoryPagination } from "@/hooks/blog/use-blog-history-pagination"
 
-import { PostCardGrid } from "./blog-post-grid"
+import { PostCardGrid } from "@/components/blog/blog-post-grid"
 
 /**
  * Client root that owns the search query and renders the input next

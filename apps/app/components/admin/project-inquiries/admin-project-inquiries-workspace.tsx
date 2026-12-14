@@ -7,9 +7,9 @@ import {
   type InquiryProjectType,
   type InquiryStatus,
 } from "@/hooks/admin/use-project-inquiries"
-import { AdminProjectInquiryDetailDialog } from "./admin-project-inquiry-detail-dialog"
-import { AdminProjectInquiryFilters } from "./admin-project-inquiry-filters"
-import { AdminProjectInquiryResults } from "./admin-project-inquiry-results"
+import { AdminProjectInquiryDetailDialog } from "@/components/admin/project-inquiries/admin-project-inquiry-detail-dialog"
+import { AdminProjectInquiryFilters } from "@/components/admin/project-inquiries/admin-project-inquiry-filters"
+import { AdminProjectInquiryResults } from "@/components/admin/project-inquiries/admin-project-inquiry-results"
 
 export function AdminProjectInquiriesWorkspace() {
   const [status, setStatus] = useState<InquiryStatus | "all">("all")

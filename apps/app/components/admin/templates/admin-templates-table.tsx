@@ -13,12 +13,12 @@ import {
   ArrowUpIcon,
   PencilIcon,
 } from "lucide-react"
-import { AdminTemplateDeleteDraftButton } from "./admin-template-draft-deletion"
-import { columns, features } from "./admin-template-columns"
-import type { AdminTemplate } from "./admin-template-types"
-import { CreateTemplateDialog } from "./create-template-dialog"
+import { AdminTemplateDeleteDraftButton } from "@/components/admin/templates/admin-template-draft-deletion"
+import { columns, features } from "@/components/admin/templates/admin-template-columns"
+import type { AdminTemplate } from "@/components/admin/templates/admin-template-types"
+import { CreateTemplateDialog } from "@/components/admin/templates/create-template-dialog"
 import { ConfirmManagedDraftDeletionDialog } from "@/components/templates/confirm-managed-draft-deletion-dialog"
-import type { EditableTemplate } from "./template-form-fields"
+import type { EditableTemplate } from "@/components/admin/templates/template-form-fields"
 import { isManagedDraftDeletionCandidate } from "@/components/templates/template-deletion-policy"
 
 export function AdminTemplatesTable({

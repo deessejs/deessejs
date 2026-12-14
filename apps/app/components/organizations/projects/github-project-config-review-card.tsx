@@ -1,6 +1,6 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@workspace/ui/components/card"
-import type { ProjectConfigInspectionQuery } from "./github-project-config-types"
-import { ProjectConfigInspectionState } from "./github-project-config-inspection"
+import type { ProjectConfigInspectionQuery } from "@/components/organizations/projects/github-project-config-types"
+import { ProjectConfigInspectionState } from "@/components/organizations/projects/github-project-config-inspection"
 
 export function GitHubProjectConfigReview({
   repositoryName,

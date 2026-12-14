@@ -13,9 +13,9 @@ import { MOBILE_BACKEND_SNIPPETS } from "@/components/product/use-case/mobile-ba
 import { UseCaseBuiltTemplates, UseCaseProcess } from "@/components/product/use-case/use-case-sections"
 import { FinalCta } from "@/components/pages/use-cases/final-cta"
 
-import { GROUP_1, GROUP_2 } from "./mobile-backend-tabs"
+import { GROUP_1, GROUP_2 } from "@/app/(product)/use-cases/mobile-backend/mobile-backend-tabs"
 
-import { BUILT_TEMPLATES, RELATED, STACK, STEPS } from "./mobile-backend-content"
+import { BUILT_TEMPLATES, RELATED, STACK, STEPS } from "@/app/(product)/use-cases/mobile-backend/mobile-backend-content"
 export const metadata: Metadata = {
   title: "Mobile backend | DeesseJS",
   description:

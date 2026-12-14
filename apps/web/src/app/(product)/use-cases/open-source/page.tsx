@@ -13,9 +13,9 @@ import { OPEN_SOURCE_SNIPPETS } from "@/components/product/use-case/open-source-
 import { UseCaseBuiltTemplates, UseCaseProcess } from "@/components/product/use-case/use-case-sections"
 import { FinalCta } from "@/components/pages/use-cases/final-cta"
 
-import { GROUP_1, GROUP_2 } from "./open-source-tabs"
+import { GROUP_1, GROUP_2 } from "@/app/(product)/use-cases/open-source/open-source-tabs"
 
-import { BUILT_TEMPLATES, RELATED, STACK, STEPS } from "./open-source-content"
+import { BUILT_TEMPLATES, RELATED, STACK, STEPS } from "@/app/(product)/use-cases/open-source/open-source-content"
 export const metadata: Metadata = {
   title: "Open source | DeesseJS",
   description:

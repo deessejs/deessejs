@@ -17,7 +17,7 @@ import { API_AUTH_PATH } from "@workspace/api/base-path"
 // Vercel previews. See `./fetch-auth-interceptor.ts` for the
 // rationale — `baseURL` here is build-time inlined and would
 // otherwise point at production on every preview.
-import "./fetch-auth-interceptor"
+import "@/lib/fetch-auth-interceptor"
 
 /**
  * Better Auth is mounted on Hono at `${API_BASE_PATH}/auth/*` (see

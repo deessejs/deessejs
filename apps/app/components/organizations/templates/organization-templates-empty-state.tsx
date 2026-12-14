@@ -6,7 +6,7 @@ import { hasManagingRole } from "@workspace/auth/organization/roles"
 import { Button } from "@workspace/ui/components/button"
 import { PlusIcon } from "lucide-react"
 import { useOrganization } from "@/hooks/workspace/use-organization"
-import { CreateOrganizationTemplateDialog } from "./create-organization-template-dialog"
+import { CreateOrganizationTemplateDialog } from "@/components/organizations/templates/create-organization-template-dialog"
 
 export function OrganizationTemplatesEmptyState() {
   const { slug, role } = useOrganization()

@@ -22,8 +22,8 @@ import {
 } from "lucide-react"
 import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query"
 import { getInitials } from "@/lib/initials"
-import { AccountDropdownMenu } from "./account-dropdown-menu"
-import { LogoutConfirmationDialog } from "./logout-confirmation-dialog"
+import { AccountDropdownMenu } from "@/components/sidebars/account-dropdown-menu"
+import { LogoutConfirmationDialog } from "@/components/sidebars/logout-confirmation-dialog"
 
 const VERCEL_AVATAR_BASE = "https://vercel.com/api/www/avatar"
 const profileAvatarQueryOptions = () =>

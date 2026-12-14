@@ -1,9 +1,9 @@
 "use client"
 
-import { ManagedDatabaseViewer } from "./managed-database-viewer-panel"
-export { ManagedDatabaseViewer } from "./managed-database-viewer-panel"
-import type { ManagedDatabasePageItem } from "./managed-database-viewer-types"
-export type { ManagedDatabasePageItem } from "./managed-database-viewer-types"
+import { ManagedDatabaseViewer } from "@/components/organizations/projects/managed-database-viewer-panel"
+export { ManagedDatabaseViewer } from "@/components/organizations/projects/managed-database-viewer-panel"
+import type { ManagedDatabasePageItem } from "@/components/organizations/projects/managed-database-viewer-types"
+export type { ManagedDatabasePageItem } from "@/components/organizations/projects/managed-database-viewer-types"
 
 import Link from "next/link"
 

@@ -1,4 +1,4 @@
-import { EnterpriseFaq } from "./faq"
+import { EnterpriseFaq } from "@/components/pages/enterprise/faq"
 
 /**
  * FAQ section — 2-col layout: eyebrow + heading on the left

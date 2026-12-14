@@ -6,7 +6,7 @@ import Link from "next/link"
 import { useForm } from "@tanstack/react-form"
 import { toast } from "sonner"
 import { Button } from "@workspace/ui/components/button"
-import { PasswordField } from "./field"
+import { PasswordField } from "@/components/auth/field"
 import { resetPasswordSchema } from "@/components/auth/schemas"
 
 interface ResetPasswordFormProps {

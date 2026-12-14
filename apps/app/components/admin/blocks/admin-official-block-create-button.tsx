@@ -4,7 +4,7 @@ import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { Button } from "@workspace/ui/components/button"
 import { PlusIcon } from "lucide-react"
-import { CreateOfficialBlockDialog } from "./create-official-block-dialog"
+import { CreateOfficialBlockDialog } from "@/components/admin/blocks/create-official-block-dialog"
 
 export function AdminOfficialBlockCreateButton({ label }: { label: string }) {
   const router = useRouter()

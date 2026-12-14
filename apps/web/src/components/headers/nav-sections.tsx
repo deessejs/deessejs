@@ -13,9 +13,9 @@ import {
 } from "@workspace/ui/components/accordion"
 import { cn } from "@workspace/ui/lib/utils"
 
-import { NAV_SECTIONS, isNavActive, externalProps } from "./nav-sections-data"
-export { isNavActive } from "./nav-sections-data"
-import { DesktopLink, DesktopDropdown } from "./nav-sections-desktop"
+import { NAV_SECTIONS, isNavActive, externalProps } from "@/components/headers/nav-sections-data"
+export { isNavActive } from "@/components/headers/nav-sections-data"
+import { DesktopLink, DesktopDropdown } from "@/components/headers/nav-sections-desktop"
 
 /**
  * Renders the marketing site nav tree. `variant` selects between the

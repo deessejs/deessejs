@@ -20,8 +20,8 @@ import {
   workspaceSettingsPath,
 } from "@/lib/workspace-paths"
 import { CreateOrganizationDialog } from "@/components/organizations/create-organization-dialog"
-import { OrganizationSwitcherIdentity } from "./organization-switcher-avatar"
-import { OrganizationSwitcherMenu } from "./organization-switcher-menu"
+import { OrganizationSwitcherIdentity } from "@/components/sidebars/organization-switcher-avatar"
+import { OrganizationSwitcherMenu } from "@/components/sidebars/organization-switcher-menu"
 
 /**
  * The words the rail shows when a switch did not happen.

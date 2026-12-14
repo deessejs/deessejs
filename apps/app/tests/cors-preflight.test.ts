@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { OPTIONS } from "../app/api/[[...route]]/route"
+import { OPTIONS } from "@/app/api/[[...route]]/route"
 
 /**
  * CORS preflight on the API catch-all.

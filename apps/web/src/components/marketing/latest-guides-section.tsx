@@ -14,8 +14,8 @@ import {
 import { cn } from "@workspace/ui/lib/utils"
 
 import { SectionHeader } from "@/components/marketing/section-header"
-import { LatestGuideCard } from "./latest-guide-card"
-import type { CarouselGuide } from "./latest-guide-types"
+import { LatestGuideCard } from "@/components/marketing/latest-guide-card"
+import type { CarouselGuide } from "@/components/marketing/latest-guide-types"
 
 /**
  * Client wrapper for the homepage LatestGuides section.
@@ -69,7 +69,7 @@ import type { CarouselGuide } from "./latest-guide-types"
  * because the whole card is itself a `<Link>`). Reading-time uses
  * the same `Clock size-3` chrome as `PostCard`.
  */
-export type { CarouselGuide } from "./latest-guide-types"
+export type { CarouselGuide } from "@/components/marketing/latest-guide-types"
 
 function ChevronButton({
   direction,

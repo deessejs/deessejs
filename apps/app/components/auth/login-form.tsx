@@ -9,8 +9,8 @@ import { Button } from "@workspace/ui/components/button"
 import { Checkbox } from "@workspace/ui/components/checkbox"
 import { Separator } from "@workspace/ui/components/separator"
 import { safeRedirect } from "@workspace/utils/safe-redirect"
-import { OAuthButtons } from "./oauth-buttons"
-import { Field, PasswordField } from "./field"
+import { OAuthButtons } from "@/components/auth/oauth-buttons"
+import { Field, PasswordField } from "@/components/auth/field"
 import { loginSchema } from "@/components/auth/schemas"
 
 export function LoginForm({

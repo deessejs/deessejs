@@ -1,10 +1,10 @@
 "use client"
 
 import { LazyMotion, domAnimation, useReducedMotion } from "motion/react"
-import { ExplorerPane } from "./cli-workbench-explorer"
-import { EditorPane } from "./cli-workbench-editor"
-import { TerminalPane } from "./cli-workbench-terminal"
-import { StaticWorkbench } from "./cli-workbench-static"
+import { ExplorerPane } from "@/components/marketing/cli-workbench-explorer"
+import { EditorPane } from "@/components/marketing/cli-workbench-editor"
+import { TerminalPane } from "@/components/marketing/cli-workbench-terminal"
+import { StaticWorkbench } from "@/components/marketing/cli-workbench-static"
 
 import {
   DEFAULT_DEV_OUTPUT_LINE,

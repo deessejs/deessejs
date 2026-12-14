@@ -2,7 +2,7 @@
 
 import { Badge } from "@workspace/ui/components/badge"
 import { Button } from "@workspace/ui/components/button"
-import type { OrganizationBlock } from "./organization-block-types"
+import type { OrganizationBlock } from "@/components/organizations/blocks/organization-block-types"
 
 export function OrganizationBlocksTable({
   blocks,

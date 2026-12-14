@@ -1,6 +1,6 @@
 import { API_BASE_PATH } from "@workspace/api/base-path"
 import { PublishedDesignSystemEntryV1 } from "@workspace/contracts/v1"
-import { apiBaseUrl } from "./preview-urls"
+import { apiBaseUrl } from "@/lib/preview-urls"
 
 export async function getPublishedDesignSystemItems() {
   const response = await fetch(

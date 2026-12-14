@@ -4,7 +4,7 @@ import { File } from "lucide-react"
 
 import { Button } from "@workspace/ui/components/button"
 
-import type { CliStartTool } from "./cli-start-snippets"
+import type { CliStartTool } from "@/components/marketing/cli/cli-start-snippets"
 
 type MockupFile = {
   tabName: string

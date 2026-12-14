@@ -3,9 +3,9 @@ import Image from "next/image"
 
 import { CookiePreferencesButton } from "@workspace/cookies"
 
-import { ConwayBand } from "./conway-grid"
-import { FooterColumn, type FooterLink } from "./footer-column"
-import { NewsletterSignup } from "./newsletter-signup"
+import { ConwayBand } from "@/components/footers/conway-grid"
+import { FooterColumn, type FooterLink } from "@/components/footers/footer-column"
+import { NewsletterSignup } from "@/components/footers/newsletter-signup"
 
 const currentYear = new Date().getFullYear()
 

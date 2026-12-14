@@ -1,4 +1,4 @@
-import { ProjectInquiryForm } from "../project-inquiry-form"
+import { ProjectInquiryForm } from "@/components/pages/project-inquiry-form"
 
 /** Compact enterprise introduction beside the production inquiry form. */
 export function Hero() {

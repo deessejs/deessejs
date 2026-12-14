@@ -6,7 +6,7 @@ import { hasManagingRole } from "@workspace/auth/organization/roles"
 import { Button } from "@workspace/ui/components/button"
 import { PlusIcon } from "lucide-react"
 import { useOrganization } from "@/hooks/workspace/use-organization"
-import { AddOrganizationBlockDialog } from "./add-organization-block-dialog"
+import { AddOrganizationBlockDialog } from "@/components/organizations/blocks/add-organization-block-dialog"
 
 export function OrganizationBlockCreateButton() {
   const { slug, role } = useOrganization()

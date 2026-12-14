@@ -6,11 +6,11 @@ import { ORPCError } from "@orpc/client"
 import { client } from "@/lib/client"
 import { Button } from "@workspace/ui/components/button"
 import { CheckIcon, XIcon } from "lucide-react"
-import { AdminTemplatePublicationReviewDialog } from "./admin-template-publication-review-dialog"
+import { AdminTemplatePublicationReviewDialog } from "@/components/admin/templates/admin-template-publication-review-dialog"
 import type {
   PublicationDecision,
   TemplatePublicationSubmission,
-} from "./admin-template-publication-types"
+} from "@/components/admin/templates/admin-template-publication-types"
 
 export function AdminTemplatePublicationReviewActions({
   submission,

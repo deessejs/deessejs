@@ -2,7 +2,7 @@ import Link from "next/link"
 import { Calendar, Clock } from "lucide-react"
 import { Separator } from "@workspace/ui/components/separator"
 import type { Post } from "@/lib/blog/types"
-import { TagList } from "./tag-list"
+import { TagList } from "@/components/blog/tag-list"
 
 function formatAuthorNames(authors: Post["authors"]): React.ReactNode {
   if (authors.length === 0) return null

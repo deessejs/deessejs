@@ -13,7 +13,7 @@ import {
 import { Input } from "@workspace/ui/components/input"
 import { Label } from "@workspace/ui/components/label"
 import { Textarea } from "@workspace/ui/components/textarea"
-import { SourceLink, SourceNote, SpecimenPanel } from "./common"
+import { SourceLink, SourceNote, SpecimenPanel } from "@/components/design-system/common"
 
 const buttonVariants = [
   "default",

@@ -1,7 +1,7 @@
 import * as ts from "typescript"
 import * as React from "react"
 import { renderToStaticMarkup } from "react-dom/server"
-import { getTrustedButtonPreview, type ButtonPreviewProfile } from "./button-preview-adapters"
+import { getTrustedButtonPreview, type ButtonPreviewProfile } from "@/components/admin/design-system/button-preview-adapters"
 
 const ALLOWED_TAGS = new Set([
   "article", "div", "em", "footer", "h1", "h2", "h3", "h4", "header", "label",

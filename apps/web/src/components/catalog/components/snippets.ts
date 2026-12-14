@@ -18,7 +18,7 @@
  * `packages/ui/src/components/<slug>.tsx`.
  */
 
-import type { CatalogueComponent } from "./catalogue"
+import type { CatalogueComponent } from "@/components/catalog/components/catalogue"
 
 const PREVIEW_PLACEHOLDER = `// Source coming in V3.
 //

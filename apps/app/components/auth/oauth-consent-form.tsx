@@ -11,7 +11,7 @@ import { useOAuthConsentRequest } from "@/hooks/use-oauth-consent-request"
 import {
   CONSENT_SCOPE_DESCRIPTIONS,
   safeHttpsUrl,
-} from "./oauth-consent-copy"
+} from "@/components/auth/oauth-consent-copy"
 
 export function OAuthConsentForm() {
   return (

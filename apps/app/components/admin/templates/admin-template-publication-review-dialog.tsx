@@ -11,11 +11,11 @@ import {
 } from "@workspace/ui/components/dialog"
 import { Label } from "@workspace/ui/components/label"
 import { Textarea } from "@workspace/ui/components/textarea"
-import { AdminTemplatePublicationDetails } from "./admin-template-publication-details"
+import { AdminTemplatePublicationDetails } from "@/components/admin/templates/admin-template-publication-details"
 import type {
   PublicationDecision,
   TemplatePublicationSubmission,
-} from "./admin-template-publication-types"
+} from "@/components/admin/templates/admin-template-publication-types"
 
 export function AdminTemplatePublicationReviewDialog({
   selected,

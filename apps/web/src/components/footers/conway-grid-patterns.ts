@@ -1,4 +1,4 @@
-import { INJECTION_ATTEMPTS, INJECTION_MARGIN } from "./conway-grid-config"
+import { INJECTION_ATTEMPTS, INJECTION_MARGIN } from "@/components/footers/conway-grid-config"
 
 export type ConwayPattern = "glider" | "lwss-h" | "r-pentomino"
 

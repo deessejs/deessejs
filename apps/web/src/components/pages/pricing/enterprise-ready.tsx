@@ -1,8 +1,8 @@
 import { Briefcase, FileCheck, ShieldCheck } from "lucide-react"
 
-import { ProjectInquiryForm } from "../project-inquiry-form"
+import { ProjectInquiryForm } from "@/components/pages/project-inquiry-form"
 
-import { Cell } from "./_shared/cell"
+import { Cell } from "@/components/pages/pricing/_shared/cell"
 
 const PILLARS = [
   {

@@ -1,4 +1,4 @@
-import type { CatalogueSection } from "./catalogue"
+import type { CatalogueSection } from "@/components/catalog/sections/catalogue"
 
 type Props = {
   section: CatalogueSection

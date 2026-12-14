@@ -29,7 +29,7 @@ import {
   TabsTrigger,
 } from "@workspace/ui/components/tabs"
 import { H2, Lead, Muted, P } from "@workspace/ui/components/typography"
-import { SpecimenPanel } from "./common"
+import { SpecimenPanel } from "@/components/design-system/common"
 
 export function AccordionSpecimen() {
   return (

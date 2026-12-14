@@ -5,8 +5,8 @@ import { useState } from "react"
 import { toast } from "sonner"
 import { Button } from "@workspace/ui/components/button"
 import { safeRedirect } from "@workspace/utils/safe-redirect"
-import { GoogleIcon } from "./icons/google-icon"
-import { GitHubIcon } from "./icons/github-icon"
+import { GoogleIcon } from "@/components/auth/icons/google-icon"
+import { GitHubIcon } from "@/components/auth/icons/github-icon"
 
 interface OAuthButtonsProps {
 	callbackURL?: string

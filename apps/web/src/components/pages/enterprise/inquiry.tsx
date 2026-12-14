@@ -1,4 +1,4 @@
-import { ProjectInquiryForm } from "../project-inquiry-form"
+import { ProjectInquiryForm } from "@/components/pages/project-inquiry-form"
 
 /**
  * Inquiry section — 2-col on md+: copy + micro-disclosure on the

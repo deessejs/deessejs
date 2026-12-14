@@ -1,8 +1,8 @@
 import * as tar from "tar"
 
-import { unsafeArchive } from "../errors/index.js"
-import type { PlannedEntry } from "../result.js"
-import { validateEntry, type Entry } from "./validate-entry.js"
+import { unsafeArchive } from "@/errors/index.js"
+import type { PlannedEntry } from "@/result.js"
+import { validateEntry, type Entry } from "@/extract/validate-entry.js"
 
 export type ValidateEntriesArgs = {
   tarballPath: string

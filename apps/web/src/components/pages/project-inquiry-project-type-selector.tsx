@@ -11,7 +11,7 @@ import {
   PROJECT_TYPE_LABELS,
   toggleProjectType,
   type ProjectInquiryFormOutput,
-} from "./project-inquiry-form-schema"
+} from "@/components/pages/project-inquiry-form-schema"
 
 type ProjectTypes = ProjectInquiryFormOutput["projectTypes"]
 

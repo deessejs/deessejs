@@ -1,26 +1,26 @@
 import type { ComponentType } from "react"
 import Link from "next/link"
 
-import { getParentPageId, REFERENCE_PAGES, type ReferencePageId } from "./data"
-import { OverviewPage } from "./overview-page"
-import { IndexPage } from "./index-page"
+import { getParentPageId, REFERENCE_PAGES, type ReferencePageId } from "@/components/design-system/data"
+import { OverviewPage } from "@/components/design-system/overview-page"
+import { IndexPage } from "@/components/design-system/index-page"
 import {
   ColorFoundation,
   TypographyFoundation,
-} from "./color-typography-foundations"
+} from "@/components/design-system/color-typography-foundations"
 import {
   SpacingFoundation,
   SurfacesFoundation,
-} from "./spacing-surface-foundations"
-import { ComponentSpecimenPage } from "./component-page"
+} from "@/components/design-system/spacing-surface-foundations"
+import { ComponentSpecimenPage } from "@/components/design-system/component-page"
 import {
   PricingPatternSpecimen,
   ProductMenuPatternSpecimen,
-} from "./pricing-menu-patterns"
+} from "@/components/design-system/pricing-menu-patterns"
 import {
   ApplicationTypeMultiSelectPatternSpecimen,
   TemplateCataloguePatternSpecimen,
-} from "./template-multiselect-patterns"
+} from "@/components/design-system/template-multiselect-patterns"
 
 function FoundationsIndexPage() {
   return <IndexPage id="foundations" />
@@ -57,7 +57,7 @@ function PageBody({ id }: { id: ReferencePageId }) {
   if (id.startsWith("components.")) {
     return (
       <ComponentSpecimenPage
-        slug={id.slice("components.".length) as import("./data").ComponentSlug}
+        slug={id.slice("components.".length) as import("@/components/design-system/data").ComponentSlug}
       />
     )
   }

@@ -19,7 +19,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@workspace/ui/components/dialog"
-import { SessionsList, type AccountSession } from "./sessions-list"
+import { SessionsList, type AccountSession } from "@/components/settings/sessions-list"
 
 function RevokeOtherSessionsDialog({
   open,

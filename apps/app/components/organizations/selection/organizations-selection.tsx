@@ -9,11 +9,11 @@ import {
 } from "@/lib/workspace-paths"
 import { CreateOrganizationDialog } from "@/components/organizations/create-organization-dialog"
 import { useMyOrganizationsWithPlans } from "@/hooks/organizations/use-my-organizations-with-plans"
-import { OrganizationsCards } from "./organizations-cards"
+import { OrganizationsCards } from "@/components/organizations/selection/organizations-cards"
 import {
   OrganizationsSelectionStatus,
   OrganizationsToolbar,
-} from "./organizations-selection-controls"
+} from "@/components/organizations/selection/organizations-selection-controls"
 
 type OrganizationsQuery = ReturnType<typeof useMyOrganizationsWithPlans>
 type Organization = NonNullable<

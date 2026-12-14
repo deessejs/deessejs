@@ -15,7 +15,7 @@ import {
   workspaceProjectSettingsFromPathname,
   workspacePath,
   workspaceSettingsPath,
-} from "../lib/workspace-paths"
+} from "@/lib/workspace-paths"
 
 /**
  * The application's own top-level URL segments.

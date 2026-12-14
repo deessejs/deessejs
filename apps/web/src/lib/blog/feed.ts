@@ -1,4 +1,4 @@
-import type { Post, Release } from "./types"
+import type { Post, Release } from "@/lib/blog/types"
 
 function escapeXml(s: string): string {
   return s

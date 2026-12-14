@@ -1,6 +1,6 @@
 import Image from "next/image"
 
-import { Form } from "./form"
+import { Form } from "@/components/pages/playbook/form"
 
 /**
  * The H1's supporting line. It frames who the guide is for and the

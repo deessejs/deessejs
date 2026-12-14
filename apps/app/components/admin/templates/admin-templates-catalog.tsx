@@ -7,9 +7,9 @@ import {
   InputGroupInput,
 } from "@workspace/ui/components/input-group"
 import { SearchIcon } from "lucide-react"
-import { AdminTemplateCreateButton } from "./admin-template-editor"
-import { AdminTemplatesTable } from "./admin-templates-table"
-import type { AdminTemplate } from "./admin-template-types"
+import { AdminTemplateCreateButton } from "@/components/admin/templates/admin-template-editor"
+import { AdminTemplatesTable } from "@/components/admin/templates/admin-templates-table"
+import type { AdminTemplate } from "@/components/admin/templates/admin-template-types"
 
 export function AdminTemplatesCatalog({
   templates,

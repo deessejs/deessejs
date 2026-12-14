@@ -12,10 +12,10 @@ import { cn } from "@workspace/ui/lib/utils"
 
 import type { CatalogTemplate as Template } from "@/lib/templates/catalog"
 import { isCommunityTemplate } from "@/lib/templates/catalog"
-import { TemplateReadme } from "./template-readme"
-import { TemplateProBadge } from "./template-pro-badge"
-import { CopyButton } from "./copy-button"
-import { TemplateLabels } from "./template-labels"
+import { TemplateReadme } from "@/components/templates/template-readme"
+import { TemplateProBadge } from "@/components/templates/template-pro-badge"
+import { CopyButton } from "@/components/templates/copy-button"
+import { TemplateLabels } from "@/components/templates/template-labels"
 
 export type TemplateDetailProps = {
   template: Template
@@ -27,7 +27,7 @@ import {
   TemplateAboutSection, TemplateSourceSection, SubmitTemplateCta,
   PublisherDetail, OwnerDetail, RepoDetail, TemplateHeroPreview,
   TemplateInstallAccessNote,
-} from "./template-detail-sections"
+} from "@/components/templates/template-detail-sections"
 
 /**
  * Single-template detail view at /templates/[template_slug].

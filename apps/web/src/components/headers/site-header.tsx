@@ -13,7 +13,7 @@ import { APP_NAME } from "@/lib/app-config"
 
 import { useSearchDialogStore } from "@/lib/search/store"
 
-import { NavSections } from "./nav-sections"
+import { NavSections } from "@/components/headers/nav-sections"
 
 /**
  * Marketing site header. Sticky with a solid `bg-background` (no

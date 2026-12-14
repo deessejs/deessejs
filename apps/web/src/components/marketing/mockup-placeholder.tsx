@@ -1,4 +1,4 @@
-import { DotGrid } from "./dot-grid"
+import { DotGrid } from "@/components/marketing/dot-grid"
 
 /**
  * Generic mockup placeholder — used by sections that need a

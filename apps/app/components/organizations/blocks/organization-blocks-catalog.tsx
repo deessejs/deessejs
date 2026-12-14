@@ -10,9 +10,9 @@ import {
 } from "@workspace/ui/components/input-group"
 import { SearchIcon } from "lucide-react"
 import { useOrganization } from "@/hooks/workspace/use-organization"
-import { SubmitOrganizationBlockDialog } from "./submit-organization-block-dialog"
-import { OrganizationBlocksTable } from "./organization-blocks-table"
-import type { OrganizationBlock } from "./organization-block-types"
+import { SubmitOrganizationBlockDialog } from "@/components/organizations/blocks/submit-organization-block-dialog"
+import { OrganizationBlocksTable } from "@/components/organizations/blocks/organization-blocks-table"
+import type { OrganizationBlock } from "@/components/organizations/blocks/organization-block-types"
 
 export function OrganizationBlocksCatalog({
   blocks,

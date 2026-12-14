@@ -1,4 +1,4 @@
-import { ManagedDatabaseViewer } from "./managed-database-viewer"
+import { ManagedDatabaseViewer } from "@/components/organizations/projects/managed-database-viewer"
 
 export function DataSection({
   projectId,

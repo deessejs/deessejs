@@ -5,13 +5,13 @@ import { useState } from "react"
 import { ORPCError } from "@orpc/client"
 import { Dialog, DialogContent } from "@workspace/ui/components/dialog"
 import { Input } from "@workspace/ui/components/input"
-import { Field } from "./add-organization-block-field"
-import { AddOrganizationBlockHeader } from "./add-organization-block-header"
-import { AddOrganizationBlockActions } from "./add-organization-block-actions"
+import { Field } from "@/components/organizations/blocks/add-organization-block-field"
+import { AddOrganizationBlockHeader } from "@/components/organizations/blocks/add-organization-block-header"
+import { AddOrganizationBlockActions } from "@/components/organizations/blocks/add-organization-block-actions"
 import { Textarea } from "@workspace/ui/components/textarea"
 import { useForm } from "@tanstack/react-form"
 
-import { defaults, failures, schema } from "./add-organization-block-form"
+import { defaults, failures, schema } from "@/components/organizations/blocks/add-organization-block-form"
 export function AddOrganizationBlockDialog({
   open,
   onOpenChange,

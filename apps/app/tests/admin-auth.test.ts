@@ -22,7 +22,7 @@ vi.mock("@/lib/app-config", () => ({
   APP_URL: "https://app.deessejs.com",
 }))
 
-import { getCurrentAdmin, requireAdmin } from "../lib/admin-auth"
+import { getCurrentAdmin, requireAdmin } from "@/lib/admin-auth"
 
 const adminSession = {
   session: { id: "session-admin" },

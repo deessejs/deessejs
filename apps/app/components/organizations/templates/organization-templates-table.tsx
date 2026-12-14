@@ -8,16 +8,16 @@ import { XIcon } from "lucide-react"
 import { useOrganization } from "@/hooks/workspace/use-organization"
 import { useOrganizationTemplateCatalogActions } from "@/hooks/organizations/use-organization-template-catalog-actions"
 import { ConfirmManagedDraftDeletionDialog } from "@/components/templates/confirm-managed-draft-deletion-dialog"
-import { OrganizationTemplateUnpublishDialog } from "./organization-template-unpublish-dialog"
-import { RequestTemplatePublicationDialog } from "./request-template-publication-dialog"
+import { OrganizationTemplateUnpublishDialog } from "@/components/organizations/templates/organization-template-unpublish-dialog"
+import { RequestTemplatePublicationDialog } from "@/components/organizations/templates/request-template-publication-dialog"
 import {
   filterAndSortTemplates,
   getTemplateStatuses,
   type OrganizationTemplate,
   type TemplateFilters,
-} from "./template-table-model"
-import { OrganizationTemplatesTableFilters } from "./organization-templates-table-filters"
-import { OrganizationTemplatesTableResults } from "./organization-templates-table-results"
+} from "@/components/organizations/templates/template-table-model"
+import { OrganizationTemplatesTableFilters } from "@/components/organizations/templates/organization-templates-table-filters"
+import { OrganizationTemplatesTableResults } from "@/components/organizations/templates/organization-templates-table-results"
 
 export type TemplateFilterChange = <K extends keyof TemplateFilters>(
   key: K,

@@ -1,7 +1,7 @@
 import { Calendar } from "lucide-react"
 import type { Release } from "@/lib/blog/types"
 
-import { AuthorAvatarLink } from "./author-avatar"
+import { AuthorAvatarLink } from "@/components/blog/author-avatar"
 
 /**
  * Header byline for a single release (used on the changelog detail page).

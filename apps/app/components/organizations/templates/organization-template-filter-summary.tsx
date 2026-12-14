@@ -1,9 +1,9 @@
 import { Button } from "@workspace/ui/components/button"
 import { XIcon } from "lucide-react"
-import { type TemplateFilters } from "./template-table-model"
-import { formatCategory, formatLabel } from "./template-table-format"
-import { statusLabels } from "./template-filter-labels"
-import type { TemplateFilterChange } from "./organization-templates-table"
+import { type TemplateFilters } from "@/components/organizations/templates/template-table-model"
+import { formatCategory, formatLabel } from "@/components/organizations/templates/template-table-format"
+import { statusLabels } from "@/components/organizations/templates/template-filter-labels"
+import type { TemplateFilterChange } from "@/components/organizations/templates/organization-templates-table"
 
 export function ActiveFilterSummary({
   filters,

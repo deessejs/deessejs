@@ -5,8 +5,8 @@ import {
   createStaticPreviewDocument,
   renderStaticPreviewMarkup,
   STATIC_PREVIEW_SANDBOX,
-} from "./static-preview-render"
-import { getButtonPreviewProvenance, type ButtonPreviewProfile } from "./button-preview-adapters"
+} from "@/components/admin/design-system/static-preview-render"
+import { getButtonPreviewProvenance, type ButtonPreviewProfile } from "@/components/admin/design-system/button-preview-adapters"
 
 const subscribeToMount = () => () => {}
 const getClientMount = () => true

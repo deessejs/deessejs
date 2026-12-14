@@ -1,4 +1,4 @@
-import type { CreateAppErrorCode } from "./errors/index.js"
+import type { CreateAppErrorCode } from "@/errors/index.js"
 
 export type ResultMode = "create" | "dry-run"
 

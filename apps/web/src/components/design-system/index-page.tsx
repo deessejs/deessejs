@@ -1,7 +1,7 @@
 import Link from "next/link"
 
-import { REFERENCE_NAV_GROUPS, REFERENCE_PAGES } from "./data"
-import { SpecimenPanel } from "./common"
+import { REFERENCE_NAV_GROUPS, REFERENCE_PAGES } from "@/components/design-system/data"
+import { SpecimenPanel } from "@/components/design-system/common"
 
 export function IndexPage({
   id,

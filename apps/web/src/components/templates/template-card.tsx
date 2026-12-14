@@ -11,8 +11,8 @@ import {
   isCommunityTemplate,
   templateDetailHref,
 } from "@/lib/templates/catalog"
-import { TemplateLabels } from "./template-labels"
-import { TemplateProBadge } from "./template-pro-badge"
+import { TemplateLabels } from "@/components/templates/template-labels"
+import { TemplateProBadge } from "@/components/templates/template-pro-badge"
 
 export type TemplateCardProps = {
   template: Template

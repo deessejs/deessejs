@@ -7,19 +7,19 @@ import {
   SkeletonSpecimen,
   TabsSpecimen,
   TypographySpecimen,
-} from "./composition-specimens"
+} from "@/components/design-system/composition-specimens"
 import {
   BadgeSpecimen,
   ButtonSpecimen,
   CardSpecimen,
   InputSpecimen,
   TextareaSpecimen,
-} from "./control-specimens"
+} from "@/components/design-system/control-specimens"
 import {
   CheckboxSpecimen,
   SelectSpecimen,
   SwitchSpecimen,
-} from "./selection-specimens"
+} from "@/components/design-system/selection-specimens"
 import {
   CommandSpecimen,
   DialogSpecimen,
@@ -28,7 +28,7 @@ import {
   SheetSpecimen,
   ToastSpecimen,
   TooltipSpecimen,
-} from "./overlay-specimens"
+} from "@/components/design-system/overlay-specimens"
 import {
   FieldSpecimen,
   InputGroupSpecimen,
@@ -36,17 +36,17 @@ import {
   MarketingNavigationSpecimen as WebNavigationSpecimen,
   NavigationMenuSpecimen,
   SiteHeaderSpecimen,
-} from "./special-specimens"
+} from "@/components/design-system/special-specimens"
 import {
   BubbleSpecimen,
   CarouselSpecimen,
   MessageSpecimen,
   SidebarSpecimen,
   TableSpecimen,
-} from "./conversation-specimens"
-import { CodeBlockSpecimen } from "./code-block-specimen"
-import type { ComponentSlug } from "./data"
-import { getComponentUsage } from "./component-usage"
+} from "@/components/design-system/conversation-specimens"
+import { CodeBlockSpecimen } from "@/components/design-system/code-block-specimen"
+import type { ComponentSlug } from "@/components/design-system/data"
+import { getComponentUsage } from "@/components/design-system/component-usage"
 import {
   CodeBlock,
   CodeBlockActions,

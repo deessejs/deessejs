@@ -24,8 +24,8 @@ import { organizationProjectsQueryKey } from "@/lib/github-projects-query"
 import { workspaceProjectsPath } from "@/lib/workspace-paths"
 import { useOrganization } from "@/hooks/workspace/use-organization"
 
-import type { RepositorySelection } from "./github-repository-browser-types"
-import { ImportSteps, RepositoryQueryState } from "./github-repository-browser-states"
+import type { RepositorySelection } from "@/components/organizations/projects/github-repository-browser-types"
+import { ImportSteps, RepositoryQueryState } from "@/components/organizations/projects/github-repository-browser-states"
 
 
 function githubRepositoriesQueryOptions(

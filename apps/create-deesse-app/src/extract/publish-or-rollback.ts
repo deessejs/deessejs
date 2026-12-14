@@ -3,7 +3,7 @@ import { open, rename, unlink } from "node:fs/promises"
 import { dirname, join } from "node:path"
 import { randomUUID } from "node:crypto"
 
-import { destinationExists } from "../errors/index.js"
+import { destinationExists } from "@/errors/index.js"
 
 const DESTINATION_EXISTS_CODES = new Set([
   "EEXIST",

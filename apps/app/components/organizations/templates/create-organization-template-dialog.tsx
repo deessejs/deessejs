@@ -14,9 +14,9 @@ import {
   DialogTitle,
 } from "@workspace/ui/components/dialog"
 
-import { genericFailure, refusals } from "./create-organization-template-form"
-import { OrganizationTemplateFields } from "./organization-template-fields"
-import { defaults, formSchema } from "./create-organization-template-form"
+import { genericFailure, refusals } from "@/components/organizations/templates/create-organization-template-form"
+import { OrganizationTemplateFields } from "@/components/organizations/templates/organization-template-fields"
+import { defaults, formSchema } from "@/components/organizations/templates/create-organization-template-form"
 import { repositoryUrlForSource } from "@/lib/template-source-form"
 import { handleTanStackFormSubmit } from "@/lib/handle-tanstack-form-submit"
 

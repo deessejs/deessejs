@@ -9,8 +9,8 @@ import {
   CardTitle,
 } from "@workspace/ui/components/card"
 
-import { REFERENCE_NAV_GROUPS, REFERENCE_PAGES } from "./data"
-import { SourceLink, SourceNote, SpecimenPanel } from "./common"
+import { REFERENCE_NAV_GROUPS, REFERENCE_PAGES } from "@/components/design-system/data"
+import { SourceLink, SourceNote, SpecimenPanel } from "@/components/design-system/common"
 
 const DESIGN_SOURCE =
   "https://github.com/deessejs/deessejs/blob/staging/DESIGN.md"

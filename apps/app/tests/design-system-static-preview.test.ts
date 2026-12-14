@@ -7,7 +7,7 @@ import {
   createStaticPreviewDocument,
   renderStaticPreviewMarkup,
   STATIC_PREVIEW_SANDBOX,
-} from "../components/admin/design-system/static-preview-render"
+} from "@/components/admin/design-system/static-preview-render"
 
 describe("design system static preview", () => {
   it("renders escaped literal JSX through the static source grammar", () => {

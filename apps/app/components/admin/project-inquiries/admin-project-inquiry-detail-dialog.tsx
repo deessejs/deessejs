@@ -23,7 +23,7 @@ import {
   type ProjectInquiry,
   useProjectInquiry,
 } from "@/hooks/admin/use-project-inquiries"
-import { formatInquiryDate, projectTypeLabels, statusLabels } from "./admin-project-inquiry-labels"
+import { formatInquiryDate, projectTypeLabels, statusLabels } from "@/components/admin/project-inquiries/admin-project-inquiry-labels"
 
 export function AdminProjectInquiryDetailDialog({
   id,

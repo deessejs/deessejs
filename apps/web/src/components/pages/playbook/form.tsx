@@ -17,7 +17,7 @@ import {
 import { Input } from "@workspace/ui/components/input"
 import Link from "next/link"
 import { orpc } from "@/lib/orpc"
-import { handlePlaybookSignupError } from "./form-actions"
+import { handlePlaybookSignupError } from "@/components/pages/playbook/form-actions"
 
 /**
  * /playbook signup form.
