@@ -27,9 +27,9 @@ export function AdminLayout({
 }) {
   return (
     <SidebarProvider defaultOpen={defaultOpen}>
-      <AdminSidebar />
+      <AdminSidebar account={null} />
       <SidebarInset>
-        <AppHeader leading={<SidebarTrigger />} user={false} />
+        <AppHeader leading={<SidebarTrigger />} />
         <main className="flex-1 p-6">{children}</main>
       </SidebarInset>
     </SidebarProvider>
