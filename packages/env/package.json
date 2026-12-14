@@ -29,7 +29,7 @@
   },
   "scripts": {
     "lint": "pnpm --dir ../../ exec oxlint --config .oxlintrc.json packages/env",
-    "build": "tsc",
+    "build": "tsc && tsc-alias -p tsconfig.json",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --config tests/vitest.config.ts"
   },
@@ -42,6 +42,7 @@
     "@types/node": "catalog:",
     "@workspace/typescript-config": "workspace:*",
     "@workspace/vitest-config": "workspace:*",
+    "tsc-alias": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
   }
