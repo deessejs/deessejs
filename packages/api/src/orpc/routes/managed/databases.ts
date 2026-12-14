@@ -78,7 +78,7 @@ const databaseList = base
   .input(z.object({ projectId: z.string().uuid() }))
   .errors(errors)
   .use(authGuard)
-  .handler(async ({ context, input, errors: e }) => {
+  .handler(async ({ context, input }) => {
     const result = await context.core.managedDatabases.listManagedDatabasesForCaller({
       userId: context.user.id,
       projectId: input.projectId,

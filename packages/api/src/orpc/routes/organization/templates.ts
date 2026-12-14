@@ -379,7 +379,7 @@ export const archive = base
     })
   })
   .output(z.object({ id: z.string().uuid() }))
-  .handler(async ({ context, input, errors }) => {
+  .handler(async ({ context, input }) => {
     const result = await context.core.templates.archiveOrganizationTemplate({
       userId: context.user.id,
       organizationId: context.organization.id,

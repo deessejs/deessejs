@@ -54,4 +54,4 @@ Internal source inventory for RFC 039 error leaves and their current producers. 
 
 ## Verification state
 
-At the starting revision `cca2b437996c69afbb095ded17bb90527d5a665f`, the user reported all 11 GitHub Actions workflows green. Changes made after that revision have not yet been checked by Actions. No local tests or typechecks are run in this T3 worktree. Check the exact pushed head in GitHub Actions before considering this handoff complete.
+At the starting revision `cca2b437996c69afbb095ded17bb90527d5a665f`, the user reported all 11 GitHub Actions workflows green. Actions on `b84b267555acc32d83ed273c6c95661dbba1a755` found one missing type import in the restore workflow and unused oRPC handler parameters after the handlers switched to typed failures. The reported Build, Type Check, CLI init, CLI artifact, preview, unit, and integration failures shared the core build error; Lint also reported the unused parameters. The integration log showed MinIO became ready before the build step failed. Those source issues are corrected in the next commit. No local tests or typechecks are run in this T3 worktree; the new pushed head remains subject to GitHub Actions.

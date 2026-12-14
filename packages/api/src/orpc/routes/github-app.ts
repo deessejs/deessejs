@@ -101,7 +101,7 @@ export const status = base
   .input(z.object({ slug: z.string() }))
   .errors(deniedErrors)
   .use(authGuard)
-  .handler(async ({ context, input, errors }) => {
+  .handler(async ({ context, input }) => {
     const organization = await findOrganizationForMember(
       context.core,
       context.user.id,
@@ -340,7 +340,7 @@ const listProjects = base
   .input(z.object({ slug: z.string().min(1) }))
   .errors(deniedErrors)
   .use(authGuard)
-  .handler(async ({ context, input, errors }) => {
+  .handler(async ({ context, input }) => {
     const organization = await findOrganizationForMember(
       context.core,
       context.user.id,
@@ -397,7 +397,7 @@ const getProject = base
     },
   })
   .use(authGuard)
-  .handler(async ({ context, input, errors }) => {
+  .handler(async ({ context, input }) => {
     const organization = await findOrganizationForMember(
       context.core,
       context.user.id,
@@ -457,7 +457,7 @@ const updateProjectDisplayName = base
     },
   })
   .use(authGuard)
-  .handler(async ({ context, input, errors }) => {
+  .handler(async ({ context, input }) => {
     const organization = await findOrganizationForMember(
       context.core,
       context.user.id,
@@ -598,7 +598,7 @@ export const disconnect = base
   .input(z.object({ slug: z.string() }))
   .errors(deniedErrors)
   .use(authGuard)
-  .handler(async ({ context, input, errors }) => {
+  .handler(async ({ context, input }) => {
     const organization = await findOrganizationForMember(
       context.core,
       context.user.id,
