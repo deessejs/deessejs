@@ -46,14 +46,14 @@ export function NewsletterSignup({ demo = false, demoState = "idle", onSubscribe
   }
 
   return (
-    <section aria-labelledby="newsletter-title" className="flex w-full flex-col lg:ml-auto lg:w-[340px] lg:flex-1">
+    <section aria-labelledby="newsletter-title" className="flex w-full flex-col lg:ml-auto lg:w-[340px] lg:flex-1 lg:justify-end">
       <h2 id="newsletter-title" className="text-sm font-medium text-foreground">
         DeesseJS updates
       </h2>
       <p id="newsletter-description" className="mt-1 text-sm text-muted-foreground lg:mb-3">
         Get occasional release notes and feature updates.
       </p>
-      <form onSubmit={handleSubmit} className="mt-3 lg:mt-auto">
+      <form onSubmit={handleSubmit} className="mt-3">
         <div className="flex flex-col gap-2 sm:flex-row">
           <label className="sr-only" htmlFor="newsletter-email">Email address</label>
           <Input
