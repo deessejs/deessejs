@@ -2,7 +2,7 @@ import { AdminPage } from "deesse/plugins/admin/next"
 
 import { AdminLayout } from "@/components/admin/admin-layout"
 import { adminPages } from "@/lib/admin-pages"
-import { getServerSession } from "@/lib/admin-auth"
+import { getServerSession, isAdministrator } from "@/lib/admin-auth"
 
 export default async function Page({
   params,
@@ -16,7 +16,7 @@ export default async function Page({
     <AdminPage
       pages={adminPages}
       getSession={getServerSession}
-      isAdmin={(user) => user.role === "admin"}
+      isAdmin={isAdministrator}
       path={path}
       signInPath={`/login?redirect=${encodeURIComponent("/admin/home")}`}
       forbidden="not-found"

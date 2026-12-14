@@ -6,15 +6,17 @@ describe("Blog management access", () => {
     expect(resolveBlogManagementAccess(null)).toBe("unauthenticated")
   })
 
-  it("allows exact administrator role tokens, including multi-role sessions", () => {
+  it("allows only the exact administrator role", () => {
     expect(resolveBlogManagementAccess({ role: "admin" })).toBe("allowed")
-    expect(resolveBlogManagementAccess({ role: "user,admin" })).toBe("allowed")
   })
 
-  it("denies signed-in users without an exact administrator role token", () => {
+  it("denies signed-in users without the exact administrator role", () => {
     expect(resolveBlogManagementAccess({ role: "user" })).toBe("forbidden")
     expect(resolveBlogManagementAccess({ role: "administrator" })).toBe("forbidden")
+    expect(resolveBlogManagementAccess({ role: "user,admin" })).toBe("forbidden")
+    expect(resolveBlogManagementAccess({ role: "admin,user" })).toBe("forbidden")
     expect(resolveBlogManagementAccess({ role: "user, admin" })).toBe("forbidden")
     expect(resolveBlogManagementAccess({ role: ["user", "admin"] })).toBe("forbidden")
+    expect(resolveBlogManagementAccess({ role: null })).toBe("forbidden")
   })
 })
