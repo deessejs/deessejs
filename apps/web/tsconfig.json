@@ -6,7 +6,8 @@
     "declaration": false,
     "declarationMap": false,
     "paths": {
-      "@/*": ["./src/*", "../../packages/cookies/src/*"],
+      "@/*": ["./src/*"],
+      "@/types": ["../../packages/cookies/src/types.ts"],
       "@/content/cookie-policy": [
         "../../packages/cookies/src/content/cookie-policy.tsx"
       ],

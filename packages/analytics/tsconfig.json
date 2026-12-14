@@ -5,7 +5,7 @@
     "moduleResolution": "bundler",
     "module": "ESNext",
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": ["./src/*", "../cookies/src/*"]
     }
   },
   "include": ["."],

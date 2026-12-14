@@ -5,6 +5,7 @@
     "jsx": "react-jsx",
     "paths": {
       "@/*": ["./src/*"],
+      "@/types": ["../../packages/cookies/src/types.ts"],
       "@/content/cookie-policy": [
         "../../packages/cookies/src/content/cookie-policy.tsx"
       ],
