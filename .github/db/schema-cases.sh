@@ -92,10 +92,13 @@ TS
 printf 'export * from "./ci-case-probe"\n' >> "$work/schema/index.ts"
 
 cp -R "$db_dir/drizzle" "$work/drizzle"
+# drizzle-kit joins --out and --schema onto the working directory, so
+# they are passed relative to packages/database, where pnpm runs exec.
+# An absolute path produces "./" followed by the absolute path.
 pnpm --filter @workspace/database exec drizzle-kit generate \
   --dialect postgresql \
-  --schema "$work/schema/index.ts" \
-  --out "$work/drizzle" \
+  --schema ./.ci-cases/schema/index.ts \
+  --out ./.ci-cases/drizzle \
   --name ci_case_probe
 
 generated=("$work"/drizzle/*_ci_case_probe.sql)
@@ -113,7 +116,7 @@ create_empty case_positive_typescript
 pnpm --filter @workspace/database exec drizzle-kit push \
   --force \
   --dialect postgresql \
-  --schema "$work/schema/index.ts" \
+  --schema ./.ci-cases/schema/index.ts \
   --url "$(db_url case_positive_typescript)"
 
 if ! compare "$(db_url case_positive_typescript)" "$(db_url case_positive_migrated)" \
