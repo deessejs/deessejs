@@ -49,11 +49,6 @@
       "import": "./dist/queries/blocks/publications.js",
       "default": "./dist/queries/blocks/publications.js"
     },
-    "./queries/design-system/items": {
-      "types": "./dist/queries/design-system/items.d.ts",
-      "import": "./dist/queries/design-system/items.js",
-      "default": "./dist/queries/design-system/items.js"
-    },
     "./queries/feature-flags/state": {
       "types": "./dist/queries/feature-flags/state.d.ts",
       "import": "./dist/queries/feature-flags/state.js",

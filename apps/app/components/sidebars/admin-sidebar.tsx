@@ -24,7 +24,6 @@ import {
 } from "lucide-react"
 
 import { NavUser } from "@/components/sidebars/nav-user"
-import { DesignSystemNavigationItems } from "@/components/sidebars/design-system-navigation-items"
 
 const TEMPLATES_HREF = "/admin/templates"
 const SUBMISSIONS_HREF = "/admin/templates/submissions"
@@ -50,7 +49,6 @@ export function AdminSidebar() {
         <SidebarGroup>
           <SidebarGroupLabel>Catalog</SidebarGroupLabel>
           <SidebarMenu>
-            <DesignSystemNavigationItems pathname={pathname} onNavigate={() => setOpenMobile(false)} />
             <SidebarMenuItem>
               <SidebarMenuButton
                 asChild

@@ -1,15 +1,17 @@
-import { CATALOGUE, GIT_DESIGN_SYSTEM_ENTRIES, ITEMS } from "@workspace/content/registry"
-import { Readable } from "node:stream"
-import { getAvatarStorage } from "@workspace/core/avatars/storage"
-import type { CoreClient } from "@workspace/core/client"
+import {
+  CATALOGUE,
+  GIT_DESIGN_SYSTEM_ENTRIES,
+  ITEMS,
+  type RegistryCatalogueItem,
+} from "@workspace/content/registry"
 import type { Context, Hono } from "hono"
 import { API_BASE_PATH } from "../../constants/base-path.js"
 import type { ApiEnv } from "../env.js"
 
-export const mountRegistryRoutes = (api: Hono<ApiEnv>, core: CoreClient): void => {
-  api.get("/r/registry.json", (c) => serveRegistryIndex(c, core))
+export const mountRegistryRoutes = (api: Hono<ApiEnv>): void => {
+  api.get("/r/registry.json", (c) => serveRegistryIndex(c))
   api.get("/r/design-system.json", (c) => servePublishedDesignSystem(c))
-  api.get("/r/*", (c) => serveRegistryItem(c, core))
+  api.get("/r/*", (c) => serveRegistryItem(c))
 }
 
 function servePublishedDesignSystem(c: Context<ApiEnv>) {
@@ -17,70 +19,88 @@ function servePublishedDesignSystem(c: Context<ApiEnv>) {
   return c.json({ items: GIT_DESIGN_SYSTEM_ENTRIES })
 }
 
-async function serveRegistryIndex(c: Context<ApiEnv>, core: CoreClient) {
-  const dynamicItems = await core.designSystem.listPublishedRegistryItems()
-  const staticNames = new Set(CATALOGUE.items.map((item) => item.name))
-  const items = [...CATALOGUE.items, ...dynamicItems.filter((item) => !staticNames.has(item.name))]
+function serveRegistryIndex(c: Context<ApiEnv>) {
+  const items: RegistryCatalogueItem[] = [...CATALOGUE.items]
+  const names = new Set(items.map((item) => item.name))
+  for (const entry of GIT_DESIGN_SYSTEM_ENTRIES) {
+    if (names.has(entry.name)) continue
+    items.push(entry.registryItem)
+    names.add(entry.name)
+  }
   c.header("Cache-Control", "no-store")
   return c.json({ ...CATALOGUE, items })
 }
 
-async function serveRegistryItem(c: Context<ApiEnv>, core: CoreClient) {
+function serveRegistryItem(c: Context<ApiEnv>) {
   const path = c.req.path.slice(`${API_BASE_PATH}/r/`.length)
-  if (path.endsWith("/preview.webp")) return serveVersionedPreview(c, path.split("/"), core)
+  if (path.endsWith("/preview.webp")) return serveVersionedPreview(c, path.split("/"))
   if (!path.endsWith(".json")) return c.text("Not found", 404)
   const segments = path.slice(0, -5).split("/")
-  if (isVersionedPath(segments)) return serveVersionedItem(c, segments, core)
-  return serveNamedItem(c, segments, core)
+  if (isVersionedPath(segments)) return serveVersionedItem(c, segments)
+  return serveNamedItem(c, segments)
 }
 
-async function serveVersionedPreview(c: Context<ApiEnv>, segments: string[], core: CoreClient) {
-  if (segments.length !== 5 || segments[0] !== "versions" || segments[4] !== "preview.webp") return c.notFound()
-  const kind = getKind(segments[1])
-  const version = Number(segments[3])
-  if (!kind || !Number.isSafeInteger(version) || version < 1) return c.text("Not found", 404)
-  const image = await core.designSystem.getPublishedRegistryImage({ kind, slug: segments[2] ?? "", version })
-  if (!image) return c.notFound()
-  const result = await getAvatarStorage().getObject(image.key)
-  if (!result.body) return c.notFound()
-  c.header("Cache-Control", "public, max-age=31536000, immutable")
-  c.header("Content-Type", "image/webp")
-  c.header("X-Content-Type-Options", "nosniff")
-  if (result.contentLength !== undefined) c.header("Content-Length", String(result.contentLength))
-  return c.body(Readable.toWeb(result.body))
-}
-
-async function serveVersionedItem(c: Context<ApiEnv>, segments: string[], core: CoreClient) {
-  const kind = getKind(segments[1])
-  const version = Number(segments[3])
-  if (!kind || !Number.isSafeInteger(version) || version < 1) return c.notFound()
-  const gitEntry = GIT_DESIGN_SYSTEM_ENTRIES.find((entry) => entry.kind === kind && entry.slug === segments[2] && entry.version === version)
-  if (gitEntry) {
-    c.header("Cache-Control", "public, max-age=31536000, immutable")
-    return c.json(gitEntry.registryItem)
+function serveVersionedPreview(c: Context<ApiEnv>, segments: string[]) {
+  if (
+    segments.length !== 5 ||
+    segments[0] !== "versions" ||
+    segments[4] !== "preview.webp"
+  ) {
+    return c.notFound()
   }
-  const legacy = await core.designSystem.getPublishedRegistryItem({ kind, slug: segments[2] ?? "", version })
-  if (!legacy) return c.text("Not found", 404)
+  const kind = getKind(segments[1])
+  const version = Number(segments[3])
+  if (!kind || !Number.isSafeInteger(version) || version < 1) {
+    return c.text("Not found", 404)
+  }
+  const entry = GIT_DESIGN_SYSTEM_ENTRIES.find((candidate) =>
+    candidate.kind === kind &&
+    candidate.slug === segments[2] &&
+    candidate.version === version
+  )
+  if (!entry?.previewPath) return c.notFound()
   c.header("Cache-Control", "public, max-age=31536000, immutable")
-  return c.json(legacy)
+  return c.redirect(entry.previewPath, 307)
 }
 
-async function serveNamedItem(c: Context<ApiEnv>, segments: string[], core: CoreClient) {
+function serveVersionedItem(c: Context<ApiEnv>, segments: string[]) {
+  const kind = getKind(segments[1])
+  const version = Number(segments[3])
+  if (!kind || !Number.isSafeInteger(version) || version < 1) {
+    return c.text("Not found", 404)
+  }
+  const entry = GIT_DESIGN_SYSTEM_ENTRIES.find((candidate) =>
+    candidate.kind === kind &&
+    candidate.slug === segments[2] &&
+    candidate.version === version
+  )
+  if (!entry) return c.text("Not found", 404)
+  c.header("Cache-Control", "public, max-age=31536000, immutable")
+  return c.json(entry.registryItem)
+}
+
+function serveNamedItem(c: Context<ApiEnv>, segments: string[]) {
   const key = getItemKey(segments)
   if (!key) return c.text("Not found", 404)
   const collection = segments[0] === "sections" || segments[0] === "blocks" ? ITEMS.blocks : ITEMS.components
   const gitItem = Object.entries(collection).find(([slug]) => slug === key)?.[1]
   if (gitItem) return c.json(gitItem)
-  const kind = getKind(segments[0] === "sections" ? "sections" : "components")
-  if (!kind) return c.notFound()
-  const legacy = await core.designSystem.getPublishedRegistryItem({ kind, slug: key })
-  if (!legacy) return c.text("Not found", 404)
-  c.header("Cache-Control", "no-store")
-  return c.json(legacy)
+  const kind = segments[0] === "sections" ? "section" : "component"
+  const publishedEntry = GIT_DESIGN_SYSTEM_ENTRIES.find(
+    (entry) => entry.kind === kind && entry.name === key
+  )
+  if (!publishedEntry) return c.text("Not found", 404)
+  c.header("Cache-Control", "public, max-age=31536000, immutable")
+  return c.json(publishedEntry.registryItem)
 }
 
 function isVersionedPath(parts: string[]) {
-  return parts.length === 4 && parts[0] === "versions" && getKind(parts[1]) !== null && /^[1-9][0-9]*$/.test(parts[3] ?? "")
+  return (
+    parts.length === 4 &&
+    parts[0] === "versions" &&
+    getKind(parts[1]) !== null &&
+    /^[1-9][0-9]*$/.test(parts[3] ?? "")
+  )
 }
 
 function getKind(value: string | undefined): "component" | "section" | null {
@@ -91,6 +111,11 @@ function getKind(value: string | undefined): "component" | "section" | null {
 
 function getItemKey(parts: string[]): string | null {
   if (parts.length === 1) return parts[0] ?? null
-  if (parts.length === 2 && ["components", "blocks", "sections"].includes(parts[0] ?? "")) return parts[1] ?? null
+  if (
+    parts.length === 2 &&
+    ["components", "blocks", "sections"].includes(parts[0] ?? "")
+  ) {
+    return parts[1] ?? null
+  }
   return null
 }

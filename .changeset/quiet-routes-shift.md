@@ -2,4 +2,4 @@
 "@workspace/api": minor
 ---
 
-Serve the verified published Components and Sections catalogue from Git-owned registry sources while retaining legacy item and version URL fallback behavior.
+Serve the public Components and Sections catalogue and shadcn registry from Git-owned sources, with the old database-backed management runtime removed.
