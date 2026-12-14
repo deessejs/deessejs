@@ -1,4 +1,4 @@
-import { AccountInvitations } from "@/components/organizations/account-invitations"
+import { AccountInvitations } from "@/containers/organizations/account-invitations"
 import { SettingsPage } from "@/components/settings"
 
 export default function InvitationsPage() {

@@ -4,8 +4,8 @@ import {
   OrganizationBlockCreateButton,
   OrganizationBlockEmptyState,
   OrganizationBlocksDescription,
-} from "@/components/organizations/blocks/organization-block-interactions"
-import { OrganizationBlocksCatalog } from "@/components/organizations/blocks/organization-blocks-catalog"
+} from "@/containers/organizations/organization-block-interactions"
+import { OrganizationBlocksCatalog } from "@/containers/organizations/organization-blocks-catalog"
 import { Badge } from "@workspace/ui/components/badge"
 import {
   Card,
