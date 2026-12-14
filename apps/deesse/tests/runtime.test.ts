@@ -16,6 +16,36 @@ type RequestContext = DeesseRequestContext<never, DeesseDatabaseCapabilities, { 
 const base = os.$context<RequestContext>()
 
 describe("Deesse runtime composition", () => {
+  it("resolves deferred object configuration once across simultaneous first access", async () => {
+    const database = {
+      database: { capabilities: { transactions: true as const } } as unknown as DeesseDatabaseService,
+      authAdapter: memoryAdapter({ user: [], session: [], account: [], verification: [] }),
+    } satisfies DatabaseAdapter
+    const readDatabase = vi.fn(() => database)
+    const readAuth = vi.fn(() => ({
+      baseURL: "http://localhost",
+      secret: "deesse-lazy-runtime-test-secret-long-enough",
+    }))
+    const app = createDeesse({
+      get database() { return readDatabase() },
+      get auth() { return readAuth() },
+    })
+
+    expect(readDatabase).not.toHaveBeenCalled()
+    expect(readAuth).not.toHaveBeenCalled()
+    const firstAccesses = await Promise.all([
+      Promise.resolve().then(() => app.paths.auth),
+      Promise.resolve().then(() => app.issuer),
+      Promise.resolve().then(() => app.auth),
+    ])
+
+    expect(firstAccesses[0]).toBe("/api/auth")
+    expect(firstAccesses[1]).toBeUndefined()
+    expect(firstAccesses[2]).toBeDefined()
+    expect(readDatabase).toHaveBeenCalledTimes(1)
+    expect(readAuth).toHaveBeenCalledTimes(1)
+  })
+
   it("retains each processed plugin output by id after one parsed handler call", () => {
     const handler = vi.fn(({ amount }: { amount: number }) => ({ amount, label: amount.toFixed(2) }))
     const configured = plugin({

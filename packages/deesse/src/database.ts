@@ -1,6 +1,7 @@
 import { drizzleAdapter } from "@deessejs/drizzle-adapter"
 import { db } from "@workspace/database"
+import * as schema from "@workspace/database/schema"
 
-// The adapter reads the database schema when it is built, so it is built with
-// the runtime rather than when this module is imported.
-export const createDatabaseAdapter = () => drizzleAdapter(db)
+// Supplying the static schema avoids reading `db._.fullSchema`, which would
+// initialize the lazy database client before a request needs it.
+export const createDatabaseAdapter = () => drizzleAdapter(db, { schema })

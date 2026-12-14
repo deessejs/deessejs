@@ -10,5 +10,34 @@ export function createDeesseRuntime<
 >(
   options: DeesseConfig<TDatabase, TAuth, TApi, TPlugins>,
 ): DeesseInstance<TDatabase, TAuth, TApi, TPlugins> {
-  return createRuntime(options)
+  const hasDeferredConfiguration = Reflect.ownKeys(options).some((property) =>
+    Object.getOwnPropertyDescriptor(options, property)?.get !== undefined,
+  )
+  if (!hasDeferredConfiguration) return createRuntime(options)
+
+  let instance: DeesseInstance<TDatabase, TAuth, TApi, TPlugins> | undefined
+  const getInstance = () => {
+    if (instance === undefined) {
+      // Resolve config accessors once, at the first framework property access.
+      // This keeps server-only configuration and database adapters out of build-time imports.
+      instance = createRuntime({ ...options })
+    }
+    return instance
+  }
+
+  return new Proxy<DeesseInstance<TDatabase, TAuth, TApi, TPlugins>>(Object.create(null), {
+    get(_target, property) {
+      return Reflect.get(getInstance(), property)
+    },
+    has(_target, property) {
+      return Reflect.has(getInstance(), property)
+    },
+    ownKeys() {
+      return Reflect.ownKeys(getInstance())
+    },
+    getOwnPropertyDescriptor(_target, property) {
+      const descriptor = Object.getOwnPropertyDescriptor(getInstance(), property)
+      return descriptor ? { ...descriptor, configurable: true } : undefined
+    },
+  })
 }

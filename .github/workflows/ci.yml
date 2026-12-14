@@ -159,6 +159,10 @@ jobs:
       - name: Validate env
         run: pnpm env:check
       - run: pnpm turbo build --summarize
+      - name: Build the product Next app with DATABASE_URL absent
+        run: |
+          rm -rf apps/app/.next
+          env -u DATABASE_URL pnpm --filter app build
       - name: Prove the packed framework in an isolated installed consumer
         run: node apps/deesse/scripts/packed-consumer-check.mjs
 

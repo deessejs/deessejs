@@ -8,33 +8,20 @@ import { createAuthOptions } from "./auth/options.js"
 import { API_PREFIX } from "./api-prefix.js"
 import { serverEnv } from "@workspace/env/server"
 
-// The runtime reads the database and the environment when it is built, so it is
-// built on first use. Importing this module performs no database or env work.
-const buildDeesse = () => createDeesse({
-  database: createDatabaseAdapter(),
-  auth: createAuthOptions(),
-  publicOrigin: serverEnv.API_BASE_URL,
-  paths: { apiPrefix: API_PREFIX },
-  plugins: [deesseAdmin({ defaultRole: "user", adminRoles: ["admin"] }), organization(createOrganizationOptions()), stripe],
-})
-
-type DeesseRuntime = ReturnType<typeof buildDeesse>
-let runtime: DeesseRuntime | undefined
-
-const getRuntime = (): DeesseRuntime => {
-  runtime ??= buildDeesse()
-  return runtime
-}
-
-export const deesse = {
+// The framework defers this object configuration until its first property is
+// used. Imports stay safe for Next.js builds, and requests keep one runtime.
+export const deesse = createDeesse({
+  get database() {
+    return createDatabaseAdapter()
+  },
   get auth() {
-    return getRuntime().auth
+    return createAuthOptions()
   },
-  get issuer() {
-    return getRuntime().issuer
+  get publicOrigin() {
+    return serverEnv.API_BASE_URL
   },
-  get paths() {
-    return getRuntime().paths
+  paths: { apiPrefix: API_PREFIX },
+  get plugins() {
+    return [deesseAdmin({ defaultRole: "user", adminRoles: ["admin"] }), organization(createOrganizationOptions()), stripe] as const
   },
-  mount: (...args: Parameters<DeesseRuntime["mount"]>) => getRuntime().mount(...args),
-}
+})
