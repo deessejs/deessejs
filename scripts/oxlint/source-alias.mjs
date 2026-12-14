@@ -1,11 +1,11 @@
 import { dirname, extname, join, relative, resolve, sep } from "node:path"
 import { fileURLToPath } from "node:url"
 
-// Workspaces whose own modules are imported through the local `@/` alias.
-// The value is the source root inside the workspace, `.` when the modules sit
-// at the workspace root. A workspace belongs here only when its tooling resolves
-// `@/` itself: the tsconfig paths, the tsup bundle or the Vitest alias. Libraries
-// emitted with `tsc` and packages consumed as source stay on relative imports.
+// Workspaces in the `@/` migration scope, with the source root inside each
+// workspace (`.` when the modules sit at the workspace root). A workspace listed
+// here resolves `@/` with its own tooling (tsconfig paths, bundler or Vitest
+// alias) and, when it is packed, its emitted output is checked for alias-free
+// specifiers and imported from a tarball installed outside the repository.
 export const SOURCE_ALIAS_WORKSPACES = {
   "apps/app": ".",
   "apps/cli": "src",
@@ -13,6 +13,7 @@ export const SOURCE_ALIAS_WORKSPACES = {
   "apps/docs": "src",
   "apps/web": "src",
   "apps/ui": "src",
+  "packages/utils": "src",
 }
 
 export const REPO_ROOT = fileURLToPath(new URL("../../", import.meta.url))

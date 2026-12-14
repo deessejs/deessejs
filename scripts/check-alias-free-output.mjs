@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process"
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync } from "node:fs"
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join, relative } from "node:path"
 import { pathToFileURL } from "node:url"
@@ -31,13 +31,48 @@ function outputFiles(directory) {
   })
 }
 
+function readManifest(workspace) {
+  return JSON.parse(readFileSync(join(REPO_ROOT, workspace, "package.json"), "utf8"))
+}
+
 // A workspace is packed when its entry points at emitted output in dist/.
 // Next.js apps have no such entry and are checked by their own build.
 function isPackedWorkspace(workspace) {
-  const manifest = JSON.parse(
-    readFileSync(join(REPO_ROOT, workspace, "package.json"), "utf8")
+  const manifest = readManifest(workspace)
+  return JSON.stringify([manifest.main, manifest.exports, manifest.bin]).includes("./dist/")
+}
+
+// Installs the tarball into a fresh directory outside the repository, then
+// imports every export and runs every bin. Wildcard exports cannot be listed
+// statically, so they fail the check instead of being skipped.
+export function installAndImportTarball(workspace, tarball) {
+  const manifest = readManifest(workspace)
+  const wildcards = Object.keys(manifest.exports ?? {}).filter((key) => key.includes("*"))
+  if (wildcards.length > 0) {
+    throw new Error(`${workspace}: wildcard exports need an explicit consumer entry: ${wildcards.join(", ")}`)
+  }
+  const consumer = mkdtempSync(join(tmpdir(), "packed-consumer-"))
+  writeFileSync(
+    join(consumer, "package.json"),
+    JSON.stringify({ name: "packed-consumer", private: true, type: "module" })
   )
-  return JSON.stringify([manifest.main, manifest.exports]).includes("./dist/")
+  execFileSync("npm", ["install", "--no-audit", "--no-fund", "--ignore-scripts", tarball], {
+    cwd: consumer,
+    stdio: "inherit",
+  })
+  const entries = Object.keys(manifest.exports ?? {}).filter((key) => key !== "./package.json")
+  for (const entry of entries) {
+    const specifier = `${manifest.name}${entry.slice(1)}`
+    execFileSync("node", ["--input-type=module", "-e", `await import(${JSON.stringify(specifier)})`], {
+      cwd: consumer,
+      stdio: "inherit",
+    })
+  }
+  const bins = typeof manifest.bin === "string" ? [manifest.name] : Object.keys(manifest.bin ?? {})
+  for (const bin of bins) {
+    execFileSync(join(consumer, "node_modules", ".bin", bin), ["--help"], { cwd: consumer, stdio: "inherit" })
+  }
+  return { imported: entries.length }
 }
 
 export function scanPackedWorkspace(workspace, packDirectory) {
@@ -77,6 +112,9 @@ function main() {
     for (const match of matches) {
       failures.push(`${workspace}: ${match.file}:${match.line}: ${match.text}`)
     }
+    const tarball = readdirSync(packDirectory).find((name) => name.endsWith(".tgz"))
+    const { imported } = installAndImportTarball(workspace, join(packDirectory, tarball))
+    console.log(`${workspace}: installed outside the repo and imported ${imported} entry points`)
   }
   if (failures.length > 0) {
     console.error(failures.join("\n"))
