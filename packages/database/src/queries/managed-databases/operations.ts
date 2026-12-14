@@ -1,9 +1,9 @@
-import { findManagedDatabaseResourceById } from "./resources.js"
+import { findManagedDatabaseResourceById } from "@/queries/managed-databases/resources.js"
 import { and, desc, eq } from "drizzle-orm"
 
-import { db } from "../../client.js"
+import { db } from "@/client.js"
 
-import { managedDatabaseAudit, managedDatabaseOperation, managedDatabaseResource } from "../../schema/managed-databases.js"
+import { managedDatabaseAudit, managedDatabaseOperation, managedDatabaseResource } from "@/schema/managed-databases.js"
 
 export type ManagedDatabaseOperationRow = typeof managedDatabaseOperation.$inferSelect
 

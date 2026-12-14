@@ -1,8 +1,8 @@
 import { and, eq } from "drizzle-orm"
 
-import { db } from "../../client.js"
+import { db } from "@/client.js"
 
-import { blockPublications, member, organization } from "../../schema/index.js"
+import { blockPublications, member, organization } from "@/schema/index.js"
 
 export interface OrganizationBlockDraftTransaction {
   findManagingRole(userId: string, organizationId: string): Promise<string | null>

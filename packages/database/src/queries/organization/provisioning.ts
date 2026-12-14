@@ -1,8 +1,8 @@
 import { and, asc, eq, exists } from "drizzle-orm"
 
-import { db } from "../../client.js"
+import { db } from "@/client.js"
 
-import { member, organization, organizationProvisioning, organizationProSeat, subscription } from "../../schema/index.js"
+import { member, organization, organizationProvisioning, organizationProSeat, subscription } from "@/schema/index.js"
 
 export type OrganizationProEntitlementFacts = {
   membershipId: string
