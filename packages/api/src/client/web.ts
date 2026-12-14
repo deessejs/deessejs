@@ -88,6 +88,9 @@ declare global {
   var __deessejsAuthFetchInstalled: boolean | undefined
 }
 
+/** The first argument the global fetch accepts, taken from its own signature. */
+type FetchInput = Parameters<typeof fetch>[0]
+
 /**
  * Rewrite Better Auth requests to the origin that `resolveOrigin` returns.
  * Vercel previews need this because the build-time base URL points at
@@ -105,7 +108,7 @@ export function installAuthOriginRewrite(resolveOrigin: () => string): void {
   // Reflect.set replaces the global without assigning to a property that
   // @types/node declares as a function.
   Reflect.set(globalThis, "fetch", function patchedFetch(
-    input: RequestInfo | URL,
+    input: FetchInput,
     init?: RequestInit,
   ): Promise<Response> {
     const url = resolveRequestUrl(input)
@@ -117,7 +120,7 @@ export function installAuthOriginRewrite(resolveOrigin: () => string): void {
   })
 }
 
-function resolveRequestUrl(input: RequestInfo | URL): URL | null {
+function resolveRequestUrl(input: FetchInput): URL | null {
   if (typeof input === "string") {
     try {
       return new URL(input, getPageOrigin())
