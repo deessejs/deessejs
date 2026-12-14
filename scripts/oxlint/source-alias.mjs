@@ -11,6 +11,7 @@ export const SOURCE_ALIAS_WORKSPACES = {
   "apps/cli": "src",
   "apps/create-deesse-app": "src",
   "apps/docs": "src",
+  "apps/ui": "src",
   "apps/web": "src",
   "packages/auth": "src",
   "packages/cache": "src",
