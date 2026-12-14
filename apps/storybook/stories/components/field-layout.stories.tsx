@@ -11,13 +11,17 @@ const meta = {
   title: "Components/Field Layout",
   component: FieldSet,
   tags: ["autodocs"],
+  argTypes: {
+    disabled: { control: "boolean", description: "Disables form controls inside the fieldset." },
+  },
 } satisfies Meta<typeof FieldSet>
 export default meta
 type Story = StoryObj<typeof meta>
 
 export const Default: Story = {
-  render: () => (
-    <FieldSet className="max-w-sm">
+  args: { disabled: false },
+  render: (args) => (
+    <FieldSet {...args} className="max-w-sm">
       <FieldLegend>Contact details</FieldLegend>
       <FieldGroup>
         <Field>

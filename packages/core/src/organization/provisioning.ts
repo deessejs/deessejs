@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto"
 import { deleteOrganizationById, deleteOrganizationIfProvisioningPending, findOrganizationBySlug as findOrganizationBySlugQuery } from "@workspace/database/queries/organization/provisioning"
-import { createOrganization as createOrganizationWithPlugin } from "@workspace/auth/organization/create"
-import type { CreatedOrganization } from "@workspace/auth/organization/create"
+import { createOrganization as createOrganizationWithPlugin } from "../auth/organization/create.js"
+import type { CreatedOrganization } from "../auth/organization/create.js"
 import {
   beginOperation,
   claimStaleRecovery,
@@ -11,9 +11,9 @@ import {
   readOrganizationMarker,
   touchOperation,
   transitionOperation,
-} from "@workspace/auth/organization/provisioning"
-import type { ProvisioningOperation } from "@workspace/auth/organization/provisioning"
-import { organizationSlugCandidatesFromSlug } from "@workspace/auth/organization/policy"
+} from "../auth/organization/provisioning.js"
+import type { ProvisioningOperation } from "../auth/organization/provisioning.js"
+import { organizationSlugCandidatesFromSlug } from "../auth/organization/policy.js"
 import {
   createOrganizationCreateFailedError,
   createOrganizationCreateInProgressError,
@@ -258,6 +258,7 @@ const takeOver = async (
  * reconciles an interrupted one before it starts.
  */
 export async function provisionOrganization(input: {
+  auth: { api: unknown }
   userId: string
   name: string
   slug: string
@@ -298,6 +299,7 @@ export async function provisionOrganization(input: {
     let created: CreatedOrganization
     try {
       created = await createOrganizationWithPlugin({
+        auth: input.auth,
         name: input.name,
         slug: candidate,
         marker: operationId,

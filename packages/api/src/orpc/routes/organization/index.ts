@@ -2,14 +2,15 @@ import { ORPCError } from "@orpc/server"
 import { z } from "zod"
 import type { CoreClient } from "@workspace/core/client"
 import { MyOrganizationsListResponseV1 } from "@workspace/contracts/v1"
-import { hasManagingRole } from "@workspace/auth/organization/roles"
+import { hasManagingRole } from "@workspace/core/auth/organization/roles"
 import {
   assertOrganizationName,
   slugifyOrganizationName,
-} from "@workspace/auth/organization/policy"
+} from "@workspace/core/auth/organization/policy"
 
 import { base, baseContext } from "../../base.js"
 import { authGuard } from "../../middleware/auth-middleware.js"
+import { deesse } from "@workspace/deesse"
 const organizationSummary = z.object({
   id: z.string(),
   slug: z.string(),
@@ -445,6 +446,7 @@ export const create = base
     }
 
     const created = await options.context.core.organization.provisionOrganization({
+      auth: deesse.auth,
       userId: options.context.user.id,
       name: input.name,
       slug: input.slug ?? slugifyOrganizationName(input.name),

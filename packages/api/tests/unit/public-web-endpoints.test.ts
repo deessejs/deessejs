@@ -25,13 +25,13 @@ const publishedRegistry = vi.hoisted(() => ({
   }),
 }))
 
-import { api } from "../../src/index.js"
 import { API_BASE_PATH } from "../../src/constants/base-path.js"
 import { Hono } from "hono"
 import type { CoreClient } from "@workspace/core/client"
 import type { ApiEnv } from "../../src/http/env.js"
 import { mountRegistryRoutes } from "../../src/http/routes/registry.js"
 import { testCoreClient } from "../fixtures/core-client.js"
+import { apiHost as api } from "../../src/host.js"
 import { serverEnv } from "@workspace/env/server"
 
 const publishedEntries = vi.fn(testCoreClient.designSystem.listPublishedDesignSystemEntries)

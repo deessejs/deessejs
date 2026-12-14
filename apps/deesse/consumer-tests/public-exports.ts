@@ -14,7 +14,7 @@ type Assert<T extends true> = T
 
 const consumerSchema = { posts: { fields: { title: { type: "string" } } } } as const satisfies DeesseDatabaseSchema
 declare const database: DatabaseAdapter<typeof consumerSchema>
-const auth = { baseURL: "https://consumer.example", plugins: [username()] }
+const auth = { baseURL: "https://consumer.example" }
 const router = os.router({
   ping: os.input(z.object({ count: z.number() })).output(z.string()).handler(({ input }) => String(input.count)),
 })
@@ -29,12 +29,13 @@ const feature = plugin({
     return { api: { router } }
   },
 })
+const usernameAuth = plugin({ id: "username-auth", handler: () => ({ auth: { serverPlugins: [username()] } }) })
 const config = {
   database,
   auth,
   api: { router },
-  plugins: [feature({})],
-} as const satisfies DeesseConfig<typeof database, typeof auth, { router: typeof router }, readonly [ReturnType<typeof feature>]>
+  plugins: [feature({}), usernameAuth()],
+} as const satisfies DeesseConfig<typeof database, typeof auth, { router: typeof router }, readonly [ReturnType<typeof feature>, ReturnType<typeof usernameAuth>]>
 const app = createDeesse(config)
 const pluginApi = createPluginApi(consumerSchema)
 const pluginContextRouter = pluginApi.router({
@@ -46,7 +47,7 @@ const pluginContextRouter = pluginApi.router({
 const nextHandler = toNextJsHandler(app)
 type ExpectedAuth = ReturnType<typeof betterAuth<ComposedBetterAuthOptions<typeof auth, typeof config.plugins>>>
 type ExpectedRouter = typeof router & { feature: typeof router }
-type ExpectedInstance = DeesseInstance<typeof database, ExpectedAuth, ExpectedRouter, typeof config.plugins>
+type ExpectedInstance = DeesseInstance<typeof database, typeof auth, typeof config.api, typeof config.plugins>
 type PublicInstanceExact = Assert<Equal<typeof app, ExpectedInstance>>
 type PublicPluginContextExact = Assert<Equal<InferRouterOutputs<typeof pluginContextRouter>["user"], string | null>>
 type PublicRouterAliasExact = Assert<Equal<ApiRouter<{ router: typeof router }, typeof config.plugins>, ExpectedRouter>>

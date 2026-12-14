@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto"
-import { hasManagingRole } from "@workspace/auth/organization/roles"
+import { hasManagingRole } from "../auth/organization/roles.js"
 import { hasOrganizationProEntitlement } from "../organization/entitlement.js"
 import {
   createManagedReleaseUpload,

@@ -46,7 +46,7 @@ There is no build script: the package is consumed as source.
 ## Notes
 
 - The fragment and the query string are not validated for `javascript:` schemes. They cannot trigger a server-side redirect to another origin, and the function does not claim to be a general URL sanitizer.
-- A helper moves into a domain package as soon as a domain owns it. A redirect helper specific to the authentication flow belongs in `@workspace/auth`.
+- A helper moves into a domain package as soon as a domain owns it. A redirect helper specific to product authentication belongs with the Core auth domain.
 - Every helper documents its threat model. A security helper that does not say what it blocks, and what it does not block, is a helper nobody can review.
 
 ## Related

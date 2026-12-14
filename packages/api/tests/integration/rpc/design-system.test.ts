@@ -32,7 +32,7 @@ import {
 } from "@workspace/database/queries/design-system/items"
 import { afterEach, describe, expect, inject, it } from "vitest"
 import { API_BASE_PATH } from "../../../src/constants/base-path.js"
-import { api } from "../../../src/index.js"
+import { apiHost as api } from "../../../src/host.js"
 import { appRouter } from "../../../src/orpc/index.js"
 
 const POSTGRES_READY = inject("postgres:ready") === true

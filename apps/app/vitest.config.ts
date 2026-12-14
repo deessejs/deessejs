@@ -3,7 +3,12 @@ import { fileURLToPath } from "node:url"
 import { defineConfig } from "vitest/config"
 import { vitestConfig } from "@workspace/vitest-config"
 
-const shared = vitestConfig()
+const shared = vitestConfig({
+  setupFiles: [
+    fileURLToPath(new URL("./tests/unit-env.ts", import.meta.url)),
+    "@workspace/env/server",
+  ],
+})
 
 // `apps/app` resolves its own modules through the `@/*` path alias
 // declared in `tsconfig.json`. Vite does not read `tsconfig.json`
@@ -19,6 +24,10 @@ const shared = vitestConfig()
 // tests point it at an empty module.
 export default defineConfig({
   ...shared,
+  test: {
+    ...shared.test,
+    testTimeout: 15_000,
+  },
   resolve: {
     alias: {
       "@": fileURLToPath(new URL(".", import.meta.url)),

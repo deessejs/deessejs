@@ -15,7 +15,7 @@ const mocks = vi.hoisted(() => ({
   validatePublication: vi.fn(),
 }))
 
-vi.mock("@workspace/auth/organization/entitlement", () => ({
+vi.mock("../src/auth/organization/entitlement.js", () => ({
   hasOrganizationProEntitlement: mocks.hasProEntitlement,
 }))
 vi.mock("../src/managed-releases/providers.js", () => ({

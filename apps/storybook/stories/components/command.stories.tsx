@@ -12,12 +12,19 @@ const meta = {
   title: "Components/Command",
   component: Command,
   tags: ["autodocs"],
+  argTypes: {
+    loop: {
+      control: "boolean",
+      description: "Whether keyboard navigation wraps at the ends of the result list.",
+    },
+  },
 } satisfies Meta<typeof Command>
 export default meta
 type Story = StoryObj<typeof meta>
 export const Search: Story = {
-  render: () => (
-    <Command className="w-full max-w-sm rounded-lg border">
+  args: { loop: false },
+  render: (args) => (
+    <Command {...args} className="w-full max-w-sm rounded-lg border">
       <CommandInput placeholder="Search components..." />
       <CommandList>
         <CommandEmpty>No results found.</CommandEmpty>
