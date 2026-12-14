@@ -1,4 +1,4 @@
-import { registryItem } from "@/shadcn-registry/item-helper.js"
+import { registryItem } from "../item-helper.js"
 
 /**
  * Source content captured from packages/ui/src/components/badge.tsx

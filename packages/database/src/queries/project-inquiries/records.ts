@@ -1,8 +1,8 @@
 import { and, arrayOverlaps, desc, eq } from "drizzle-orm"
 
-import { db } from "@/client.js"
+import { db } from "../../client.js"
 
-import { projectInquiries } from "@/schema/project-inquiries.js"
+import { projectInquiries } from "../../schema/project-inquiries.js"
 
 const inquirySelection = {
   id: projectInquiries.id,

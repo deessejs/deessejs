@@ -1,9 +1,6 @@
 {
   "extends": "@workspace/typescript-config/react-library.json",
   "compilerOptions": {
-    "paths": {
-      "@/*": ["./src/*"]
-    },
     "outDir": "./dist",
     "rootDir": "./src",
     "lib": ["ES2024", "DOM", "DOM.Iterable"],

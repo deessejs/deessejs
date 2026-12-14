@@ -1,9 +1,6 @@
 {
   "extends": "@workspace/typescript-config/base.json",
   "compilerOptions": {
-    "paths": {
-      "@/*": ["./src/*"]
-    },
     "outDir": "./dist",
     "rootDir": "./src",
     "types": ["node"]

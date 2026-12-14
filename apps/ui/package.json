@@ -38,7 +38,7 @@
     "./tailwind.css": "./tailwind.css"
   },
   "scripts": {
-    "build": "tsc && tsc-alias -p tsconfig.json",
+    "build": "tsc",
     "lint": "pnpm --dir ../.. exec oxlint --config .oxlintrc.json apps/ui --deny-warnings",
     "typecheck": "tsc --noEmit"
   },
@@ -54,7 +54,6 @@
   "devDependencies": {
     "@types/react": "catalog:",
     "oxlint": "catalog:",
-    "tsc-alias": "catalog:",
     "typescript": "catalog:"
   },
   "publishConfig": {

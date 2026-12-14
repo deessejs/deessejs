@@ -8,7 +8,7 @@ import {
   timestamp,
   uuid,
 } from "drizzle-orm/pg-core"
-import { organization, user } from "@/schema/auth.js"
+import { organization, user } from "./auth.js"
 
 /** Server-owned metadata for finalized avatar objects in private R2 storage. */
 export const storageObjects = pgTable(

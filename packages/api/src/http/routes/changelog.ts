@@ -1,8 +1,8 @@
 import { releases } from "@workspace/content/feeds"
 import type { Hono } from "hono"
 import { serverEnv } from "@workspace/env/server"
-import { buildChangelogFeed } from "@/http/feeds/rss.js"
-import type { ApiEnv } from "@/http/env.js"
+import { buildChangelogFeed } from "../feeds/rss.js"
+import type { ApiEnv } from "../env.js"
 
 export const mountChangelogRoutes = (api: Hono<ApiEnv>): void => {
   api.get("/changelog/feed.xml", (c) => {

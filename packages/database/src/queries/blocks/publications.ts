@@ -1,9 +1,9 @@
-import type { BlockPublicationRecord } from "@/queries/blocks/catalog.js"
+import type { BlockPublicationRecord } from "./catalog.js"
 import { and, asc, eq } from "drizzle-orm"
 
-import { db } from "@/client.js"
+import { db } from "../../client.js"
 
-import { blockPublications, user } from "@/schema/index.js"
+import { blockPublications, user } from "../../schema/index.js"
 
 export async function listPendingBlockPublicationRows(): Promise<
   BlockPublicationRecord[]

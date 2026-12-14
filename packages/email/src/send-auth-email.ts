@@ -1,4 +1,4 @@
-import { mailer } from "@/transport.js"
+import { mailer } from "./transport.js"
 
 /**
  * Result of `sendAuthEmail` — discriminated union so callers can branch on

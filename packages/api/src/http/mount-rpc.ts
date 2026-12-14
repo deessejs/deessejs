@@ -2,12 +2,12 @@ import { onError } from "@orpc/server"
 import { RPCHandler } from "@orpc/server/fetch"
 import type { CoreClient } from "@workspace/core/client"
 import type { Hono } from "hono"
-import { API_BASE_PATH } from "@/constants/base-path.js"
-import { logger } from "@/constants/logger.js"
-import { appRouter } from "@/orpc/routes/app-router.js"
-import { wrapForOrpc } from "@/http/hono-adapter.js"
-import { REQUEST_ID_HEADER } from "@/http/middleware/request-id.js"
-import type { ApiEnv } from "@/http/env.js"
+import { API_BASE_PATH } from "../constants/base-path.js"
+import { logger } from "../constants/logger.js"
+import { appRouter } from "../orpc/routes/app-router.js"
+import { wrapForOrpc } from "./hono-adapter.js"
+import { REQUEST_ID_HEADER } from "./middleware/request-id.js"
+import type { ApiEnv } from "./env.js"
 
 /**
  * Mount the oRPC handler on `/rpc/*`.

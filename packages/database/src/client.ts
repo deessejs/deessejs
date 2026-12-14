@@ -2,7 +2,7 @@ import { drizzle } from "drizzle-orm/postgres-js"
 import postgres from "postgres"
 import { serverEnv } from "@workspace/env/server"
 
-import * as schema from "@/schema/index.js"
+import * as schema from "./schema/index.js"
 
 // Serverless-friendly defaults:
 //   prepare: false  → required behind PgBouncer / Neon pooler (extended-query

@@ -7,7 +7,7 @@ import {
   type S3Client,
 } from "@aws-sdk/client-s3"
 import { Readable } from "node:stream"
-import type { ObjectStorage, StorageObjectMetadata } from "@/storage.js"
+import type { ObjectStorage, StorageObjectMetadata } from "./storage.js"
 
 type ObjectOperations = Pick<
   ObjectStorage,

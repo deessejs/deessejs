@@ -1,8 +1,8 @@
 import { createORPCClient } from "@orpc/client"
 import { RPCLink } from "@orpc/client/fetch"
 import type { RouterClient } from "@orpc/server"
-import type { appRouter } from "@/orpc/index.js"
-import { API_RPC_PATH } from "@/constants/base-path.js"
+import type { appRouter } from "../orpc/index.js"
+import { API_RPC_PATH } from "../constants/base-path.js"
 
 /** Browser-only transport options. Apps may supply host and fetch behavior. */
 export type WebClientOptions<TContext extends Record<string, unknown> = Record<string, never>> = {

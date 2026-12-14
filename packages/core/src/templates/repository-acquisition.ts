@@ -1,7 +1,7 @@
 import {
   InvalidTemplateSourceError,
   parseGitHubRepositoryUrl,
-} from "@/templates/repository-source.js"
+} from "./repository-source.js"
 
 export type TemplateRepositoryObservation = {
   name: string

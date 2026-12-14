@@ -6,7 +6,7 @@ import type { Context, Hono } from "hono"
 import { deleteCookie, getCookie, setCookie } from "hono/cookie"
 import { z } from "zod"
 
-import { API_BASE_PATH } from "@/constants/base-path.js"
+import { API_BASE_PATH } from "../../constants/base-path.js"
 import {
   createGitHubInstallState,
   createGitHubOAuthState,
@@ -16,7 +16,7 @@ import {
   signGitHubInstallState,
   signGitHubOAuthState,
 } from "@workspace/core/integrations/github-app"
-import type { ApiEnv } from "@/http/env.js"
+import type { ApiEnv } from "../env.js"
 
 const GITHUB_API_VERSION = "2022-11-28"
 const OAUTH_STATE_COOKIE = "deesse_github_app_oauth"

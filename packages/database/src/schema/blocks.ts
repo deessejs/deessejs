@@ -9,7 +9,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core"
-import { organization, user } from "@/schema/auth.js"
+import { organization, user } from "./auth.js"
 
 export const blockReviewStatus = pgEnum("block_review_status", [
   "draft",

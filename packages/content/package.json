@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "node scripts/generate-feeds.mjs && tsc && tsc-alias -p tsconfig.json",
+    "build": "node scripts/generate-feeds.mjs && tsc",
     "test": "node --test scripts/frontmatter-fields.test.mjs"
   },
   "dependencies": {
@@ -12,7 +12,6 @@
   },
   "devDependencies": {
     "@workspace/typescript-config": "workspace:*",
-    "tsc-alias": "catalog:",
     "typescript": "catalog:"
   },
   "exports": {

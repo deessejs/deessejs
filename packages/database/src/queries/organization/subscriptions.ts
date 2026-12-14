@@ -1,8 +1,8 @@
 import { and, eq, inArray } from "drizzle-orm"
 
-import { db } from "@/client.js"
+import { db } from "../../client.js"
 
-import { member, organization, organizationProSeat, subscription } from "@/schema/index.js"
+import { member, organization, organizationProSeat, subscription } from "../../schema/index.js"
 
 export type OrganizationSubscriptionRow = {
   plan: string

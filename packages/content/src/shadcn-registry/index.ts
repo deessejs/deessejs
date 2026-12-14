@@ -1,3 +1,3 @@
-export { CATALOGUE } from "@/shadcn-registry/catalogue.js"
-export { ITEMS } from "@/shadcn-registry/items.js"
-export type { RegistryCatalogueItem } from "@/shadcn-registry/item-helper.js"
+export { CATALOGUE } from "./catalogue.js"
+export { ITEMS } from "./items.js"
+export type { RegistryCatalogueItem } from "./item-helper.js"

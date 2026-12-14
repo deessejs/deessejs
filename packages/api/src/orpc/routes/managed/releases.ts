@@ -8,9 +8,9 @@ import {
   ManagedReleaseVersionNotNewerError,
   ManagedReleaseInsertFailedError,
 } from "@workspace/core/managed-releases"
-import { authGuard } from "@/orpc/middleware/auth-middleware.js"
-import { adminProcedure } from "@/orpc/middleware/admin-middleware.js"
-import { base } from "@/orpc/base.js"
+import { authGuard } from "../../middleware/auth-middleware.js"
+import { adminProcedure } from "../../middleware/admin-middleware.js"
+import { base } from "../../base.js"
 
 const stableVersion = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/
 const beginInput = z.object({

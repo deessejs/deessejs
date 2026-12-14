@@ -14,15 +14,15 @@ import {
   updateManagedDatabaseOperationClaim,
   type ManagedDatabaseOperation,
   type ManagedDatabaseResource,
-} from "@/managed-databases/persistence.js"
+} from "./persistence.js"
 import {
   NeonApiError,
   listDatabaseSchemas,
   listNeonBranchIds,
   neonProjectExists,
   recoverNeonProject,
-} from "@/managed-databases/neon.js"
-import { decryptDatabaseUri } from "@/managed-databases/secrets.js"
+} from "./neon.js"
+import { decryptDatabaseUri } from "./secrets.js"
 
 type RestorePreparation = {
   operationId: string

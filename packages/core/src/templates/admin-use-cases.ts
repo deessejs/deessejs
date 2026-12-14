@@ -1,19 +1,19 @@
-import { getCurrentAdminActor } from "@/admin/persistence.js"
-import { getManagedTemplateReleaseSummaries } from "@/managed-releases/providers.js"
+import { getCurrentAdminActor } from "../admin/persistence.js"
+import { getManagedTemplateReleaseSummaries } from "../managed-releases/providers.js"
 import {
   acquireTemplateRepository,
   TemplateSourceFetchError,
   type TemplateRepositoryProvider,
-} from "@/templates/repository-acquisition.js"
-import { InvalidTemplateSourceError } from "@/templates/repository-source.js"
-import { storeTemplateRepositoryPreview } from "@/templates/repository-preview.js"
+} from "./repository-acquisition.js"
+import { InvalidTemplateSourceError } from "./repository-source.js"
+import { storeTemplateRepositoryPreview } from "./repository-preview.js"
 import {
   listAdminPlatformTemplates,
   persistAdminPlatformTemplate,
   persistAdminPlatformTemplateUpdate,
   platformTemplateSlugExists,
-} from "@/templates/admin-persistence.js"
-import type { TemplateImageStorageProvider } from "@/templates/storage-port.js"
+} from "./admin-persistence.js"
+import type { TemplateImageStorageProvider } from "./storage-port.js"
 import type { TemplateSourceAdapter } from "@workspace/registry/v1"
 
 export async function listAdminPlatformTemplatesForCaller(input: {

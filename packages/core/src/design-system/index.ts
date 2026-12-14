@@ -12,13 +12,13 @@ import {
   saveAdminDesignSystemDraft,
   unpublishAdminDesignSystemItem,
   validateAdminDesignSystemDraft,
-} from "@/design-system/use-cases.js"
+} from "./use-cases.js"
 import {
   cleanupExpiredDesignSystemPreviewUploads,
   completeDesignSystemPreviewUpload,
   createDesignSystemPreviewLink,
   createDesignSystemPreviewUpload,
-} from "@/design-system/images.js"
+} from "./images.js"
 
 export {
   createAdminDesignSystemDraft,
@@ -35,18 +35,18 @@ export {
   unpublishAdminDesignSystemItem,
   validateAdminDesignSystemDraft,
   DesignSystemUseCaseError,
-} from "@/design-system/use-cases.js"
+} from "./use-cases.js"
 export {
   createDesignSystemPreviewUpload,
   completeDesignSystemPreviewUpload,
   createDesignSystemPreviewLink,
-} from "@/design-system/images.js"
-export { cleanupExpiredDesignSystemPreviewUploads } from "@/design-system/images.js"
+} from "./images.js"
+export { cleanupExpiredDesignSystemPreviewUploads } from "./images.js"
 export {
   designSystemContentDigest,
   parseFirstPartyRegistryDependency,
   parseDesignSystemDraft,
-} from "@/design-system/manifest.js"
+} from "./manifest.js"
 
 export const designSystemCapabilities = Object.freeze({
   cleanupExpiredDesignSystemPreviewUploads,

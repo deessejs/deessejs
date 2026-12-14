@@ -12,7 +12,7 @@ import {
   DesignSystemImageCompleteInputV1,
   DesignSystemPreviewLinkInputV1,
 } from "@workspace/contracts/v1"
-import { base } from "@/orpc/base.js"
+import { base } from "../base.js"
 import { getAvatarStorage } from "@workspace/core/avatars/storage"
 
 const idInput = z.object({ itemId: z.string().uuid() }).strict()

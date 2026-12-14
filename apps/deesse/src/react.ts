@@ -2,10 +2,10 @@ import { createAuthClient } from "better-auth/react"
 import { createORPCClient } from "@orpc/client"
 import { RPCLink } from "@orpc/client/fetch"
 import type { RouterClient } from "@orpc/server"
-import { pathFromBaseURL, resolveDeessePaths } from "@/paths.js"
-import type { DeesseClientAuth, DeesseClientOptions, DeesseClientRouter, DeesseServer, DeesseServerReference, DeesseServerSource } from "@/react-types.js"
+import { pathFromBaseURL, resolveDeessePaths } from "./paths.js"
+import type { DeesseClientAuth, DeesseClientOptions, DeesseClientRouter, DeesseServer, DeesseServerReference, DeesseServerSource } from "./react-types.js"
 
-export type { DeesseClientOptions, DeesseServer } from "@/react-types.js"
+export type { DeesseClientOptions, DeesseServer } from "./react-types.js"
 
 export function deesseServer<TServer extends DeesseServerSource>(): DeesseServerReference<DeesseServer<TServer>> {
   return {} as DeesseServerReference<DeesseServer<TServer>>

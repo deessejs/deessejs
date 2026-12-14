@@ -1,4 +1,4 @@
-import type { BaseContext } from "@/orpc/base-context.js"
+import type { BaseContext } from "./base-context.js"
 
 /** Checks the active session in the API boundary before querying entitlement. */
 export async function callerHasActiveOrganizationPro(

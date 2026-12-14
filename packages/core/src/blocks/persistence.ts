@@ -2,7 +2,7 @@ import { findOrganizationBlockPublicationRow, findPublishedBlockRow, listOfficia
 import { withOfficialBlockPublicationTransaction, listPendingBlockPublicationRows, rejectBlockPublicationRow, withBlockPublicationApprovalTransaction } from "@workspace/database/queries/blocks/publications"
 import { withOrganizationBlockDraftTransaction } from "@workspace/database/queries/blocks/drafts"
 import { hasManagingRole } from "@workspace/auth/organization/roles"
-import { hasOrganizationProEntitlement } from "@/organization/entitlement.js"
+import { hasOrganizationProEntitlement } from "../organization/entitlement.js"
 
 export interface BlockPublicationRecord {
   id: string

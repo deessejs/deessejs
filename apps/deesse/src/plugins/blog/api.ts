@@ -1,8 +1,8 @@
 import { ORPCError } from "@orpc/server"
-import { createPluginApi } from "@/plugin-api.js"
-import type { DeesseDatabaseResult, DeesseDatabaseService, DeesseRequestContext } from "@/types.js"
-import { resolveBlogManagementAccess } from "@/plugins/blog/access.js"
-import { blogSchema, type BlogPostStatus } from "@/plugins/blog/schema.js"
+import { createPluginApi } from "../../plugin-api.js"
+import type { DeesseDatabaseResult, DeesseDatabaseService, DeesseRequestContext } from "../../types.js"
+import { resolveBlogManagementAccess } from "./access.js"
+import { blogSchema, type BlogPostStatus } from "./schema.js"
 import { z } from "zod"
 
 const blogRpc = createPluginApi(blogSchema)
@@ -58,7 +58,7 @@ const published = blogRpc.router({
     unwrap(await context.database.findMany("posts", {
       where: { status: "published" },
       orderBy: { publishedAt: "desc" },
-      limit: (input.limit ?? 20) as import("@/types.js").BoundedLimit,
+      limit: (input.limit ?? 20) as import("../../types.js").BoundedLimit,
     }))),
   getBySlug: blogRpc.input(z.object({ slug: slugSchema })).handler(async ({ context, input }) => {
     const rows = unwrap(await context.database.findMany("posts", {
@@ -81,7 +81,7 @@ const management = blogRpc.router({
     const rows = unwrap(await context.database.findMany("posts", {
       ...(input.status ? { where: { status: input.status } } : {}),
       orderBy: { updatedAt: "desc", id: "desc" },
-      limit: (input.limit + 1) as import("@/types.js").BoundedLimit,
+      limit: (input.limit + 1) as import("../../types.js").BoundedLimit,
       offset: input.offset,
     }))
     const hasMore = rows.length > input.limit

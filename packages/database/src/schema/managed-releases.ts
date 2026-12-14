@@ -11,9 +11,9 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core"
-import { organization, user } from "@/schema/auth.js"
-import { templates } from "@/schema/templates.js"
-import { blockPublications } from "@/schema/blocks.js"
+import { organization, user } from "./auth.js"
+import { templates } from "./templates.js"
+import { blockPublications } from "./blocks.js"
 
 export const managedReleaseKind = pgEnum("managed_release_kind", ["template", "block"])
 export const managedReleaseOwnerType = pgEnum("managed_release_owner_type", ["platform", "organization"])

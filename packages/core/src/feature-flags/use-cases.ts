@@ -1,7 +1,7 @@
-import { getCurrentAdminActor } from "@/admin/persistence.js"
-import { findGitHubProjectForMember, getManagedDatabasesFeatureFlagState, setManagedDatabasesFeatureFlagState } from "@/feature-flags/persistence.js"
-import { currentFeatureFlagEnvironment } from "@/feature-flags/environment.js"
-import { FEATURE_FLAGS, isFeatureAvailableToUser, type FeatureFlagEnvironment } from "@/feature-flags/catalog.js"
+import { getCurrentAdminActor } from "../admin/persistence.js"
+import { findGitHubProjectForMember, getManagedDatabasesFeatureFlagState, setManagedDatabasesFeatureFlagState } from "./persistence.js"
+import { currentFeatureFlagEnvironment } from "./environment.js"
+import { FEATURE_FLAGS, isFeatureAvailableToUser, type FeatureFlagEnvironment } from "./catalog.js"
 
 export type ManagedDatabasesFeatureFlagView = {
   key: "managed-databases"

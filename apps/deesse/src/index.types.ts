@@ -1,4 +1,4 @@
-import type { PluginDefinition, PluginOutput, PluginRegistration, ZodType } from "@/types.js"
+import type { PluginDefinition, PluginOutput, PluginRegistration, ZodType } from "./types.js"
 
 export type Definition<
   TSchema extends ZodType,

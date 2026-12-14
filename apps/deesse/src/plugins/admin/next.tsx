@@ -3,8 +3,8 @@ import { headers } from "next/headers"
 import { notFound, redirect } from "next/navigation"
 import type { ComponentType, ReactNode } from "react"
 import { Badge, Card, CardContent, CardDescription, CardHeader, CardTitle } from "@deessejs/ui"
-import { admin, normalizeAdminPath, resolveAdminPage, type AdminPageContext, type AdminPluginOutput } from "@/plugins/admin/index.js"
-import { resolveAdminAccess } from "@/plugins/admin/access.js"
+import { admin, normalizeAdminPath, resolveAdminPage, type AdminPageContext, type AdminPluginOutput } from "./index.js"
+import { resolveAdminAccess } from "./access.js"
 
 type AdminSession = {
   session: object

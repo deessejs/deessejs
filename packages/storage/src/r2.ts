@@ -5,8 +5,8 @@ import {
 } from "@aws-sdk/client-s3"
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner"
 import type { NodeJsClient } from "@smithy/types"
-import { createObjectOperations } from "@/object-operations.js"
-import type { ObjectStorage } from "@/storage.js"
+import { createObjectOperations } from "./object-operations.js"
+import type { ObjectStorage } from "./storage.js"
 
 const MAX_PRESIGNED_URL_EXPIRY_SECONDS = 7 * 24 * 60 * 60
 const DEFAULT_PRESIGNED_URL_EXPIRY_SECONDS = 5 * 60

@@ -1,8 +1,8 @@
 import { and, eq, inArray } from "drizzle-orm"
 
-import { db } from "@/client.js"
+import { db } from "../../client.js"
 
-import { managedDatabaseCredential } from "@/schema/managed-databases.js"
+import { managedDatabaseCredential } from "../../schema/managed-databases.js"
 
 export type ManagedDatabaseCredentialRow = typeof managedDatabaseCredential.$inferSelect
 

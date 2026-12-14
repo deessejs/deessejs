@@ -27,10 +27,6 @@ const config: UserConfig = {
   resolve: {
     alias: [
       {
-        find: /^@\//,
-        replacement: fileURLToPath(new URL("./src/", import.meta.url)),
-      },
-      {
         find: /^@workspace\/database\/schema$/,
         replacement: fileURLToPath(
           new URL("../database/src/schema/index.ts", import.meta.url)

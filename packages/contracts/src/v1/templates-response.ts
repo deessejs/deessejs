@@ -1,5 +1,5 @@
 import { z } from "zod"
-import { TemplateSummaryV1 } from "@/v1/template-summary.js"
+import { TemplateSummaryV1 } from "./template-summary.js"
 
 /**
  * TemplatesListResponseV1 — the response shape of GET /api/v1/templates.

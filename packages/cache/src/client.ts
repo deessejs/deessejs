@@ -1,8 +1,8 @@
 import { createHash } from "node:crypto"
 import { Redis } from "@upstash/redis"
-import { createCacheOperations } from "@/cache.js"
-import { createRateLimiterFactory } from "@/rate-limit.js"
-import type { CacheEnvironment } from "@/keys.js"
+import { createCacheOperations } from "./cache.js"
+import { createRateLimiterFactory } from "./rate-limit.js"
+import type { CacheEnvironment } from "./keys.js"
 
 export interface CacheConfig {
   environment: CacheEnvironment

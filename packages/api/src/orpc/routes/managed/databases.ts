@@ -6,8 +6,8 @@ import type {
   ManagedDatabaseOperation,
   ManagedDatabaseResource,
 } from "@workspace/core/managed-databases"
-import { base } from "@/orpc/base.js"
-import { authGuard } from "@/orpc/middleware/auth-middleware.js"
+import { base } from "../../base.js"
+import { authGuard } from "../../middleware/auth-middleware.js"
 
 const errors = {
   PROJECT_NOT_FOUND: { status: 404, message: "Project not found." },

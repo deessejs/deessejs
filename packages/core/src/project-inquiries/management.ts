@@ -2,7 +2,7 @@ import {
   updateProjectInquiryRecordStatus,
   type ProjectInquiryRecord,
   type ProjectInquiryStatus,
-} from "@/project-inquiries/persistence.js"
+} from "./persistence.js"
 
 export function changeProjectInquiryStatus(input: {
   id: string

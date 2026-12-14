@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto"
 import { serverEnv } from "@workspace/env/server"
-import { validateDesignSystemImportGraph } from "@/design-system/import-graph.js"
+import { validateDesignSystemImportGraph } from "./import-graph.js"
 import {
   DesignSystemDraftInputV1,
   type DesignSystemDraftInputV1 as DraftInput,

@@ -1,5 +1,5 @@
 import { z } from "zod"
-import { TemplateSummaryV1 } from "@/v1/template-summary.js"
+import { TemplateSummaryV1 } from "./template-summary.js"
 
 export const CommunityTemplateSummaryV1 = TemplateSummaryV1.extend({
   community: z.literal(true),

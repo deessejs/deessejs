@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm"
 
 import { db, member } from "@workspace/database"
-import { hasManagingRole } from "@/organization/roles.js"
+import { hasManagingRole } from "./roles.js"
 
 export type StripeBillingAction =
   | "upgrade-subscription"

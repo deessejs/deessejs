@@ -18,7 +18,7 @@ import type {
   DeessePatch,
   DeesseTransactionService,
 } from "deesse"
-import type { DatabaseExecutor, DeesseCapabilities, ModelState } from "@/database-service.types.js"
+import type { DatabaseExecutor, DeesseCapabilities, ModelState } from "./database-service.types.js"
 
 const DatabaseError = error<DeesseDatabaseErrorFields>({
   name: "DeesseDatabaseError",

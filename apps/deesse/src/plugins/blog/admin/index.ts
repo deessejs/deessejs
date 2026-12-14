@@ -1,1 +1,1 @@
-export { blogAdminPages } from "@/plugins/blog/admin/page.js"
+export { blogAdminPages } from "./page.js"

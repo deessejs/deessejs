@@ -1,7 +1,7 @@
 import { z } from "zod"
 import { subscribeToNewsletter } from "@workspace/email"
-import { base } from "@/orpc/base.js"
-import { checkIpLimit, clientIp } from "@/orpc/middleware/rate-limit.js"
+import { base } from "../base.js"
+import { checkIpLimit, clientIp } from "../middleware/rate-limit.js"
 
 const newsletterSignup = base
   .input(z.object({ email: z.string().trim().email().max(254), consent: z.literal(true) }))

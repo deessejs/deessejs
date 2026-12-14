@@ -1,11 +1,11 @@
-import { inspectGitHubProjectConfig } from "@/integrations/github-app/project-config.js"
-import { listGitHubInstallationRepositories } from "@/integrations/github-app/repositories.js"
+import { inspectGitHubProjectConfig } from "./project-config.js"
+import { listGitHubInstallationRepositories } from "./repositories.js"
 import {
   exchangeGitHubAuthorizationCode,
   fetchGitHubUser,
   getGitHubUserAccessToken,
   saveGitHubUserConnection,
-} from "@/integrations/github-app/user-connection.js"
+} from "./user-connection.js"
 import {
   createGitHubProject,
   disconnectGitHubAppInstallation,
@@ -21,27 +21,27 @@ import {
   hasGitHubAccountConnection,
   linkGitHubAppInstallation,
   updateGitHubProjectDisplayName,
-} from "@/integrations/github-app/workspaces.js"
+} from "./workspaces.js"
 
 export {
   createGitHubInstallState,
   readGitHubInstallState,
   signGitHubInstallState,
-} from "@/integrations/github-app/install-state.js"
+} from "./install-state.js"
 export {
   createGitHubOAuthState,
   createGitHubPkceChallenge,
   readGitHubOAuthState,
   signGitHubOAuthState,
-} from "@/integrations/github-app/oauth-state.js"
+} from "./oauth-state.js"
 export {
   GitHubProjectConfigRequestError,
   inspectGitHubProjectConfig,
-} from "@/integrations/github-app/project-config.js"
+} from "./project-config.js"
 export {
   GitHubRepositoryRequestError,
   listGitHubInstallationRepositories,
-} from "@/integrations/github-app/repositories.js"
+} from "./repositories.js"
 export {
   decryptGitHubToken,
   encryptGitHubToken,
@@ -49,7 +49,7 @@ export {
   fetchGitHubUser,
   getGitHubUserAccessToken,
   saveGitHubUserConnection,
-} from "@/integrations/github-app/user-connection.js"
+} from "./user-connection.js"
 export {
   findGitHubAppWorkspaceByOrganizationId,
   findGitHubAppWorkspaceForMember,
@@ -66,7 +66,7 @@ export {
   createGitHubProject,
   disconnectGitHubAppInstallation,
   type GitHubAppWorkspace,
-} from "@/integrations/github-app/workspaces.js"
+} from "./workspaces.js"
 
 export const githubAppCapabilities = Object.freeze({
   createGitHubProject,

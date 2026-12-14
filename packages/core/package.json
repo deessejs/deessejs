@@ -113,7 +113,7 @@
   "types": "./dist/index.d.ts",
   "scripts": {
     "lint": "pnpm --dir ../../ exec oxlint --config .oxlintrc.json packages/core --deny-warnings",
-    "build": "tsc && tsc-alias -p tsconfig.json",
+    "build": "tsc",
     "test": "vitest",
     "test:run": "vitest run",
     "typecheck": "tsc --noEmit"
@@ -131,7 +131,6 @@
     "drizzle-orm": "catalog:",
     "postgres": "catalog:",
     "sharp": "catalog:",
-    "tsc-alias": "catalog:",
     "typescript": "catalog:",
     "zod": "catalog:"
   },

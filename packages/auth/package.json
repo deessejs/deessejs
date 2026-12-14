@@ -58,7 +58,7 @@
   "types": "./dist/auth.d.ts",
   "scripts": {
     "lint": "pnpm --dir ../../ exec oxlint --config .oxlintrc.json packages/auth --deny-warnings",
-    "build": "tsc && tsc-alias -p tsconfig.json",
+    "build": "tsc",
     "test": "vitest",
     "test:run": "vitest run",
     "test:coverage": "vitest run --coverage",
@@ -80,7 +80,6 @@
     "stripe": "catalog:"
   },
   "devDependencies": {
-    "tsc-alias": "catalog:",
     "@types/node": "catalog:",
     "@types/pg": "catalog:",
     "@workspace/typescript-config": "workspace:*",

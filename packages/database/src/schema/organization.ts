@@ -25,7 +25,7 @@ import {
   uniqueIndex,
 } from "drizzle-orm/pg-core"
 
-import { member, organization, user } from "@/schema/auth.js"
+import { member, organization, user } from "./auth.js"
 
 /**
  * The states an operation goes through.

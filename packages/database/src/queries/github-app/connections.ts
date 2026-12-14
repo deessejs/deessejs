@@ -1,8 +1,8 @@
 import { and, eq } from "drizzle-orm"
 
-import { db } from "@/client.js"
+import { db } from "../../client.js"
 
-import { githubUserConnection } from "@/schema/github-app.js"
+import { githubUserConnection } from "../../schema/github-app.js"
 
 export async function hasGitHubUserConnection(userId: string): Promise<boolean> {
   const [connection] = await db

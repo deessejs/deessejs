@@ -6,12 +6,12 @@ import {
 import {
   type ProjectInquiryEmailFailure,
   sendProjectInquiryEmails,
-} from "@/project-inquiries/email.js"
+} from "./email.js"
 import {
   findProjectInquirySubmission,
   persistProjectInquirySubmission,
   type PersistProjectInquirySubmissionInput,
-} from "@/project-inquiries/persistence.js"
+} from "./persistence.js"
 
 export type PreparedProjectInquirySubmission = Omit<
   PersistProjectInquirySubmissionInput,

@@ -1,1 +1,1 @@
-export { getCurrentAdminActor, isCurrentGlobalAdmin } from "@/admin/persistence.js"
+export { getCurrentAdminActor, isCurrentGlobalAdmin } from "./persistence.js"

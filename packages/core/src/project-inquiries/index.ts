@@ -1,15 +1,15 @@
-import { changeProjectInquiryStatus } from "@/project-inquiries/management.js"
+import { changeProjectInquiryStatus } from "./management.js"
 import {
   findProjectInquiryRecord,
   listProjectInquiryRecords,
-} from "@/project-inquiries/persistence.js"
-import { submitProjectInquiry } from "@/project-inquiries/submission.js"
+} from "./persistence.js"
+import { submitProjectInquiry } from "./submission.js"
 
 export {
   sendProjectInquiryEmails,
   type ProjectInquiryEmailData,
   type ProjectInquiryEmailFailure,
-} from "@/project-inquiries/email.js"
+} from "./email.js"
 export {
   findProjectInquiryRecord,
   findProjectInquirySubmission,
@@ -21,13 +21,13 @@ export {
   type ProjectInquiryProjectType,
   type ProjectInquiryRecord,
   type ProjectInquiryStatus,
-} from "@/project-inquiries/persistence.js"
+} from "./persistence.js"
 export {
   normalizeProjectInquirySubmission,
   submitProjectInquiry,
   type PreparedProjectInquirySubmission,
-} from "@/project-inquiries/submission.js"
-export { changeProjectInquiryStatus } from "@/project-inquiries/management.js"
+} from "./submission.js"
+export { changeProjectInquiryStatus } from "./management.js"
 export const projectInquiryCapabilities = Object.freeze({
   changeProjectInquiryStatus,
   findProjectInquiryRecord,

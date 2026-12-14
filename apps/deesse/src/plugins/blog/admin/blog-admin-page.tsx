@@ -1,9 +1,9 @@
 "use client"
 
 import { useCallback, useEffect, useState, type FormEvent } from "react"
-import { createClient, deesseServer } from "@/react.js"
-import type { DeesseServerApi } from "@/types.js"
-import type { blogRouter } from "@/plugins/blog/api.js"
+import { createClient, deesseServer } from "../../../react.js"
+import type { DeesseServerApi } from "../../../types.js"
+import type { blogRouter } from "../api.js"
 
 type BlogServer = {
   readonly api: DeesseServerApi<{ readonly blog: typeof blogRouter }>

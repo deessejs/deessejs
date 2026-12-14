@@ -1,10 +1,10 @@
-import type { ManagedDatabaseResourceRow } from "@/queries/managed-databases/resources.js"
-import type { ManagedDatabaseOperationRow } from "@/queries/managed-databases/operations.js"
+import type { ManagedDatabaseResourceRow } from "./resources.js"
+import type { ManagedDatabaseOperationRow } from "./operations.js"
 import { and, eq, isNull, lt } from "drizzle-orm"
 
-import { db } from "@/client.js"
+import { db } from "../../client.js"
 
-import { managedDatabaseAudit, managedDatabaseOperation, managedDatabaseResource } from "@/schema/managed-databases.js"
+import { managedDatabaseAudit, managedDatabaseOperation, managedDatabaseResource } from "../../schema/managed-databases.js"
 
 export class ManagedDatabaseRestoreCompletionConflictError extends Error {}
 

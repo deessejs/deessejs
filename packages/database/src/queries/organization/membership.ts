@@ -1,8 +1,8 @@
 import { and, eq } from "drizzle-orm"
 
-import { db } from "@/client.js"
+import { db } from "../../client.js"
 
-import { member, organization } from "@/schema/index.js"
+import { member, organization } from "../../schema/index.js"
 
 export type OrganizationForMemberRow = {
   id: string

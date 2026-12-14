@@ -1,6 +1,6 @@
 import type { Redis } from "@upstash/redis"
-import { createKeyspace } from "@/keys.js"
-import type { CacheEnvironment } from "@/keys.js"
+import { createKeyspace } from "./keys.js"
+import type { CacheEnvironment } from "./keys.js"
 
 export interface CacheOperations {
   delete(purpose: string, key: string): Promise<void>

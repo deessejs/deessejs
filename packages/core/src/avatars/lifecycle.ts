@@ -17,17 +17,17 @@ import {
   promoteAvatarUpload,
   removeOrganizationAvatarReferenceFromDatabase,
   removeUserAvatarReferenceFromDatabase,
-} from "@/avatars/persistence.js"
+} from "./persistence.js"
 import {
   AVATAR_INPUT_TYPES,
   AVATAR_MAX_BYTES,
   normalizeAvatar,
-} from "@/avatars/image.js"
+} from "./image.js"
 import {
   resolveAvatarStorage,
   type AvatarStoragePort,
   type AvatarStorageProvider,
-} from "@/avatars/storage-port.js"
+} from "./storage-port.js"
 
 const UPLOAD_EXPIRY_SECONDS = 300
 const CLEANUP_RETENTION_MS = 24 * 60 * 60 * 1000

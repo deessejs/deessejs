@@ -1,8 +1,8 @@
 import { and, asc, eq, lte } from "drizzle-orm"
 
-import { db } from "@/client.js"
+import { db } from "../../client.js"
 
-import { storageObjects, storageUploads } from "@/schema/index.js"
+import { storageObjects, storageUploads } from "../../schema/index.js"
 
 export async function markAvatarUploadForCleanup(input: { uploadId: string; objectId: string; cleanupAfter: Date }): Promise<void> {
   await db.update(storageUploads).set({ state: "delete_pending", cleanupAfter: input.cleanupAfter }).where(eq(storageUploads.id, input.uploadId))

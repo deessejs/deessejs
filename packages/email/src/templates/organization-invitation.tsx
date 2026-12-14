@@ -1,5 +1,5 @@
 import { Button, Heading, Link, Section, Text } from "@react-email/components"
-import { BaseLayout } from "@/templates/layout.js"
+import { BaseLayout } from "./layout.js"
 
 interface OrganizationInvitationProps {
   /** Absolute link to the accept-invitation page. */

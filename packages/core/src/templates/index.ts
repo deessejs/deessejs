@@ -1,10 +1,10 @@
-import { listOrganizationTemplatesForMember } from "@/templates/organization-use-cases.js"
+import { listOrganizationTemplatesForMember } from "./organization-use-cases.js"
 import {
   archiveOrganizationTemplate,
   archivePlatformTemplate,
   deleteOrganizationTemplateDraft,
   deletePlatformTemplateDraft,
-} from "@/templates/lifecycle.js"
+} from "./lifecycle.js"
 import {
   getCommunityTemplateCatalog,
   getPlatformTemplateCatalog,
@@ -12,25 +12,25 @@ import {
   listPlatformTemplateCatalog,
   resolveCommunityTemplateCatalog,
   resolvePlatformTemplateCatalog,
-} from "@/templates/catalog-persistence.js"
-import { listPendingTemplatePublications } from "@/templates/publications-persistence.js"
+} from "./catalog-persistence.js"
+import { listPendingTemplatePublications } from "./publications-persistence.js"
 import {
   approveTemplatePublication,
   rejectTemplatePublication,
-} from "@/templates/publications.js"
+} from "./publications.js"
 import {
   createAdminPlatformTemplate,
   listAdminPlatformTemplatesForCaller,
   updateAdminPlatformTemplate,
-} from "@/templates/admin-use-cases.js"
-import { resolveTemplateImageAccess } from "@/templates/image-access.js"
-import { cleanupTemplateImageUploads } from "@/templates/images.js"
+} from "./admin-use-cases.js"
+import { resolveTemplateImageAccess } from "./image-access.js"
+import { cleanupTemplateImageUploads } from "./images.js"
 import {
   createOrganizationTemplate,
   unpublishOrganizationTemplate,
   withdrawOrganizationTemplateSubmission,
-} from "@/templates/organization-persistence.js"
-import { submitOrganizationTemplate } from "@/templates/organization-use-cases.js"
+} from "./organization-persistence.js"
+import { submitOrganizationTemplate } from "./organization-use-cases.js"
 
 export {
   archiveOrganizationTemplate,
@@ -38,7 +38,7 @@ export {
   deleteOrganizationTemplateDraft,
   deletePlatformTemplateDraft,
   type TemplateDeleteScope,
-} from "@/templates/lifecycle.js"
+} from "./lifecycle.js"
 export {
   getCommunityTemplateCatalog,
   getPlatformTemplateCatalog,
@@ -46,37 +46,37 @@ export {
   listPlatformTemplateCatalog,
   resolveCommunityTemplateCatalog,
   resolvePlatformTemplateCatalog,
-} from "@/templates/catalog-persistence.js"
+} from "./catalog-persistence.js"
 export {
   listPendingTemplatePublications,
-} from "@/templates/publications-persistence.js"
+} from "./publications-persistence.js"
 export {
   approveTemplatePublication,
   rejectTemplatePublication,
-} from "@/templates/publications.js"
+} from "./publications.js"
 export {
   createAdminPlatformTemplate,
   listAdminPlatformTemplatesForCaller,
   updateAdminPlatformTemplate,
-} from "@/templates/admin-use-cases.js"
-export { resolveTemplateImageAccess } from "@/templates/image-access.js"
+} from "./admin-use-cases.js"
+export { resolveTemplateImageAccess } from "./image-access.js"
 export {
   InvalidTemplatePublicationSourceError,
   validateTemplatePublicationSource,
-} from "@/templates/validate-publication-source.js"
+} from "./validate-publication-source.js"
 export {
   InvalidTemplateSourceError,
   parseGitHubRepositoryUrl,
   type GitHubRepositorySource,
-} from "@/templates/repository-source.js"
+} from "./repository-source.js"
 export {
   acquireTemplateRepository,
   acquireTemplateRepositoryRevision,
   TemplateSourceFetchError,
   type TemplateRepositoryObservation,
   type TemplateRepositoryProvider,
-} from "@/templates/repository-acquisition.js"
-export { storeTemplateRepositoryPreview } from "@/templates/repository-preview.js"
+} from "./repository-acquisition.js"
+export { storeTemplateRepositoryPreview } from "./repository-preview.js"
 export {
   cleanupTemplateImageUploads,
   completeTemplateImageUpload,
@@ -84,21 +84,21 @@ export {
   detachSupersededPublicationImageReferences,
   hasActiveTemplateImageReferences,
   transitionPendingPublicationImageReference,
-} from "@/templates/images.js"
+} from "./images.js"
 export {
   resolveTemplateImageStorage,
   type TemplateImageStorage,
   type TemplateImageStorageProvider,
-} from "@/templates/storage-port.js"
+} from "./storage-port.js"
 export {
   createOrganizationTemplate,
   unpublishOrganizationTemplate,
   withdrawOrganizationTemplateSubmission,
-} from "@/templates/organization-persistence.js"
+} from "./organization-persistence.js"
 export {
   listOrganizationTemplatesForMember,
   submitOrganizationTemplate,
-} from "@/templates/organization-use-cases.js"
+} from "./organization-use-cases.js"
 
 export const templateCapabilities = Object.freeze({
   approveTemplatePublication,

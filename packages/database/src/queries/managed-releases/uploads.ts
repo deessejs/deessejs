@@ -1,8 +1,8 @@
 import { and, eq, inArray, lte, or } from "drizzle-orm"
 
-import { db } from "@/client.js"
+import { db } from "../../client.js"
 
-import { managedReleaseUploads } from "@/schema/index.js"
+import { managedReleaseUploads } from "../../schema/index.js"
 
 export type ManagedReleaseUploadRow = typeof managedReleaseUploads.$inferSelect
 

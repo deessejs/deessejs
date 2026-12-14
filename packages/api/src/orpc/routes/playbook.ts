@@ -3,14 +3,14 @@ import { z } from "zod"
 import { serverEnv } from "@workspace/env/server"
 import type { CoreClient } from "@workspace/core/client"
 import { mailer, subscribeToPlaybookUpdates, templates } from "@workspace/email"
-import { base } from "@/orpc/base.js"
-import { logger } from "@/constants/logger.js"
-import { adminProcedure } from "@/orpc/middleware/admin-middleware.js"
+import { base } from "../base.js"
+import { logger } from "../../constants/logger.js"
+import { adminProcedure } from "../middleware/admin-middleware.js"
 import {
   checkEmailDedup,
   checkIpLimit,
   clientIp,
-} from "@/orpc/middleware/rate-limit.js"
+} from "../middleware/rate-limit.js"
 
 const signupInput = z.object({
   email: z.string().email(),

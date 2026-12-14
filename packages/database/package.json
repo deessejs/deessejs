@@ -188,7 +188,7 @@
   "types": "./dist/index.d.ts",
   "scripts": {
     "lint": "pnpm --dir ../../ exec oxlint --config .oxlintrc.json packages/database --deny-warnings",
-    "build": "tsc && tsc-alias -p tsconfig.json",
+    "build": "tsc",
     "test": "vitest",
     "test:run": "vitest run",
     "test:coverage": "vitest run --coverage",
@@ -205,7 +205,6 @@
     "postgres": "catalog:"
   },
   "devDependencies": {
-    "tsc-alias": "catalog:",
     "@types/node": "catalog:",
     "@workspace/typescript-config": "workspace:*",
     "dotenv": "catalog:",

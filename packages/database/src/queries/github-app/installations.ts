@@ -1,8 +1,8 @@
 import { eq } from "drizzle-orm"
 
-import { db } from "@/client.js"
+import { db } from "../../client.js"
 
-import { githubAppInstallation } from "@/schema/github-app.js"
+import { githubAppInstallation } from "../../schema/github-app.js"
 
 export async function upsertGitHubAppInstallation(input: {
   id: string

@@ -8,7 +8,7 @@ import { insertReadyTemplatePreview } from "@workspace/database/queries/template
 import {
   resolveTemplateImageStorage,
   type TemplateImageStorageProvider,
-} from "@/templates/storage-port.js"
+} from "./storage-port.js"
 
 const MAX_BYTES = 5 * 1024 * 1024
 

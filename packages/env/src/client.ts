@@ -1,6 +1,6 @@
 import { createEnv } from "@t3-oss/env-core"
 
-import { clientSchema, type ClientEnv } from "@/schema.js"
+import { clientSchema, type ClientEnv } from "./schema.js"
 
 /**
  * Client-safe env. Only NEXT_PUBLIC_* values, safe to bundle to the

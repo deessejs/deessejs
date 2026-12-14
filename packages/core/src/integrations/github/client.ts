@@ -10,7 +10,7 @@
  * limit from 60 req/h to 5000 req/h. In production on Vercel, set
  * this as a project secret.
  */
-import type { GitHubCommit, GitHubReadme, GitHubRepo } from "@/integrations/github/types.js"
+import type { GitHubCommit, GitHubReadme, GitHubRepo } from "./types.js"
 
 const GITHUB_API = "https://api.github.com"
 

@@ -27,7 +27,7 @@ import {
   designSystemContentDigest,
   parseFirstPartyRegistryDependency,
   parseDesignSystemDraft,
-} from "@/design-system/manifest.js"
+} from "./manifest.js"
 
 export type DesignSystemUseCaseErrorCode =
   | "forbidden"

@@ -3,8 +3,8 @@ import { Readable } from "node:stream"
 import { getAvatarStorage } from "@workspace/core/avatars/storage"
 import type { CoreClient } from "@workspace/core/client"
 import type { Context, Hono } from "hono"
-import { API_BASE_PATH } from "@/constants/base-path.js"
-import type { ApiEnv } from "@/http/env.js"
+import { API_BASE_PATH } from "../../constants/base-path.js"
+import type { ApiEnv } from "../env.js"
 export const mountRegistryRoutes = (
   api: Hono<ApiEnv>,
   core: CoreClient

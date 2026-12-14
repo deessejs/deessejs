@@ -10,7 +10,6 @@
     "declaration": false,
     "declarationMap": false,
     "paths": {
-      "@/*": ["./src/*"],
       "deesse": ["./src/index.ts"],
       "deesse/react": ["./src/react.ts"],
       "deesse/plugins/admin": ["./src/plugins/admin/index.ts"],

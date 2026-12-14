@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto"
-import { inspectManagedReleaseArchive } from "@/v1/managed-release-archive.js"
-import type { TemplateSourceAdapter } from "@/v1/template-source.js"
+import { inspectManagedReleaseArchive } from "./managed-release-archive.js"
+import type { TemplateSourceAdapter } from "./template-source.js"
 
 /** Builds the shared installation adapter from a validated sealed archive. */
 export async function createManagedTemplateSourceAdapter(input: {

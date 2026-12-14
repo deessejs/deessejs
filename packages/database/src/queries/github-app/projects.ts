@@ -1,10 +1,10 @@
 import { and, asc, desc, eq, inArray } from "drizzle-orm"
 
-import { db } from "@/client.js"
+import { db } from "../../client.js"
 
-import { githubProject, githubProjectCheck } from "@/schema/github-app.js"
+import { githubProject, githubProjectCheck } from "../../schema/github-app.js"
 
-import { member, organization } from "@/schema/index.js"
+import { member, organization } from "../../schema/index.js"
 
 export async function findGitHubAppWorkspaceBySlug(input: {
   userId: string

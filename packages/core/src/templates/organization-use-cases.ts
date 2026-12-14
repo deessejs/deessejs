@@ -1,24 +1,24 @@
 import { hasManagingRole } from "@workspace/auth/organization/roles"
 import { hasOrganizationProEntitlement } from "@workspace/auth/organization/entitlement"
 import type { TemplateSourceAdapter } from "@workspace/registry/v1"
-import { getManagedTemplateReleaseSummaries } from "@/managed-releases/providers.js"
-import { findOrganizationForMemberById } from "@/organization/membership.js"
+import { getManagedTemplateReleaseSummaries } from "../managed-releases/providers.js"
+import { findOrganizationForMemberById } from "../organization/membership.js"
 import {
   acquireTemplateRepositoryRevision,
   TemplateSourceFetchError,
   type TemplateRepositoryProvider,
-} from "@/templates/repository-acquisition.js"
-import { InvalidTemplateSourceError } from "@/templates/repository-source.js"
+} from "./repository-acquisition.js"
+import { InvalidTemplateSourceError } from "./repository-source.js"
 import {
   getOrganizationTemplateForSubmission,
   listCurrentOrganizationTemplatePublications,
   listOrganizationTemplatePublications,
   listOrganizationTemplates,
   persistOrganizationTemplateSubmission,
-} from "@/templates/organization-persistence.js"
-import { storeTemplateRepositoryPreview } from "@/templates/repository-preview.js"
-import { InvalidTemplatePublicationSourceError, validateTemplatePublicationSource } from "@/templates/validate-publication-source.js"
-import type { TemplateImageStorageProvider } from "@/templates/storage-port.js"
+} from "./organization-persistence.js"
+import { storeTemplateRepositoryPreview } from "./repository-preview.js"
+import { InvalidTemplatePublicationSourceError, validateTemplatePublicationSource } from "./validate-publication-source.js"
+import type { TemplateImageStorageProvider } from "./storage-port.js"
 
 export async function listOrganizationTemplatesForMember(input: {
   userId: string

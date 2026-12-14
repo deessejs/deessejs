@@ -6,10 +6,10 @@ import {
   TemplateV1,
   TemplatesListResponseV1,
 } from "@workspace/contracts/v1"
-import { base } from "@/orpc/base.js"
-import { logger } from "@/constants/logger.js"
+import { base } from "../../base.js"
+import { logger } from "../../../constants/logger.js"
 import { serverEnv } from "@workspace/env/server"
-import { API_BASE_PATH } from "@/constants/base-path.js"
+import { API_BASE_PATH } from "../../../constants/base-path.js"
 
 function toCommunityTemplate(row: {
   organizationSlug: string

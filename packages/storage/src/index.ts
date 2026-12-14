@@ -1,4 +1,4 @@
-export { createR2Storage, type R2StorageConfig } from "@/r2.js"
+export { createR2Storage, type R2StorageConfig } from "./r2.js"
 export type {
   CopyObjectInput,
   GetObjectResult,
@@ -7,4 +7,4 @@ export type {
   PresignedUploadInput,
   PutObjectInput,
   StorageObjectMetadata,
-} from "@/storage.js"
+} from "./storage.js"

@@ -1,5 +1,5 @@
 import { Resend } from "resend"
-import type { MailerSendResult, MailerTransport, SendArgs } from "@/types.js"
+import type { MailerSendResult, MailerTransport, SendArgs } from "../types.js"
 
 export class ResendTransport implements MailerTransport {
   private readonly client: Resend

@@ -1,5 +1,5 @@
 import { z } from "zod"
-import { CommunityTemplateSummaryV1 } from "@/v1/community-template-summary.js"
+import { CommunityTemplateSummaryV1 } from "./community-template-summary.js"
 
 export const CommunityTemplatesListResponseV1 = z.object({
   templates: z.array(CommunityTemplateSummaryV1),

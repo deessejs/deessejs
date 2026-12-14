@@ -13,7 +13,7 @@
   "types": "./dist/index.d.ts",
   "scripts": {
     "lint": "pnpm --dir ../../ exec oxlint --config .oxlintrc.json packages/mcp --deny-warnings",
-    "build": "tsc && tsc-alias -p tsconfig.json",
+    "build": "tsc",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
@@ -22,7 +22,6 @@
     "zod": "catalog:"
   },
   "devDependencies": {
-    "tsc-alias": "catalog:",
     "@workspace/typescript-config": "workspace:*",
     "oxlint": "catalog:"
   }
