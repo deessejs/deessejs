@@ -62,11 +62,11 @@ export const deesse = createDeesse({
 })
 ```
 
-Set `DEESSE_PUBLIC_ORIGIN=https://api.example.com` in the server environment when enabling JSON Web Token (JWT) or Model Context Protocol (MCP). Use an HTTP or HTTPS origin with no credentials, path, query, or fragment. When this variable is set, omit `publicOrigin` and the runtime reads it during construction. To override the environment value in code, add `publicOrigin: "https://api.example.com"` to `createDeesse()`. This explicit option takes precedence. Supply the origin as trusted construction-time configuration. The runtime never infers it from request headers. Without an origin, JWT requires an explicit `auth.jwt.issuer`. MCP requires both `auth.jwt` and a canonical issuer. This generic quick start enables neither feature.
+Set `DEESSE_PUBLIC_ORIGIN=https://api.example.com` in the server environment when enabling the JSON Web Token or Model Context Protocol plugins. Use an HTTP or HTTPS origin with no credentials, path, query, or fragment. When this variable is set, omit `publicOrigin` and the runtime reads it during construction. To override the environment value in code, add `publicOrigin: "https://api.example.com"` to `createDeesse()`. This explicit option takes precedence. Supply the origin as trusted construction-time configuration. The runtime never infers it from request headers. Without an origin, the JSON Web Token plugin requires an explicit `auth.jwt.issuer`. The Model Context Protocol plugin requires both `auth.jwt` and a canonical issuer. This generic quick start enables neither plugin.
 
-`paths.apiPrefix` defaults to `/api`. This example changes it to `/api/v1`, which resolves the auth endpoint to `/api/v1/auth` and the remote procedure call (RPC) endpoint to `/api/v1/rpc`. The client must use the same path configuration.
+`paths.apiPrefix` defaults to `/api`. This example changes it to `/api/v1`, which resolves the auth endpoint to `/api/v1/auth` and the procedure endpoint to `/api/v1/rpc`. The client must use the same path configuration.
 
-The framework adds no native Better Auth plugins by default. Set auth options to enable JWT, MCP, device authorization, bearer, API key, or Next.js cookies. MCP also loads the paired Client ID Metadata Documents (CIMD) plugin. It requires `auth.jwt` and a canonical issuer. This example opts into `organization()`, which contributes the Organization plugin from Better Auth. To enable Admin, import `admin` from `deesse/plugins/admin` and add `admin()` to this same root `plugins` list. Organization and Admin use framework registrations, not native auth defaults.
+The framework adds no native Better Auth plugins by default. Set auth options to enable the JSON Web Token plugin, device authorization, bearer, API key, or Next.js cookies. To enable the Model Context Protocol plugin, set `auth.mcp` and `auth.jwt`. The runtime also enables its paired Client ID Metadata Documents plugin. The Model Context Protocol plugin requires a canonical issuer. This example opts into `organization()`, which contributes the Organization plugin from Better Auth. To enable Admin, import `admin` from `deesse/plugins/admin` and add `admin()` to this same root `plugins` list. Organization and Admin use framework registrations, not native auth defaults.
 
 ## Expose the runtime in Next.js
 
@@ -87,7 +87,7 @@ export const HEAD = handler
 export const OPTIONS = handler
 ```
 
-The same handler serves Better Auth at the resolved auth path and oRPC at the resolved RPC path. Export `OPTIONS` to send preflight requests through the framework's cross-origin resource sharing (CORS) middleware. Without it, Next.js returns an empty response.
+The same handler serves Better Auth at the resolved auth path and oRPC at the resolved procedure path. Export `OPTIONS` to send preflight requests through middleware that handles cross-origin requests. Without it, Next.js returns an empty response.
 
 ## Create and use a typed client
 

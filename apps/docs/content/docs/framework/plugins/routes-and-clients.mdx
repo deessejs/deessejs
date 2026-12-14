@@ -52,7 +52,7 @@ export const HEAD = handler
 export const OPTIONS = handler
 ```
 
-The example places this in `src/app/api/[[...route]]/route.ts`. By default, the runtime mounts Better Auth at `/api/auth` and oRPC at `/api/rpc`. If you set `paths: { apiPrefix: "/api/v1" }`, those endpoints move to `/api/v1/auth` and `/api/v1/rpc`. Set the same path in `createClient()`.
+The example places this in `src/app/api/[[...route]]/route.ts`. By default, the runtime mounts Better Auth at `/api/auth` and oRPC at `/api/rpc`. If you set `paths: { apiPrefix: "/api/v1" }`, those endpoints move to `/api/v1/auth` and `/api/v1/rpc`. Use the same prefix in `createClient()`.
 
 ## Use the typed client
 
