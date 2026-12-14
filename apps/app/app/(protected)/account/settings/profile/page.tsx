@@ -1,10 +1,9 @@
 import {
-	EmailForm,
-	PasswordForm,
 	ProfileHeaderCard,
 	SettingsCard,
 	SettingsPage,
 } from "@/components/settings"
+import { EmailFormContainer, PasswordFormContainer } from "@/containers/settings/account-forms"
 
 export default function ProfilePage() {
 	return (
@@ -23,14 +22,14 @@ export default function ProfilePage() {
 				title="Email"
 				description="Change the email associated with your account. A verification link will be sent."
 			>
-				<EmailForm />
+				<EmailFormContainer />
 			</SettingsCard>
 
 			<SettingsCard
 				title="Password"
 				description="Change your account password. Use a strong one you don't use elsewhere."
 			>
-				<PasswordForm />
+				<PasswordFormContainer />
 			</SettingsCard>
 		</SettingsPage>
 	)

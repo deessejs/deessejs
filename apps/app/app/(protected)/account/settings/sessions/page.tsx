@@ -1,4 +1,5 @@
-import { SessionsTable, SettingsCard, SettingsPage } from "@/components/settings"
+import { SettingsCard, SettingsPage } from "@/components/settings"
+import { SessionsTableContainer } from "@/containers/settings/account-sessions"
 
 export default function SessionsPage() {
   return (
@@ -10,7 +11,7 @@ export default function SessionsPage() {
         title="Active sessions"
         description="These devices are currently signed in to your account."
       >
-        <SessionsTable />
+        <SessionsTableContainer />
       </SettingsCard>
     </SettingsPage>
   )

@@ -1,6 +1,5 @@
 "use client"
 
-import { client } from "@/lib/client"
 import { useState } from "react"
 import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
@@ -13,12 +12,15 @@ import {
 	DialogTitle,
 	DialogTrigger,
 } from "@workspace/ui/components/dialog"
-import { safeRedirect } from "@workspace/utils/safe-redirect"
-import { DangerZone } from "@/components/settings"
+import { DangerZone } from "./danger-zone"
 
 const CONFIRM_TEXT = "DELETE"
 
-export function DeleteAccountDialog() {
+export function DeleteAccountDialog({
+	onDelete,
+}: {
+	onDelete: () => Promise<{ error?: { message?: string } | null }>
+}) {
 	const [open, setOpen] = useState(false)
 	const [confirm, setConfirm] = useState("")
 	const [deleting, setDeleting] = useState(false)
@@ -27,10 +29,7 @@ export function DeleteAccountDialog() {
 	async function handleDelete() {
 		if (confirm !== CONFIRM_TEXT) return
 		setDeleting(true)
-		const { error } = await client.auth.deleteUser({
-			// Validate even though the literal is hardcoded — defense-in-depth.
-			callbackURL: safeRedirect("/login"),
-		})
+		const { error } = await onDelete()
 		setDeleting(false)
 		if (error) {
 			setConfirm("")

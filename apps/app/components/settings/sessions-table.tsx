@@ -1,15 +1,9 @@
 "use client"
 
-import { client } from "@/lib/client"
 import { useState } from "react"
 import { toast } from "sonner"
 import { Button } from "@workspace/ui/components/button"
 import { RowsSkeleton } from "@/components/loading/page-skeleton"
-import {
-  useRevokeOtherSessions,
-  useRevokeSession,
-  useSessions,
-} from "@/hooks/use-sessions"
 import {
   Dialog,
   DialogContent,
@@ -107,43 +101,68 @@ function SessionsStatus({
   return null
 }
 
-export function SessionsTable() {
-  const { data: currentUserSession, isPending: sessionPending } =
-    client.auth.useSession()
-  const userId = currentUserSession?.user.id
-  const sessionsQuery = useSessions(userId)
-  const revokeSession = useRevokeSession(userId)
-  const revokeOtherSessions = useRevokeOtherSessions(userId)
-  const sessions = sessionsQuery.data ?? []
-  const loading =
-    sessionPending || (userId !== undefined && sessionsQuery.isPending)
+export function SessionsTable({
+  sessionPending,
+  hasSessionUser,
+  userIdKnown,
+  sessions,
+  sessionsPending,
+  sessionsError,
+  sessionsFailed,
+  onRetry,
+  revokePending,
+  revokingToken,
+  revokeOtherPending,
+  onRevokeSession,
+  onRevokeOthers,
+}: {
+  sessionPending: boolean
+  hasSessionUser: boolean
+  userIdKnown: boolean
+  sessions: AccountSession[]
+  sessionsPending: boolean
+  sessionsError: string | undefined
+  sessionsFailed: boolean
+  onRetry: () => void
+  revokePending: boolean
+  revokingToken: string | undefined
+  revokeOtherPending: boolean
+  onRevokeSession: (
+    token: AccountSession["token"],
+    callbacks: { onError: (error: Error) => void }
+  ) => void
+  onRevokeOthers: (callbacks: {
+    onSuccess: () => void
+    onError: (error: Error) => void
+  }) => void
+}) {
+  const loading = sessionPending || (userIdKnown && sessionsPending)
   const loadError =
-    !sessionPending && !currentUserSession?.user
+    !sessionPending && !hasSessionUser
       ? "Your session is unavailable. Sign in again to view active sessions."
-      : sessionsQuery.error?.message
+      : sessionsError
   const [revokeAllOpen, setRevokeAllOpen] = useState(false)
 
   function revokeSessionToken(token: AccountSession["token"]) {
-    revokeSession.mutate(token, {
+    onRevokeSession(token, {
       onError: (error) => toast.error(error.message),
     })
   }
 
   function revokeOtherActiveSessions() {
-    revokeOtherSessions.mutate(undefined, {
+    onRevokeOthers({
       onSuccess: () => setRevokeAllOpen(false),
       onError: (error) => toast.error(error.message),
     })
   }
 
-  const actionsDisabled =
-    loading || loadError !== undefined || revokeOtherSessions.isPending
+  const actionsDisabled = loading || loadError !== undefined || revokeOtherPending
 
   return (
     <div className="flex flex-col gap-4">
       <RevokeOtherSessionsDialog
         open={revokeAllOpen}
-        pending={revokeOtherSessions.isPending}
+        pending={revokeOtherPending}
         disabled={actionsDisabled}
         onOpenChange={setRevokeAllOpen}
         onConfirm={revokeOtherActiveSessions}
@@ -153,20 +172,16 @@ export function SessionsTable() {
           loading={loading}
           error={loadError}
           hasSessions={sessions.length > 0}
-          canRetry={sessionsQuery.isError}
-          onRetry={() => void sessionsQuery.refetch()}
+          canRetry={sessionsFailed}
+          onRetry={onRetry}
         />
         {sessions.length > 0 && (
           <SessionsList
             sessions={sessions}
             disabled={
-              actionsDisabled ||
-              revokeSession.isPending ||
-              revokeOtherSessions.isPending
+              actionsDisabled || revokePending
             }
-            revokingToken={
-              revokeSession.isPending ? revokeSession.variables : undefined
-            }
+            revokingToken={revokingToken}
             onRevoke={revokeSessionToken}
           />
         )}

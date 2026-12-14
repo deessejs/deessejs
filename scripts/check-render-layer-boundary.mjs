@@ -321,7 +321,7 @@ export function checkRenderLayerBoundary(root = ROOT) {
 function describe(violation) {
   if (violation.kind === "forbidden-import") {
     const file = violation.file ? ` (${violation.file})` : ""
-    return `imports ${violation.detail}${file}, a ${violation.reason} that components must not reach`
+    return `imports ${violation.detail}${file}, which is in the ${violation.reason} category that components must not reach`
   }
   if (violation.kind === "network") return `calls ${violation.detail}, direct networking is not allowed in components`
   if (violation.kind === "computed-specifier") return `${violation.detail} with a computed specifier cannot be verified`

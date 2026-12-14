@@ -1,8 +1,8 @@
 import {
-  ConnectedAccountsList,
   SettingsCard,
   SettingsPage,
 } from "@/components/settings"
+import { ConnectedAccountsListContainer } from "@/containers/settings/account-connections"
 import { AuthorizedOAuthClients } from "@/components/settings/authorized-oauth-clients"
 
 export default function ConnectionsPage() {
@@ -15,7 +15,7 @@ export default function ConnectionsPage() {
         title="Linked accounts"
         description="Connect your social accounts for easier sign-in."
       >
-        <ConnectedAccountsList />
+        <ConnectedAccountsListContainer />
       </SettingsCard>
       <SettingsCard
         title="Authorized apps"
