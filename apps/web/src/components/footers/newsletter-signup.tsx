@@ -1,7 +1,6 @@
 "use client"
 
 import { useState, type FormEvent } from "react"
-import { orpc } from "@/lib/orpc"
 import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
 
@@ -10,9 +9,11 @@ type NewsletterSignupProps = {
   demo?: boolean
   /** Renders a non-interactive visual state in an isolated demo fixture. */
   demoState?: "idle" | "submitting" | "error"
+  /** Subscribes the address. The product wrapper supplies the API call. */
+  onSubscribe: (input: { email: string; consent: true }) => Promise<{ ok: boolean }>
 }
 
-export function NewsletterSignup({ demo = false, demoState = "idle" }: NewsletterSignupProps) {
+export function NewsletterSignup({ demo = false, demoState = "idle", onSubscribe }: NewsletterSignupProps) {
   const [email, setEmail] = useState("")
   const [status, setStatus] = useState<"idle" | "submitting" | "success" | "error">(
     demo ? demoState : "idle"
@@ -27,7 +28,7 @@ export function NewsletterSignup({ demo = false, demoState = "idle" }: Newslette
       window.setTimeout(() => setStatus("success"), 350)
       return
     }
-    void orpc.newsletter.signup({ email, consent: true }).then(({ ok }) => {
+    void onSubscribe({ email, consent: true }).then(({ ok }) => {
       setStatus(ok ? "success" : "error")
     }).catch(() => setStatus("error"))
   }
@@ -45,7 +46,7 @@ export function NewsletterSignup({ demo = false, demoState = "idle" }: Newslette
   }
 
   return (
-    <section aria-labelledby="newsletter-title" className="mt-6 max-w-xl">
+    <section aria-labelledby="newsletter-title" className="max-w-xl lg:ml-auto">
       <h2 id="newsletter-title" className="text-sm font-medium text-foreground">
         DeesseJS updates
       </h2>
