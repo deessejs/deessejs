@@ -15,7 +15,7 @@ The [root guide](../../AGENTS.md) holds the rules that cut across every workspac
 
 ## Application boundary
 
-Applications consume backend capabilities through typed clients. These contracts define the client-visible shapes; they do not authorize an application to import `@workspace/auth`, `@workspace/database` or another service implementation directly. Add or extend a client/API contract when an application needs a backend operation.
+Applications consume backend capabilities through typed clients. These contracts define the client-visible shapes; they do not authorize an application to import Core auth runtime, `@workspace/database` or another service implementation directly. Add or extend a client/API contract when an application needs a backend operation.
 
 ## The rule that matters
 

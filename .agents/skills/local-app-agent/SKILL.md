@@ -35,5 +35,5 @@ This skill covers functional app and CLI journeys. On a T3 VPS worktree, follow 
 - [Environment mechanics and test prerequisites](../../../docs/local-agent-worktrees.md)
 - [Launcher implementation](../../../scripts/dev-agent.mjs)
 - [Fixture seeder](../../../packages/database/scripts/dev-agent-seed.mjs)
-- [Better Auth configuration](../../../packages/auth/src/auth.ts)
+- [Better Auth configuration](../../../packages/core/src/auth/index.ts)
 - [CLI device authorization](../../../apps/cli/src/commands/auth/login.ts)

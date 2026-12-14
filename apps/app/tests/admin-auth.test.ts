@@ -9,28 +9,19 @@ vi.mock("next/headers", () => ({
   headers: requestHeaders,
 }))
 
-vi.mock("next/navigation", () => ({
-  notFound: () => {
-    throw new Error("MOCK_NOT_FOUND")
-  },
-  redirect: (location: string) => {
-    throw new Error(`MOCK_REDIRECT:${location}`)
-  },
-}))
-
 vi.mock("@/lib/app-config", () => ({
   APP_URL: "https://app.deessejs.com",
 }))
 
-import { getCurrentAdmin, requireAdmin } from "../lib/admin-auth"
+import { getCurrentAdmin, isAdministrator } from "../lib/admin-auth"
 
 const adminSession = {
   session: { id: "session-admin" },
-  user: { id: "admin-1", role: "admin" },
+  user: { id: "admin-1", email: "admin@example.test", role: "admin" },
 }
 const standardSession = {
   session: { id: "session-standard" },
-  user: { id: "user-1", role: "user" },
+  user: { id: "user-1", email: "user@example.test", role: "user" },
 }
 
 function sessionResponse(body: unknown, status = 200) {
@@ -60,6 +51,23 @@ beforeEach(() => {
   vi.stubGlobal("fetch", fetchMock)
 })
 
+describe("isAdministrator", () => {
+  it("grants administration only to the exact admin role", () => {
+    expect(isAdministrator({ role: "admin" })).toBe(true)
+  })
+
+  it("denies every other role value, including multi-role and malformed tokens", () => {
+    expect(isAdministrator({ role: "user" })).toBe(false)
+    expect(isAdministrator({ role: "user,admin" })).toBe(false)
+    expect(isAdministrator({ role: "admin,user" })).toBe(false)
+    expect(isAdministrator({ role: "user, admin" })).toBe(false)
+    expect(isAdministrator({ role: "administrator" })).toBe(false)
+    expect(isAdministrator({ role: "Admin" })).toBe(false)
+    expect(isAdministrator({ role: null })).toBe(false)
+    expect(isAdministrator({})).toBe(false)
+  })
+})
+
 describe("getCurrentAdmin", () => {
   it("uses the current local Next port to return the global admin", async () => {
     await expect(getCurrentAdmin()).resolves.toEqual({ userId: "admin-1" })
@@ -76,25 +84,24 @@ describe("getCurrentAdmin", () => {
     fetchMock.mockResolvedValue(sessionResponse(standardSession))
 
     await expect(getCurrentAdmin()).resolves.toBeNull()
-    await expect(requireAdmin()).rejects.toThrow("MOCK_NOT_FOUND")
+  })
+
+  it("does not return an admin for a multi-role session", async () => {
+    fetchMock.mockResolvedValue(sessionResponse({ ...standardSession, user: { ...standardSession.user, role: "user,admin" } }))
+
+    await expect(getCurrentAdmin()).resolves.toBeNull()
   })
 
   it("treats an anonymous session response as signed out", async () => {
     fetchMock.mockResolvedValue(sessionResponse(null))
 
     await expect(getCurrentAdmin()).resolves.toBeNull()
-    await expect(requireAdmin()).rejects.toThrow(
-      "MOCK_REDIRECT:/login?redirect=%2Fadmin%2Fhome"
-    )
   })
 
   it("keeps an HTTP 404 from the session endpoint distinct from anonymous and Next notFound", async () => {
     fetchMock.mockResolvedValue(sessionResponse(null, 404))
 
     await expect(getCurrentAdmin()).rejects.toThrow(
-      "The auth session endpoint returned HTTP 404."
-    )
-    await expect(requireAdmin()).rejects.toThrow(
       "The auth session endpoint returned HTTP 404."
     )
   })

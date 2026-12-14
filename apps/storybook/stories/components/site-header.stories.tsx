@@ -5,6 +5,11 @@ const meta = {
   title: "Components/SiteHeader",
   component: SiteHeader,
   tags: ["autodocs"],
+  argTypes: {
+    brandSlot: { control: "text", description: "Brand shown in the desktop header." },
+    leftSlot: { control: "text", description: "Desktop navigation content." },
+    rightSlot: { control: "text", description: "Desktop action content." },
+  },
 } satisfies Meta<typeof SiteHeader>
 
 export default meta

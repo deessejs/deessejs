@@ -3,7 +3,7 @@ import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { describe, expect, it } from "vitest"
 
-import { RESERVED_SLUGS } from "@workspace/auth/organization/reserved-slugs"
+import { RESERVED_SLUGS } from "@workspace/core/auth/organization/reserved-slugs"
 
 import {
   ORGANIZATIONS_PATH,

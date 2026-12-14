@@ -73,6 +73,9 @@ async function loadContributions(options: CliOptions): Promise<PluginContributio
   const modulePath = options.pluginsPath ?? options.configPath
   if (!modulePath) throw new Error("Provide --config or --plugins.")
 
+  // The operator-supplied loader: the one runtime import() the no-runtime-dynamic-import
+  // rule admits. It loads the local path passed with --config or --plugins, in one call
+  // and for no other purpose. See scripts/oxlint/project-type-rules.mjs.
   const pluginModule = await import(pathToFileURL(modulePath).href)
   if (!options.pluginsPath) {
     const contributions = runtimePluginContributions(pluginModule.deesse)

@@ -1,4 +1,4 @@
-import { hasManagingRole } from "@workspace/auth/organization/roles"
+import { hasManagingRole } from "@workspace/core/auth/organization/roles"
 
 import { OrganizationProjectImportPage } from "@/containers/organizations/projects/organization-project-import-page"
 import { orpc } from "@/lib/orpc"
