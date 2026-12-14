@@ -19,7 +19,7 @@ const julesAvatar = new URL("../assets/avatars/jules.svg", import.meta.url).href
 const meta = {
   title: "Components/Avatar",
   component: Avatar,
-  tags: ["autodocs"],
+  tags: ["!autodocs"],
 } satisfies Meta<typeof Avatar>
 export default meta
 type Story = StoryObj<typeof meta>

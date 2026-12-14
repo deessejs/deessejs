@@ -1,0 +1,32 @@
+import { Canvas, Meta } from "@storybook/addon-docs/blocks"
+import * as ButtonStories from "./button.stories"
+
+<Meta of={ButtonStories} />
+
+# Button
+
+Buttons provide clear actions across the interface. These examples show the supported visual styles and sizes, plus common icon and loading patterns.
+
+## Variants
+
+<Canvas of={ButtonStories.Variants} />
+
+## Sizes
+
+<Canvas of={ButtonStories.Sizes} />
+
+## Icon-only button
+
+Use an accessible label when the icon is the only content.
+
+<Canvas of={ButtonStories.IconOnly} />
+
+## Icon before and after the label
+
+<Canvas of={ButtonStories.IconPlacement} />
+
+## Interactive loading
+
+Activate the button to see its loading state and automatic recovery.
+
+<Canvas of={ButtonStories.Loading} />

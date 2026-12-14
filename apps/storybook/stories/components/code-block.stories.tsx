@@ -11,7 +11,7 @@ import {
 const meta = {
   title: "Components/CodeBlock",
   component: CodeBlock,
-  tags: ["autodocs"],
+  tags: ["!autodocs"],
 } satisfies Meta<typeof CodeBlock>
 
 export default meta

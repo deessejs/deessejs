@@ -6,6 +6,7 @@ import { createHmac, randomUUID } from "node:crypto"
 import { eq, inArray } from "drizzle-orm"
 import { afterEach, describe, expect, inject, it } from "vitest"
 import { auth } from "@workspace/auth"
+import type { ObjectStorage } from "@workspace/storage"
 import { db } from "@workspace/database"
 import {
   member,
@@ -16,6 +17,7 @@ import {
   templates,
   user,
 } from "@workspace/database/schema"
+import { setManagedReleaseStorageForTests } from "@workspace/core/managed-releases/storage"
 import { api } from "../../../src/index.js"
 
 const POSTGRES_READY = inject("postgres:ready") === true
@@ -25,6 +27,16 @@ const createdOrganizations: string[] = []
 const createdTemplates: string[] = []
 const createdPublications: string[] = []
 const createdReleases: string[] = []
+const fakeStorage: ObjectStorage = {
+  async copyObject() {},
+  async createDownloadUrl({ key }) { return `https://r2.invalid/${key}` },
+  async createUploadUrl({ key }) { return `https://upload.invalid/${key}` },
+  async deleteObject() {},
+  async getObject() { return {} },
+  async headObject() { return {} },
+  async putObject() {},
+}
+const fakeReleaseStorage = { staging: fakeStorage, sealed: fakeStorage }
 
 const authSecret = async () => (await auth.$context).options.secret
 
@@ -150,6 +162,7 @@ const errorCode = (body: Record<string, unknown>) =>
   (body.json as { code?: string } | undefined)?.code
 
 afterEach(async () => {
+  setManagedReleaseStorageForTests(undefined)
   const releases = createdReleases.splice(0)
   if (releases.length > 0) {
     await db
@@ -450,6 +463,7 @@ describe("permanent template draft deletion", () => {
       expect(first.status).toBe(200)
       expect(retry.status).toBe(200)
 
+      setManagedReleaseStorageForTests(fakeReleaseStorage)
       const list = await rpc(["templates", "list"], null)
       expect(list.status).toBe(200)
       expect(list.body.json).toEqual(
@@ -472,6 +486,7 @@ describe("permanent template draft deletion", () => {
         .from(managedReleases)
         .where(eq(managedReleases.id, releaseId))
       expect(retainedRelease).toEqual({ id: releaseId, status: "ready" })
+      setManagedReleaseStorageForTests(fakeReleaseStorage)
       const adminList = await rpc(["admin", "templates", "list"], null, admin.cookie)
       expect(
         (adminList.body.json as { templates: Array<{ id: string }> }).templates
