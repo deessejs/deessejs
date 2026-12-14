@@ -109,7 +109,6 @@ export function AppFooter() {
               that scale, infrastructure that works. Built with the DeesseJS
               ecosystem.
             </p>
-            <NewsletterSignup />
           </div>
 
           {footerSections.map((section) => (
@@ -119,6 +118,10 @@ export function AppFooter() {
               links={section.links}
             />
           ))}
+
+          <div className="col-span-2 md:col-span-3 lg:col-span-3">
+            <NewsletterSignup />
+          </div>
         </div>
 
         {/* Conway signature band — bleeds to the container max-width,
