@@ -74,7 +74,6 @@ describe("Deesse runtime composition", () => {
     expect(runtime.plugins.get("unknown-plugin")).toBeUndefined()
     expect(runtime.plugins.entries()).toEqual([["configured-output", output]])
     expect(Object.isFrozen(runtime.plugins.entries())).toBe(true)
-    void app.plugins
     expect(handler).toHaveBeenCalledTimes(1)
     expect(handler).toHaveBeenCalledWith({ amount: 12 })
   })
