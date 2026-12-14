@@ -53,7 +53,7 @@ const plugin = {
             check(node.source)
           },
           TSImportType(node) {
-            check(node.argument?.literal)
+            check(node.source)
           },
           CallExpression(node) {
             if (isViModuleCall(node)) check(node.arguments[0])
