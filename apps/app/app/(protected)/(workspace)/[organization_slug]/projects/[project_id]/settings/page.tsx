@@ -1,6 +1,6 @@
 import { ProjectGeneralSettings } from "@/components/organizations/projects/project-general-settings"
 import { readWorkspaceProject } from "@/lib/workspace-project"
-import { ProjectHostingSection } from "./project-hosting-section"
+import { ProjectHostingSection } from "./client"
 
 export default async function Page({
   params,
