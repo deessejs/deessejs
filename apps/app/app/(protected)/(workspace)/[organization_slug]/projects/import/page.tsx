@@ -29,6 +29,7 @@ export default async function Page({
         githubStatusResult.status?.githubAccountLinked ?? false
       }
       githubStatusUnavailable={githubStatusResult.unavailable}
+      hostingConfigured={githubStatusResult.status?.hostingConfigured ?? false}
     />
   )
 }

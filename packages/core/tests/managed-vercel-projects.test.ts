@@ -1,0 +1,88 @@
+import { beforeEach, describe, expect, it, vi } from "vitest"
+
+const mocks = vi.hoisted(() => ({
+  createIntent: vi.fn(),
+  recordProject: vi.fn(),
+  setState: vi.fn(),
+  ensureProject: vi.fn(),
+}))
+
+vi.mock("@workspace/database/queries/managed-vercel-projects", () => ({
+  createManagedVercelProjectIntent: mocks.createIntent,
+  recordManagedVercelProject: mocks.recordProject,
+  setManagedVercelProjectState: mocks.setState,
+}))
+
+vi.mock("@workspace/env/server", () => ({
+  serverEnv: {
+    VERCEL_API_TOKEN: "fake-token",
+    VERCEL_TEAM_ID: "team_operator",
+  },
+}))
+
+vi.mock("../src/integrations/vercel/projects.js", () => ({
+  VercelProjectError: class VercelProjectError extends Error {
+    constructor(readonly code: string) { super("safe fake provider error") }
+  },
+  createVercelProjectAdapter: () => ({ ensureEmptyProject: mocks.ensureProject }),
+}))
+
+import { provisionManagedVercelProject } from "../src/managed-vercel-projects.js"
+
+const intent = {
+  id: "managed-vercel:org-1:project-1",
+  organizationId: "org-1",
+  projectId: "project-1",
+  vercelTeamId: "team_operator",
+  vercelProjectId: null,
+  operationKey: "managed-vercel:org-1:project-1",
+  projectName: "deesse-project-1",
+  state: "provisioning",
+  createRequestedAt: new Date(1_000),
+  createdAt: new Date(1_000),
+  updatedAt: new Date(1_000),
+}
+
+describe("managed Vercel project persistence retries", () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mocks.createIntent.mockResolvedValue(intent)
+    mocks.ensureProject.mockResolvedValue({
+      id: "prj_created",
+      name: intent.projectName,
+      teamId: intent.vercelTeamId,
+    })
+    mocks.recordProject.mockResolvedValue(undefined)
+    mocks.setState.mockResolvedValue(undefined)
+  })
+
+  it("reuses the durable operation after provider success and local persistence interruption", async () => {
+    mocks.recordProject.mockRejectedValueOnce(new Error("local database unavailable"))
+
+    await expect(provisionManagedVercelProject({
+      organizationId: "org-1",
+      projectId: "project-1",
+    })).resolves.toEqual({ state: "error" })
+
+    await expect(provisionManagedVercelProject({
+      organizationId: "org-1",
+      projectId: "project-1",
+    })).resolves.toEqual({
+      state: "ready",
+      vercelTeamId: "team_operator",
+      vercelProjectId: "prj_created",
+    })
+
+    expect(mocks.createIntent).toHaveBeenNthCalledWith(1, expect.objectContaining({
+      id: intent.operationKey,
+      operationKey: intent.operationKey,
+      organizationId: "org-1",
+      projectId: "project-1",
+    }))
+    expect(mocks.ensureProject).toHaveBeenCalledTimes(2)
+    expect(mocks.ensureProject).toHaveBeenNthCalledWith(2, {
+      name: intent.projectName,
+      createRequestedAt: intent.createRequestedAt,
+    })
+  })
+})
