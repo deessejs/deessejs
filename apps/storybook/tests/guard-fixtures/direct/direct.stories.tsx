@@ -1,3 +1,3 @@
-import { createAuth } from "@workspace/auth"
+import { deesse } from "@workspace/deesse"
 
-export const Story = createAuth
+export const Story = deesse

@@ -1,3 +1,3 @@
-import { createAuth } from "./barrel"
+import { deesse } from "./barrel"
 
-export const Story = createAuth
+export const Story = deesse

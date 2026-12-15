@@ -1,1 +1,1 @@
-export { createAuth } from "@workspace/auth"
+export { deesse } from "@workspace/deesse"

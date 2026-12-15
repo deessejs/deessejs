@@ -23,15 +23,31 @@ The split follows responsibility:
 
 `scripts/storybook-api-guard.mjs` walks the import graph with the TypeScript compiler API. Its roots are every file in `.storybook/` and `stories/` (`.ts`, `.tsx`, `.mdx`). It follows relative imports, the Vite aliases declared in `.storybook/main.ts`, `@workspace/*` packages through their `exports` map, and `export ... from` re-exports. It fails when any module in that graph imports a forbidden package or resolves to a forbidden path.
 
-Forbidden packages, matched by name and every subpath: `@workspace/api`, `@workspace/auth`, `@workspace/database`, `@workspace/core`, `@workspace/cache`, `@workspace/email`, `@workspace/env/server`, `better-auth`, `@better-auth/*`, `@orpc/*`, `hono`, `@hono/*`, `drizzle-orm`, `postgres`, `pg`, `resend`, `@upstash/*`.
+Forbidden packages, matched by name and every subpath: `@workspace/api`, `@workspace/deesse` (the first-party runtime that builds the product API and Better Auth), `@workspace/database`, `@workspace/core`, `@workspace/cache`, `@workspace/email`, `@workspace/env/server`, `better-auth`, `@better-auth/*`, `@orpc/*`, `hono`, `@hono/*`, `drizzle-orm`, `postgres`, `pg`, `resend`, `@upstash/*`.
 
-Forbidden paths: `packages/{api,auth,database,core,cache,email}`, `packages/env/src/server`, `apps/app`, `apps/agent`, `apps/web/src/lib/orpc.ts`, `apps/web/src/lib/auth-client.ts` and `apps/web/src/components/footers/product-newsletter-signup.tsx`.
+Forbidden paths: `packages/{api,deesse,database,core,cache,email}`, `packages/env/src/server`, `apps/app`, `apps/agent`, `apps/web/src/lib/orpc.ts`, `apps/web/src/lib/auth-client.ts` and `apps/web/src/components/footers/product-newsletter-signup.tsx`.
+
+The guard test `every forbidden path and workspace package still exists in the repository` fails when an entry names a path or `@workspace/*` package that no longer exists, so a renamed package cannot leave a silent gap. Add an entry only with the package or path it names.
 
 Type-only imports (`import type`, `export type ... from`) are erased at compile time. They are reported and not treated as violations.
 
 Coverage limits: third-party packages in `node_modules` are leaves and are not walked. CSS, images and JSON are leaves. `require()`, `import.meta.glob()` and `import()` with a non-literal specifier fail the guard because it cannot follow them. MDX is not parsed by TypeScript, so its import statements are matched line by line, with fenced code blocks ignored. A path the guard cannot resolve fails the guard. The guard does not check the rest of the repository: it is not a whole-repo semantic lint.
 
-`scripts/storybook-runtime-guard.mjs` loads every story and docs page of the built `storybook-static` output in Chromium and aborts every request that is not a local static asset. It reports real API or auth paths (`/api/`, `/rpc`) and any external origin. CI runs both checks with `pnpm --filter @workspace/storybook test:guard` after the Storybook build. `tests/guard-fixtures/` holds fixtures that must fail the guard: an indirect import two modules deep, a direct import, a re-export, a non-literal dynamic import and a page that sends real requests.
+`scripts/storybook-runtime-guard.mjs` loads every story and docs page of the built `storybook-static` output in Chromium and aborts every request that is not a local static asset. It reports real API or auth paths (`/api/`, `/rpc`) and any external origin. CI runs both checks with `pnpm --filter @workspace/storybook test:guard` after the Storybook build. `tests/guard-fixtures/` holds fixtures that must fail the guard: an indirect import two modules deep, a direct import of `@workspace/deesse`, a re-export, a non-literal dynamic import and a page that sends real requests.
+
+### What each check covers
+
+Three different things can send traffic from Storybook, and each check covers only some of them:
+
+| Layer             | What it means                                                                                                                       | Checked by                                                                                          |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| Imports inspected | A module reachable from `.storybook/` or `stories/` imports a forbidden package or path. The code is present even if it never runs. | `storybook-api-guard.mjs`, statically, for every module in the graph                                |
+| Traffic on open   | A story or docs page sends a request when it loads.                                                                                 | `storybook-runtime-guard.mjs`, in Chromium, once for each story and docs page of `storybook-static` |
+| Interactions      | A click, a form submit or another user action sends a request.                                                                      | Not checked by either script. Stories must resolve their actions locally.                           |
+
+A passing guard therefore proves that no forbidden module is reachable and that no page sends a real request when opened. It does not prove that interactions are free of traffic.
+
+The newsletter footer story follows the rule for interactions. It renders `NewsletterSignup` with `demo`, so submitting the form shows "Demo only" text and never calls the fake callback. The callback only satisfies the required prop. The product wrapper `product-newsletter-signup.tsx` stays out of the story graph, as the forbidden paths require.
 
 ### Adding a fake for a new component
 

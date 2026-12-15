@@ -16,7 +16,7 @@ const repoRoot = realpathSync(path.resolve(appRoot, "..", ".."))
 // Matches the name itself and every subpath (`@workspace/api/client/web`).
 export const FORBIDDEN_PACKAGES = [
   "@workspace/api",
-  "@workspace/auth",
+  "@workspace/deesse",
   "@workspace/database",
   "@workspace/core",
   "@workspace/cache",
@@ -37,7 +37,7 @@ export const FORBIDDEN_PACKAGES = [
 // Repository-relative paths whose modules create product API or auth clients, or own the product container.
 export const FORBIDDEN_PATHS = [
   "packages/api/",
-  "packages/auth/",
+  "packages/deesse/",
   "packages/database/",
   "packages/core/",
   "packages/cache/",
