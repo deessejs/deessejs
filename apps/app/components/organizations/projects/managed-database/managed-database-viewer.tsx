@@ -3,7 +3,7 @@
 import Link from "next/link"
 import type { ManagedDatabasePageItem } from "@/components/organizations/projects/managed-database-viewer-types"
 import type { ManagedDatabaseViewerState } from "@/hooks/projects/use-managed-database-viewer"
-import { ManagedDatabaseViewer } from "@/components/organizations/projects/managed-database/managed-database-viewer-panel.tsx"
+import { ManagedDatabaseViewer } from "@/components/organizations/projects/managed-database/managed-database-viewer-panel"
 
 export function ManagedDatabaseViewerScreen({
   basePath,

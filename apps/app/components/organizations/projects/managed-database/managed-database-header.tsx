@@ -1,6 +1,6 @@
 import { Badge } from "@workspace/ui/components/badge"
-import { ManagedDatabaseDeleteDialog } from "@/components/organizations/projects/managed-database/managed-database-delete-dialog.tsx"
-import { ManagedDatabaseRestoreDialog } from "@/components/organizations/projects/managed-database/managed-database-restore-dialog.tsx"
+import { ManagedDatabaseDeleteDialog } from "@/components/organizations/projects/managed-database/managed-database-delete-dialog"
+import { ManagedDatabaseRestoreDialog } from "@/components/organizations/projects/managed-database/managed-database-restore-dialog"
 import type { ManagedDatabaseDetailItem } from "@/components/organizations/projects/managed-database-detail-types"
 
 export function ManagedDatabaseHeader({

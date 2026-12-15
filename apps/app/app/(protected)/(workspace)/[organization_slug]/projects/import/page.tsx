@@ -1,6 +1,6 @@
 import { hasManagingRole } from "@workspace/core/auth/organization/roles"
 
-import { OrganizationProjectImportScreen } from "@/components/organizations/projects/import/organization-project-import-screen.tsx"
+import { OrganizationProjectImportScreen } from "@/components/organizations/projects/import/organization-project-import-screen"
 import { orpc } from "@/lib/orpc"
 import { workspaceOrganizationSettingsPath } from "@/lib/workspace-paths"
 import { readWorkspaceOrganization } from "@/lib/workspace-organization"

@@ -5,10 +5,10 @@ import type {
   ManagedDatabaseSection,
 } from "@/components/organizations/projects/managed-database-detail-types"
 import type { ManagedDatabaseViewerState } from "@/hooks/projects/use-managed-database-viewer"
-import type { ConnectionUris } from "@/components/organizations/projects/managed-database/managed-database-connection-section.tsx"
-import { ManagedDatabaseHeader } from "@/components/organizations/projects/managed-database/managed-database-header.tsx"
+import type { ConnectionUris } from "@/components/organizations/projects/managed-database/managed-database-connection-section"
+import { ManagedDatabaseHeader } from "@/components/organizations/projects/managed-database/managed-database-header"
 import { DeletionStatusNotice } from "@/components/organizations/projects/managed-database-status-notice"
-import { ManagedDatabaseSections } from "@/components/organizations/projects/managed-database/managed-database-sections.tsx"
+import { ManagedDatabaseSections } from "@/components/organizations/projects/managed-database/managed-database-sections"
 
 export function ManagedDatabaseDetail({
   loading,

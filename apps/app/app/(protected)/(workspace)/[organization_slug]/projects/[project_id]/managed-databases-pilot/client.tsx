@@ -1,7 +1,7 @@
 "use client"
 
 import { useManagedDatabasesPilotPreview } from "@/hooks/admin/use-feature-flag"
-import { ManagedDatabasesPilot } from "@/components/organizations/projects/managed-database/managed-databases-pilot.tsx"
+import { ManagedDatabasesPilot } from "@/components/organizations/projects/managed-database/managed-databases-pilot"
 
 export function ManagedDatabasesPilotClient({
   projectId,

@@ -6,7 +6,7 @@ import {
   type ComponentSlug,
   type ReferencePageId,
 } from "@/components/design-system/data"
-import { ReferenceScreen } from "@/components/design-system/reference-screen.tsx"
+import { ReferenceScreen } from "@/components/design-system/reference-screen"
 
 export const dynamicParams = false
 

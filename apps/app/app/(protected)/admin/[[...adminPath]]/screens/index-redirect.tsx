@@ -1,7 +1,6 @@
 import { redirect } from "next/navigation"
 import type { ReactNode } from "react"
 
-
 /**
  * Index of the `/admin` route area (RFC: "DeesseJS Administration
  * Routes — V1" §2.4 and §5).

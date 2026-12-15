@@ -1,1 +1,3 @@
-export const client = { rpc: { projects: { list: async () => [] as string[] } } }
+export const client = {
+  rpc: { projects: { list: async () => [] as string[] } },
+}

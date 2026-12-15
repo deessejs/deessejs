@@ -12,7 +12,7 @@ import {
 import {
   ProjectGeneralSettings,
   repositoryProjectName,
-} from "@/components/organizations/projects/settings/project-general-settings.tsx"
+} from "@/components/organizations/projects/settings/project-general-settings"
 
 export function ProjectGeneralSettingsClient({
   repositoryFullName,

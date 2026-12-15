@@ -20,7 +20,7 @@ import type { AdminTemplate } from "@/components/admin/templates/admin-template-
 import {
   CreateTemplateDialog,
   type SaveAdminTemplate,
-} from "@/components/admin/screens/create-template-dialog.tsx"
+} from "@/components/admin/screens/create-template-dialog"
 import { ConfirmManagedDraftDeletionDialog } from "@/components/templates/confirm-managed-draft-deletion-dialog"
 import type { EditableTemplate } from "@/components/admin/templates/template-form-fields"
 import { isManagedDraftDeletionCandidate } from "@/components/templates/template-deletion-policy"

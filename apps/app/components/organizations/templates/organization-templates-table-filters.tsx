@@ -79,5 +79,12 @@ export function OrganizationTemplatesTableFilters({
   )
 }
 
-import { TemplateSearchFilter, StatusFilter, CategoryFilter, LabelFilter, SourceFilter, SortFilter } from "./organization-template-filter-controls"
+import {
+  TemplateSearchFilter,
+  StatusFilter,
+  CategoryFilter,
+  LabelFilter,
+  SourceFilter,
+  SortFilter,
+} from "./organization-template-filter-controls"
 import { ActiveFilterSummary } from "./organization-template-filter-summary"

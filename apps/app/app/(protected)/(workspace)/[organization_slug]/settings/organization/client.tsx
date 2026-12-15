@@ -4,11 +4,11 @@ import { useRouter } from "next/navigation"
 import { API_BASE_PATH } from "@workspace/api/base-path"
 import { client } from "@/lib/client"
 import { useOrganizationAvatar } from "@/hooks/organizations/use-organization-avatar"
-import { OrganizationProfile } from "@/components/organizations/settings/organization/organization-profile.tsx"
+import { OrganizationProfile } from "@/components/organizations/settings/organization/organization-profile"
 import {
   GitHubAppIntegration,
   type GitHubAppStatus,
-} from "@/components/organizations/settings/organization/github-app-integration.tsx"
+} from "@/components/organizations/settings/organization/github-app-integration"
 
 type OrganizationProfileInput = {
   id: string

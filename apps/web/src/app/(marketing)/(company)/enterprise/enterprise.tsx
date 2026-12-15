@@ -38,7 +38,7 @@ import { TrustAndCompliance } from "@/components/pages/enterprise/trust-and-comp
 import { EngagementModels } from "@/components/pages/enterprise/engagement-models"
 import { Technology } from "@/components/pages/enterprise/technology"
 import { EngineeringStandards } from "@/components/pages/enterprise/engineering-standards"
-import { TemplateShowcase } from "@/components/pages/enterprise/template-showcase.tsx"
+import { TemplateShowcase } from "@/components/pages/enterprise/template-showcase"
 
 export const Enterprise = {
   JsonLd,

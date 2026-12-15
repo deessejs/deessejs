@@ -1,5 +1,5 @@
 import type { ReactNode } from "react"
-import { AdminOnly } from "@/components/admin/admin-only.tsx"
+import { AdminOnly } from "@/components/admin/admin-only"
 import { AdminBubble } from "@/components/admin/admin-bubble"
 import { getCurrentAdmin } from "@/lib/admin-auth"
 

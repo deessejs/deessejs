@@ -22,7 +22,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@workspace/ui/components/select"
-import { RetryManagedDatabase } from "@/components/organizations/projects/managed-database/retry-managed-database.tsx"
+import { RetryManagedDatabase } from "@/components/organizations/projects/managed-database/retry-managed-database"
 
 const schema = z.object({
   name: z

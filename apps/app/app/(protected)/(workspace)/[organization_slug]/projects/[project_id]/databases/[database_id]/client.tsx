@@ -9,8 +9,8 @@ import {
 import { useOptionalProject } from "@/hooks/workspace/use-project"
 import { useManagedDatabaseViewer } from "@/hooks/projects/use-managed-database-viewer"
 import type { ManagedDatabaseSection } from "@/components/organizations/projects/managed-database-detail-types"
-import type { ConnectionUris } from "@/components/organizations/projects/managed-database/managed-database-connection-section.tsx"
-import { ManagedDatabaseDetail } from "@/components/organizations/projects/managed-database/managed-database-detail.tsx"
+import type { ConnectionUris } from "@/components/organizations/projects/managed-database/managed-database-connection-section"
+import { ManagedDatabaseDetail } from "@/components/organizations/projects/managed-database/managed-database-detail"
 
 export function ManagedDatabaseDetailClient({
   projectId: projectIdFallback,

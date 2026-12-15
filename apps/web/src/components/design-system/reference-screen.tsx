@@ -6,8 +6,8 @@ import {
   REFERENCE_PAGES,
   type ReferencePageId,
 } from "@/components/design-system/data"
-import { OverviewScreen } from "@/components/design-system/overview-screen.tsx"
-import { IndexScreen } from "@/components/design-system/index-screen.tsx"
+import { OverviewScreen } from "@/components/design-system/overview-screen"
+import { IndexScreen } from "@/components/design-system/index-screen"
 import {
   ColorFoundation,
   TypographyFoundation,
@@ -16,7 +16,7 @@ import {
   SpacingFoundation,
   SurfacesFoundation,
 } from "@/components/design-system/spacing-surface-foundations"
-import { ComponentSpecimenScreen } from "@/components/design-system/component-screen.tsx"
+import { ComponentSpecimenScreen } from "@/components/design-system/component-screen"
 import {
   PricingPatternSpecimen,
   ProductMenuPatternSpecimen,

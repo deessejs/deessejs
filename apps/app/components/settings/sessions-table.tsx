@@ -156,7 +156,8 @@ export function SessionsTable({
     })
   }
 
-  const actionsDisabled = loading || loadError !== undefined || revokeOtherPending
+  const actionsDisabled =
+    loading || loadError !== undefined || revokeOtherPending
 
   return (
     <div className="flex flex-col gap-4">
@@ -178,9 +179,7 @@ export function SessionsTable({
         {sessions.length > 0 && (
           <SessionsList
             sessions={sessions}
-            disabled={
-              actionsDisabled || revokePending
-            }
+            disabled={actionsDisabled || revokePending}
             revokingToken={revokingToken}
             onRevoke={revokeSessionToken}
           />

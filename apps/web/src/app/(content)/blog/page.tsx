@@ -2,11 +2,11 @@ import type { Metadata } from "next"
 import { Suspense } from "react"
 import Link from "next/link"
 import { Badge } from "@workspace/ui/components/badge"
-import { BlogSearch } from "@/components/blog/blog-search-view.tsx"
+import { BlogSearchClient } from "./client"
 import { FlickeringGrid } from "@/components/marketing/flickering-grid"
 import { getAllPosts } from "@/lib/blog/posts"
 import { getAllTags } from "@/lib/blog/types"
-import { loadMoreBlogPosts } from "../actions"
+import { apiBaseUrl } from "@/lib/preview-urls"
 
 type SearchParams = Promise<{ page?: string | string[] }>
 
@@ -84,11 +84,11 @@ export default async function BlogPage({
 
       {tags.length > 0 ? (
         <Suspense fallback={<div className="min-h-20" />}>
-          <BlogSearch
+          <BlogSearchClient
+            apiBaseUrl={apiBaseUrl}
             key={page}
             posts={posts}
             page={page}
-            onLoadMore={loadMoreBlogPosts}
             featured={featured}
             topics={
               <nav
@@ -127,11 +127,11 @@ export default async function BlogPage({
         </Suspense>
       ) : (
         <Suspense fallback={<div className="min-h-20" />}>
-          <BlogSearch
+          <BlogSearchClient
+            apiBaseUrl={apiBaseUrl}
             key={page}
             posts={posts}
             page={page}
-            onLoadMore={loadMoreBlogPosts}
             featured={featured}
             topics={
               <nav

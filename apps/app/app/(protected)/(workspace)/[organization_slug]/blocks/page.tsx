@@ -2,13 +2,12 @@ import { Suspense } from "react"
 import { orpc } from "@/lib/orpc"
 import { readWorkspaceOrganization } from "@/lib/workspace-organization"
 import { hasManagingRole } from "@workspace/core/auth/organization/roles"
+import { OrganizationBlocksDescription } from "@/components/organizations/blocks/organization-block-interactions"
 import {
-  OrganizationBlockCreateButton,
-  OrganizationBlockEmptyState,
-  OrganizationBlocksDescription,
-} from "@/components/organizations/blocks/organization-block-interactions.tsx"
-import { OrganizationBlocksCatalog } from "@/components/organizations/blocks/organization-blocks-catalog.tsx"
-import { importOrganizationBlock, submitOrganizationBlock } from "./actions"
+  OrganizationBlockCreateClient,
+  OrganizationBlockEmptyStateClient,
+  OrganizationBlocksClient,
+} from "./client"
 import { Badge } from "@workspace/ui/components/badge"
 import {
   Card,
@@ -53,9 +52,9 @@ export default async function Page({
           <OrganizationBlocksDescription name={organization.name} />
         </div>
         <Suspense fallback={null}>
-          <OrganizationBlockCreateButton
+          <OrganizationBlockCreateClient
+            organizationSlug={organization_slug}
             canManage={hasManagingRole(organization.role)}
-            onImport={importOrganizationBlock.bind(null, organization_slug)}
           />
         </Suspense>
       </header>
@@ -107,18 +106,15 @@ export default async function Page({
             {error}
           </p>
         ) : blocks.length === 0 ? (
-          <OrganizationBlockEmptyState
+          <OrganizationBlockEmptyStateClient
+            organizationSlug={organization_slug}
             canManage={hasManagingRole(organization.role)}
-            onImport={importOrganizationBlock.bind(null, organization_slug)}
           />
         ) : (
-          <OrganizationBlocksCatalog
+          <OrganizationBlocksClient
+            organizationSlug={organization_slug}
             blocks={blocks}
             canManage={hasManagingRole(organization.role)}
-            onSubmitBlock={submitOrganizationBlock.bind(
-              null,
-              organization_slug
-            )}
           />
         )}
       </section>

@@ -3,10 +3,10 @@ import { Suspense } from "react"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { Badge } from "@workspace/ui/components/badge"
-import { BlogSearch } from "@/components/blog/blog-search-view.tsx"
+import { BlogSearchClient } from "../../client"
 import { FlickeringGrid } from "@/components/marketing/flickering-grid"
 import { getPostsByTag } from "@/lib/blog/posts"
-import { loadMoreBlogPosts } from "../../../actions"
+import { apiBaseUrl } from "@/lib/preview-urls"
 import { BLOG_TAG_LABELS, getAllTags, isBlogTag } from "@/lib/blog/types"
 
 type Params = { tag: string }
@@ -110,11 +110,11 @@ export default async function TagPage({
       </header>
 
       <Suspense fallback={<div className="min-h-20" />}>
-        <BlogSearch
+        <BlogSearchClient
+          apiBaseUrl={apiBaseUrl}
           key={`${decoded}:${page}`}
           posts={posts}
           page={page}
-          onLoadMore={loadMoreBlogPosts}
           featured={featured}
           topics={
             <nav

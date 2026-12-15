@@ -15,9 +15,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@workspace/ui/components/sidebar"
-import {
-  ChevronsUpDownIcon,
-} from "lucide-react"
+import { ChevronsUpDownIcon } from "lucide-react"
 import { getInitials } from "@/lib/initials"
 import { AccountDropdownMenu } from "./account-dropdown-menu"
 import { LogoutConfirmationDialog } from "./logout-confirmation-dialog"
@@ -51,7 +49,10 @@ export function NavUser({
   onSignOut,
 }: {
   presentation?: "header" | "sidebar"
-  user: { name: string; email: string; image?: string | null | undefined } | null | undefined
+  user:
+    | { name: string; email: string; image?: string | null | undefined }
+    | null
+    | undefined
   profileAvatarUrl?: string | null | undefined
   onSignOut: () => Promise<void>
 }) {
@@ -73,8 +74,7 @@ export function NavUser({
     )
   }
 
-  const avatarUrl =
-    profileAvatarUrl ?? getAvatarUrl(user.email, user.image)
+  const avatarUrl = profileAvatarUrl ?? getAvatarUrl(user.email, user.image)
   const initials = getInitials(user.name)
 
   return (

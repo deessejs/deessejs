@@ -7,12 +7,12 @@ import {
   InputGroupInput,
 } from "@workspace/ui/components/input-group"
 import { SearchIcon } from "lucide-react"
-import { AdminTemplateCreateButton } from "@/components/admin/screens/admin-template-editor.tsx"
+import { AdminTemplateCreateButton } from "@/components/admin/screens/admin-template-editor"
 import {
   AdminTemplatesTable,
   type AdminTemplateDeleteInput,
-} from "@/components/admin/screens/admin-templates-table.tsx"
-import type { SaveAdminTemplate } from "@/components/admin/screens/create-template-dialog.tsx"
+} from "@/components/admin/screens/admin-templates-table"
+import type { SaveAdminTemplate } from "@/components/admin/screens/create-template-dialog"
 import type { AdminTemplate } from "@/components/admin/templates/admin-template-types"
 
 export function AdminTemplatesCatalog({

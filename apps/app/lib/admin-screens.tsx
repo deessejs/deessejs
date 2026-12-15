@@ -1,12 +1,12 @@
 import { notFound } from "next/navigation"
 import { orpc } from "@/lib/orpc"
-import { AdminBlocksScreen } from "@/components/admin/screens/blocks.tsx"
-import { AdminBlockSubmissionsScreen } from "@/components/admin/screens/block-submissions.tsx"
-import { DesignSystemRegistryView } from "@/components/admin/screens/registry-list.tsx"
-import { AdminProjectInquiriesScreen } from "@/components/admin/screens/project-inquiries.tsx"
-import { AdminFeatureFlagsScreen } from "@/components/admin/screens/feature-flags.tsx"
-import { AdminTemplatesScreen } from "@/components/admin/screens/templates.tsx"
-import { AdminTemplateSubmissionsScreen } from "@/components/admin/screens/template-submissions.tsx"
+import { AdminBlocksScreen } from "@/components/admin/screens/blocks"
+import { AdminBlockSubmissionsScreen } from "@/components/admin/screens/block-submissions"
+import { DesignSystemRegistryView } from "@/components/admin/screens/registry-list"
+import { AdminProjectInquiriesScreen } from "@/components/admin/screens/project-inquiries"
+import { AdminFeatureFlagsScreen } from "@/components/admin/screens/feature-flags"
+import { AdminTemplatesScreen } from "@/components/admin/screens/templates"
+import { AdminTemplateSubmissionsScreen } from "@/components/admin/screens/template-submissions"
 import {
   AdminBlockSubmissionReviewClient,
   AdminOfficialBlockCreateClient,

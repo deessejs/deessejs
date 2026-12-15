@@ -6,7 +6,7 @@ import { useForm } from "@tanstack/react-form"
 import { toast } from "sonner"
 import { hasManagingRole } from "@workspace/core/auth/organization/roles"
 import { Button } from "@workspace/ui/components/button"
-import { OrganizationAvatar } from "@/components/organizations/settings/organization/organization-profile-header.tsx"
+import { OrganizationAvatar } from "@/components/organizations/settings/organization/organization-profile-header"
 import { OrganizationProfileDetails } from "@/components/organizations/settings/organization/organization-profile-details"
 import { organizationProfileSchema } from "@/components/organizations/settings/organization/organization-profile-schema"
 

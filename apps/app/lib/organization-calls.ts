@@ -4,7 +4,9 @@ import type { SwitchOrganizationResult } from "@/components/sidebars/organizatio
 import { client } from "@/lib/client"
 
 /** Makes the organization the session's active one, as the caller reads the outcome. */
-export async function selectOrganization(organizationId: string): Promise<SwitchOrganizationResult> {
+export async function selectOrganization(
+  organizationId: string
+): Promise<SwitchOrganizationResult> {
   try {
     const { error: refusal } = await client.auth.organization.setActive({
       organizationId,
@@ -20,7 +22,9 @@ export async function selectOrganization(organizationId: string): Promise<Switch
 }
 
 /** Creates an organization through the API, as the caller reads the outcome. */
-export async function createOrganization(name: string): Promise<CreateOrganizationResult> {
+export async function createOrganization(
+  name: string
+): Promise<CreateOrganizationResult> {
   try {
     const organization = await client.rpc.organization.create({ name })
     return { ok: true, organization }

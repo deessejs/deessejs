@@ -32,7 +32,9 @@ export async function getPublishedDesignSystemItems() {
       title: entry.metadata.title,
       description: entry.metadata.description,
       categories: [entry.metadata.category, ...entry.metadata.tags],
-      previewImageUrl: entry.previewPath ? new URL(entry.previewPath, apiBaseUrl).toString() : null,
+      previewImageUrl: entry.previewPath
+        ? new URL(entry.previewPath, apiBaseUrl).toString()
+        : null,
       installable: entry.registryItem.files.length > 0,
     }
     return {

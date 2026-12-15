@@ -2,21 +2,19 @@
 
 import { useState } from "react"
 import { usePathname, useRouter } from "next/navigation"
-import { DropdownMenu, DropdownMenuTrigger } from "@workspace/ui/components/dropdown-menu"
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+} from "@workspace/ui/components/dropdown-menu"
 import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
   useSidebar,
 } from "@workspace/ui/components/sidebar"
-import {
-  ChevronsUpDownIcon,
-} from "lucide-react"
+import { ChevronsUpDownIcon } from "lucide-react"
 
-import {
-  workspaceHomePath,
-  workspaceSettingsPath,
-} from "@/lib/workspace-paths"
+import { workspaceHomePath, workspaceSettingsPath } from "@/lib/workspace-paths"
 import {
   CreateOrganizationDialog,
   type CreateOrganizationResult,
@@ -42,7 +40,9 @@ export type SwitcherOrganization = {
 }
 
 /** The outcome of a switch, as the container reports it. */
-export type SwitchOrganizationResult = { ok: true } | { ok: false; message?: string | undefined }
+export type SwitchOrganizationResult =
+  | { ok: true }
+  | { ok: false; message?: string | undefined }
 
 /**
  * The organization the page belongs to, and the way to another one.
@@ -86,7 +86,10 @@ export function OrganizationSwitcher({
   isPending: boolean
   hasError: boolean
   activeOrganizationId: string | null | undefined
-  onSwitch: (organization: { id: string; slug: string }) => Promise<SwitchOrganizationResult>
+  onSwitch: (organization: {
+    id: string
+    slug: string
+  }) => Promise<SwitchOrganizationResult>
   onCreate: (name: string) => Promise<CreateOrganizationResult>
   onCreated: () => void
 }) {
@@ -135,7 +138,9 @@ export function OrganizationSwitcher({
                   avatarUrl={avatarUrl}
                   logo={current?.logo}
                   label={currentLabel}
-                  slugLabel={currentSlug ? `/${currentSlug}` : "Choose a workspace"}
+                  slugLabel={
+                    currentSlug ? `/${currentSlug}` : "Choose a workspace"
+                  }
                 />
                 <ChevronsUpDownIcon
                   className="ml-auto size-4 shrink-0 opacity-60"

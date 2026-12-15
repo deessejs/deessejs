@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query"
 import { hasManagingRole } from "@workspace/core/auth/organization/roles"
 import { useOrganization } from "@/hooks/workspace/use-organization"
 import { organizationProjectsQueryOptions } from "@/lib/github-projects-query"
-import { OrganizationProjectsScreen } from "@/components/organizations/projects/organization-projects-screen.tsx"
+import { OrganizationProjectsScreen } from "@/components/organizations/projects/organization-projects-screen"
 import type { OrganizationProject } from "@/components/organizations/projects/organization-project-types"
 
 export function OrganizationProjectsClient({

@@ -1,9 +1,18 @@
 "use client"
 
-import { Avatar, AvatarFallback, AvatarImage } from "@workspace/ui/components/avatar"
+import {
+  Avatar,
+  AvatarFallback,
+  AvatarImage,
+} from "@workspace/ui/components/avatar"
 import { getInitials } from "@/lib/initials"
 
-export function OrganizationSwitcherIdentity({ avatarUrl, logo, label, slugLabel }: {
+export function OrganizationSwitcherIdentity({
+  avatarUrl,
+  logo,
+  label,
+  slugLabel,
+}: {
   avatarUrl: string | null | undefined
   logo: string | null | undefined
   label: string
@@ -14,7 +23,9 @@ export function OrganizationSwitcherIdentity({ avatarUrl, logo, label, slugLabel
       <OrganizationAvatar avatarUrl={avatarUrl ?? logo} label={label} />
       <span className="flex min-w-0 flex-1 flex-col text-left leading-tight">
         <span className="truncate font-medium">{label}</span>
-        <span className="truncate text-xs text-sidebar-foreground/70">{slugLabel}</span>
+        <span className="truncate text-xs text-sidebar-foreground/70">
+          {slugLabel}
+        </span>
       </span>
     </>
   )

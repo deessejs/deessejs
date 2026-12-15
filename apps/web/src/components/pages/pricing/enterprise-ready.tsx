@@ -73,9 +73,7 @@ export function EnterpriseReady({ inquiryForm }: { inquiryForm: ReactNode }) {
             ))}
           </ul>
         </Cell>
-        <Cell className="lg:!p-10">
-          {inquiryForm}
-        </Cell>
+        <Cell className="lg:!p-10">{inquiryForm}</Cell>
       </div>
     </div>
   )

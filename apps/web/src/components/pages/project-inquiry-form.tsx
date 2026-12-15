@@ -26,7 +26,9 @@ export function ProjectInquiryForm({
   onSubmit: submitInquiry,
 }: {
   idPrefix: string
-  onSubmit: (input: ProjectInquiryFormOutput & { idempotencyKey: string }) => Promise<unknown>
+  onSubmit: (
+    input: ProjectInquiryFormOutput & { idempotencyKey: string }
+  ) => Promise<unknown>
 }) {
   const {
     control,

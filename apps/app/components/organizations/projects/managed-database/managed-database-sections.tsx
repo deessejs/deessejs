@@ -4,8 +4,8 @@ import type { ManagedDatabaseViewerState } from "@/hooks/projects/use-managed-da
 import {
   ConnectionSection,
   type ConnectionUris,
-} from "@/components/organizations/projects/managed-database/managed-database-connection-section.tsx"
-import { DataSection } from "@/components/organizations/projects/managed-database/managed-database-data-section.tsx"
+} from "@/components/organizations/projects/managed-database/managed-database-connection-section"
+import { DataSection } from "@/components/organizations/projects/managed-database/managed-database-data-section"
 
 export function ManagedDatabaseSections({
   basePath,

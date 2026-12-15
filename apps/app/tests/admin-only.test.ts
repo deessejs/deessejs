@@ -2,7 +2,7 @@ import { createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
-import { AdminOnly } from "@/components/admin/admin-only.tsx"
+import { AdminOnly } from "@/components/admin/admin-only"
 
 vi.mock("next/navigation", () => ({
   notFound: () => {

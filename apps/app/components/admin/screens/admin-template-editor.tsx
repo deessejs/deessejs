@@ -6,7 +6,7 @@ import { PlusIcon } from "lucide-react"
 import {
   CreateTemplateDialog,
   type SaveAdminTemplate,
-} from "@/components/admin/screens/create-template-dialog.tsx"
+} from "@/components/admin/screens/create-template-dialog"
 
 export function AdminTemplateCreateButton({
   label,

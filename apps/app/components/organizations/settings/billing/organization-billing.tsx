@@ -21,7 +21,7 @@ import {
 import {
   ProSeatManager,
   type ProSeatMember,
-} from "@/components/organizations/settings/billing/organization-pro-seat-manager.tsx"
+} from "@/components/organizations/settings/billing/organization-pro-seat-manager"
 
 export function OrganizationBilling({
   organization,

@@ -2,7 +2,7 @@
 
 import { useManagedDatabaseViewer } from "@/hooks/projects/use-managed-database-viewer"
 import type { ManagedDatabasePageItem } from "@/components/organizations/projects/managed-database-viewer-types"
-import { ManagedDatabaseViewerScreen } from "@/components/organizations/projects/managed-database/managed-database-viewer.tsx"
+import { ManagedDatabaseViewerScreen } from "@/components/organizations/projects/managed-database/managed-database-viewer"
 
 export function ManagedDatabaseDataClient({
   projectId,

@@ -1,8 +1,8 @@
 "use client"
 
 import type { useProjectInquiriesWorkspace } from "@/hooks/admin/use-project-inquiries-workspace"
-import { AdminProjectInquiryDetailDialog } from "@/components/admin/screens/admin-project-inquiry-detail-dialog.tsx"
-import { AdminProjectInquiryFilters } from "@/components/admin/screens/admin-project-inquiry-filters.tsx"
+import { AdminProjectInquiryDetailDialog } from "@/components/admin/screens/admin-project-inquiry-detail-dialog"
+import { AdminProjectInquiryFilters } from "@/components/admin/screens/admin-project-inquiry-filters"
 import { AdminProjectInquiryResults } from "@/components/admin/project-inquiries/admin-project-inquiry-results"
 
 export function AdminProjectInquiriesWorkspace({

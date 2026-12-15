@@ -4,15 +4,15 @@ import { useState, type ComponentProps } from "react"
 import { ORPCError } from "@orpc/client"
 import { client } from "@/lib/client"
 import type { FormValues } from "@/components/admin/blocks/official-block-form"
-import { AdminOfficialBlockCreateButton } from "@/components/admin/screens/admin-official-block-create-button.tsx"
+import { AdminOfficialBlockCreateButton } from "@/components/admin/screens/admin-official-block-create-button"
 import {
   AdminBlockSubmissionReview,
   type BlockSubmissionDecision,
-} from "@/components/admin/screens/admin-block-submission-review.tsx"
+} from "@/components/admin/screens/admin-block-submission-review"
 import { usePlaybookSignups } from "@/hooks/admin/use-playbook-signups"
 import { useProjectInquiriesWorkspace } from "@/hooks/admin/use-project-inquiries-workspace"
-import { AdminProjectInquiriesWorkspace } from "@/components/admin/screens/admin-project-inquiries-workspace.tsx"
-import { PlaybookSignupsScreen } from "@/components/admin/screens/playbook-signups.tsx"
+import { AdminProjectInquiriesWorkspace } from "@/components/admin/screens/admin-project-inquiries-workspace"
+import { PlaybookSignupsScreen } from "@/components/admin/screens/playbook-signups"
 import {
   useDesignSystemEditor,
   type DesignSystemEditorData,
@@ -21,8 +21,8 @@ import {
   useManagedDatabasesFlag,
   useUpdateManagedDatabasesFlag,
 } from "@/hooks/admin/use-feature-flag"
-import { ManagedDatabasesFlagControl } from "@/components/admin/screens/managed-databases-flag-control.tsx"
-import { DesignSystemEditor } from "@/components/admin/screens/design-system-editor.tsx"
+import { ManagedDatabasesFlagControl } from "@/components/admin/screens/managed-databases-flag-control"
+import { DesignSystemEditor } from "@/components/admin/screens/design-system-editor"
 
 export function PlaybookSignupsClient() {
   const [offset, setOffset] = useState(0)

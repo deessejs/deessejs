@@ -4,7 +4,7 @@ import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { Button } from "@workspace/ui/components/button"
 import { PlusIcon } from "lucide-react"
-import { CreateOfficialBlockDialog } from "@/components/admin/screens/create-official-block-dialog.tsx"
+import { CreateOfficialBlockDialog } from "@/components/admin/screens/create-official-block-dialog"
 import type { FormValues } from "@/components/admin/blocks/official-block-form"
 
 export function AdminOfficialBlockCreateButton({

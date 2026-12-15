@@ -10,13 +10,13 @@ import type {
   TemplateFormValues,
 } from "@/components/admin/templates/template-form-fields"
 import type { AdminTemplate } from "@/components/admin/templates/admin-template-types"
-import { AdminTemplateCreateButton } from "@/components/admin/screens/admin-template-editor.tsx"
-import { AdminTemplatesCatalog } from "@/components/admin/screens/admin-templates-catalog.tsx"
-import type { AdminTemplateDeleteInput } from "@/components/admin/screens/admin-templates-table.tsx"
+import { AdminTemplateCreateButton } from "@/components/admin/screens/admin-template-editor"
+import { AdminTemplatesCatalog } from "@/components/admin/screens/admin-templates-catalog"
+import type { AdminTemplateDeleteInput } from "@/components/admin/screens/admin-templates-table"
 import {
   AdminTemplatePublicationReviewActions,
   type TemplatePublicationDecisionInput,
-} from "@/components/admin/screens/admin-template-publication-review-actions.tsx"
+} from "@/components/admin/screens/admin-template-publication-review-actions"
 import type { TemplatePublicationSubmission } from "@/components/admin/templates/admin-template-publication-types"
 
 export function AdminTemplateCreateClient({ label }: { label: string }) {

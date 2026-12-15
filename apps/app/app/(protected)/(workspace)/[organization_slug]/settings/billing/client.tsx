@@ -18,7 +18,7 @@ import {
 } from "@/lib/organization-billing-state"
 import { workspaceBillingSettingsPath } from "@/lib/workspace-paths"
 import type { BillingOrganization } from "@/components/settings/organization-billing-types"
-import { OrganizationBilling } from "@/components/organizations/settings/billing/organization-billing.tsx"
+import { OrganizationBilling } from "@/components/organizations/settings/billing/organization-billing"
 
 export function OrganizationBillingClient({
   organization,

@@ -2,7 +2,7 @@
 
 import { useOrganization } from "@/hooks/workspace/use-organization"
 import { useGitHubRepositoryBrowser } from "@/hooks/projects/use-github-repository-browser"
-import { GitHubRepositoryBrowser } from "@/components/organizations/projects/github-repository-browser.tsx"
+import { GitHubRepositoryBrowser } from "@/components/organizations/projects/github-repository-browser"
 
 export function GitHubRepositoryBrowserClient({
   installationAccount,

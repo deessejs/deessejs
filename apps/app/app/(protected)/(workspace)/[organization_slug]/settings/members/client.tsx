@@ -6,7 +6,7 @@ import { hasManagingRole } from "@workspace/core/auth/organization/roles"
 import { client } from "@/lib/client"
 import { useOrganization } from "@/hooks/workspace/use-organization"
 import type { PendingInvitation } from "@/components/organizations/pending-invitation-type"
-import { MemberManagement } from "@/components/organizations/settings/members/member-management.tsx"
+import { MemberManagement } from "@/components/organizations/settings/members/member-management"
 
 function memberManagementQueryOptions(
   organizationId: string,

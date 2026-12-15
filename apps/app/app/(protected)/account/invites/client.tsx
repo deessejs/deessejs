@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation"
 import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query"
 import { client } from "@/lib/client"
 import { workspaceHomePath } from "@/lib/workspace-paths"
-import { AccountInvitations } from "@/components/settings/account-invitations.tsx"
+import { AccountInvitations } from "@/components/settings/account-invitations"
 
 const invitationsQuery = queryOptions({
   queryKey: ["account-invitations"],

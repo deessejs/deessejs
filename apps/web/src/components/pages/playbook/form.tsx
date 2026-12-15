@@ -65,7 +65,10 @@ type PlaybookInput = z.infer<typeof playbookSchema>
 export function Form({
   onSignup,
 }: {
-  onSignup: (input: { email: string; consentMarketing: boolean }) => Promise<PlaybookSignupResult>
+  onSignup: (input: {
+    email: string
+    consentMarketing: boolean
+  }) => Promise<PlaybookSignupResult>
 }) {
   // The form is rendered once on the page today. The ids stay
   // derived from `useId` rather than hardcoded: the form was
@@ -186,4 +189,3 @@ export function Form({
     </form>
   )
 }
-

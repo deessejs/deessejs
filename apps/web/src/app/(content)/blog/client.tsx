@@ -1,10 +1,26 @@
-"use server"
+"use client"
 
+import type { ComponentProps } from "react"
 import { API_BASE_PATH } from "@workspace/api/base-path"
-import { apiBaseUrl } from "@/lib/preview-urls"
+import { BlogSearch } from "@/components/blog/blog-search-view"
 import type { Post } from "@/lib/blog/types"
 
-export async function loadMoreBlogPosts(
+export function BlogSearchClient({
+  apiBaseUrl,
+  ...props
+}: Omit<ComponentProps<typeof BlogSearch>, "onLoadMore"> & {
+  apiBaseUrl: string
+}) {
+  return (
+    <BlogSearch
+      {...props}
+      onLoadMore={(page, tag) => loadMoreBlogPosts(apiBaseUrl, page, tag)}
+    />
+  )
+}
+
+async function loadMoreBlogPosts(
+  apiBaseUrl: string,
   page: number,
   tag?: string
 ): Promise<Post[]> {

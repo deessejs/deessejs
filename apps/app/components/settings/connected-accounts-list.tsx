@@ -5,11 +5,16 @@ import { useState } from "react"
 import { toast } from "sonner"
 
 import {
-  LinkedAccountsStatus, LinkedAccountsListItems, LinkAccountButtons,
-  UnlinkAccountDialog, type UnlinkConfirmation,
+  LinkedAccountsStatus,
+  LinkedAccountsListItems,
+  LinkAccountButtons,
+  UnlinkAccountDialog,
+  type UnlinkConfirmation,
 } from "./connected-account-parts"
 
-type LinkedAccount = ComponentProps<typeof LinkedAccountsListItems>["accounts"][number]
+type LinkedAccount = ComponentProps<
+  typeof LinkedAccountsListItems
+>["accounts"][number]
 
 export function ConnectedAccountsList({
   sessionPending,

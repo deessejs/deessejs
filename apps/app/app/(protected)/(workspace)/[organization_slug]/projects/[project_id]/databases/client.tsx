@@ -5,7 +5,7 @@ import { client } from "@/lib/client"
 import { managedDatabaseListQueryOptions } from "@/lib/managed-database-query"
 import { useProject } from "@/hooks/workspace/use-project"
 import { workspaceProjectDatabasesPath } from "@/lib/workspace-paths"
-import { ManagedDatabasesScreen } from "@/components/organizations/projects/managed-databases-screen.tsx"
+import { ManagedDatabasesScreen } from "@/components/organizations/projects/managed-databases-screen"
 
 export function ManagedDatabasesClient() {
   const { projectId, organizationSlug } = useProject()

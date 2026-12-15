@@ -2,7 +2,7 @@ import { createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import { describe, expect, it } from "vitest"
 
-import { ManagedDatabaseViewer } from "@/components/organizations/projects/managed-database/managed-database-viewer-panel.tsx"
+import { ManagedDatabaseViewer } from "@/components/organizations/projects/managed-database/managed-database-viewer-panel"
 import type { ManagedDatabaseViewerState } from "@/hooks/projects/use-managed-database-viewer"
 
 type QueryState = { data?: unknown; isLoading: boolean; isError: boolean }

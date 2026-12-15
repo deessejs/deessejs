@@ -50,7 +50,10 @@ export function AdminSidebar({ account }: { account: ReactNode }) {
         <SidebarGroup>
           <SidebarGroupLabel>Catalog</SidebarGroupLabel>
           <SidebarMenu>
-            <DesignSystemNavigationItems pathname={pathname} onNavigate={() => setOpenMobile(false)} />
+            <DesignSystemNavigationItems
+              pathname={pathname}
+              onNavigate={() => setOpenMobile(false)}
+            />
             <SidebarMenuItem>
               <SidebarMenuButton
                 asChild

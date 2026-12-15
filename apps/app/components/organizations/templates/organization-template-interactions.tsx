@@ -9,7 +9,7 @@ import { useOrganization } from "@/hooks/workspace/use-organization"
 import {
   CreateOrganizationTemplateDialog,
   type CreateOrganizationTemplateInput,
-} from "@/components/organizations/templates/create-organization-template-dialog.tsx"
+} from "@/components/organizations/templates/create-organization-template-dialog"
 
 export function OrganizationTemplateCreateButton({
   onCreate,
