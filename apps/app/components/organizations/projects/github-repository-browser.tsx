@@ -4,7 +4,6 @@ import { client } from "@/lib/client"
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import {
-  queryOptions,
   useMutation,
   useQueryClient,
   useQuery,
@@ -20,71 +19,34 @@ import {
 } from "@workspace/ui/components/card"
 
 import { GitHubProjectConfigReview } from "@/components/organizations/projects/github-project-config-review"
+import { HostedProjectReady } from "@/components/organizations/projects/hosted-project-ready"
 import { organizationProjectsQueryKey } from "@/lib/github-projects-query"
 import { workspaceProjectsPath } from "@/lib/workspace-paths"
 import { useOrganization } from "@/hooks/workspace/use-organization"
 
-import type { RepositorySelection } from "./github-repository-browser-types"
 import { ImportSteps, RepositoryQueryState } from "./github-repository-browser-states"
-
-
-function githubRepositoriesQueryOptions(
-  organizationSlug: string,
-  page: number
-) {
-  return queryOptions({
-    queryKey: ["github-app", "repositories", organizationSlug, page],
-    queryFn: () =>
-      client.rpc.githubApp.repositories.list({
-        slug: organizationSlug,
-        page,
-      }),
-    retry: false,
-  })
-}
-
-function githubRepositoryConfigQueryOptions(
-  organizationSlug: string,
-  selection: RepositorySelection | null
-) {
-  const repositoryId = selection?.repository.id ?? null
-  const page = selection?.page ?? null
-
-  return queryOptions({
-    queryKey: [
-      "github-app",
-      "project-config",
-      organizationSlug,
-      repositoryId,
-      page,
-    ],
-    queryFn: () => {
-      if (repositoryId === null || page === null) {
-        throw new Error("Select a repository first.")
-      }
-      return client.rpc.githubApp.repositories.inspectConfiguration({
-        slug: organizationSlug,
-        repositoryId,
-        page,
-      })
-    },
-    enabled: repositoryId !== null && page !== null,
-    retry: false,
-  })
-}
+import type { RepositorySelection } from "./github-repository-browser-types"
+import {
+  githubRepositoriesQueryOptions,
+  githubRepositoryConfigQueryOptions,
+} from "./github-repository-browser-queries"
 
 export function GitHubRepositoryBrowser({
   installationAccount,
   settingsPath,
+  hostingConfigured,
 }: {
   installationAccount: string
   settingsPath: string
+  hostingConfigured: boolean
 }) {
   const { slug: organizationSlug } = useOrganization()
   const router = useRouter()
   const queryClient = useQueryClient()
   const [page, setPage] = useState(1)
   const [selection, setSelection] = useState<RepositorySelection | null>(null)
+  const [hostingMessage, setHostingMessage] = useState<string | null>(null)
+  const [hostedProjectId, setHostedProjectId] = useState<string | null>(null)
   const repositories = useQuery(
     githubRepositoriesQueryOptions(organizationSlug, page)
   )
@@ -92,7 +54,7 @@ export function GitHubRepositoryBrowser({
     githubRepositoryConfigQueryOptions(organizationSlug, selection)
   )
   const importProject = useMutation({
-    mutationFn: () => {
+    mutationFn: (hosting: boolean) => {
       const inspection = configuration.data
       if (
         !selection ||
@@ -109,9 +71,35 @@ export function GitHubRepositoryBrowser({
         repositoryId: selection.repository.id,
         page: selection.page,
         expectedCommitSha: inspection.commitSha,
+        ...(hosting ? { hosting: true } : {}),
       })
     },
-    onSuccess: async () => {
+    onSuccess: async (result, hosting) => {
+      const hostingState = "hostingState" in result ? result.hostingState : null
+      if (hosting && hostingState === "ready") {
+        setHostingMessage(null)
+        setHostedProjectId(
+          "vercelProjectId" in result ? result.vercelProjectId ?? null : null
+        )
+        await queryClient.invalidateQueries({
+          queryKey: organizationProjectsQueryKey(organizationSlug),
+        })
+        return
+      }
+      if (hosting) {
+        setHostedProjectId(null)
+        setHostingMessage(
+          hostingState === "needs_reconciliation"
+            ? "Hosting needs reconciliation. No Vercel project was attached. Contact support before retrying."
+            : "The project was imported, but hosting is not ready. Retry hosting from this import flow."
+        )
+        await queryClient.invalidateQueries({
+          queryKey: organizationProjectsQueryKey(organizationSlug),
+        })
+        return
+      }
+      setHostingMessage(null)
+      setHostedProjectId(null)
       await queryClient.invalidateQueries({
         queryKey: organizationProjectsQueryKey(organizationSlug),
       })
@@ -153,6 +141,8 @@ export function GitHubRepositoryBrowser({
             selectedRepository={selection?.repository ?? null}
             onSelectRepository={(repository) => {
               importProject.reset()
+              setHostingMessage(null)
+              setHostedProjectId(null)
               setSelection({ repository, page })
             }}
             settingsPath={settingsPath}
@@ -167,10 +157,14 @@ export function GitHubRepositoryBrowser({
           importProject.reset()
           void configuration.refetch()
         }}
-        onImport={() => importProject.mutate()}
+        onImport={(hosting) => importProject.mutate(hosting)}
         importPending={importProject.isPending}
-        importError={importProject.error?.message ?? null}
+        importError={hostingMessage ?? importProject.error?.message ?? null}
+        hostingConfigured={hostingConfigured}
       />
+      {hostedProjectId ? (
+        <HostedProjectReady projectId={hostedProjectId} />
+      ) : null}
     </div>
   )
 }
