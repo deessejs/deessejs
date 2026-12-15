@@ -1,29 +1,18 @@
 import { API_BASE_PATH } from "@workspace/api/base-path"
-import { PublishedDesignSystemEntryV1 } from "@workspace/contracts/v1"
+import { GIT_DESIGN_SYSTEM_ENTRIES, type GitDesignSystemEntry } from "@workspace/content/registry"
 import { apiBaseUrl } from "./preview-urls"
 
-export async function getPublishedDesignSystemItems() {
-  const response = await fetch(
-    new URL(`${API_BASE_PATH}/r/design-system.json`, apiBaseUrl),
-    { cache: "no-store" }
-  )
-  if (!response.ok)
-    throw new Error(
-      `Could not load the published design-system catalogue (${response.status}).`
-    )
-  const payload: unknown = await response.json()
-  if (
-    typeof payload !== "object" ||
-    payload === null ||
-    !("items" in payload) ||
-    !Array.isArray(payload.items)
-  ) {
-    throw new Error(
-      "The published design-system catalogue response is invalid."
-    )
-  }
-  return payload.items.map((value) => {
-    const entry = PublishedDesignSystemEntryV1.parse(value)
+export type PublishedDesignSystemItem = Omit<GitDesignSystemEntry, "registryItem"> & {
+  title: string
+  description: string
+  files: GitDesignSystemEntry["registryItem"]["files"]
+  categories: string[]
+  previewImageUrl: string | null
+  installable: boolean
+}
+
+export async function getPublishedDesignSystemItems(): Promise<PublishedDesignSystemItem[]> {
+  return GIT_DESIGN_SYSTEM_ENTRIES.map((entry) => {
     return {
       ...entry.registryItem,
       ...entry,
@@ -32,7 +21,7 @@ export async function getPublishedDesignSystemItems() {
       title: entry.metadata.title,
       description: entry.metadata.description,
       categories: [entry.metadata.category, ...entry.metadata.tags],
-      previewImageUrl: entry.previewPath ? new URL(entry.previewPath, apiBaseUrl).toString() : null,
+      previewImageUrl: null,
       installable: entry.registryItem.files.length > 0,
     }
   })
@@ -43,7 +32,44 @@ export async function getPublishedDesignSystemItem(
   slug: string
 ) {
   const items = await getPublishedDesignSystemItems()
-  return items.find((item) => item.name === slug && item.kind === kind)
+  const item = items.find((candidate) => candidate.name === slug && candidate.kind === kind)
+  if (item) return item
+
+  // Keep old published item URLs reachable while the public published-history
+  // export is unavailable. This reads only the existing public item endpoint.
+  const path = kind === "component" ? "components" : "sections"
+  const response = await fetch(new URL(`${API_BASE_PATH}/r/${path}/${slug}.json`, apiBaseUrl), {
+    cache: "no-store",
+  })
+  if (!response.ok) return undefined
+  const registryItem = await response.json()
+  if (typeof registryItem !== "object" || registryItem === null || !("files" in registryItem))
+    return undefined
+  const categories = "categories" in registryItem && Array.isArray(registryItem.categories)
+    ? registryItem.categories.filter((value: unknown): value is string => typeof value === "string")
+    : []
+  const category = categories[0] ?? "other"
+  return {
+    ...registryItem,
+    kind,
+    slug,
+    name: slug,
+    type: kind === "component" ? "registry:ui" as const : "registry:block" as const,
+    version: 0,
+    metadata: {
+      title: "title" in registryItem && typeof registryItem.title === "string" ? registryItem.title : slug,
+      description: "description" in registryItem && typeof registryItem.description === "string" ? registryItem.description : "",
+      category,
+      tags: categories.slice(1),
+      sortOrder: 0,
+    },
+    categories,
+    files: registryItem.files,
+    previewPath: null,
+    previewImageUrl: null,
+    installable: true,
+    contentDigest: "",
+  }
 }
 
 export function getDesignSystemCategory(item: { categories: string[] }) {
@@ -61,6 +87,9 @@ export function registryItemUrl(item: {
   version: number
 }) {
   const path = item.kind === "component" ? "components" : "sections"
+  if (item.version === 0) {
+    return new URL(`${API_BASE_PATH}/r/${path}/${item.name}.json`, apiBaseUrl).toString()
+  }
   return new URL(
     `${API_BASE_PATH}/r/versions/${path}/${item.name}/${item.version}.json`,
     apiBaseUrl

@@ -14,22 +14,26 @@ type Args = {
    */
   source: string
   target: string
+  type?: "registry:ui" | "registry:block"
+  path?: string
   dependencies?: string[]
   registryDependencies?: string[]
+  categories?: string[]
 }
 
-export type RegistryCatalogueItem = {
+export type RegistryCatalogueItem<T extends "registry:ui" | "registry:block" = "registry:ui" | "registry:block"> = {
   $schema: "https://ui.shadcn.com/schema/registry-item.json"
   name: string
-  type: "registry:ui"
+  type: T
   title: string
   description: string
   dependencies: string[]
   registryDependencies: string[]
+  categories?: string[]
   files: {
     path: string
     content: string
-    type: "registry:ui"
+    type: T
     target: string
   }[]
 }
@@ -46,22 +50,39 @@ export type RegistryCatalogueItem = {
  * Multi-file `registry:block` items will get a sibling helper
  * in V2.
  */
-export function registryItem(args: Args): RegistryCatalogueItem {
+function buildRegistryItem<T extends "registry:ui" | "registry:block">(
+  args: Omit<Args, "type"> & { type: T },
+): RegistryCatalogueItem<T> {
   return {
     $schema: "https://ui.shadcn.com/schema/registry-item.json",
     name: args.name,
-    type: "registry:ui" as const,
+    type: args.type,
     title: args.title,
     description: args.description,
     dependencies: args.dependencies ?? [],
     registryDependencies: args.registryDependencies ?? [],
+    ...(args.categories ? { categories: args.categories } : {}),
     files: [
       {
-        path: `components/marketing/${args.name}.tsx`,
+        path: args.path ?? `components/marketing/${args.name}.tsx`,
         content: rewriteImports(args.source),
-        type: "registry:ui" as const,
+        type: args.type,
         target: args.target,
       },
     ],
   }
+}
+
+export function registryItem(args: Omit<Args, "type">): RegistryCatalogueItem<"registry:ui"> {
+  return buildRegistryItem({ ...args, type: "registry:ui" })
+}
+
+export function registryBlock(
+  args: Omit<Args, "type">,
+): RegistryCatalogueItem<"registry:block"> {
+  return buildRegistryItem({
+    ...args,
+    type: "registry:block",
+    path: `components/sections/${args.name}.tsx`,
+  })
 }
