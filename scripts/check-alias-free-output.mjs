@@ -67,14 +67,17 @@ function packedManifest(tarball) {
 // never fetches a registry copy in their place. Wildcard exports cannot be listed
 // statically, so they fail the check instead of being skipped.
 export function installAndImportTarball(workspace, tarballs) {
-  const [tarball] = tarballs
   const manifest = readManifest(workspace)
   const wildcards = Object.keys(manifest.exports ?? {}).filter((key) => key.includes("*"))
   if (wildcards.length > 0) {
     throw new Error(`${workspace}: wildcard exports need an explicit consumer entry: ${wildcards.join(", ")}`)
   }
+  // A consumer declares the peers of every package it installs, not only of the
+  // workspace under test. Without the closure's peers, npm resolves a required
+  // peer such as postgres for the Drizzle adapter on its own, outside its range.
+  const peers = Object.assign({}, ...tarballs.map((item) => packedManifest(item).peerDependencies ?? {}))
   const consumer = mkdtempSync(join(tmpdir(), "packed-consumer-"))
-  writeFileSync(join(consumer, "package.json"), JSON.stringify(packedConsumerManifest(packedManifest(tarball))))
+  writeFileSync(join(consumer, "package.json"), JSON.stringify(packedConsumerManifest({ peerDependencies: peers })))
   execFileSync("npm", ["install", "--no-audit", "--no-fund", "--ignore-scripts", ...tarballs], {
     cwd: consumer,
     stdio: "inherit",
