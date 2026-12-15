@@ -3,7 +3,6 @@
 import { useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { client } from "@/lib/client"
 import { Button } from "@workspace/ui/components/button"
 import { Textarea } from "@workspace/ui/components/textarea"
 
@@ -17,10 +16,18 @@ type BlockSubmission = {
   sourceCommit: string
 }
 
+export type BlockSubmissionDecision = {
+  publicationId: string
+  approve: boolean
+  reason: string
+}
+
 export function AdminBlockSubmissionReview({
   submissions,
+  onDecide,
 }: {
   submissions: BlockSubmission[]
+  onDecide: (decision: BlockSubmissionDecision) => Promise<void>
 }) {
   const router = useRouter()
   const [reason, setReason] = useState("")
@@ -29,17 +36,7 @@ export function AdminBlockSubmissionReview({
   async function decide(id: string, approve: boolean) {
     setError("")
     try {
-      if (approve) {
-        await client.rpc.admin.templates.blockPublications.approve({
-          publicationId: id,
-          reason: reason || null,
-        })
-      } else {
-        await client.rpc.admin.templates.blockPublications.reject({
-          publicationId: id,
-          reason,
-        })
-      }
+      await onDecide({ publicationId: id, approve, reason })
       router.refresh()
     } catch {
       setError("Review decision failed. Refresh and retry.")

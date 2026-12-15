@@ -1,14 +1,14 @@
 import Link from "next/link"
 import { DesignSystemCatalogue } from "@/components/admin/design-system/catalogue"
-import { orpc } from "@/lib/orpc"
+import type { ComponentProps } from "react"
 
-export async function RegistryList({
+export function DesignSystemRegistryView({
   kind,
+  items,
 }: {
   kind: "component" | "section"
+  items: ComponentProps<typeof DesignSystemCatalogue>["items"]
 }) {
-  const { items } = await orpc.admin.designSystem.list()
-  const filtered = items.filter((item) => item.kind === kind)
   const title = kind === "component" ? "Components" : "Sections"
   const base = `/admin/design-system/${kind === "component" ? "components" : "sections"}`
   return (
@@ -31,7 +31,7 @@ export async function RegistryList({
           New {kind}
         </Link>
       </header>
-      <DesignSystemCatalogue items={filtered} kind={kind} />
+      <DesignSystemCatalogue items={items} kind={kind} />
     </div>
   )
 }

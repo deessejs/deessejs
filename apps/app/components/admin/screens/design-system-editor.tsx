@@ -1,8 +1,8 @@
 "use client"
 
-import {
+import type {
   useDesignSystemEditor,
-  type DesignSystemEditorData,
+  DesignSystemEditorData,
 } from "@/hooks/design-system/use-design-system-editor"
 import {
   MetadataFields,
@@ -102,13 +102,12 @@ function VisualPreviews({
 }
 
 export function DesignSystemEditor({
+  editor,
   initial,
-  kind,
 }: {
+  editor: EditorState
   initial?: DesignSystemEditorData
-  kind?: "component" | "section"
 }) {
-  const editor = useDesignSystemEditor(initial, kind)
   if (!editor.value) return null
   const title = editor.value.metadata.title
   const source = editor.files[editor.activeFile]?.content ?? ""

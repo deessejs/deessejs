@@ -1,8 +1,6 @@
 "use client"
 
-import { client } from "@/lib/client"
 import { useState } from "react"
-import { ORPCError } from "@orpc/client"
 import { OfficialBlockDialogHeader } from "@/components/admin/blocks/official-block-dialog-header"
 import { OfficialBlockDialogActions } from "@/components/admin/blocks/official-block-dialog-actions"
 import { Dialog, DialogContent } from "@workspace/ui/components/dialog"
@@ -11,15 +9,21 @@ import { OfficialBlockField as Field } from "@/components/admin/blocks/official-
 import { Textarea } from "@workspace/ui/components/textarea"
 import { useForm } from "@tanstack/react-form"
 
-import { defaults, schema } from "@/components/admin/blocks/official-block-form"
+import {
+  defaults,
+  schema,
+  type FormValues,
+} from "@/components/admin/blocks/official-block-form"
 
 export function CreateOfficialBlockDialog({
   open,
   onOpenChange,
+  onCreate,
   onCreated,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
+  onCreate: (input: FormValues) => Promise<void>
   onCreated: () => void
 }) {
   const [failure, setFailure] = useState<string | null>(null)
@@ -29,14 +33,14 @@ export function CreateOfficialBlockDialog({
     onSubmit: async ({ value }) => {
       setFailure(null)
       try {
-        await client.rpc.admin.blocks.createOfficial(value)
+        await onCreate(value)
         form.reset()
         onOpenChange(false)
         onCreated()
       } catch (error) {
         setFailure(
-          error instanceof ORPCError && error.code === "CONFLICT"
-            ? "An official block with this slug already exists."
+          error instanceof Error
+            ? error.message
             : "The official block could not be published. Check its GitHub source and descriptor, then try again."
         )
       }

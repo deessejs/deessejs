@@ -1,15 +1,18 @@
 "use client"
 
-import {
+import type {
   useManagedDatabasesFlag,
   useUpdateManagedDatabasesFlag,
 } from "@/hooks/admin/use-feature-flag"
 import { Button } from "@workspace/ui/components/button"
 
-export function ManagedDatabasesFlagControl() {
-  const flag = useManagedDatabasesFlag()
-  const update = useUpdateManagedDatabasesFlag()
-
+export function ManagedDatabasesFlagControl({
+  flag,
+  update,
+}: {
+  flag: ReturnType<typeof useManagedDatabasesFlag>
+  update: ReturnType<typeof useUpdateManagedDatabasesFlag>
+}) {
   return (
     <>
       {flag.isPending ? <p>Loading current state…</p> : null}

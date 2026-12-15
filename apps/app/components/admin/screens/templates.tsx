@@ -1,10 +1,12 @@
-import { orpc } from "@/lib/orpc"
-import { AdminTemplateCreateButton } from "@/components/admin/screens/admin-template-editor.tsx"
-import { AdminTemplatesCatalog } from "@/components/admin/screens/admin-templates-catalog.tsx"
+import type { ReactNode } from "react"
 
-export default async function TemplatesScreen() {
-  const result = await orpc.admin.templates.list()
-
+export function AdminTemplatesScreen({
+  createButton,
+  catalog,
+}: {
+  createButton: ReactNode
+  catalog: ReactNode
+}) {
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <header className="flex flex-wrap items-start justify-between gap-4">
@@ -14,14 +16,14 @@ export default async function TemplatesScreen() {
             Manage the official catalog and its GitHub repository snapshots.
           </p>
         </div>
-        <AdminTemplateCreateButton label="Add template" />
+        {createButton}
       </header>
 
       <section aria-labelledby="admin-template-catalog-heading">
         <h2 id="admin-template-catalog-heading" className="sr-only">
           Official template catalog
         </h2>
-        <AdminTemplatesCatalog templates={result.templates} />
+        {catalog}
       </section>
     </div>
   )

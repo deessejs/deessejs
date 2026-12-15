@@ -8,13 +8,21 @@ import {
 } from "@workspace/ui/components/input-group"
 import { SearchIcon } from "lucide-react"
 import { AdminTemplateCreateButton } from "@/components/admin/screens/admin-template-editor.tsx"
-import { AdminTemplatesTable } from "@/components/admin/screens/admin-templates-table.tsx"
+import {
+  AdminTemplatesTable,
+  type AdminTemplateDeleteInput,
+} from "@/components/admin/screens/admin-templates-table.tsx"
+import type { SaveAdminTemplate } from "@/components/admin/screens/create-template-dialog.tsx"
 import type { AdminTemplate } from "@/components/admin/templates/admin-template-types"
 
 export function AdminTemplatesCatalog({
   templates,
+  onSave,
+  onDelete,
 }: {
   templates: AdminTemplate[]
+  onSave: SaveAdminTemplate
+  onDelete: (input: AdminTemplateDeleteInput) => Promise<void>
 }) {
   const [query, setQuery] = useState("")
   const needle = query.trim().toLocaleLowerCase()
@@ -57,14 +65,21 @@ export function AdminTemplatesCatalog({
             Add a public GitHub repository to start building the official
             template catalog.
           </p>
-          <AdminTemplateCreateButton label="Add your first template" />
+          <AdminTemplateCreateButton
+            label="Add your first template"
+            onSave={onSave}
+          />
         </section>
       ) : filtered.length === 0 ? (
         <p className="rounded-lg border px-6 py-12 text-center text-sm text-muted-foreground">
           No templates match your search.
         </p>
       ) : (
-        <AdminTemplatesTable templates={filtered} />
+        <AdminTemplatesTable
+          templates={filtered}
+          onSave={onSave}
+          onDelete={onDelete}
+        />
       )}
     </div>
   )

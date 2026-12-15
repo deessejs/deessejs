@@ -17,14 +17,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@workspace/ui/components/select"
-import {
-  INQUIRY_STATUSES,
-  type InquiryStatus,
-  type ProjectInquiry,
+import type {
+  InquiryStatus,
+  ProjectInquiry,
   useProjectInquiry,
 } from "@/hooks/admin/use-project-inquiries"
 import {
   formatInquiryDate,
+  INQUIRY_STATUSES,
   projectTypeLabels,
   statusLabels,
 } from "@/components/admin/project-inquiries/admin-project-inquiry-labels"
@@ -35,19 +35,19 @@ import {
 
 export function AdminProjectInquiryDetailDialog({
   id,
+  query,
   onOpenChange,
   onStatusChange,
   isUpdating,
   updateFailed,
 }: {
   id: string | undefined
+  query: ReturnType<typeof useProjectInquiry>
   onOpenChange: (open: boolean) => void
   onStatusChange: (id: string, status: InquiryStatus) => Promise<void>
   isUpdating: boolean
   updateFailed: boolean
 }) {
-  const query = useProjectInquiry(id)
-
   return (
     <Dialog open={id !== undefined} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">

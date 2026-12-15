@@ -1,14 +1,14 @@
 "use client"
 
-import { useState } from "react"
 import Link from "next/link"
 import { Button } from "@workspace/ui/components/button"
 import { ChevronRight } from "lucide-react"
 
-import { useAuthClient } from "@/hooks/auth/auth-client-provider"
+import type { useUserMenu } from "@/hooks/auth/use-user-menu"
 import {
   getAvatarUrl,
   getInitials,
+  resolveAppPath,
 } from "@/components/headers/user-menu-helpers"
 import { UserMenuAuthenticated } from "@/components/headers/user-menu-authenticated"
 
@@ -31,12 +31,8 @@ import { UserMenuAuthenticated } from "@/components/headers/user-menu-authentica
  * disable directive below restores the top-level call.
  */
 
-function appUrl(path: string, baseUrl: string): string {
-  return new URL(path, baseUrl).toString()
-}
-
 /**
- * `baseUrl` is resolved server-side by `<UserMenuServer>`
+ * `baseUrl` is resolved server-side by the root layout
  * (a Server Component) because `withRelatedProject` reads
  * `process.env.VERCEL_RELATED_PROJECTS`, which Vercel only injects
  * at runtime on the server — not in the browser bundle. Passing the
@@ -46,14 +42,20 @@ function appUrl(path: string, baseUrl: string): string {
 export function UserMenu({
   variant,
   baseUrl,
+  view,
 }: {
   variant: "desktop" | "mobile"
   baseUrl: string
+  view: ReturnType<typeof useUserMenu>
 }) {
-  const authClient = useAuthClient()
-  const { data: session, isPending } = authClient.useSession()
-  const [logoutDialogOpen, setLogoutDialogOpen] = useState(false)
-  const [loggingOut, setLoggingOut] = useState(false)
+  const {
+    session,
+    isPending,
+    logoutDialogOpen,
+    setLogoutDialogOpen,
+    loggingOut,
+    handleLogout,
+  } = view
 
   if (isPending) {
     return variant === "desktop" ? (
@@ -74,8 +76,8 @@ export function UserMenu({
   }
 
   if (!session) {
-    const loginHref = appUrl("/login", baseUrl)
-    const signupHref = appUrl("/signup", baseUrl)
+    const loginHref = resolveAppPath("/login", baseUrl)
+    const signupHref = resolveAppPath("/signup", baseUrl)
     if (variant === "desktop") {
       return (
         <div
@@ -116,23 +118,7 @@ export function UserMenu({
   const user = session.user
   const avatarUrl = getAvatarUrl(user.email, user.image)
   const initials = getInitials(user.name)
-  const dashboardHref = appUrl("/home", baseUrl)
-
-  async function handleLogout() {
-    setLoggingOut(true)
-    setLogoutDialogOpen(false)
-    await authClient.signOut({
-      fetchOptions: {
-        onSuccess: () => {
-          // window.location.href (full reload) instead of
-          // router.push — the React signal must be cleared
-          // and the next paint must show the anonymous
-          // CTA set.
-          window.location.href = appUrl("/login", baseUrl)
-        },
-      },
-    })
-  }
+  const dashboardHref = resolveAppPath("/home", baseUrl)
 
   return (
     <UserMenuAuthenticated
@@ -145,7 +131,7 @@ export function UserMenu({
       logoutDialogOpen={logoutDialogOpen}
       setLogoutDialogOpen={setLogoutDialogOpen}
       loggingOut={loggingOut}
-      handleLogout={() => void handleLogout()}
+      handleLogout={handleLogout}
     />
   )
 }

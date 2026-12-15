@@ -11,8 +11,6 @@ import {
 import {
   INQUIRY_PROJECT_TYPES,
   INQUIRY_STATUSES,
-} from "@/hooks/admin/use-project-inquiries"
-import {
   projectTypeLabels,
   statusLabels,
 } from "@/components/admin/project-inquiries/admin-project-inquiry-labels"

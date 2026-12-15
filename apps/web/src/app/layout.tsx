@@ -6,7 +6,10 @@ import { APP_CONFIG } from "@/lib/app-config"
 import { AppProviders } from "@/components/providers"
 import { AppFooter } from "@/components/footers/app-footer"
 import { NewsletterSignup } from "@/components/footers/newsletter-signup"
-import { SiteHeaderServer } from "@/components/headers/site-header-server.tsx"
+import { SiteHeader } from "@/components/headers/site-header"
+import { AuthClientProvider } from "@/hooks/auth/auth-client-provider"
+import { appUrl, apiBaseUrl } from "@/lib/preview-urls"
+import { UserMenuClient } from "./client"
 import { subscribeToProductNewsletter } from "./actions"
 import { GlobalSearchDialog } from "@/components/search/global-search-dialog"
 import { GlobalSearchShortcut } from "@/components/search/global-search-shortcut"
@@ -106,7 +109,16 @@ export default function RootLayout({
         <MotionConfig reducedMotion="user">
           <AppProviders>
             <div className="flex min-h-screen flex-col">
-              <SiteHeaderServer />
+              <AuthClientProvider apiBaseUrl={apiBaseUrl}>
+                <SiteHeader
+                  rightSlot={
+                    <UserMenuClient variant="desktop" baseUrl={appUrl} />
+                  }
+                  mobileMenuSlot={
+                    <UserMenuClient variant="mobile" baseUrl={appUrl} />
+                  }
+                />
+              </AuthClientProvider>
               <main className="flex-1">
                 <GlobalLayout>{children}</GlobalLayout>
               </main>

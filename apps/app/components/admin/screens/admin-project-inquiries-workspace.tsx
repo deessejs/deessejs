@@ -1,44 +1,29 @@
 "use client"
 
-import { useState } from "react"
-import {
-  useProjectInquiries,
-  useUpdateProjectInquiryStatus,
-  type InquiryProjectType,
-  type InquiryStatus,
-} from "@/hooks/admin/use-project-inquiries"
+import type { useProjectInquiriesWorkspace } from "@/hooks/admin/use-project-inquiries-workspace"
 import { AdminProjectInquiryDetailDialog } from "@/components/admin/screens/admin-project-inquiry-detail-dialog.tsx"
 import { AdminProjectInquiryFilters } from "@/components/admin/screens/admin-project-inquiry-filters.tsx"
 import { AdminProjectInquiryResults } from "@/components/admin/project-inquiries/admin-project-inquiry-results"
 
-export function AdminProjectInquiriesWorkspace() {
-  const [status, setStatus] = useState<InquiryStatus | "all">("all")
-  const [projectType, setProjectType] = useState<InquiryProjectType | "all">(
-    "all"
-  )
-  const [offset, setOffset] = useState(0)
-  const [selectedId, setSelectedId] = useState<string>()
-  const query = useProjectInquiries(status, projectType, offset)
-  const updateStatus = useUpdateProjectInquiryStatus()
-
-  async function changeStatus(id: string, nextStatus: InquiryStatus) {
-    try {
-      await updateStatus.mutateAsync({ id, status: nextStatus })
-    } catch {
-      // The mutation error is rendered in the detail dialog.
-    }
-  }
-
-  function changeInquiryStatus(value: InquiryStatus | "all") {
-    setStatus(value)
-    setOffset(0)
-  }
-
-  function changeProjectType(value: InquiryProjectType | "all") {
-    setProjectType(value)
-    setOffset(0)
-  }
-
+export function AdminProjectInquiriesWorkspace({
+  view,
+}: {
+  view: ReturnType<typeof useProjectInquiriesWorkspace>
+}) {
+  const {
+    status,
+    projectType,
+    offset,
+    selectedId,
+    query,
+    detail,
+    updateStatus,
+    changeStatus,
+    changeInquiryStatus,
+    changeProjectType,
+    setOffset,
+    setSelectedId,
+  } = view
   return (
     <>
       <section aria-labelledby="project-inquiry-filters-heading">
@@ -65,6 +50,7 @@ export function AdminProjectInquiriesWorkspace() {
       </section>
       <AdminProjectInquiryDetailDialog
         id={selectedId}
+        query={detail}
         onOpenChange={(open) => !open && setSelectedId(undefined)}
         onStatusChange={changeStatus}
         isUpdating={updateStatus.isPending}

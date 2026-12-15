@@ -16,26 +16,34 @@ import {
   TemplateFormFields,
   templateFormSchema,
 } from "@/components/admin/templates/template-form-fields"
-import type { EditableTemplate } from "@/components/admin/templates/template-form-fields"
+import type {
+  EditableTemplate,
+  TemplateFormValues,
+} from "@/components/admin/templates/template-form-fields"
 
 import {
   getDefaultValues,
-  getFailureMessage,
   changeTemplateField,
   closeTemplateDialog,
   getSubmitLabel,
   getFieldError,
 } from "@/app/(protected)/admin/[[...adminPath]]/screens/create-template-dialog-helpers"
-import { saveTemplate } from "@/app/(protected)/admin/[[...adminPath]]/screens/save-template-action"
+
+export type SaveAdminTemplate = (
+  value: TemplateFormValues,
+  template: EditableTemplate | null
+) => Promise<void>
 
 export function CreateTemplateDialog({
   open,
   onOpenChange,
   template,
+  onSave,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   template: EditableTemplate | null
+  onSave: SaveAdminTemplate
 }) {
   const router = useRouter()
   const [failure, setFailure] = useState<string | null>(null)
@@ -45,12 +53,16 @@ export function CreateTemplateDialog({
     onSubmit: async ({ value }) => {
       setFailure(null)
       try {
-        await saveTemplate(value, template)
+        await onSave(value, template)
         form.reset()
         onOpenChange(false)
         router.refresh()
       } catch (error) {
-        setFailure(getFailureMessage(error, Boolean(template)))
+        setFailure(
+          error instanceof Error
+            ? error.message
+            : "The template could not be saved. Try again."
+        )
       }
     },
   })

@@ -1,4 +1,4 @@
-import { ManagedDatabasesPilot } from "@/components/organizations/projects/managed-database/managed-databases-pilot.tsx"
+import { ManagedDatabasesPilotClient } from "./client"
 
 export default async function Page({
   params,
@@ -17,7 +17,7 @@ export default async function Page({
           resources.
         </p>
       </header>
-      <ManagedDatabasesPilot projectId={projectId} />
+      <ManagedDatabasesPilotClient projectId={projectId} />
     </div>
   )
 }

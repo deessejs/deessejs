@@ -1,5 +1,5 @@
-import { orpc } from "@/lib/orpc"
-import { AdminTemplatePublicationReviewActions } from "@/components/admin/screens/admin-template-publication-review-actions.tsx"
+import type { ReactNode } from "react"
+import type { TemplatePublicationSubmission } from "@/components/admin/templates/admin-template-publication-types"
 import { Badge } from "@workspace/ui/components/badge"
 import Link from "next/link"
 import { ExternalLinkIcon } from "lucide-react"
@@ -10,10 +10,13 @@ const submittedAtFormatter = new Intl.DateTimeFormat("en-US", {
   timeZone: "UTC",
 })
 
-export default async function TemplateSubmissionsScreen() {
-  const result = await orpc.admin.templates.publications.list()
-  const { submissions } = result
-
+export function AdminTemplateSubmissionsScreen({
+  submissions,
+  renderReview,
+}: {
+  submissions: TemplatePublicationSubmission[]
+  renderReview: (submission: TemplatePublicationSubmission) => ReactNode
+}) {
   return (
     <div className="flex w-full flex-col gap-6">
       <header className="flex flex-col gap-2">
@@ -99,11 +102,7 @@ export default async function TemplateSubmissionsScreen() {
                         new Date(submission.submittedAt)
                       )}
                     </td>
-                    <td className="px-4 py-3">
-                      <AdminTemplatePublicationReviewActions
-                        submission={submission}
-                      />
-                    </td>
+                    <td className="px-4 py-3">{renderReview(submission)}</td>
                   </tr>
                 ))}
               </tbody>

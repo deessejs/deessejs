@@ -1,8 +1,7 @@
 "use client"
 
-import { useState } from "react"
 import { Button } from "@workspace/ui/components/button"
-import { usePlaybookSignups } from "@/hooks/admin/use-playbook-signups"
+import type { usePlaybookSignups } from "@/hooks/admin/use-playbook-signups"
 
 const dateFormatter = new Intl.DateTimeFormat("en-US", {
   dateStyle: "medium",
@@ -22,10 +21,15 @@ function consentLabel(consent: boolean | null) {
   return consent ? "Yes" : "No"
 }
 
-export function PlaybookSignupsScreen() {
-  const [offset, setOffset] = useState(0)
-  const signups = usePlaybookSignups(offset)
-
+export function PlaybookSignupsScreen({
+  signups,
+  offset,
+  onOffsetChange,
+}: {
+  signups: ReturnType<typeof usePlaybookSignups>
+  offset: number
+  onOffsetChange: (offset: number) => void
+}) {
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <header className="flex flex-col gap-2">
@@ -127,7 +131,7 @@ export function PlaybookSignupsScreen() {
         <Button
           variant="outline"
           disabled={offset === 0 || signups.isPending}
-          onClick={() => setOffset(Math.max(0, offset - 25))}
+          onClick={() => onOffsetChange(Math.max(0, offset - 25))}
         >
           Previous
         </Button>
@@ -139,7 +143,7 @@ export function PlaybookSignupsScreen() {
               signups.data?.nextOffset !== null &&
               signups.data?.nextOffset !== undefined
             ) {
-              setOffset(signups.data.nextOffset)
+              onOffsetChange(signups.data.nextOffset)
             }
           }}
         >

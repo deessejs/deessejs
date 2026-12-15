@@ -1,4 +1,4 @@
-import { ManagedDatabasesFlagControl } from "@/components/admin/screens/managed-databases-flag-control.tsx"
+import type { ReactNode } from "react"
 import {
   Card,
   CardContent,
@@ -7,7 +7,7 @@ import {
   CardTitle,
 } from "@workspace/ui/components/card"
 
-export default async function FeatureFlagsScreen() {
+export function AdminFeatureFlagsScreen({ control }: { control: ReactNode }) {
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
       <header className="flex flex-col gap-2">
@@ -29,7 +29,7 @@ export default async function FeatureFlagsScreen() {
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col items-start gap-4">
-            <ManagedDatabasesFlagControl />
+            {control}
           </CardContent>
         </Card>
       </section>

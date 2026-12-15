@@ -1,6 +1,8 @@
-import { ORPCError } from "@orpc/client"
 import { CATEGORY_SLUGS } from "@workspace/core/templates/labels"
-import type { EditableTemplate, TemplateFormValues } from "@/components/admin/templates/template-form-fields"
+import type {
+  EditableTemplate,
+  TemplateFormValues,
+} from "@/components/admin/templates/template-form-fields"
 import { switchTemplateSource } from "@/lib/template-source-form"
 
 const defaults: TemplateFormValues = {
@@ -14,15 +16,6 @@ const defaults: TemplateFormValues = {
   licenseFallback: "",
   access: "free",
   imageName: "none",
-}
-
-const FAILURE_MESSAGE =
-  "The template could not be added. Check the details and try again."
-const REFUSALS: Record<string, string> = {
-  TEMPLATE_SLUG_CONFLICT: "A template with this slug already exists.",
-  TEMPLATE_GITHUB_SOURCE_INVALID: "Enter a URL for a public GitHub repository.",
-  TEMPLATE_GITHUB_FETCH_FAILED:
-    "GitHub data could not be fetched. Check the URL and try again.",
 }
 
 export function getDefaultValues(template: EditableTemplate | null) {
@@ -41,16 +34,6 @@ export function getDefaultValues(template: EditableTemplate | null) {
     access: template.access,
     imageName: template.imageName ?? "none",
   }
-}
-
-
-export function getFailureMessage(error: unknown, isEditing: boolean) {
-  const fallbackMessage = isEditing
-    ? "The template could not be updated. Refresh and try again."
-    : FAILURE_MESSAGE
-  return error instanceof ORPCError
-    ? (REFUSALS[error.code] ?? fallbackMessage)
-    : fallbackMessage
 }
 
 export function changeTemplateField(

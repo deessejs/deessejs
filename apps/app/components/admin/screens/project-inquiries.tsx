@@ -1,6 +1,10 @@
-import { AdminProjectInquiriesWorkspace } from "@/components/admin/screens/admin-project-inquiries-workspace.tsx"
+import type { ReactNode } from "react"
 
-export default async function ProjectInquiriesScreen() {
+export function AdminProjectInquiriesScreen({
+  workspace,
+}: {
+  workspace: ReactNode
+}) {
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <header className="flex flex-col gap-2">
@@ -14,7 +18,7 @@ export default async function ProjectInquiriesScreen() {
         <h2 id="project-inquiries-heading" className="sr-only">
           Inquiry filters and inbox
         </h2>
-        <AdminProjectInquiriesWorkspace />
+        {workspace}
       </section>
     </div>
   )

@@ -1,6 +1,6 @@
 "use client"
 
-import { useManagedDatabasesPilotPreview } from "@/hooks/admin/use-feature-flag"
+import type { useManagedDatabasesPilotPreview } from "@/hooks/admin/use-feature-flag"
 import {
   Card,
   CardContent,
@@ -9,9 +9,11 @@ import {
   CardTitle,
 } from "@workspace/ui/components/card"
 
-export function ManagedDatabasesPilot({ projectId }: { projectId: string }) {
-  const preview = useManagedDatabasesPilotPreview(projectId)
-
+export function ManagedDatabasesPilot({
+  preview,
+}: {
+  preview: ReturnType<typeof useManagedDatabasesPilotPreview>
+}) {
   if (preview.isPending)
     return <p>Checking project access and pilot eligibility…</p>
   if (preview.isError) {

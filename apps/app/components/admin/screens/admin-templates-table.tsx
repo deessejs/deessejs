@@ -2,9 +2,7 @@
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
-import { ORPCError } from "@orpc/client"
 import { toast } from "sonner"
-import { client } from "@/lib/client"
 import { useTable } from "@tanstack/react-table"
 import { Button } from "@workspace/ui/components/button"
 import {
@@ -19,15 +17,27 @@ import {
   features,
 } from "@/components/admin/templates/admin-template-columns"
 import type { AdminTemplate } from "@/components/admin/templates/admin-template-types"
-import { CreateTemplateDialog } from "@/components/admin/screens/create-template-dialog.tsx"
+import {
+  CreateTemplateDialog,
+  type SaveAdminTemplate,
+} from "@/components/admin/screens/create-template-dialog.tsx"
 import { ConfirmManagedDraftDeletionDialog } from "@/components/templates/confirm-managed-draft-deletion-dialog"
 import type { EditableTemplate } from "@/components/admin/templates/template-form-fields"
 import { isManagedDraftDeletionCandidate } from "@/components/templates/template-deletion-policy"
 
+export type AdminTemplateDeleteInput = {
+  id: string
+  mode: "draft" | "archive"
+}
+
 export function AdminTemplatesTable({
   templates,
+  onSave,
+  onDelete,
 }: {
   templates: AdminTemplate[]
+  onSave: SaveAdminTemplate
+  onDelete: (input: AdminTemplateDeleteInput) => Promise<void>
 }) {
   const [sorting, setSorting] = useState<{ id: string; desc: boolean }[]>([])
   const router = useRouter()
@@ -49,13 +59,7 @@ export function AdminTemplatesTable({
     setDeleteError(null)
     setDeleteSubmitting(true)
     try {
-      if (deleteMode === "draft") {
-        await client.rpc.admin.templates.permanentlyDeleteDraft({
-          id: deleting.id,
-        })
-      } else {
-        await client.rpc.admin.templates.archive({ id: deleting.id })
-      }
+      await onDelete({ id: deleting.id, mode: deleteMode })
       setDeleting(null)
       toast.success(
         deleteMode === "draft"
@@ -65,9 +69,8 @@ export function AdminTemplatesTable({
       router.refresh()
     } catch (cause) {
       setDeleteError(
-        cause instanceof ORPCError &&
-          cause.code === "TEMPLATE_DELETE_UNAVAILABLE"
-          ? "This draft has publication history or stored dependencies, so it cannot be deleted."
+        cause instanceof Error
+          ? cause.message
           : "The draft could not be deleted. Refresh and try again."
       )
     } finally {
@@ -161,6 +164,7 @@ export function AdminTemplatesTable({
         open={editing !== null}
         onOpenChange={(open) => !open && setEditing(null)}
         template={editing}
+        onSave={onSave}
       />
       <ConfirmManagedDraftDeletionDialog
         open={deleting !== null}

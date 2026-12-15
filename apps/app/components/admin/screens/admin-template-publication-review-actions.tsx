@@ -2,8 +2,6 @@
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
-import { ORPCError } from "@orpc/client"
-import { client } from "@/lib/client"
 import { Button } from "@workspace/ui/components/button"
 import { CheckIcon, XIcon } from "lucide-react"
 import { AdminTemplatePublicationReviewDialog } from "@/components/admin/templates/admin-template-publication-review-dialog"
@@ -12,10 +10,18 @@ import type {
   TemplatePublicationSubmission,
 } from "@/components/admin/templates/admin-template-publication-types"
 
+export type TemplatePublicationDecisionInput = {
+  publicationId: string
+  approve: boolean
+  reason: string
+}
+
 export function AdminTemplatePublicationReviewActions({
   submission,
+  onDecide,
 }: {
   submission: TemplatePublicationSubmission
+  onDecide: (input: TemplatePublicationDecisionInput) => Promise<void>
 }) {
   const router = useRouter()
   const [decision, setDecision] = useState<PublicationDecision>("approve")
@@ -36,23 +42,17 @@ export function AdminTemplatePublicationReviewActions({
     setFailure(null)
     setBusy(true)
     try {
-      if (decision === "approve") {
-        await client.rpc.admin.templates.publications.approve({
-          publicationId: submission.id,
-        })
-      } else {
-        await client.rpc.admin.templates.publications.reject({
-          publicationId: submission.id,
-          reason: reason.trim(),
-        })
-      }
+      await onDecide({
+        publicationId: submission.id,
+        approve: decision === "approve",
+        reason: reason.trim(),
+      })
       setOpen(false)
       router.refresh()
     } catch (error) {
       setFailure(
-        error instanceof ORPCError &&
-          error.code === "TEMPLATE_SUBMISSION_NOT_PENDING"
-          ? "Another administrator already reviewed this request. Refresh the queue."
+        error instanceof Error
+          ? error.message
           : "The decision could not be saved. Refresh the queue and try again."
       )
     } finally {

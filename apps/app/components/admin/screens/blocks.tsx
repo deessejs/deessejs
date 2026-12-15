@@ -1,6 +1,5 @@
-import { orpc } from "@/lib/orpc"
+import type { ComponentProps, ReactNode } from "react"
 import { AdminOfficialBlocksCatalog } from "@/components/admin/blocks/admin-official-blocks-catalog"
-import { AdminOfficialBlockCreateButton } from "@/components/admin/screens/admin-official-block-create-button.tsx"
 import { Badge } from "@workspace/ui/components/badge"
 import {
   Card,
@@ -11,10 +10,15 @@ import {
 } from "@workspace/ui/components/card"
 import { BlocksIcon } from "lucide-react"
 
-export default async function BlocksScreen() {
-  const result = await orpc.admin.blocks.listOfficial()
-  const { blocks } = result
-
+export function AdminBlocksScreen({
+  blocks,
+  createButton,
+  emptyCreateButton,
+}: {
+  blocks: ComponentProps<typeof AdminOfficialBlocksCatalog>["blocks"]
+  createButton: ReactNode
+  emptyCreateButton: ReactNode
+}) {
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <header className="flex flex-wrap items-start justify-between gap-4">
@@ -24,7 +28,7 @@ export default async function BlocksScreen() {
             Manage platform-owned capability blocks in the public catalog.
           </p>
         </div>
-        <AdminOfficialBlockCreateButton label="Add official block" />
+        {createButton}
       </header>
 
       <Card>
@@ -60,7 +64,7 @@ export default async function BlocksScreen() {
               Add a public GitHub repository containing a valid
               deesse-block.json descriptor.
             </p>
-            <AdminOfficialBlockCreateButton label="Add the first official block" />
+            {emptyCreateButton}
           </section>
         ) : (
           <AdminOfficialBlocksCatalog blocks={blocks} />

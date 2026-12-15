@@ -1,9 +1,12 @@
-import { orpc } from "@/lib/orpc"
-import { AdminBlockSubmissionReview } from "@/components/admin/screens/admin-block-submission-review.tsx"
+import type { ReactNode } from "react"
 
-export default async function BlockSubmissionsScreen() {
-  const result = await orpc.admin.templates.blockPublications.list()
-
+export function AdminBlockSubmissionsScreen({
+  hasSubmissions,
+  review,
+}: {
+  hasSubmissions: boolean
+  review: ReactNode
+}) {
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-6 p-6">
       <header>
@@ -13,10 +16,10 @@ export default async function BlockSubmissionsScreen() {
         <h2 id="pending-block-submissions-heading" className="sr-only">
           Submissions waiting for review
         </h2>
-        {result.submissions.length === 0 ? (
-          <p>No block submissions are waiting for review.</p>
+        {hasSubmissions ? (
+          review
         ) : (
-          <AdminBlockSubmissionReview submissions={result.submissions} />
+          <p>No block submissions are waiting for review.</p>
         )}
       </section>
     </div>
