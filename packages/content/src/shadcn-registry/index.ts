@@ -1,3 +1,6 @@
 export { CATALOGUE } from "@/shadcn-registry/catalogue.js"
 export { ITEMS } from "@/shadcn-registry/items.js"
+export { EXPERIMENTAL_ITEMS } from "@/shadcn-registry/experimental.js"
+export { GIT_DESIGN_SYSTEM_ENTRIES } from "@/shadcn-registry/published.js"
+export type { GitDesignSystemEntry } from "@/shadcn-registry/published.js"
 export type { RegistryCatalogueItem } from "@/shadcn-registry/item-helper.js"

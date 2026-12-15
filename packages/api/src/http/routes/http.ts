@@ -43,7 +43,7 @@ async function streamImage(
  */
 export const mountHttp = (api: Hono<ApiEnv>, core: CoreClient): void => {
   mountMcpRoutes(api, core)
-  mountRegistryRoutes(api, core)
+  mountRegistryRoutes(api)
   mountBlogRoutes(api)
   mountChangelogRoutes(api)
   // Liveness is cheap and returns 200 unless the process is dead.
@@ -116,10 +116,7 @@ export const mountHttp = (api: Hono<ApiEnv>, core: CoreClient): void => {
     if (failure) return failure
     const avatars = await core.avatars.cleanupAvatars(getAvatarStorage)
     const templateImages = await core.templates.cleanupTemplateImageUploads(getAvatarStorage)
-    const designSystemImages = await core.designSystem.cleanupExpiredDesignSystemPreviewUploads({
-      storage: getAvatarStorage(),
-    })
-    return c.json({ ...avatars, templateImages, designSystemImages })
+    return c.json({ ...avatars, templateImages })
   })
 
   api.get("/internal/managed-releases/cleanup", async (c) => {

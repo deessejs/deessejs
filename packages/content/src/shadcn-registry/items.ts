@@ -15,6 +15,7 @@
 import { badge } from "@/shadcn-registry/items/badge.js"
 import { button } from "@/shadcn-registry/items/button.js"
 import { input } from "@/shadcn-registry/items/input.js"
+import { gtgg } from "@/shadcn-registry/items/gtgg.js"
 import type { RegistryCatalogueItem } from "@/shadcn-registry/item-helper.js"
 
 const blocks: Record<string, RegistryCatalogueItem> = {}
@@ -24,6 +25,7 @@ export const ITEMS = {
     button,
     input,
     badge,
+    gtgg,
   },
   blocks,
 } as const

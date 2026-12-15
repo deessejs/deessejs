@@ -17,7 +17,6 @@ import {
 } from "@/orpc/routes/project-inquiries.js"
 import { managedDatabasesRouter } from "@/orpc/routes/managed/databases.js"
 import { featureFlagsRouter } from "@/orpc/routes/feature-flags.js"
-import { adminDesignSystemRouter } from "@/orpc/routes/admin-design-system.js"
 import { newsletterRouter } from "@/orpc/routes/newsletter.js"
 
 export const appRouter = {
@@ -29,7 +28,6 @@ export const appRouter = {
     blocks: adminBlocksRouter,
     projectInquiries: adminProjectInquiriesRouter,
     playbookSignups: adminPlaybookSignupsRouter,
-    designSystem: adminDesignSystemRouter,
     templates: {
       ...adminTemplatesRouter,
       publications: adminTemplatePublicationsRouter,
