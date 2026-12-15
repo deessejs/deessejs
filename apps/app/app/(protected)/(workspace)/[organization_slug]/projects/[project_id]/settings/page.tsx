@@ -13,6 +13,11 @@ export default async function Page({
     <ProjectGeneralSettings
       repositoryFullName={project.repositoryFullName}
       configurationPath={project.configurationPath}
+      hosting={{
+        hosting: project.hosting,
+        hostingConfigured: project.hostingConfigured,
+        eligible: project.status === "valid",
+      }}
     />
   )
 }

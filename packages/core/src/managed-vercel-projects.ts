@@ -1,6 +1,13 @@
-import { createManagedVercelProjectIntent, recordManagedVercelProject, setManagedVercelProjectState } from "@workspace/database/queries/managed-vercel-projects"
+import { createManagedVercelProjectIntent, findManagedVercelProjectForProject, recordManagedVercelProject, setManagedVercelProjectState } from "@workspace/database/queries/managed-vercel-projects"
 import { serverEnv } from "@workspace/env/server"
 import { createVercelProjectAdapter, VercelProjectError } from "./integrations/vercel/projects.js"
+
+export function readManagedVercelProject(input: {
+  organizationId: string
+  projectId: string
+}) {
+  return findManagedVercelProjectForProject(input)
+}
 
 export type ManagedVercelProvisioningResult =
   | { state: "ready"; vercelTeamId: string; vercelProjectId: string }

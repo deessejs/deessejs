@@ -9,7 +9,7 @@ import { managedDatabaseCapabilities } from "./managed-databases/index.js"
 import { managedReleaseCapabilities } from "./managed-releases/index.js"
 import { avatarCapabilities } from "./avatars/index.js"
 import { githubAppCapabilities } from "./integrations/github-app/index.js"
-import { provisionManagedVercelProject } from "./managed-vercel-projects.js"
+import { provisionManagedVercelProject, readManagedVercelProject } from "./managed-vercel-projects.js"
 
 const coreCapabilities = Object.freeze({
   organization: organizationCapabilities,
@@ -23,7 +23,10 @@ const coreCapabilities = Object.freeze({
   managedReleases: managedReleaseCapabilities,
   avatars: avatarCapabilities,
   githubApp: githubAppCapabilities,
-  managedVercelProjects: Object.freeze({ provisionManagedVercelProject }),
+  managedVercelProjects: Object.freeze({
+    provisionManagedVercelProject,
+    readManagedVercelProject,
+  }),
 })
 
 export const createCoreClient = () =>

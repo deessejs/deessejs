@@ -94,6 +94,29 @@ function hasUsableGitHubConnection(
   )
 }
 
+function isHostingConfigured(): boolean {
+  return Boolean(serverEnv.VERCEL_API_TOKEN && serverEnv.VERCEL_TEAM_ID)
+}
+
+type HostingStatus =
+  | { state: "ready"; vercelProjectId: string }
+  | { state: "needs_reconciliation" }
+  | { state: "provisioning" }
+  | null
+
+function toHostingStatus(
+  row: { state: string; vercelProjectId: string | null } | null
+): HostingStatus {
+  if (!row) return null
+  if (row.vercelProjectId) {
+    return { state: "ready", vercelProjectId: row.vercelProjectId }
+  }
+  if (row.state === "needs_reconciliation") {
+    return { state: "needs_reconciliation" }
+  }
+  return { state: "provisioning" }
+}
+
 export const status = base
   .input(z.object({ slug: z.string() }))
   .errors(deniedErrors)
@@ -127,9 +150,7 @@ export const status = base
         serverEnv.GITHUB_APP_SLUG &&
         serverEnv.GITHUB_APP_TOKEN_ENCRYPTION_KEY
       ),
-      hostingConfigured: Boolean(
-        serverEnv.VERCEL_API_TOKEN && serverEnv.VERCEL_TEAM_ID
-      ),
+      hostingConfigured: isHostingConfigured(),
     }
   })
 
@@ -415,6 +436,11 @@ const getProject = base
     const check = await context.core.githubApp.getLatestGitHubProjectCheck(
       project.id
     )
+    const managedVercelProject =
+      await context.core.managedVercelProjects.readManagedVercelProject({
+        organizationId: organization.id,
+        projectId: project.id,
+      })
 
     return {
       project: {
@@ -429,6 +455,8 @@ const getProject = base
         formatVersion: check?.formatVersion ?? null,
         pathCount: check?.pathCount ?? null,
         aliasCount: check?.aliasCount ?? null,
+        hosting: toHostingStatus(managedVercelProject),
+        hostingConfigured: isHostingConfigured(),
       },
     }
   })
@@ -602,6 +630,81 @@ const importProject = base
     }
   })
 
+const enableProjectHosting = base
+  .input(
+    z.object({ slug: z.string().min(1), projectId: z.string().uuid() })
+  )
+  .errors({
+    ...deniedErrors,
+    PROJECT_NOT_FOUND: {
+      status: 404,
+      message: "This project was not found in this organization.",
+    },
+    PROJECT_MANAGEMENT_REQUIRED: {
+      status: 403,
+      message: "An organization owner or admin is required to enable hosting.",
+    },
+    PROJECT_NOT_ELIGIBLE: {
+      status: 409,
+      message: "Hosting is available once the project configuration is valid.",
+    },
+    HOSTING_NOT_CONFIGURED: {
+      status: 409,
+      message:
+        "Hosting is unavailable until the operator configures managed Vercel access.",
+    },
+    HOSTING_NEEDS_RECONCILIATION: {
+      status: 409,
+      message:
+        "Hosting needs reconciliation. Contact support before retrying.",
+    },
+    HOSTING_UNAVAILABLE: {
+      status: 502,
+      message: "Hosting could not be enabled. Try again.",
+    },
+  })
+  .use(authGuard)
+  .handler(async ({ context, input, errors }) => {
+    const organization = await findOrganizationForMember(
+      context.core,
+      context.user.id,
+      input.slug
+    )
+    if (!organization) throw errors.ORGANIZATION_ACCESS_DENIED()
+    if (!hasManagingRole(organization.role)) {
+      throw errors.PROJECT_MANAGEMENT_REQUIRED()
+    }
+
+    const project = await context.core.githubApp.getGitHubProject({
+      projectId: input.projectId,
+      organizationId: organization.id,
+    })
+    if (!project) throw errors.PROJECT_NOT_FOUND()
+
+    const check = await context.core.githubApp.getLatestGitHubProjectCheck(
+      project.id
+    )
+    if (check?.status !== "valid") throw errors.PROJECT_NOT_ELIGIBLE()
+    if (!isHostingConfigured()) throw errors.HOSTING_NOT_CONFIGURED()
+
+    // Shared managed provisioning: repeated calls reuse the durable intent.
+    const hosting =
+      await context.core.managedVercelProjects.provisionManagedVercelProject({
+        organizationId: organization.id,
+        projectId: project.id,
+      })
+    if (hosting.state === "ready") {
+      return {
+        hostingState: "ready" as const,
+        vercelProjectId: hosting.vercelProjectId,
+      }
+    }
+    if (hosting.state === "needs_reconciliation") {
+      throw errors.HOSTING_NEEDS_RECONCILIATION()
+    }
+    throw errors.HOSTING_UNAVAILABLE()
+  })
+
 export const disconnect = base
   .input(z.object({ slug: z.string() }))
   .errors(deniedErrors)
@@ -634,5 +737,6 @@ export const githubAppRouter = {
     list: listProjects,
     get: getProject,
     updateDisplayName: updateProjectDisplayName,
+    enableHosting: enableProjectHosting,
   },
 }
