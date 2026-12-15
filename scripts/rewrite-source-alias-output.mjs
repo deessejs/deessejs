@@ -7,12 +7,13 @@ const outputExtensions = [".js", ".mjs", ".cjs", ".d.ts", ".d.mts", ".d.cts"]
 
 // Only module specifier positions are rewritten: `from` clauses (import, export
 // and `export type`), side-effect imports, `import()` (including
-// `typeof import()` in types) and vi module helpers. Other quoted strings that
-// happen to start with `@/` are left untouched.
+// `typeof import()` in types), `require()` in CommonJS output, and vi module
+// helpers. Other quoted strings that happen to start with `@/` are left untouched.
 const SPECIFIER_CONTEXTS = [
   String.raw`\bfrom\s*`,
   String.raw`\bimport\s*\(\s*`,
   String.raw`\bimport\s+`,
+  String.raw`\brequire\s*\(\s*`,
   String.raw`\bvi\.(?:mock|doMock|unmock|doUnmock|importActual|importMock)\(\s*`,
 ]
 

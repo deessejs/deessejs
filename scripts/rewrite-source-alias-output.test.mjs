@@ -60,6 +60,13 @@ describe("rewriteSourceAliases", () => {
     )
   })
 
+  it("rewrites a CommonJS require of an alias to a relative path", () => {
+    assert.equal(
+      rewrite('const a = require("@/lib/a.js")'),
+      'const a = require("../lib/a.js")'
+    )
+  })
+
   it("leaves string constants and other strings starting with @/ unchanged", () => {
     const source = [
       'const route = "@/admin"',
