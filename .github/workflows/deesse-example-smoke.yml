@@ -6,6 +6,7 @@ on:
     paths:
       - "apps/deesse/**"
       - "apps/deesse-drizzle-adapter/**"
+      - "packages/deesse/**"
       - "examples/next-shadcn-monorepo/**"
       - "examples/next-shadcn-admin/**"
       - ".github/workflows/deesse-example-smoke.yml"
@@ -67,8 +68,8 @@ jobs:
             git diff -- $generated_paths
             exit 1
           fi
-      - name: Build the Next.js example and its workspace dependencies
-        run: pnpm turbo build --filter=@deesse-example/web...
+      - name: Build the Next.js example and its workspace dependencies without DATABASE_URL
+        run: env -u DATABASE_URL pnpm turbo build --filter=@deesse-example/web...
       - name: Apply reviewed example migration
         run: pnpm --filter @deesse-example/web db:migrate
       - name: Capture migrated PostgreSQL schema
@@ -168,8 +169,8 @@ jobs:
             git diff -- $generated_paths
             exit 1
           fi
-      - name: Build the admin example and workspace dependencies
-        run: NODE_ENV=production pnpm turbo build --filter=@deesse-admin-example/web...
+      - name: Build the admin example and workspace dependencies without DATABASE_URL
+        run: env -u DATABASE_URL NODE_ENV=production pnpm turbo build --filter=@deesse-admin-example/web...
       - name: Apply reviewed admin example migrations
         run: pnpm --filter @deesse-admin-example/web db:migrate
       - name: Capture migrated PostgreSQL schema

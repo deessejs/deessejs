@@ -77,6 +77,6 @@ From the root, `pnpm env:check` validates that the required variables are presen
 
 ## Related
 
-- **Used by**: [`@workspace/api`](../api/README.md), [`@workspace/auth`](../auth/README.md), [`@workspace/database`](../database/README.md), [`@workspace/email`](../email/README.md), [`@workspace/ui`](../ui/README.md), [`apps/app`](../../apps/app/README.md), [`apps/web`](../../apps/web/README.md)
+- **Used by**: [`@workspace/api`](../api/README.md), [`@workspace/core`](../core/README.md), [`@workspace/database`](../database/README.md), [`@workspace/email`](../email/README.md), [`@workspace/ui`](../ui/README.md), [`apps/app`](../../apps/app/README.md), [`apps/web`](../../apps/web/README.md)
 
 The conventions of this package are in [AGENTS.md](AGENTS.md).

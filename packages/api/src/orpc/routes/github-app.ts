@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto"
 import { z } from "zod"
-import { hasManagingRole } from "@workspace/auth/organization/roles"
+import { hasManagingRole } from "@workspace/core/auth/organization/roles"
 import { ProjectDisplayNameUpdateV1 } from "@workspace/contracts/v1"
 import { serverEnv } from "@workspace/env/server"
 import type { CoreClient } from "@workspace/core/client"
@@ -126,6 +126,9 @@ export const status = base
         serverEnv.GITHUB_APP_CLIENT_SECRET &&
         serverEnv.GITHUB_APP_SLUG &&
         serverEnv.GITHUB_APP_TOKEN_ENCRYPTION_KEY
+      ),
+      hostingConfigured: Boolean(
+        serverEnv.VERCEL_API_TOKEN && serverEnv.VERCEL_TEAM_ID
       ),
     }
   })
@@ -479,6 +482,7 @@ const importProject = base
       repositoryId: z.number().int().positive(),
       page: z.number().int().min(1).max(10_000),
       expectedCommitSha: z.string().regex(/^[a-f0-9]{40,64}$/i),
+      hosting: z.boolean().default(false),
     })
   )
   .errors(repositoryErrors)
@@ -580,7 +584,22 @@ const importProject = base
       },
     })
 
-    return result
+    if (!input.hosting) return result
+
+    const hosting = await context.core.managedVercelProjects.provisionManagedVercelProject({
+      organizationId: organization.id,
+      projectId: result.projectId,
+    })
+    return {
+      ...result,
+      hostingState: hosting.state,
+      ...(hosting.state === "ready"
+        ? {
+            vercelTeamId: hosting.vercelTeamId,
+            vercelProjectId: hosting.vercelProjectId,
+          }
+        : {}),
+    }
   })
 
 export const disconnect = base

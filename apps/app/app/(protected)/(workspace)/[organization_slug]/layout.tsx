@@ -3,7 +3,7 @@ import { notFound } from "next/navigation"
 import { ORPCError } from "@orpc/client"
 
 import { readWorkspaceOrganization } from "@/lib/workspace-organization"
-import { hasManagingRole } from "@workspace/auth/organization/roles"
+import { hasManagingRole } from "@workspace/core/auth/organization/roles"
 import { cookies } from "next/headers"
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@workspace/ui/components/sidebar"
 import { SIDEBAR_COOKIE_NAME } from "@workspace/ui/lib/sidebar"

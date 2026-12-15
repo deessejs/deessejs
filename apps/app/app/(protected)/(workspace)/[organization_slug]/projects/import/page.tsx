@@ -1,4 +1,4 @@
-import { hasManagingRole } from "@workspace/auth/organization/roles"
+import { hasManagingRole } from "@workspace/core/auth/organization/roles"
 
 import { OrganizationProjectImportPage } from "@/components/organizations/projects/organization-project-import-page"
 import { orpc } from "@/lib/orpc"
@@ -29,6 +29,7 @@ export default async function Page({
         githubStatusResult.status?.githubAccountLinked ?? false
       }
       githubStatusUnavailable={githubStatusResult.unavailable}
+      hostingConfigured={githubStatusResult.status?.hostingConfigured ?? false}
     />
   )
 }

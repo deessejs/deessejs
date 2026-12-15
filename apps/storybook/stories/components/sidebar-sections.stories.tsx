@@ -15,15 +15,19 @@ const meta = {
   title: "Components/Sidebar Sections",
   component: SidebarHeader,
   tags: ["autodocs"],
+  argTypes: {
+    children: { control: "text", name: "Header", description: "Text shown in the sidebar header." },
+  },
 } satisfies Meta<typeof SidebarHeader>
 export default meta
 type Story = StoryObj<typeof meta>
 
 export const Default: Story = {
-  render: () => (
+  args: { children: "Workspace" },
+  render: (args) => (
     <SidebarProvider defaultOpen>
       <Sidebar>
-        <SidebarHeader>Workspace</SidebarHeader>
+        <SidebarHeader>{args.children}</SidebarHeader>
         <SidebarSeparator />
         <SidebarContent>
           <SidebarGroup>

@@ -222,6 +222,57 @@ function cliCommandModulePath(filename) {
   return normalized.slice(markerIndex + marker.length)
 }
 
+// The only runtime import() this rule admits is the operator-supplied module
+// loader in apps/deesse-drizzle-adapter/src/cli.ts. The contract: one call, on
+// the local path passed with --config or --plugins, and no other use. The match
+// is by statement shape inside loadContributions, not by file, so any other
+// import() in that file is still reported.
+function isCallerSuppliedCliModuleImport(context, node) {
+  const filename = (
+    context.filename ??
+    context.getFilename?.() ??
+    ""
+  ).replaceAll("\\", "/")
+  if (!filename.endsWith("/apps/deesse-drizzle-adapter/src/cli.ts"))
+    return false
+
+  const variable = node.parent?.parent
+  if (
+    node.parent?.type !== "AwaitExpression" ||
+    variable?.type !== "VariableDeclarator" ||
+    variable.parent?.type !== "VariableDeclaration" ||
+    variable.parent.declarations?.length !== 1 ||
+    variable.id?.type !== "Identifier" ||
+    variable.id.name !== "pluginModule" ||
+    variable.init !== node.parent
+  )
+    return false
+
+  const source = node.source
+  if (
+    source?.type !== "MemberExpression" ||
+    source.computed ||
+    source.property?.type !== "Identifier" ||
+    source.property.name !== "href" ||
+    source.object?.type !== "CallExpression" ||
+    source.object.callee?.type !== "Identifier" ||
+    source.object.callee.name !== "pathToFileURL" ||
+    source.object.arguments?.length !== 1 ||
+    source.object.arguments[0]?.type !== "Identifier" ||
+    source.object.arguments[0].name !== "modulePath"
+  )
+    return false
+
+  let current = variable.parent
+  while (current && current.type !== "FunctionDeclaration")
+    current = current.parent
+  return (
+    current?.id?.name === "loadContributions" &&
+    current.parent?.type === "Program" &&
+    current.body?.body?.[2] === variable.parent
+  )
+}
+
 function commandName(node) {
   const argument = node.arguments?.[0]
   if (argument?.type === "Literal" && typeof argument.value === "string")
@@ -411,6 +462,24 @@ function isReactEffectCall(context, node) {
 const plugin = {
   meta: { name: "project-type-rules", version: "1.0.0" },
   rules: {
+    "no-runtime-dynamic-import": {
+      meta: {
+        type: "problem",
+        schema: [],
+        messages: {
+          dynamic:
+            "Runtime dynamic import() is not allowed in application and package source (apps/*/src, apps/*/app, apps/*/lib, packages/*/src). Use a static import, or a lazy factory in the owning package.",
+        },
+      },
+      create(context) {
+        return {
+          ImportExpression(node) {
+            if (!isCallerSuppliedCliModuleImport(context, node))
+              context.report({ node, messageId: "dynamic" })
+          },
+        }
+      },
+    },
     "max-type-members": {
       meta: {
         type: "suggestion",

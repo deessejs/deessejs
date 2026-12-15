@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation"
 import { useForm } from "@tanstack/react-form"
 import { z } from "zod"
 import { toast } from "sonner"
-import { hasManagingRole } from "@workspace/auth/organization/roles"
+import { hasManagingRole } from "@workspace/core/auth/organization/roles"
 import { Button } from "@workspace/ui/components/button"
 import { OrganizationAvatar, CopyButton, hasControlCharacters } from "./organization-profile-header"
 

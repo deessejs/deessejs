@@ -62,7 +62,7 @@ describe("organization CLI against the real API", () => {
     if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is required for organization CLI E2E")
     home = await mkdtemp(join(tmpdir(), "deessejs-org-cli-e2e-"))
     process.env.NODE_ENV = "development"
-    const { api } = await import("@workspace/api")
+    const { apiHost: api } = await import("@workspace/api/host")
     const address = await new Promise<{ port: number }>((resolveAddress, reject) => {
       try {
         server = serve({ fetch: api.fetch, hostname: "127.0.0.1", port: 0 }, resolveAddress)
