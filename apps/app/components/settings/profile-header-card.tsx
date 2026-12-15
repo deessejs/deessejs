@@ -25,7 +25,11 @@ export function ProfileHeaderCard({
   onChangeAvatar,
   onRemoveAvatar,
 }: {
-  user: { name?: string | null; email: string; image?: string | null } | null
+  user: {
+    name?: string | null | undefined
+    email: string
+    image?: string | null | undefined
+  } | null
   avatarUrl: string
   uploadedAvatar: boolean
   onUpdateName: (name: string) => Promise<string | null>

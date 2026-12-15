@@ -23,12 +23,13 @@ export function ManagedDatabaseDetailClient({
   basePath: string
   section?: ManagedDatabaseSection
 }) {
-  const projectId = useOptionalProject()?.projectId ?? projectIdFallback
-  if (!projectId) {
+  const resolvedProjectId = useOptionalProject()?.projectId ?? projectIdFallback
+  if (!resolvedProjectId) {
     throw new Error(
       "ManagedDatabaseDetail needs a project context or projectId"
     )
   }
+  const projectId: string = resolvedProjectId
   const queryClient = useQueryClient()
   const databaseOptions = managedDatabaseQueryOptions(projectId, databaseId)
   const listOptions = managedDatabaseListQueryOptions(projectId)

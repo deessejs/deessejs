@@ -12,6 +12,7 @@ import {
   DialogTitle,
 } from "@workspace/ui/components/dialog"
 
+import type { z } from "zod"
 import { genericFailure } from "@/components/organizations/templates/create-organization-template-form"
 import { OrganizationTemplateFields } from "@/components/organizations/templates/organization-template-fields"
 import {
@@ -27,7 +28,7 @@ export type CreateOrganizationTemplateInput = {
   slug: string
   name: string
   descriptionOverride: string | null
-  category: string
+  category: z.infer<typeof formSchema>["category"]
   labels: string[]
   licenseFallback: string | null
 }

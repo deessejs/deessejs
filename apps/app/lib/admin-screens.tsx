@@ -8,13 +8,13 @@ import { AdminFeatureFlagsScreen } from "@/components/admin/screens/feature-flag
 import { AdminTemplatesScreen } from "@/components/admin/screens/templates"
 import { AdminTemplateSubmissionsScreen } from "@/components/admin/screens/template-submissions"
 import {
-  AdminBlockSubmissionReviewClient,
-  AdminOfficialBlockCreateClient,
   AdminTemplateCreateClient,
   AdminTemplatePublicationReviewClient,
   AdminTemplatesCatalogClient,
 } from "@/app/(protected)/admin/[[...adminPath]]/client"
 import {
+  AdminBlockSubmissionReviewClient,
+  AdminOfficialBlockCreateClient,
   PlaybookSignupsClient,
   ProjectInquiriesClient,
   ManagedDatabasesFlagClient,

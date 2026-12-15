@@ -51,7 +51,7 @@ export function DesignSystemEditorClient({
   initial,
   kind,
 }: {
-  initial?: DesignSystemEditorData
+  initial?: DesignSystemEditorData | undefined
   kind?: "component" | "section"
 }) {
   const editor = useDesignSystemEditor(initial, kind)

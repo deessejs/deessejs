@@ -106,7 +106,7 @@ export function DesignSystemEditor({
   initial,
 }: {
   editor: EditorState
-  initial?: DesignSystemEditorData
+  initial?: DesignSystemEditorData | undefined
 }) {
   if (!editor.value) return null
   const title = editor.value.metadata.title
