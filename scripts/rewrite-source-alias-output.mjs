@@ -1,5 +1,6 @@
+import { existsSync } from "node:fs"
 import { readdir, readFile, writeFile } from "node:fs/promises"
-import { dirname, join, relative, resolve, sep } from "node:path"
+import { dirname, extname, join, relative, resolve, sep } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
 
 const outputExtensions = [".js", ".mjs", ".cjs", ".d.ts", ".d.mts", ".d.cts"]
@@ -22,14 +23,25 @@ const aliasPatterns = SPECIFIER_CONTEXTS.map(
 // Any module-position alias that survived the rewrite.
 const remainingAlias = /\b(?:from|import)\s*\(?\s*["'`]@\//
 
-export function rewriteSourceAliases(source, file, outputRoot) {
+// Node resolves an ESM relative specifier only as written, so an alias to a module
+// without an extension gets the `.js` the emitted file has, or `/index.js` for a
+// directory. The emitted files are the authority, so source files stay as they are.
+function withEmittedExtension(target, path, emitted) {
+  if (extname(target) !== "") return path
+  if (emitted(`${target}.js`)) return `${path}.js`
+  if (emitted(join(target, "index.js"))) return `${path}/index.js`
+  return path
+}
+
+export function rewriteSourceAliases(source, file, outputRoot, emitted = existsSync) {
   return aliasPatterns.reduce(
     (text, pattern) =>
       text.replace(pattern, (_match, prefix, quote, specifier) => {
-        let path = relative(dirname(file), join(outputRoot, specifier))
+        const target = join(outputRoot, specifier)
+        let path = relative(dirname(file), target)
         path = path.split(sep).join("/")
         if (!path.startsWith(".")) path = `./${path}`
-        return `${prefix}${quote}${path}${quote}`
+        return `${prefix}${quote}${withEmittedExtension(target, path, emitted)}${quote}`
       }),
     source
   )

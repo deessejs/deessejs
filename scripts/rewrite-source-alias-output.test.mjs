@@ -46,6 +46,20 @@ describe("rewriteSourceAliases", () => {
     )
   })
 
+  it("gives an extensionless alias the extension of the emitted module", () => {
+    const emitted = new Set([join(outputRoot, "schema", "auth.js"), join(outputRoot, "schema", "index.js")])
+    const has = (path) => emitted.has(path)
+    const source = [
+      'export * from "@/schema/auth"',
+      'export * from "@/schema"',
+      'export * from "@/schema/missing"',
+    ].join("\n")
+    assert.equal(
+      rewriteSourceAliases(source, join(outputRoot, "x.js"), outputRoot, has),
+      ['export * from "./schema/auth.js"', 'export * from "./schema/index.js"', 'export * from "./schema/missing"'].join("\n")
+    )
+  })
+
   it("leaves string constants and other strings starting with @/ unchanged", () => {
     const source = [
       'const route = "@/admin"',
