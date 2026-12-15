@@ -21,6 +21,7 @@ export const FORBIDDEN_PACKAGES = [
   "@workspace/core",
   "@workspace/cache",
   "@workspace/email",
+  "@workspace/storage",
   "@workspace/env/server",
   "better-auth",
   "@better-auth",
@@ -32,6 +33,7 @@ export const FORBIDDEN_PACKAGES = [
   "pg",
   "resend",
   "@upstash",
+  "@aws-sdk",
 ]
 
 // Repository-relative paths whose modules create product API or auth clients, or own the product container.
@@ -42,6 +44,7 @@ export const FORBIDDEN_PATHS = [
   "packages/core/",
   "packages/cache/",
   "packages/email/",
+  "packages/storage/",
   "packages/env/src/server",
   "apps/app/",
   "apps/agent/",

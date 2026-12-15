@@ -23,11 +23,15 @@ The split follows responsibility:
 
 `scripts/storybook-api-guard.mjs` walks the import graph with the TypeScript compiler API. Its roots are every file in `.storybook/` and `stories/` (`.ts`, `.tsx`, `.mdx`). It follows relative imports, the Vite aliases declared in `.storybook/main.ts`, `@workspace/*` packages through their `exports` map, and `export ... from` re-exports. It fails when any module in that graph imports a forbidden package or resolves to a forbidden path.
 
-Forbidden packages, matched by name and every subpath: `@workspace/api`, `@workspace/deesse` (the first-party runtime that builds the product API and Better Auth), `@workspace/database`, `@workspace/core`, `@workspace/cache`, `@workspace/email`, `@workspace/env/server`, `better-auth`, `@better-auth/*`, `@orpc/*`, `hono`, `@hono/*`, `drizzle-orm`, `postgres`, `pg`, `resend`, `@upstash/*`.
+Forbidden packages, matched by name and every subpath: `@workspace/api`, `@workspace/deesse` (the first-party runtime that builds the product API and Better Auth), `@workspace/database`, `@workspace/core`, `@workspace/cache`, `@workspace/email`, `@workspace/storage` (first-party object storage with server-only credentials), `@workspace/env/server`, `better-auth`, `@better-auth/*`, `@orpc/*`, `hono`, `@hono/*`, `drizzle-orm`, `postgres`, `pg`, `resend`, `@upstash/*`, `@aws-sdk/*` (the storage provider SDK).
 
-Forbidden paths: `packages/{api,deesse,database,core,cache,email}`, `packages/env/src/server`, `apps/app`, `apps/agent`, `apps/web/src/lib/orpc.ts`, `apps/web/src/lib/auth-client.ts` and `apps/web/src/components/footers/product-newsletter-signup.tsx`.
+Forbidden paths: `packages/{api,deesse,database,core,cache,email,storage}`, `packages/env/src/server`, `apps/app`, `apps/agent`, `apps/web/src/lib/orpc.ts`, `apps/web/src/lib/auth-client.ts` and `apps/web/src/components/footers/product-newsletter-signup.tsx`.
 
 The guard test `every forbidden path and workspace package still exists in the repository` fails when an entry names a path or `@workspace/*` package that no longer exists, so a renamed package cannot leave a silent gap. Add an entry only with the package or path it names.
+
+The guard test `the guard fails first-party storage and its provider SDK` runs a fixture that imports `@workspace/storage` and `@aws-sdk/client-s3`, and fails if either import is not reported.
+
+The remote MCP endpoint `api/mcp.ts` is outside the guard roots, so the guard does not read it. Its invariant is checked by reading it: it imports only `@storybook/mcp`, and its only outbound request goes to its own `/manifests/*.json`, resolved against the incoming request origin. It must not gain a product API, auth or storage import. Bringing `api/` into the guard roots would be a separate change.
 
 Type-only imports (`import type`, `export type ... from`) are erased at compile time. They are reported and not treated as violations.
 

@@ -71,6 +71,16 @@ test("the guard fails a forbidden re-export", () => {
   assert.match(result.violations[0].message, /@workspace\/deesse/)
 })
 
+test("the guard fails first-party storage and its provider SDK", () => {
+  const result = checkStorybookGraph({
+    roots: fixtureRoot("first-party-storage", "storage.stories.tsx"),
+  })
+  const messages = result.violations.map((violation) => violation.message)
+  assert.equal(messages.length, 2)
+  assert.ok(messages.some((message) => /@workspace\/storage/.test(message)))
+  assert.ok(messages.some((message) => /@aws-sdk\/client-s3/.test(message)))
+})
+
 test("every forbidden path and workspace package still exists in the repository", () => {
   const stalePaths = FORBIDDEN_PATHS.filter(
     (prefix) =>
