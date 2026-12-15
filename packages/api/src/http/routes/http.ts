@@ -1,6 +1,6 @@
 import { Readable } from "node:stream"
 import { serverEnv } from "@workspace/env/server"
-import projectSchema from "@workspace/registry/schema/project/v1.json"
+import projectSchema from "@workspace/registry/schema/project/v1.json" with { type: "json" }
 import type { Context, Hono } from "hono"
 import { VERSION, MIN_SUPPORTED_VERSION } from "../../constants/version.js"
 import type { ApiEnv } from "../env.js"
