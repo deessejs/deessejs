@@ -11,7 +11,12 @@ describe("admin integration ownership", () => {
     const sources = await Promise.all(files.map((file) => readFile(resolve(repositoryRoot, file), "utf8")))
 
     expect(sources[0]).toMatch(/\{\s*admin as deesseAdmin\s*\} from "deesse\/plugins\/admin"/)
-    expect(sources[0]).toMatch(/plugins:\s*\[[^\]]*deesseAdmin\(/)
+    expect(sources[0]).toMatch(/deesseAdmin\(\{ defaultRole: "user", adminRoles: \["admin"\] \}\)/)
+    expect(sources[0]).toMatch(/organization\(createOrganizationOptions\(\)\)/)
+    expect(sources[0]).toMatch(/database:\s*drizzleAdapter\(db,\s*\{\s*schema\s*\}\)/)
+    expect(sources[0]).not.toMatch(/get\s+(?:database|auth|publicOrigin|plugins)\s*\(/)
+    expect(sources[0]).not.toContain("createDatabaseAdapter")
+    expect(sources[0]).not.toContain("publicOrigin:")
     expect(sources[2]).not.toMatch(/auth\.capabilities|admin\?:/)
     expect(sources[1]).not.toMatch(/betterAuthAdmin|admin\(/)
 

@@ -1,4 +1,10 @@
-import { existsSync, readFileSync, readdirSync, realpathSync, statSync } from "node:fs"
+import {
+  existsSync,
+  readFileSync,
+  readdirSync,
+  realpathSync,
+  statSync,
+} from "node:fs"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
 import ts from "typescript"
@@ -44,8 +50,28 @@ export const FORBIDDEN_PATHS = [
   "apps/web/src/components/footers/product-newsletter-signup.tsx",
 ]
 
-const SOURCE_EXTENSIONS = new Set([".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"])
-const MODULE_EXTENSIONS = ["", ".ts", ".tsx", ".mts", ".cts", ".mdx", ".js", ".jsx", ".mjs", ".cjs"]
+const SOURCE_EXTENSIONS = new Set([
+  ".ts",
+  ".tsx",
+  ".mts",
+  ".cts",
+  ".js",
+  ".jsx",
+  ".mjs",
+  ".cjs",
+])
+const MODULE_EXTENSIONS = [
+  "",
+  ".ts",
+  ".tsx",
+  ".mts",
+  ".cts",
+  ".mdx",
+  ".js",
+  ".jsx",
+  ".mjs",
+  ".cjs",
+]
 const INDEX_FILES = ["index.ts", "index.tsx", "index.mdx", "index.js"]
 
 export function collectStorybookRoots() {
@@ -58,12 +84,21 @@ export function collectStorybookRoots() {
 // Reads the Vite aliases declared in `.storybook/main.ts`, so the guard follows the same mapping Storybook uses.
 export function readStorybookAliases() {
   const mainPath = path.join(appRoot, ".storybook", "main.ts")
-  const sourceFile = ts.createSourceFile(mainPath, readFileSync(mainPath, "utf8"), ts.ScriptTarget.Latest, true)
+  const sourceFile = ts.createSourceFile(
+    mainPath,
+    readFileSync(mainPath, "utf8"),
+    ts.ScriptTarget.Latest,
+    true
+  )
   const declarations = new Map()
   const entries = []
 
   const collect = (node) => {
-    if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer) {
+    if (
+      ts.isVariableDeclaration(node) &&
+      ts.isIdentifier(node.name) &&
+      node.initializer
+    ) {
       declarations.set(node.name.text, node.initializer)
     }
     if (
@@ -73,7 +108,10 @@ export function readStorybookAliases() {
     ) {
       for (const property of node.initializer.properties) {
         if (ts.isPropertyAssignment(property) && propertyName(property.name)) {
-          entries.push({ find: propertyName(property.name), value: property.initializer })
+          entries.push({
+            find: propertyName(property.name),
+            value: property.initializer,
+          })
         }
       }
     }
@@ -84,7 +122,9 @@ export function readStorybookAliases() {
   return entries.map(({ find, value }) => {
     const relative = findUrlPath(value, declarations)
     if (relative === undefined) {
-      throw new Error(`The Storybook alias "${find}" does not point at a path under new URL(...).`)
+      throw new Error(
+        `The Storybook alias "${find}" does not point at a path under new URL(...).`
+      )
     }
     return { find, replacement: path.resolve(path.dirname(mainPath), relative) }
   })
@@ -93,7 +133,13 @@ export function readStorybookAliases() {
 // Walks the import graph from `roots`. Returns violations with the chain that reaches them.
 // Type-only imports are erased at compile time, so they are reported but not followed.
 export function checkStorybookGraph({ roots, aliases = [] }) {
-  const graph = { seen: new Set(), queue: [], violations: [], typeOnlyImports: [], externalPackages: new Set() }
+  const graph = {
+    seen: new Set(),
+    queue: [],
+    violations: [],
+    typeOnlyImports: [],
+    externalPackages: new Set(),
+  }
 
   for (const root of roots) {
     const file = realpathSync(root)
@@ -107,7 +153,10 @@ export function checkStorybookGraph({ roots, aliases = [] }) {
 
   return {
     visited: graph.queue.map((item) => toRepoPath(item.file)),
-    violations: graph.violations.map(({ chain, message }) => ({ chain: chain.join(" -> "), message })),
+    violations: graph.violations.map(({ chain, message }) => ({
+      chain: chain.join(" -> "),
+      message,
+    })),
     typeOnlyImports: graph.typeOnlyImports,
     externalPackages: [...graph.externalPackages].sort(),
   }
@@ -137,7 +186,11 @@ function inspectEdge(graph, { file, chain, edge, aliases }) {
   const location = `${toRepoPath(file)}:${edge.line}`
 
   if (edge.kind === "unsupported") {
-    fail(graph, chain, `${location} uses ${edge.detail}, which the guard cannot follow`)
+    fail(
+      graph,
+      chain,
+      `${location} uses ${edge.detail}, which the guard cannot follow`
+    )
     return
   }
   if (edge.kind === "type") {
@@ -145,7 +198,11 @@ function inspectEdge(graph, { file, chain, edge, aliases }) {
     return
   }
   if (isForbiddenPackage(edge.specifier)) {
-    fail(graph, chain, `${location} imports forbidden package "${edge.specifier}"`)
+    fail(
+      graph,
+      chain,
+      `${location} imports forbidden package "${edge.specifier}"`
+    )
     return
   }
 
@@ -155,7 +212,11 @@ function inspectEdge(graph, { file, chain, edge, aliases }) {
     return
   }
   if (resolved.kind === "unresolved") {
-    fail(graph, chain, `${location} imports "${edge.specifier}" which cannot be resolved (${resolved.reason})`)
+    fail(
+      graph,
+      chain,
+      `${location} imports "${edge.specifier}" which cannot be resolved (${resolved.reason})`
+    )
     return
   }
 
@@ -184,12 +245,22 @@ function scanEdges(file) {
 }
 
 function scanSourceEdges(file, text, extension) {
-  const sourceFile = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, scriptKindFor(extension))
+  const sourceFile = ts.createSourceFile(
+    file,
+    text,
+    ts.ScriptTarget.Latest,
+    true,
+    scriptKindFor(extension)
+  )
   const edges = []
 
   const visit = (node) => {
-    const line = sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile)).line + 1
-    const edge = declarationEdge(node, line) ?? (ts.isCallExpression(node) ? callEdge(node, line) : null)
+    const line =
+      sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile)).line +
+      1
+    const edge =
+      declarationEdge(node, line) ??
+      (ts.isCallExpression(node) ? callEdge(node, line) : null)
     if (edge) edges.push(edge)
     ts.forEachChild(node, visit)
   }
@@ -199,13 +270,31 @@ function scanSourceEdges(file, text, extension) {
 }
 
 function declarationEdge(node, line) {
-  if (ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier)) {
-    return { kind: node.importClause?.isTypeOnly ? "type" : "import", specifier: node.moduleSpecifier.text, line }
+  if (
+    ts.isImportDeclaration(node) &&
+    ts.isStringLiteral(node.moduleSpecifier)
+  ) {
+    return {
+      kind: node.importClause?.isTypeOnly ? "type" : "import",
+      specifier: node.moduleSpecifier.text,
+      line,
+    }
   }
-  if (ts.isExportDeclaration(node) && node.moduleSpecifier && ts.isStringLiteral(node.moduleSpecifier)) {
-    return { kind: node.isTypeOnly ? "type" : "import", specifier: node.moduleSpecifier.text, line }
+  if (
+    ts.isExportDeclaration(node) &&
+    node.moduleSpecifier &&
+    ts.isStringLiteral(node.moduleSpecifier)
+  ) {
+    return {
+      kind: node.isTypeOnly ? "type" : "import",
+      specifier: node.moduleSpecifier.text,
+      line,
+    }
   }
-  if (ts.isImportEqualsDeclaration(node) && ts.isExternalModuleReference(node.moduleReference)) {
+  if (
+    ts.isImportEqualsDeclaration(node) &&
+    ts.isExternalModuleReference(node.moduleReference)
+  ) {
     return { kind: "unsupported", detail: "import = require()", line }
   }
   return null
@@ -217,7 +306,11 @@ function callEdge(node, line) {
     const [argument] = node.arguments
     return argument && ts.isStringLiteralLike(argument)
       ? { kind: "import", specifier: argument.text, line }
-      : { kind: "unsupported", detail: "import() with a non-literal specifier", line }
+      : {
+          kind: "unsupported",
+          detail: "import() with a non-literal specifier",
+          line,
+        }
   }
   if (isRequireCallee(callee)) {
     return { kind: "unsupported", detail: "require()", line }
@@ -251,10 +344,16 @@ function blankFencedCode(text) {
 function resolveSpecifier(specifier, fromFile, aliases) {
   for (const alias of aliases) {
     if (specifier === alias.find || specifier.startsWith(`${alias.find}/`)) {
-      return resolveModule(path.join(alias.replacement, specifier.slice(alias.find.length)))
+      return resolveModule(
+        path.join(alias.replacement, specifier.slice(alias.find.length))
+      )
     }
   }
-  if (specifier.startsWith("./") || specifier.startsWith("../") || specifier.startsWith("/")) {
+  if (
+    specifier.startsWith("./") ||
+    specifier.startsWith("../") ||
+    specifier.startsWith("/")
+  ) {
     return resolveModule(path.resolve(path.dirname(fromFile), specifier))
   }
   return resolvePackage(specifier, fromFile)
@@ -278,7 +377,9 @@ function resolveModule(target) {
 
 function resolvePackage(specifier, fromFile) {
   const parts = specifier.split("/")
-  const packageName = specifier.startsWith("@") ? parts.slice(0, 2).join("/") : parts[0]
+  const packageName = specifier.startsWith("@")
+    ? parts.slice(0, 2).join("/")
+    : parts[0]
   const isWorkspacePackage = packageName.startsWith("@workspace/")
   const packageDir = findPackageDir(packageName, fromFile)
 
@@ -290,16 +391,22 @@ function resolvePackage(specifier, fromFile) {
 
   const realDir = realpathSync(packageDir)
   const isWorkspaceSource =
-    realDir.startsWith(`${repoRoot}${path.sep}`) && !realDir.includes(`${path.sep}node_modules${path.sep}`)
+    realDir.startsWith(`${repoRoot}${path.sep}`) &&
+    !realDir.includes(`${path.sep}node_modules${path.sep}`)
   if (!isWorkspaceSource) {
     return { kind: "external" }
   }
 
   const subpath = `.${specifier.slice(packageName.length)}`
-  const manifest = JSON.parse(readFileSync(path.join(realDir, "package.json"), "utf8"))
+  const manifest = JSON.parse(
+    readFileSync(path.join(realDir, "package.json"), "utf8")
+  )
   const target = resolveExportTarget(manifest, subpath)
   if (!target) {
-    return { kind: "unresolved", reason: `${packageName} does not export "${subpath}"` }
+    return {
+      kind: "unresolved",
+      reason: `${packageName} does not export "${subpath}"`,
+    }
   }
   return resolveModule(path.join(realDir, target))
 }
@@ -312,7 +419,11 @@ function findPackageDir(packageName, fromFile) {
   // A workspace package can import itself by name from inside its own tree.
   for (const dir of ancestors(path.dirname(fromFile))) {
     const manifest = path.join(dir, "package.json")
-    if (existsSync(manifest) && JSON.parse(readFileSync(manifest, "utf8")).name === packageName) return dir
+    if (
+      existsSync(manifest) &&
+      JSON.parse(readFileSync(manifest, "utf8")).name === packageName
+    )
+      return dir
   }
   return undefined
 }
@@ -324,7 +435,10 @@ function resolveExportTarget(manifest, subpath) {
   }
 
   let exportsMap = manifest.exports
-  if (typeof exportsMap === "string" || !Object.keys(exportsMap).some((key) => key.startsWith("."))) {
+  if (
+    typeof exportsMap === "string" ||
+    !Object.keys(exportsMap).some((key) => key.startsWith("."))
+  ) {
     exportsMap = { ".": exportsMap }
   }
   if (Object.hasOwn(exportsMap, subpath)) {
@@ -335,8 +449,15 @@ function resolveExportTarget(manifest, subpath) {
     if (star === -1) continue
     const prefix = key.slice(0, star)
     const suffix = key.slice(star + 1)
-    if (subpath.length >= prefix.length + suffix.length && subpath.startsWith(prefix) && subpath.endsWith(suffix)) {
-      const matched = subpath.slice(prefix.length, subpath.length - suffix.length)
+    if (
+      subpath.length >= prefix.length + suffix.length &&
+      subpath.startsWith(prefix) &&
+      subpath.endsWith(suffix)
+    ) {
+      const matched = subpath.slice(
+        prefix.length,
+        subpath.length - suffix.length
+      )
       return conditionTarget(value)?.replaceAll("*", matched)
     }
   }
@@ -347,13 +468,17 @@ function resolveExportTarget(manifest, subpath) {
 function conditionTarget(value) {
   if (typeof value === "string") return value
   if (value && typeof value === "object") {
-    return ["import", "default"].map((condition) => value[condition]).find((target) => typeof target === "string")
+    return ["import", "default"]
+      .map((condition) => value[condition])
+      .find((target) => typeof target === "string")
   }
   return undefined
 }
 
 function isForbiddenPackage(specifier) {
-  return FORBIDDEN_PACKAGES.some((name) => specifier === name || specifier.startsWith(`${name}/`))
+  return FORBIDDEN_PACKAGES.some(
+    (name) => specifier === name || specifier.startsWith(`${name}/`)
+  )
 }
 
 function forbiddenPathReason(file) {
@@ -363,13 +488,18 @@ function forbiddenPathReason(file) {
 
 function isRequireCallee(callee) {
   if (ts.isIdentifier(callee)) return callee.text === "require"
-  return ts.isPropertyAccessExpression(callee) && ts.isIdentifier(callee.expression) && callee.expression.text === "require"
+  return (
+    ts.isPropertyAccessExpression(callee) &&
+    ts.isIdentifier(callee.expression) &&
+    callee.expression.text === "require"
+  )
 }
 
 function scriptKindFor(extension) {
   if (extension === ".tsx") return ts.ScriptKind.TSX
   if (extension === ".jsx") return ts.ScriptKind.JSX
-  if (extension === ".js" || extension === ".mjs" || extension === ".cjs") return ts.ScriptKind.JS
+  if (extension === ".js" || extension === ".mjs" || extension === ".cjs")
+    return ts.ScriptKind.JS
   return ts.ScriptKind.TS
 }
 
@@ -393,7 +523,11 @@ function findUrlPath(node, declarations) {
 }
 
 function urlLiteral(node) {
-  if (!ts.isNewExpression(node) || !ts.isIdentifier(node.expression) || node.expression.text !== "URL") {
+  if (
+    !ts.isNewExpression(node) ||
+    !ts.isIdentifier(node.expression) ||
+    node.expression.text !== "URL"
+  ) {
     return undefined
   }
   const [first] = node.arguments ?? []
@@ -409,7 +543,9 @@ function isImportMetaGlob(callee) {
 }
 
 function propertyName(name) {
-  return ts.isIdentifier(name) || ts.isStringLiteral(name) ? name.text : undefined
+  return ts.isIdentifier(name) || ts.isStringLiteral(name)
+    ? name.text
+    : undefined
 }
 
 function listSourceFiles(dir) {
@@ -438,8 +574,14 @@ function toRepoPath(file) {
   return path.relative(repoRoot, file).split(path.sep).join("/")
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const result = checkStorybookGraph({ roots: collectStorybookRoots(), aliases: readStorybookAliases() })
+if (
+  process.argv[1] &&
+  path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+) {
+  const result = checkStorybookGraph({
+    roots: collectStorybookRoots(),
+    aliases: readStorybookAliases(),
+  })
   console.log(
     `Storybook API guard visited ${result.visited.length} modules, skipped ${result.typeOnlyImports.length} type-only imports, and treated ${result.externalPackages.length} external packages as leaves.`
   )

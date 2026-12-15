@@ -33,7 +33,11 @@ export async function checkStorybookRuntime({ staticDir, apiBaseUrl }) {
   try {
     const page = await browser.newPage()
     await page.route("**/*", async (route) => {
-      const reason = classifyRequest(route.request().url(), localOrigin, apiOrigin)
+      const reason = classifyRequest(
+        route.request().url(),
+        localOrigin,
+        apiOrigin
+      )
       if (reason) {
         violations.push({ page: current, url: route.request().url(), reason })
         await route.abort()
@@ -44,7 +48,9 @@ export async function checkStorybookRuntime({ staticDir, apiBaseUrl }) {
 
     for (const pagePath of pages) {
       current = pagePath
-      await page.goto(`${localOrigin}/${pagePath}`, { waitUntil: "networkidle" })
+      await page.goto(`${localOrigin}/${pagePath}`, {
+        waitUntil: "networkidle",
+      })
     }
   } finally {
     await browser.close()
@@ -57,12 +63,16 @@ export async function checkStorybookRuntime({ staticDir, apiBaseUrl }) {
 function readStoryPages(staticDir) {
   const indexPath = path.join(staticDir, "index.json")
   if (!existsSync(indexPath)) {
-    throw new Error(`The Storybook story index was not found at ${indexPath}. Build Storybook first.`)
+    throw new Error(
+      `The Storybook story index was not found at ${indexPath}. Build Storybook first.`
+    )
   }
   const { entries = {} } = JSON.parse(readFileSync(indexPath, "utf8"))
   return Object.values(entries).flatMap((entry) => {
-    if (entry.type === "story") return [`iframe.html?id=${entry.id}&viewMode=story`]
-    if (entry.type === "docs") return [`iframe.html?id=${entry.id}&viewMode=docs`]
+    if (entry.type === "story")
+      return [`iframe.html?id=${entry.id}&viewMode=story`]
+    if (entry.type === "docs")
+      return [`iframe.html?id=${entry.id}&viewMode=docs`]
     return []
   })
 }
@@ -72,8 +82,11 @@ function classifyRequest(url, localOrigin, apiOrigin) {
   // Inline data and blob URLs never leave the page.
   if (parsed.protocol === "data:" || parsed.protocol === "blob:") return null
 
-  const isRealPath = REAL_TRAFFIC_PREFIXES.some((prefix) => parsed.pathname.startsWith(prefix))
-  if (parsed.origin === apiOrigin || isRealPath) return "real API or auth request"
+  const isRealPath = REAL_TRAFFIC_PREFIXES.some((prefix) =>
+    parsed.pathname.startsWith(prefix)
+  )
+  if (parsed.origin === apiOrigin || isRealPath)
+    return "real API or auth request"
   if (parsed.origin === localOrigin) return null
   return "external request"
 }
@@ -88,7 +101,10 @@ function serveStatic(root) {
         response.end()
         return
       }
-      response.writeHead(200, { "content-type": CONTENT_TYPES[path.extname(file)] ?? "application/octet-stream" })
+      response.writeHead(200, {
+        "content-type":
+          CONTENT_TYPES[path.extname(file)] ?? "application/octet-stream",
+      })
       createReadStream(file).pipe(response)
     })
     server.on("error", reject)

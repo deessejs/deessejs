@@ -159,6 +159,10 @@ jobs:
       - name: Validate env
         run: pnpm env:check
       - run: pnpm turbo build --summarize
+      - name: Build the product Next app with DATABASE_URL absent
+        run: |
+          rm -rf apps/app/.next
+          env -u DATABASE_URL pnpm --filter app build
       - name: Install Chromium for the Storybook API guard
         run: pnpm --filter @workspace/storybook exec playwright install --with-deps chromium
       - name: Test Storybook API guard (static graph, fixtures, runtime requests)
@@ -177,6 +181,7 @@ jobs:
     env:
       NODE_ENV: test
       BETTER_AUTH_SECRET: ci-test-secret-which-is-long-enough-to-pass-the-32-char-validation
+      API_BASE_URL: http://localhost:3001
     steps:
       - uses: actions/checkout@v4
         with:
@@ -254,6 +259,7 @@ jobs:
       # without depending on a CI secret. Production secrets are still
       # injected via ${{ secrets.* }} in deploy workflows.
       BETTER_AUTH_SECRET: ci-test-secret-which-is-long-enough-to-pass-the-32-char-validation
+      API_BASE_URL: http://localhost:3001
       DATABASE_URL: postgresql://test:test@localhost:5432/test
       TEST_DATABASE_URL: postgresql://test:test@localhost:5432/test
       R2_ACCOUNT_ID: minio
