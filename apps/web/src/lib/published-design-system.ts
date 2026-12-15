@@ -9,6 +9,8 @@ export type PublishedDesignSystemItem = Omit<GitDesignSystemEntry, "registryItem
   categories: string[]
   previewImageUrl: string | null
   installable: boolean
+  category: string
+  installUrl: string
 }
 
 // The components read `category` and `installUrl` from the item instead of
