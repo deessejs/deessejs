@@ -19,7 +19,6 @@ const ownedProject = {
   accountId: teamId,
   createdAt: 2_000,
   creator: { uid: "operator-user" },
-  gitRepository: null,
 }
 
 describe("Vercel project adapter", () => {
@@ -42,7 +41,7 @@ describe("Vercel project adapter", () => {
     expect(JSON.parse(String(createCall?.init?.body))).toEqual({ name, framework: null })
   })
 
-  it("reconciles an uncertain create only to the same operator's exact empty project", async () => {
+  it("reconciles an uncertain create when Vercel omits the optional project link", async () => {
     let lookup = 0
     const fetcher = vi.fn(async (url: FakeRequest) => {
       const requestUrl = String(url)
@@ -59,6 +58,29 @@ describe("Vercel project adapter", () => {
     await expect(adapter.ensureEmptyProject({ name, createRequestedAt: requestedAt }))
       .resolves.toEqual({ id: "prj_created", name, teamId })
     expect(lookup).toBe(2)
+    expect(fetcher.mock.calls.filter(([url]) => String(url).includes("/v11/projects"))).toHaveLength(1)
+  })
+
+  it("rejects a repository-linked project after an uncertain create without duplicating it", async () => {
+    let lookup = 0
+    const fetcher = vi.fn(async (url: FakeRequest) => {
+      const requestUrl = String(url)
+      if (requestUrl.endsWith("/v2/user")) return response({ user: { id: "operator-user" } })
+      if (requestUrl.includes("/v9/projects/")) {
+        lookup += 1
+        return lookup === 1
+          ? response({}, 404)
+          : response({ ...ownedProject, link: { type: "github", repo: "owner/repo" } })
+      }
+      if (requestUrl.includes("/v11/projects")) throw new TypeError("connection closed")
+      throw new Error("Unexpected fake request")
+    })
+    const adapter = createVercelProjectAdapter({ token: "test-token", teamId, fetcher })
+
+    await expect(adapter.ensureEmptyProject({ name, createRequestedAt: requestedAt }))
+      .rejects.toMatchObject({ code: "collision" })
+    expect(lookup).toBe(2)
+    expect(fetcher.mock.calls.filter(([url]) => String(url).includes("/v11/projects"))).toHaveLength(1)
   })
 
   it("converges concurrent attempts on one team-scoped project name", async () => {

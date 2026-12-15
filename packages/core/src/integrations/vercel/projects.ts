@@ -6,7 +6,7 @@ const projectSchema = z.object({
   accountId: z.string(),
   createdAt: z.number(),
   creator: z.object({ uid: z.string() }).optional(),
-  gitRepository: z.unknown().nullable().optional(),
+  link: z.unknown().nullable().optional(),
 })
 
 export type VercelEmptyProject = {
@@ -40,7 +40,7 @@ function isOwnedEmptyProject(
   if (project.name !== input.name) return false
   if (project.createdAt < input.createRequestedAt.getTime()) return false
   if (project.creator?.uid !== input.ownerId) return false
-  if (project.gitRepository !== null) return false
+  if (project.link != null) return false
   return true
 }
 
@@ -94,7 +94,7 @@ export function createVercelProjectAdapter(input: {
       body: JSON.stringify({ name, framework: null }),
     })
     const parsed = parseProject(raw)
-    if (!parsed.success || parsed.data.name !== name || parsed.data.accountId !== input.teamId || parsed.data.gitRepository != null) {
+    if (!parsed.success || parsed.data.name !== name || parsed.data.accountId !== input.teamId || parsed.data.link != null) {
       throw new VercelProjectError("unavailable")
     }
     return { id: parsed.data.id, name: parsed.data.name, teamId: parsed.data.accountId }
@@ -133,7 +133,7 @@ export function createVercelProjectAdapter(input: {
         if (!(error instanceof VercelProjectError) || !["collision", "unavailable"].includes(error.code)) throw error
         // A timeout or duplicate-name response may follow a successful create.
         // Reconcile only an exact, same-team, same-operator project created
-        // after this durable operation began and with no Git source attached.
+        // after this durable operation began and with no repository link.
         existing = await find(inputProject.name)
         if (!isOwnedEmptyProject(existing, {
           teamId: input.teamId,
