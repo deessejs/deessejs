@@ -9,12 +9,14 @@ export function ValidConfigurationResult({
   importPending,
   importError,
   onRetry,
+  hostingConfigured,
 }: {
   result: ProjectConfigInspection
   isPrivate: boolean
-  onImport: () => void
+  onImport: (hosting: boolean) => void
   importPending: boolean
   importError: string | null
+  hostingConfigured: boolean
   onRetry: () => void
 }) {
   if (result.configuration.status !== "valid") return null
@@ -72,11 +74,19 @@ export function ValidConfigurationResult({
           </Button>
         </div>
       ) : null}
-      <div className="flex justify-end border-t pt-3">
-        <Button onClick={onImport} disabled={importPending}>
-          {importPending ? "Importing project…" : "Confirm Import"}
+      <div className="flex flex-col gap-3 border-t pt-3 sm:flex-row sm:justify-end">
+        <Button variant="outline" onClick={() => onImport(false)} disabled={importPending}>
+          Import without Hosting
+        </Button>
+        <Button onClick={() => onImport(true)} disabled={importPending || !hostingConfigured}>
+          {importPending ? "Importing project…" : "Import with Hosting"}
         </Button>
       </div>
+      {!hostingConfigured ? (
+        <p className="text-sm text-muted-foreground" role="status">
+          Hosting is unavailable until the operator configures managed Vercel access.
+        </p>
+      ) : null}
     </div>
   )
 }

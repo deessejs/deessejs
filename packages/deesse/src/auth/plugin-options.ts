@@ -1,10 +1,12 @@
 import { fetchClientMetadataResource } from "@better-auth/cimd/node"
 import type { DeesseAuthPluginOptions } from "deesse"
-import { serverEnv } from "@workspace/env/server"
+// Loads the repository env file into process.env before the resource is read.
+import "@workspace/env/server"
+import { mcpResourceUrlSchema } from "@workspace/env/schema"
 
 const createMcpOptions = (): NonNullable<DeesseAuthPluginOptions["mcp"]> => ({
   options: {
-    resource: serverEnv.MCP_RESOURCE_URL,
+    resource: mcpResourceUrlSchema.parse(process.env.MCP_RESOURCE_URL || undefined),
     loginPage: "/oauth/login",
     consentPage: "/oauth/consent",
     allowPublicClientPrelogin: true,

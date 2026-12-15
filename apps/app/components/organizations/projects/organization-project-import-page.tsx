@@ -27,6 +27,7 @@ export function OrganizationProjectImportPage({
   installation,
   githubAccountLinked,
   githubStatusUnavailable,
+  hostingConfigured,
 }: {
   organizationSlug: string
   organizationName: string
@@ -34,6 +35,7 @@ export function OrganizationProjectImportPage({
   installation: GitHubInstallation | null
   githubAccountLinked: boolean
   githubStatusUnavailable: boolean
+  hostingConfigured: boolean
 }) {
   const settingsPath = workspaceOrganizationSettingsPath(organizationSlug)
 
@@ -68,6 +70,7 @@ export function OrganizationProjectImportPage({
             installation={installation}
             githubAccountLinked={githubAccountLinked}
             githubStatusUnavailable={githubStatusUnavailable}
+            hostingConfigured={hostingConfigured}
             settingsPath={settingsPath}
           />
         </>
@@ -80,11 +83,13 @@ function ImportContent({
   installation,
   githubAccountLinked,
   githubStatusUnavailable,
+  hostingConfigured,
   settingsPath,
 }: {
   installation: GitHubInstallation | null
   githubAccountLinked: boolean
   githubStatusUnavailable: boolean
+  hostingConfigured: boolean
   settingsPath: string
 }) {
   if (githubStatusUnavailable) {
@@ -118,6 +123,7 @@ function ImportContent({
     <GitHubRepositoryBrowser
       installationAccount={installation.accountLogin}
       settingsPath={settingsPath}
+      hostingConfigured={hostingConfigured}
     />
   )
 }
