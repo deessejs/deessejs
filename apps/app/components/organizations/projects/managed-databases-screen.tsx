@@ -36,7 +36,6 @@ const schema = z.object({
 
 type FormValues = z.infer<typeof schema>
 const defaults: FormValues = { name: "Main", environment: "development" }
-
 export type ManagedDatabaseListEntry = {
   id: string
   name: string
@@ -82,8 +81,6 @@ export function ManagedDatabasesScreen({
       }
     },
   })
-  const href = (databaseId: string) => `${databasesBasePath}/${databaseId}`
-
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
       <header className="flex flex-wrap items-start justify-between gap-4">
@@ -124,7 +121,9 @@ export function ManagedDatabasesScreen({
           <CardContent>
             <div className="flex flex-wrap gap-2">
               <Button asChild variant="outline">
-                <Link href={href(database.id)}>Open database</Link>
+                <Link href={`${databasesBasePath}/${database.id}`}>
+                  Open database
+                </Link>
               </Button>
               {database.status === "needs_reconciliation" ? (
                 <RetryManagedDatabase onRetry={() => onRetry(database.id)} />
