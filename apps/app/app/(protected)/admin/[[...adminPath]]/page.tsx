@@ -2,7 +2,7 @@ import { cookies } from "next/headers"
 import { AdminPage } from "deesse/plugins/admin/next"
 
 import { AdminLayout } from "@/components/admin/admin-layout"
-import { AccountNavUser } from "@/app/(protected)/account-nav-user"
+import { AccountNavUserClient } from "@/app/(protected)/client"
 import { SIDEBAR_COOKIE_NAME } from "@workspace/ui/lib/sidebar"
 import { adminPages } from "@/lib/admin-pages"
 import { getServerSession, isAdministrator } from "@/lib/admin-auth"
@@ -26,7 +26,10 @@ export default async function Page({
       signInPath={`/login?redirect=${encodeURIComponent("/admin/home")}`}
       forbidden="not-found"
       renderLayout={({ children }) => (
-        <AdminLayout defaultOpen={defaultOpen} account={<AccountNavUser />}>
+        <AdminLayout
+          defaultOpen={defaultOpen}
+          account={<AccountNavUserClient />}
+        >
           {children}
         </AdminLayout>
       )}

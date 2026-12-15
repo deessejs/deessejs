@@ -1,11 +1,14 @@
 import { Suspense } from "react"
 import { orpc } from "@/lib/orpc"
+import { readWorkspaceOrganization } from "@/lib/workspace-organization"
+import { hasManagingRole } from "@workspace/core/auth/organization/roles"
 import {
   OrganizationBlockCreateButton,
   OrganizationBlockEmptyState,
   OrganizationBlocksDescription,
-} from "@/app/(protected)/(workspace)/[organization_slug]/blocks/organization-block-interactions"
-import { OrganizationBlocksCatalog } from "@/app/(protected)/(workspace)/[organization_slug]/blocks/organization-blocks-catalog"
+} from "@/components/organizations/blocks/organization-block-interactions.tsx"
+import { OrganizationBlocksCatalog } from "@/components/organizations/blocks/organization-blocks-catalog.tsx"
+import { importOrganizationBlock, submitOrganizationBlock } from "./actions"
 import { Badge } from "@workspace/ui/components/badge"
 import {
   Card,
@@ -22,6 +25,7 @@ export default async function Page({
   params: Promise<{ organization_slug: string }>
 }) {
   const { organization_slug } = await params
+  const organization = await readWorkspaceOrganization(organization_slug)
   let blocks: Awaited<
     ReturnType<typeof orpc.organization.blocks.list>
   >["blocks"] = []
@@ -46,10 +50,13 @@ export default async function Page({
           <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
             Blocks
           </h1>
-          <OrganizationBlocksDescription />
+          <OrganizationBlocksDescription name={organization.name} />
         </div>
         <Suspense fallback={null}>
-          <OrganizationBlockCreateButton />
+          <OrganizationBlockCreateButton
+            canManage={hasManagingRole(organization.role)}
+            onImport={importOrganizationBlock.bind(null, organization_slug)}
+          />
         </Suspense>
       </header>
 
@@ -100,9 +107,19 @@ export default async function Page({
             {error}
           </p>
         ) : blocks.length === 0 ? (
-          <OrganizationBlockEmptyState />
+          <OrganizationBlockEmptyState
+            canManage={hasManagingRole(organization.role)}
+            onImport={importOrganizationBlock.bind(null, organization_slug)}
+          />
         ) : (
-          <OrganizationBlocksCatalog blocks={blocks} />
+          <OrganizationBlocksCatalog
+            blocks={blocks}
+            canManage={hasManagingRole(organization.role)}
+            onSubmitBlock={submitOrganizationBlock.bind(
+              null,
+              organization_slug
+            )}
+          />
         )}
       </section>
     </div>

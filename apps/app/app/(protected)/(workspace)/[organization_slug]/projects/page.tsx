@@ -1,6 +1,5 @@
-
-import { OrganizationProjectsScreen } from "@/app/(protected)/(workspace)/[organization_slug]/projects/organization-projects-screen"
 import { orpc } from "@/lib/orpc"
+import { OrganizationProjectsClient } from "./client"
 
 export default async function Page({
   params,
@@ -13,9 +12,5 @@ export default async function Page({
     .then((result) => result.projects)
     .catch(() => null)
 
-  return (
-    <OrganizationProjectsScreen
-      projects={projects}
-    />
-  )
+  return <OrganizationProjectsClient initialProjects={projects} />
 }

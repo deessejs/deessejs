@@ -1,5 +1,5 @@
-import { OrganizationBilling } from "@/app/(protected)/(workspace)/[organization_slug]/settings/billing/organization-billing"
 import { readWorkspaceOrganization } from "@/lib/workspace-organization"
+import { OrganizationBillingClient } from "./client"
 
 export default async function Page({
   params,
@@ -15,7 +15,7 @@ export default async function Page({
   const organization = await readWorkspaceOrganization(organization_slug)
 
   return (
-    <OrganizationBilling
+    <OrganizationBillingClient
       organization={organization}
       billingReturn={query.billing}
     />

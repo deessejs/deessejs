@@ -1,5 +1,5 @@
-import { ManagedDatabasesScreen } from "@/app/(protected)/(workspace)/[organization_slug]/projects/[project_id]/databases/managed-databases-screen"
+import { ManagedDatabasesClient } from "./client"
 
 export default function ProjectDatabasesPage() {
-  return <ManagedDatabasesScreen />
+  return <ManagedDatabasesClient />
 }

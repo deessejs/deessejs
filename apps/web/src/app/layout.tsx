@@ -5,8 +5,9 @@ import "@workspace/ui/globals.css"
 import { APP_CONFIG } from "@/lib/app-config"
 import { AppProviders } from "@/components/providers"
 import { AppFooter } from "@/components/footers/app-footer"
-import { ProductNewsletterSignup } from "@/app/product-newsletter-signup"
-import { SiteHeaderServer } from "@/app/site-header-server"
+import { NewsletterSignup } from "@/components/footers/newsletter-signup"
+import { SiteHeaderServer } from "@/components/headers/site-header-server.tsx"
+import { subscribeToProductNewsletter } from "./actions"
 import { GlobalSearchDialog } from "@/components/search/global-search-dialog"
 import { GlobalSearchShortcut } from "@/components/search/global-search-shortcut"
 import { GlobalLayout } from "@/components/layouts/global-layout"
@@ -109,7 +110,13 @@ export default function RootLayout({
               <main className="flex-1">
                 <GlobalLayout>{children}</GlobalLayout>
               </main>
-              <AppFooter newsletter={<ProductNewsletterSignup />} />
+              <AppFooter
+                newsletter={
+                  <NewsletterSignup
+                    onSubscribe={subscribeToProductNewsletter}
+                  />
+                }
+              />
               <AnalyticsConsent />
               <Toaster />
             </div>

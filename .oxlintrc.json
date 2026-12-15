@@ -393,6 +393,15 @@
     },
     {
       "files": [
+        "apps/app/app/**/*.{js,jsx,ts,tsx,mjs,cjs,mts,cts}",
+        "apps/web/src/app/**/*.{js,jsx,ts,tsx,mjs,cjs,mts,cts}"
+      ],
+      "rules": {
+        "project/no-render-components-in-route-tree": "error"
+      }
+    },
+    {
+      "files": [
         "apps/app/components/**/*.{js,jsx,ts,tsx,mjs,cjs,mts,cts}",
         "apps/web/src/components/**/*.{js,jsx,ts,tsx,mjs,cjs,mts,cts}"
       ],

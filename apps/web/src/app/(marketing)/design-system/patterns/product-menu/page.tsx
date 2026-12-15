@@ -1,4 +1,4 @@
-import { ReferenceScreen } from "@/app/(marketing)/design-system/reference-screen"
+import { ReferenceScreen } from "@/components/design-system/reference-screen.tsx"
 import { getReferenceMetadata } from "@/components/design-system/data"
 
 export const metadata = getReferenceMetadata("patterns.product-menu")

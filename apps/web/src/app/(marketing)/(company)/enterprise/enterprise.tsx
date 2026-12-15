@@ -38,7 +38,7 @@ import { TrustAndCompliance } from "@/components/pages/enterprise/trust-and-comp
 import { EngagementModels } from "@/components/pages/enterprise/engagement-models"
 import { Technology } from "@/components/pages/enterprise/technology"
 import { EngineeringStandards } from "@/components/pages/enterprise/engineering-standards"
-import { TemplateShowcase } from "@/app/(marketing)/(company)/enterprise/template-showcase"
+import { TemplateShowcase } from "@/components/pages/enterprise/template-showcase.tsx"
 
 export const Enterprise = {
   JsonLd,
@@ -55,20 +55,3 @@ export const Enterprise = {
   FAQ: FAQSection,
   FinalCta,
 } as const
-
-// Named re-exports for consumers that want a single component
-// without going through the namespace.
-export {
-  FAQSection,
-  FinalCta,
-  Hero,
-  Inquiry,
-  JsonLd,
-  Personas,
-  ProcessTimeline,
-  ProofPoints,
-  TrustAndCompliance,
-  EngagementModels,
-  Technology,
-  EngineeringStandards,
-}

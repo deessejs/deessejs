@@ -1,7 +1,7 @@
 import { AuthContainer } from "@/components/auth"
-import { LoginFormContainer } from "@/app/(unprotected)/(auth)/auth-forms"
+import { LoginFormContainer } from "../../client"
 
-export default function OAuthLoginPage() {
+export default function Page() {
   return (
     <AuthContainer.Root>
       <AuthContainer.Header

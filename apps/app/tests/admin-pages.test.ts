@@ -3,7 +3,7 @@ import { AdminPage } from "deesse/plugins/admin/next"
 import { matchAdminPage } from "deesse/plugins/admin"
 import Page from "../app/(protected)/admin/[[...adminPath]]/page"
 import { AdminLayout } from "@/components/admin/admin-layout"
-import { AccountNavUser } from "@/app/(protected)/account-nav-user"
+import { AccountNavUserClient } from "@/app/(protected)/client"
 import { adminPages } from "../lib/admin-pages"
 import { getServerSession, isAdministrator } from "../lib/admin-auth"
 
@@ -14,7 +14,9 @@ vi.mock("next/headers", () => ({
   cookies: vi.fn(async () => ({ get: () => undefined })),
 }))
 vi.mock("@/lib/app-config", () => ({ APP_URL: "https://app.deessejs.com" }))
-vi.mock("@/app/(protected)/account-nav-user", () => ({ AccountNavUser: () => null }))
+vi.mock("@/app/(protected)/client", () => ({
+  AccountNavUserClient: () => null,
+}))
 
 describe("registered product Admin pages", () => {
   it("retains every staging Admin page route in Deesse registration", () => {
@@ -45,26 +47,35 @@ describe("registered product Admin pages", () => {
     ["/admin/design-system/new", "design-system/new"],
     ["/admin/design-system/components", "design-system/:itemId"],
     ["/admin/design-system/sections/new", "design-system/:itemId/new"],
-    ["/admin/design-system/components/card", "design-system/:itemId/:registryItemId"],
+    [
+      "/admin/design-system/components/card",
+      "design-system/:itemId/:registryItemId",
+    ],
     ["/admin/feature-flags", "feature-flags"],
     ["/admin/playbook", "playbook"],
     ["/admin/project-inquiries", "project-inquiries"],
     ["/admin/templates", "templates"],
     ["/admin/templates/submissions", "templates/submissions"],
   ])("maps %s to the registered page pattern", (url, expectedPattern) => {
-    expect(matchAdminPage(adminPages, url.replace(/^\/admin\/?/, ""))?.page.path)
-      .toBe(expectedPattern)
+    expect(
+      matchAdminPage(adminPages, url.replace(/^\/admin\/?/, ""))?.page.path
+    ).toBe(expectedPattern)
   })
 
   it("passes the latest Design System registry editor parameters", () => {
     const match = matchAdminPage(adminPages, "design-system/sections/hero")
-    expect(match?.params).toEqual({ itemId: "sections", registryItemId: "hero" })
+    expect(match?.params).toEqual({
+      itemId: "sections",
+      registryItemId: "hero",
+    })
   })
 })
 
 describe("product Admin page wiring", () => {
   it("passes the registered pages, the session source and the exact admin predicate to the framework page", async () => {
-    const element = await Page({ params: Promise.resolve({ adminPath: ["home"] }) })
+    const element = await Page({
+      params: Promise.resolve({ adminPath: ["home"] }),
+    })
 
     expect(element.type).toBe(AdminPage)
     expect(element.props.path).toBe("home")
@@ -77,11 +88,13 @@ describe("product Admin page wiring", () => {
   })
 
   it("renders the account menu with sign-out in the admin sidebar", async () => {
-    const element = await Page({ params: Promise.resolve({ adminPath: ["home"] }) })
+    const element = await Page({
+      params: Promise.resolve({ adminPath: ["home"] }),
+    })
     const layout = element.props.renderLayout({ children: null })
 
     expect(layout.type).toBe(AdminLayout)
-    expect(layout.props.account.type).toBe(AccountNavUser)
+    expect(layout.props.account.type).toBe(AccountNavUserClient)
   })
 
   it("redirects anonymous visitors to sign-in and answers forbidden users with not-found", async () => {

@@ -1,7 +1,9 @@
-import { safeRedirect } from "@workspace/utils/safe-redirect"
+"use client"
 
+import { use } from "react"
+import { safeRedirect } from "@workspace/utils/safe-redirect"
 import { AuthContainer } from "@/components/auth"
-import { LoginFormContainer } from "@/app/(unprotected)/(auth)/auth-forms"
+import { LoginFormContainer } from "../client"
 
 /**
  * Login page (RFC: "DeesseJS Administration Routes — V1" §6.5).
@@ -22,17 +24,16 @@ import { LoginFormContainer } from "@/app/(unprotected)/(auth)/auth-forms"
  * pass to satisfy the workspace Oxlint guard
  * (`.oxlintrc.json`).
  */
-export default async function Page({
+export default function Page({
   searchParams,
 }: {
   searchParams: Promise<{ redirect?: string | string[] }>
 }) {
-  const params = await searchParams
+  const params = use(searchParams)
   const rawRedirect = Array.isArray(params.redirect)
     ? params.redirect[0]
     : params.redirect
   const redirectTo = safeRedirect(rawRedirect, "/home")
-
   return (
     <AuthContainer.Root>
       <AuthContainer.Header

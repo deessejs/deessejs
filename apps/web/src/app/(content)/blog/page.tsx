@@ -2,10 +2,11 @@ import type { Metadata } from "next"
 import { Suspense } from "react"
 import Link from "next/link"
 import { Badge } from "@workspace/ui/components/badge"
-import { BlogSearch } from "@/app/(content)/blog/blog-search"
+import { BlogSearch } from "@/components/blog/blog-search-view.tsx"
 import { FlickeringGrid } from "@/components/marketing/flickering-grid"
 import { getAllPosts } from "@/lib/blog/posts"
 import { getAllTags } from "@/lib/blog/types"
+import { loadMoreBlogPosts } from "../actions"
 
 type SearchParams = Promise<{ page?: string | string[] }>
 
@@ -87,6 +88,7 @@ export default async function BlogPage({
             key={page}
             posts={posts}
             page={page}
+            onLoadMore={loadMoreBlogPosts}
             featured={featured}
             topics={
               <nav
@@ -129,6 +131,7 @@ export default async function BlogPage({
             key={page}
             posts={posts}
             page={page}
+            onLoadMore={loadMoreBlogPosts}
             featured={featured}
             topics={
               <nav

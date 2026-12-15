@@ -1,9 +1,11 @@
 import { Suspense } from "react"
 import { orpc } from "@/lib/orpc"
-import { OrganizationTemplateCreateButton } from "@/app/(protected)/(workspace)/[organization_slug]/templates/organization-template-interactions"
 import { OrganizationTemplatesDescription } from "@/components/organizations/templates/organization-templates-description"
-import { OrganizationTemplatesEmptyState } from "@/app/(protected)/(workspace)/[organization_slug]/templates/organization-templates-empty-state"
-import { OrganizationTemplatesTable } from "@/app/(protected)/(workspace)/[organization_slug]/templates/organization-templates-table"
+import {
+  OrganizationTemplateCreateClient,
+  OrganizationTemplatesClient,
+  OrganizationTemplatesEmptyStateClient,
+} from "./client"
 
 export default async function Page({
   params,
@@ -32,7 +34,9 @@ export default async function Page({
           <OrganizationTemplatesDescription />
         </div>
         <Suspense fallback={null}>
-          <OrganizationTemplateCreateButton />
+          <OrganizationTemplateCreateClient
+            organizationSlug={organization_slug}
+          />
         </Suspense>
       </header>
 
@@ -48,9 +52,14 @@ export default async function Page({
             {fetchError}
           </p>
         ) : templates.length === 0 ? (
-          <OrganizationTemplatesEmptyState />
+          <OrganizationTemplatesEmptyStateClient
+            organizationSlug={organization_slug}
+          />
         ) : (
-          <OrganizationTemplatesTable templates={templates} />
+          <OrganizationTemplatesClient
+            organizationSlug={organization_slug}
+            templates={templates}
+          />
         )}
       </section>
     </div>

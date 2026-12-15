@@ -2,12 +2,12 @@ import type { Metadata } from "next"
 
 import { clientEnv } from "@workspace/env/client"
 import { Pricing } from "@/components/pages/pricing"
-import { ProjectInquiryFormContainer } from "@/app/(marketing)/project-inquiry-form"
+import { ProjectInquiryForm } from "@/components/pages/project-inquiry-form"
+import { submitProjectInquiry } from "../actions"
 
 export const metadata: Metadata = {
   title: "Pricing",
-  description:
-    "Community is free. Pro is $20. Enterprise pricing is custom.",
+  description: "Community is free. Pro is $20. Enterprise pricing is custom.",
 }
 
 export default function PricingPage() {
@@ -31,7 +31,12 @@ export default function PricingPage() {
       <Pricing.Comparison />
       <Pricing.Personas />
       <Pricing.EnterpriseReady
-        inquiryForm={<ProjectInquiryFormContainer idPrefix="pricing-project-inquiry" />}
+        inquiryForm={
+          <ProjectInquiryForm
+            idPrefix="pricing-project-inquiry"
+            onSubmit={submitProjectInquiry}
+          />
+        }
       />
       <Pricing.FAQ />
       <Pricing.FinalCta signupHref={signupHref} />

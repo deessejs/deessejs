@@ -6,13 +6,19 @@ import { toast } from "sonner"
 import { Button } from "@workspace/ui/components/button"
 import type { useOAuthConsentRequest } from "@/hooks/use-oauth-consent-request"
 import type { AuthResult } from "./auth-result"
-import {
-  CONSENT_SCOPE_DESCRIPTIONS,
-  safeHttpsUrl,
-} from "./oauth-consent-copy"
+import { CONSENT_SCOPE_DESCRIPTIONS, safeHttpsUrl } from "./oauth-consent-copy"
 
 /** The state of the consent request, as the container reads it. */
 export type ConsentRequestView = ReturnType<typeof useOAuthConsentRequest>
+
+/** The copy shown while the consent request is being verified. */
+export function OAuthConsentPending() {
+  return (
+    <p className="text-sm text-muted-foreground">
+      Verifying the connection request…
+    </p>
+  )
+}
 
 export function OAuthConsentForm({
   view,

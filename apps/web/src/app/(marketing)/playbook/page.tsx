@@ -1,7 +1,8 @@
 import type { Metadata } from "next"
 
 import { Playbook } from "@/components/pages/playbook"
-import { PlaybookSignupFormContainer } from "@/app/(marketing)/playbook/playbook-signup-form"
+import { Form } from "@/components/pages/playbook/form"
+import { signupPlaybook } from "../actions"
 
 /**
  * Playbook lead-magnet landing page at `/playbook`.
@@ -72,7 +73,7 @@ export const metadata: Metadata = {
 export default function PlaybookPage() {
   return (
     <>
-      <Playbook.Hero form={<PlaybookSignupFormContainer />} />
+      <Playbook.Hero form={<Form onSignup={signupPlaybook} />} />
       <Playbook.TechStack />
       <Playbook.Reading />
       <Playbook.FAQ />
