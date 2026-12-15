@@ -166,7 +166,23 @@ async function writeAuthConfig(options: CliOptions): Promise<void> {
   process.stdout.write(`Generated internal Better Auth CLI config: ${options.authConfigOutputPath}\n`)
 }
 
+const USAGE = `Usage: deesse-drizzle-schema (--config <file> | --plugins <file>) --output <file> [options]
+
+Options:
+  --config <file>                          Runtime or config module exporting the Deesse plugins
+  --plugins <file>                         Plugin-only module
+  --output <file>                          Generated Drizzle schema file
+  --auth-config-output <file>              Generated Better Auth CLI bridge
+  --auth-config-source <file>              Config imported by the Better Auth CLI bridge
+  --auth-schema-placeholder-output <file>  Empty Better Auth schema placeholder
+  -h, --help                               Show this help
+`
+
 async function main(): Promise<void> {
+  if (process.argv.includes("--help") || process.argv.includes("-h")) {
+    process.stdout.write(USAGE)
+    return
+  }
   const options = readCliOptions()
   const contributions = await loadContributions(options)
   await writeSchema(options.outputPath, collectDatabaseSchema(contributions))
