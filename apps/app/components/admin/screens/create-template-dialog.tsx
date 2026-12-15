@@ -27,7 +27,7 @@ import {
   closeTemplateDialog,
   getSubmitLabel,
   getFieldError,
-} from "@/app/(protected)/admin/[[...adminPath]]/screens/create-template-dialog-helpers"
+} from "@/components/admin/screens/create-template-dialog-helpers"
 
 export type SaveAdminTemplate = (
   value: TemplateFormValues,

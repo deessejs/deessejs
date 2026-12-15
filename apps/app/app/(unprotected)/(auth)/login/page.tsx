@@ -1,12 +1,9 @@
-"use client"
-
-import { use } from "react"
 import { safeRedirect } from "@workspace/utils/safe-redirect"
 import { AuthContainer } from "@/components/auth"
 import { LoginFormContainer } from "../client"
 
 /**
- * Login page (RFC: "DeesseJS Administration Routes — V1" §6.5).
+ * Login page (RFC: "DeesseJS Administration Routes, V1" §6.5).
  *
  * Resolves a safe post-login return target from the `redirect` query
  * parameter that the proxy writes when bouncing an unauthenticated
@@ -18,22 +15,23 @@ import { LoginFormContainer } from "../client"
  * the user on the standard post-login destination, matching the
  * pre-existing behaviour of `<LoginForm />` and `<OAuthButtons />`.
  *
- * The resolved target is passed down to `<LoginForm redirectTo />`,
+ * The resolved target is passed down to `<LoginFormContainer />`,
  * which threads it into the email `onSuccess` navigation and the
  * OAuth `callbackURL` prop. The form does its own `safeRedirect`
  * pass to satisfy the workspace Oxlint guard
  * (`.oxlintrc.json`).
  */
-export default function Page({
+export default async function Page({
   searchParams,
 }: {
   searchParams: Promise<{ redirect?: string | string[] }>
 }) {
-  const params = use(searchParams)
+  const params = await searchParams
   const rawRedirect = Array.isArray(params.redirect)
     ? params.redirect[0]
     : params.redirect
   const redirectTo = safeRedirect(rawRedirect, "/home")
+
   return (
     <AuthContainer.Root>
       <AuthContainer.Header

@@ -1,23 +1,16 @@
-"use client"
-
-import { useMyOrganizationsWithPlans } from "@/hooks/organizations/use-my-organizations-with-plans"
-import {
-  createOrganization,
-  selectOrganization,
-} from "@/lib/organization-calls"
-import { OrganizationsSelection } from "@/components/organizations/selection/organizations-selection"
+import { connection } from "next/server"
+import { OrganizationsClient } from "./client"
 
 /**
  * The page lists every organization the caller belongs to, and the
  * caller picks one from it. The list comes from the browser, because
  * it is the caller's own memberships and the plugin's endpoint serves it.
  *
- * Membership data is loaded by the browser query and is scoped to the
- * signed-in caller. The route owns the query and passes its result and
- * callbacks into the visual selection component.
+ * The page renders at request time. The request guard is the gate, and
+ * a page whose content is about the caller must not be a cached document.
  */
-export default function Page() {
-  const organizations = useMyOrganizationsWithPlans()
+export default async function Page() {
+  await connection()
 
   return (
     <div className="mx-auto w-full max-w-[1200px] px-4 lg:px-6 xl:px-10">
@@ -30,11 +23,7 @@ export default function Page() {
           <h2 id="organization-selection-heading" className="sr-only">
             Choose an organization
           </h2>
-          <OrganizationsSelection
-            organizations={organizations}
-            onChoose={(organizationId) => selectOrganization(organizationId)}
-            onCreate={createOrganization}
-          />
+          <OrganizationsClient />
         </section>
       </div>
     </div>

@@ -1,16 +1,13 @@
-"use client"
-
-import { use } from "react"
 import { AuthContainer } from "@/components/auth"
 import { safeRedirect } from "@workspace/utils/safe-redirect"
 import { SignupFormContainer } from "../client"
 
-export default function Page({
+export default async function Page({
   searchParams,
 }: {
   searchParams: Promise<{ redirect?: string | string[] }>
 }) {
-  const params = use(searchParams)
+  const params = await searchParams
   const rawRedirect = Array.isArray(params.redirect)
     ? params.redirect[0]
     : params.redirect

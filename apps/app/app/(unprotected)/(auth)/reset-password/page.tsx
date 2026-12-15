@@ -1,15 +1,12 @@
-"use client"
-
-import { use } from "react"
 import { AuthContainer } from "@/components/auth"
 import { ResetPasswordFormContainer } from "../client"
 
-export default function Page({
+export default async function Page({
   searchParams,
 }: {
   searchParams: Promise<{ token?: string }>
 }) {
-  const params = use(searchParams)
+  const params = await searchParams
   const token = params.token ?? ""
 
   return (

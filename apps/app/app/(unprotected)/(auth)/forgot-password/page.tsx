@@ -1,5 +1,3 @@
-"use client"
-
 import { AuthContainer } from "@/components/auth"
 import { ForgotPasswordFormContainer } from "../client"
 

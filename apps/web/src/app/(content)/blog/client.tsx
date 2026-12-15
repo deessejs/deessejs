@@ -24,6 +24,7 @@ async function loadMoreBlogPosts(
   page: number,
   tag?: string
 ): Promise<Post[]> {
+  if (!Number.isSafeInteger(page) || page < 1) throw new Error("Invalid page")
   const url = new URL(`${API_BASE_PATH}/blog/posts`, apiBaseUrl)
   url.searchParams.set("page", String(page))
   if (tag) url.searchParams.set("tag", tag)

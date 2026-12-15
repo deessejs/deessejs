@@ -1,9 +1,5 @@
-"use client"
-
-import { client } from "@/lib/client"
-import { safeRedirect } from "@workspace/utils/safe-redirect"
 import { SettingsShell } from "@/components/settings"
-import { DeleteAccountDialog } from "@/components/settings/delete-account-dialog"
+import { DeleteAccountClient } from "./client"
 
 export default function DeleteAccountPage() {
   return (
@@ -11,11 +7,7 @@ export default function DeleteAccountPage() {
       title="Delete account"
       description="Permanently remove your account and all associated data."
     >
-      <DeleteAccountDialog
-        onDelete={() =>
-          client.auth.deleteUser({ callbackURL: safeRedirect("/login") })
-        }
-      />
+      <DeleteAccountClient />
     </SettingsShell>
   )
 }
