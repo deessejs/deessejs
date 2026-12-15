@@ -49,6 +49,8 @@ const apiOrigin = canonicalUrl.refine((value) => new URL(value).origin === value
   message: "API base URL must be a bare origin without a path, query, or fragment.",
 })
 
+export const apiBaseUrlSchema = apiOrigin.default("http://localhost:3001")
+
 const csv = z.string().transform((s) =>
   s
     .split(",")
@@ -214,7 +216,7 @@ export const serverInputShape = {
   WEB_URL: canonicalUrl.default("http://localhost:3000"),
   APP_URL: canonicalUrl.default("http://localhost:3001"),
   DOCS_URL: canonicalUrl.default("http://localhost:3002"),
-  API_BASE_URL: apiOrigin.default("http://localhost:3001"),
+  API_BASE_URL: apiBaseUrlSchema,
 
   PARENT_DOMAIN: z.string().min(1).optional(),
 
