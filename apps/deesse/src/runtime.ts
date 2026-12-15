@@ -153,6 +153,20 @@ function publicOriginFromEnvironment(): string | undefined {
   return process.env.API_BASE_URL || process.env[PUBLIC_ORIGIN_ENVIRONMENT_VARIABLE] || undefined
 }
 
+/**
+ * A configuration failure that depends on the environment is raised by Better
+ * Auth's async context initialization, as Better Auth reports its own secret
+ * and base URL failures, instead of while the runtime is composed.
+ */
+function initializationFailure(id: string, message: string): BetterAuthPlugin {
+  return {
+    id,
+    init() {
+      throw new Error(message)
+    },
+  }
+}
+
 function mcpAuthPlugins(
   configuration: RuntimeOptions["auth"]["mcp"],
   hasJwtIssuer: boolean,
@@ -160,14 +174,22 @@ function mcpAuthPlugins(
   if (!configuration) return []
 
   const { options, cimd: cimdOptions } = configuration
-  if (!options.resource || !options.loginPage || !options.consentPage) {
+  if (!options.loginPage || !options.consentPage) {
     throw new Error("MCP auth requires a resource, loginPage, and consentPage")
+  }
+  if (!options.resource) {
+    // The resource is commonly read from the environment, so its absence is
+    // reported by Better Auth initialization like the other environment checks.
+    return [initializationFailure("deesse-mcp-resource", "MCP auth requires a resource, loginPage, and consentPage")]
   }
   if (typeof cimdOptions.fetchClientMetadataResource !== "function") {
     throw new Error("MCP auth requires a CIMD metadata resource fetcher")
   }
   if (!hasJwtIssuer) {
-    throw new Error(`MCP auth requires auth.jwt and either publicOrigin, API_BASE_URL, ${PUBLIC_ORIGIN_ENVIRONMENT_VARIABLE}, or an explicit jwt.issuer`)
+    return [initializationFailure(
+      "deesse-mcp-issuer",
+      `MCP auth requires auth.jwt and either publicOrigin, API_BASE_URL, ${PUBLIC_ORIGIN_ENVIRONMENT_VARIABLE}, or an explicit jwt.issuer`,
+    )]
   }
 
   return [mcp(options), cimd(cimdOptions)]
@@ -289,9 +311,12 @@ export function createRuntime<
   const configuredIssuer = publicOrigin ? resolveDeesseIssuer(publicOrigin, paths.auth) : undefined
   const explicitIssuer = options.auth.jwt?.issuer
   const issuer = configuredIssuer ?? (explicitIssuer === undefined ? undefined : validateExplicitIssuer(explicitIssuer))
-  if (issuer === undefined && options.auth.jwt) {
-    throw new Error(`Deesse JWT requires a public origin: set publicOrigin, API_BASE_URL, ${PUBLIC_ORIGIN_ENVIRONMENT_VARIABLE}, or an explicit jwt.issuer`)
-  }
+  const publicOriginFailures = issuer === undefined && options.auth.jwt
+    ? [initializationFailure(
+      "deesse-public-origin",
+      `Deesse JWT requires a public origin: set publicOrigin, API_BASE_URL, ${PUBLIC_ORIGIN_ENVIRONMENT_VARIABLE}, or an explicit jwt.issuer`,
+    )]
+    : []
   assertAuthPath(options.auth, paths.auth)
   const plugins = orderedPlugins((options.plugins ?? []) as readonly RuntimePlugin[])
   const parsedPlugins = plugins.map((item) => ({ item, args: parsePluginArgs(item) }))
@@ -314,6 +339,7 @@ export function createRuntime<
   const nativeAuthPlugins = [
     ...serverPlugins,
     ...optionPlugins,
+    ...publicOriginFailures,
   ]
   assertUniqueAuthPluginIds(nativeAuthPlugins)
   // The single assertion on the auth assembly. The native plugin list is built at runtime from descriptor
@@ -326,6 +352,10 @@ export function createRuntime<
     plugins: nativeAuthPlugins,
   } as ComposedBetterAuthOptions<TAuth, TPlugins>
   const auth: BetterAuthInstance<ComposedBetterAuthOptions<TAuth, TPlugins>> = betterAuth<ComposedBetterAuthOptions<TAuth, TPlugins>>(authOptions)
+  // Initialization failures reach requests through auth.$context. Marking the
+  // promise handled keeps a process that never serves a request from crashing
+  // on an unhandled rejection; every awaiting caller still receives the error.
+  auth.$context.catch(() => undefined)
   const getSession: GetSession = getSessionFunction.implementAsync(Reflect.get(auth.api, "getSession"))
   const getRequestContext = async (headers: Headers, request?: Request, host?: Readonly<Record<string, unknown>>) => {
     const session = await getSession({ headers })

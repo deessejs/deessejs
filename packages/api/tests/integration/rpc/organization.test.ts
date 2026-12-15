@@ -28,7 +28,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import { inject } from "vitest"
 import { call } from "@orpc/server"
 
-import { getDeesse } from "@workspace/deesse"
+import { deesse } from "@workspace/deesse"
 import { createCoreClient } from "@workspace/core/client"
 import { db } from "@workspace/database"
 import {
@@ -145,7 +145,7 @@ afterEach(async () => {
  * a cookie the server rejects, which is a confusing way to fail.
  */
 const authSecret = async (): Promise<string> => {
-  const context = await getDeesse().auth.$context
+  const context = await deesse.auth.$context
   return context.options.secret
 }
 
@@ -1202,7 +1202,7 @@ describe("organization creation", () => {
 
       await expect(
         createThroughPlugin({
-          auth: getDeesse().auth,
+          auth: deesse.auth,
           name: "Acme",
           slug: uniqueId("acme"),
           marker: uniqueId("op"),
@@ -1235,7 +1235,7 @@ describe("organization creation", () => {
         await import("@workspace/core/auth/organization/create")
       await expect(
         createThroughPlugin({
-          auth: getDeesse().auth,
+          auth: deesse.auth,
           name: "Acme",
           slug: "acme",
           marker: operationId,
@@ -1279,7 +1279,7 @@ describe("organization creation", () => {
           const { createOrganization: createThroughPlugin } =
             await import("@workspace/core/auth/organization/create")
           const creation = createThroughPlugin({
-            auth: getDeesse().auth,
+            auth: deesse.auth,
             name: "Acme",
             slug,
             marker: operationId,

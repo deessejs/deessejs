@@ -2,12 +2,12 @@ import { createSign, generateKeyPairSync } from "node:crypto"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client"
 import { inject } from "vitest"
-import { getDeesse } from "@workspace/deesse"
+import { deesse } from "@workspace/deesse"
 import { serverEnv } from "@workspace/env/server"
 import { apiHost } from "../../src/host.js"
 
 const POSTGRES_READY = inject("postgres:ready") === true
-const canonicalIssuer = getDeesse().issuer
+const canonicalIssuer = deesse.issuer
 if (!canonicalIssuer) throw new Error("MCP test runtime requires a configured Deesse public origin")
 const resource = new URL(serverEnv.MCP_RESOURCE_URL)
 const signingKey = generateKeyPairSync("rsa", { modulusLength: 2048 })

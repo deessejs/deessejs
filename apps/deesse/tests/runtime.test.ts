@@ -406,12 +406,12 @@ describe("Deesse runtime composition", () => {
     }).paths).toThrow("MCP auth requires a resource, loginPage, and consentPage")
   })
 
-  it("rejects MCP configuration without the required JWT plugin", () => {
+  it("rejects MCP configuration without the required JWT plugin", async () => {
     const database = {
       database: { capabilities: { transactions: true as const } } as unknown as DeesseDatabaseService,
       authAdapter: memoryAdapter({ user: [], session: [], account: [], verification: [] }),
     } satisfies DatabaseAdapter
-    expect(() => createDeesse({
+    await expect(createDeesse({
       database,
       auth: {
         baseURL: "http://localhost",
@@ -425,7 +425,7 @@ describe("Deesse runtime composition", () => {
           cimd: { fetchClientMetadataResource: async () => new Response("{}") },
         },
       },
-    }).paths).toThrow("MCP auth requires auth.jwt and either publicOrigin, API_BASE_URL, DEESSE_PUBLIC_ORIGIN, or an explicit jwt.issuer")
+    }).auth.$context).rejects.toThrow("MCP auth requires auth.jwt and either publicOrigin, API_BASE_URL, DEESSE_PUBLIC_ORIGIN, or an explicit jwt.issuer")
   })
 
   it("serializes invalid oRPC input and keeps request users isolated", async () => {
@@ -760,7 +760,7 @@ describe("Deesse public origin", () => {
     }).paths).toThrow(message)
   })
 
-  it("fails clearly when JWT is enabled and neither publicOrigin nor DEESSE_PUBLIC_ORIGIN is set", () => {
+  it("fails clearly when JWT is enabled and neither publicOrigin nor DEESSE_PUBLIC_ORIGIN is set", async () => {
     vi.stubEnv("API_BASE_URL", "")
     vi.stubEnv("DEESSE_PUBLIC_ORIGIN", "")
     const database = {
@@ -768,10 +768,10 @@ describe("Deesse public origin", () => {
       authAdapter: memoryAdapter({ user: [], session: [], account: [], verification: [] }),
     } satisfies DatabaseAdapter
 
-    expect(() => createDeesse({
+    await expect(createDeesse({
       database,
       auth: { secret: "deesse-missing-origin-secret-long-enough", jwt: {} },
-    }).paths).toThrow("Deesse JWT requires a public origin: set publicOrigin, API_BASE_URL, DEESSE_PUBLIC_ORIGIN, or an explicit jwt.issuer")
+    }).auth.$context).rejects.toThrow("Deesse JWT requires a public origin: set publicOrigin, API_BASE_URL, DEESSE_PUBLIC_ORIGIN, or an explicit jwt.issuer")
   })
 
   it("keeps an explicit jwt.issuer as a valid origin source without publicOrigin", () => {

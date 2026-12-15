@@ -66,7 +66,7 @@ vi.mock("hono/cors", async (importOriginal) => {
   }
 })
 
-import { getDeesse } from "@workspace/deesse"
+import { deesse } from "@workspace/deesse"
 import { API_AUTH_PATH } from "../../src/constants/base-path.js"
 import { api as productApi } from "../../src/index.js"
 import { apiHost } from "../../src/host.js"
@@ -115,7 +115,7 @@ describe("first-party API host composition", () => {
   })
 
   it("forwards request ID context and resolves one session for protected RPC", async () => {
-    const getSession = vi.spyOn(getDeesse().auth.api, "getSession").mockResolvedValue(null)
+    const getSession = vi.spyOn(deesse.auth.api, "getSession").mockResolvedValue(null)
     const productFetch = vi.spyOn(productApi, "fetch")
     const response = await apiHost.request("/api/v1/rpc/organization/bySlug", {
       method: "POST",
@@ -140,10 +140,10 @@ describe("first-party API host composition", () => {
   })
 
   it("dispatches auth through Deesse and keeps direct plus unmatched paths on one product fallback", async () => {
-    const authHandler = vi.spyOn(getDeesse().auth, "handler")
+    const authHandler = vi.spyOn(deesse.auth, "handler")
     const productFetch = vi.spyOn(productApi, "fetch")
 
-    expect(API_AUTH_PATH).toBe(getDeesse().paths.auth)
+    expect(API_AUTH_PATH).toBe(deesse.paths.auth)
     const authResponse = await apiHost.request(`${API_AUTH_PATH}/get-session`, {
       headers: { "x-request-id": "host-auth-123" },
     })

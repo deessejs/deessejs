@@ -1,10 +1,10 @@
 import { fetchClientMetadataResource } from "@better-auth/cimd/node"
 import type { DeesseAuthPluginOptions } from "deesse"
-import { serverEnv } from "@workspace/env/server"
 
+// An empty resource is reported by the runtime during Better Auth initialization.
 const createMcpOptions = (): NonNullable<DeesseAuthPluginOptions["mcp"]> => ({
   options: {
-    resource: serverEnv.MCP_RESOURCE_URL,
+    resource: process.env.MCP_RESOURCE_URL ?? "",
     loginPage: "/oauth/login",
     consentPage: "/oauth/consent",
     allowPublicClientPrelogin: true,

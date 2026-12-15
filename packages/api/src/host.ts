@@ -1,4 +1,4 @@
-import { getDeesse } from "@workspace/deesse"
+import { deesse } from "@workspace/deesse"
 import { serverEnv } from "@workspace/env/server"
 import { api as productApi } from "./index.js"
 import { isHostAllowed } from "@workspace/deesse/auth/host-allowlist"
@@ -44,7 +44,7 @@ const buildApiHost = () => {
   }))
   apiHost.use("*", honoLogger())
 
-  getDeesse().mount(apiHost, {
+  deesse.mount(apiHost, {
     rpcHandler: forwardToProductApi,
   })
   apiHost.all("*", forwardToProductApi)
