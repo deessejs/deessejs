@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process"
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
-import { join, relative } from "node:path"
+import { join, relative, sep } from "node:path"
 import { pathToFileURL } from "node:url"
 import { REPO_ROOT, SOURCE_ALIAS_WORKSPACES } from "./oxlint/source-alias.mjs"
 
@@ -61,17 +61,51 @@ function packedManifest(tarball) {
   return JSON.parse(execFileSync("tar", ["-xOzf", tarball, "package/package.json"], { encoding: "utf8" }))
 }
 
+// The file behind an export target, or the import condition of a conditional target.
+function exportFile(target) {
+  return typeof target === "string" ? target : (target.default ?? target.import)
+}
+
+// Every file of an installed package as a `./`-relative POSIX path.
+function packageFiles(root, directory = root) {
+  return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(directory, entry.name)
+    if (entry.isDirectory()) return entry.name === "node_modules" ? [] : packageFiles(root, path)
+    return ["./" + relative(root, path).split(sep).join("/")]
+  })
+}
+
+// A wildcard export such as `./registry/*` stands for every emitted file its
+// target pattern matches. The matches are read from the installed package, so
+// each one is imported like a static export. A pattern that matches nothing
+// fails, because it would otherwise pass without checking anything.
+function expandWildcardExport(packageRoot, entry, target) {
+  const pattern = exportFile(target)
+  const [entryPrefix, entrySuffix] = entry.split("*")
+  const [filePrefix, fileSuffix] = pattern.split("*")
+  if (entry.split("*").length !== 2 || pattern.split("*").length !== 2) {
+    throw new Error(`unsupported wildcard export: ${entry} -> ${pattern}`)
+  }
+  // Node's `*` also matches across `/`, so the walk is recursive.
+  const matches = packageFiles(packageRoot)
+    .filter((file) => file.startsWith(filePrefix) && file.endsWith(fileSuffix))
+    .map((file) => file.slice(filePrefix.length, file.length - fileSuffix.length))
+    .filter((subpath) => subpath !== "")
+  if (matches.length === 0) {
+    throw new Error(`${entry}: wildcard export matches no emitted file`)
+  }
+  return matches.map((subpath) => ({
+    entry: `${entryPrefix}${subpath}${entrySuffix}`,
+    file: `${filePrefix}${subpath}${fileSuffix}`,
+  }))
+}
+
 // Installs the tarballs into a fresh directory outside the repository, then
 // imports every export and runs every bin. The first tarball is the workspace
 // itself; the others are the packed workspaces it requires as peers, so npm
-// never fetches a registry copy in their place. Wildcard exports cannot be listed
-// statically, so they fail the check instead of being skipped.
+// never fetches a registry copy in their place.
 export function installAndImportTarball(workspace, tarballs) {
   const manifest = readManifest(workspace)
-  const wildcards = Object.keys(manifest.exports ?? {}).filter((key) => key.includes("*"))
-  if (wildcards.length > 0) {
-    throw new Error(`${workspace}: wildcard exports need an explicit consumer entry: ${wildcards.join(", ")}`)
-  }
   // A consumer declares the peers of every package it installs, not only of the
   // workspace under test. Without the closure's peers, npm resolves a required
   // peer such as postgres for the Drizzle adapter on its own, outside its range.
@@ -82,13 +116,18 @@ export function installAndImportTarball(workspace, tarballs) {
     cwd: consumer,
     stdio: "inherit",
   })
-  const entries = Object.keys(manifest.exports ?? {}).filter((key) => key !== "./package.json")
-  for (const entry of entries) {
+  const packageRoot = join(consumer, "node_modules", manifest.name)
+  const exports = Object.entries(manifest.exports ?? {})
+    .filter(([entry]) => entry !== "./package.json")
+    .flatMap(([entry, target]) =>
+      entry.includes("*")
+        ? expandWildcardExport(packageRoot, entry, target)
+        : [{ entry, file: exportFile(target) }],
+    )
+  for (const { entry, file } of exports) {
     const specifier = `${manifest.name}${entry.slice(1)}`
     // Non-JavaScript exports, such as a stylesheet, cannot be imported by Node.
     // They must still resolve to a file inside the installed package.
-    const target = manifest.exports[entry]
-    const file = typeof target === "string" ? target : (target.default ?? target.import)
     const statement = /\.(m|c)?js$/.test(file)
       ? `await import(${JSON.stringify(specifier)})`
       : `import.meta.resolve(${JSON.stringify(specifier)})`
@@ -101,7 +140,7 @@ export function installAndImportTarball(workspace, tarballs) {
   for (const bin of bins) {
     execFileSync(join(consumer, "node_modules", ".bin", bin), ["--help"], { cwd: consumer, stdio: "inherit" })
   }
-  return { imported: entries.length }
+  return { imported: exports.length }
 }
 
 export function scanPackedWorkspace(workspace, packDirectory) {
