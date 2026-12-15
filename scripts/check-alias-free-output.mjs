@@ -21,21 +21,16 @@ export function findAliasSpecifiers(text) {
   return matches
 }
 
+// A consumer installs every peer the package declares, required or optional, at
+// the range the package names. Otherwise npm resolves a required peer on its own
+// and can pick a version outside that range.
 export function packedConsumerManifest(manifest) {
-  const optionalPeers = Object.fromEntries(
-    Object.entries(manifest.peerDependenciesMeta ?? {})
-      .filter(([, metadata]) => metadata.optional)
-      .map(([name]) => {
-        const version = manifest.peerDependencies?.[name]
-        if (!version) throw new Error(`${manifest.name}: optional peer ${name} has no peer dependency version`)
-        return [name, version]
-      })
-  )
+  const peers = manifest.peerDependencies ?? {}
   return {
     name: "packed-consumer",
     private: true,
     type: "module",
-    ...(Object.keys(optionalPeers).length > 0 ? { dependencies: optionalPeers } : {}),
+    ...(Object.keys(peers).length > 0 ? { dependencies: peers } : {}),
   }
 }
 
