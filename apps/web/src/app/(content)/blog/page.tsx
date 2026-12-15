@@ -3,7 +3,6 @@ import { Suspense } from "react"
 import Link from "next/link"
 import { Badge } from "@workspace/ui/components/badge"
 import { BlogSearch } from "@/components/blog/blog-search"
-import { FlickeringGrid } from "@/components/marketing/flickering-grid"
 import { getAllPosts } from "@/lib/blog/posts"
 import { getAllTags } from "@/lib/blog/types"
 
@@ -47,27 +46,21 @@ export default async function BlogPage({
   )
   const posts = getAllPosts()
   const tags = getAllTags()
-  const featured = posts.slice(0, 2)
+  const featured = posts.slice(0, 1)
 
   return (
     <section>
-      <header className="relative overflow-hidden border-b border-border">
-        <FlickeringGrid
-          className="absolute inset-0 z-0 opacity-60"
-          squareSize={3}
-          gridGap={5}
-          flickerChance={0.15}
-          maxOpacity={0.18}
-          color="rgb(120, 120, 120)"
-        />
-        <div className="relative z-10 flex flex-col items-center gap-3 px-6 py-16 text-center sm:py-20 lg:py-24">
-          <p className="text-label-13 tracking-wider text-muted-foreground uppercase">
-            Blog
-          </p>
-          <h1 className="text-heading-40 font-medium tracking-tight text-balance sm:text-heading-48 lg:text-heading-56">
-            Articles and updates.
-          </h1>
-          <p className="max-w-2xl text-copy-18 leading-7 text-balance text-muted-foreground [&:not(:first-child)]:mt-0">
+      <header className="border-b border-border">
+        <div className="mx-auto grid max-w-7xl items-end gap-8 px-6 py-16 sm:py-20 lg:grid-cols-[minmax(0,1.4fr)_minmax(18rem,0.6fr)] lg:gap-16 lg:px-8 lg:py-24">
+          <div>
+            <p className="text-label-13 tracking-wider text-muted-foreground uppercase">
+              Blog
+            </p>
+            <h1 className="mt-3 max-w-3xl text-heading-40 font-medium tracking-tight text-balance sm:text-heading-48 lg:text-heading-56">
+              Articles and updates.
+            </h1>
+          </div>
+          <p className="max-w-xl text-copy-16 leading-relaxed text-pretty text-muted-foreground [&:not(:first-child)]:mt-0">
             Subscribe via{" "}
             <Link
               href="/blog/feed.xml"
@@ -88,6 +81,7 @@ export default async function BlogPage({
             posts={posts}
             page={page}
             featured={featured}
+            layout="editorial"
             topics={
               <nav
                 aria-label="Filter by tag"
@@ -130,6 +124,7 @@ export default async function BlogPage({
             posts={posts}
             page={page}
             featured={featured}
+            layout="editorial"
             topics={
               <nav
                 aria-label="Related sections"

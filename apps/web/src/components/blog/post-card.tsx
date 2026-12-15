@@ -32,7 +32,14 @@ import { TagList } from "./tag-list"
 // the title size, the cover treatment, and the hover behaviour are
 // uniform across the catalog — so the prop is read by the type
 // signature only and intentionally not consumed here.
-export function PostCard({ post }: { post: Post; featured?: boolean }) {
+export function PostCard({
+  post,
+  editorial = false,
+}: {
+  post: Post
+  featured?: boolean
+  editorial?: boolean
+}) {
   const authors = post.authors?.length
     ? post.authors
     : post.author
@@ -40,7 +47,12 @@ export function PostCard({ post }: { post: Post; featured?: boolean }) {
       : []
 
   return (
-    <Card className="group relative flex h-full flex-col overflow-hidden rounded-none border-0 bg-background ring-0 transition-colors hover:bg-accent/30">
+    <Card
+      className={[
+        "group relative flex h-full flex-col overflow-hidden rounded-none border-0 ring-0 transition-colors",
+        editorial ? "bg-transparent" : "bg-background hover:bg-accent/30",
+      ].join(" ")}
+    >
       {post.cover ? (
         <div className="relative block aspect-video w-full overflow-hidden bg-muted">
           <Image
@@ -53,7 +65,7 @@ export function PostCard({ post }: { post: Post; featured?: boolean }) {
         </div>
       ) : null}
 
-      <CardHeader className="pb-10">
+      <CardHeader className={editorial ? "px-0 pt-4 pb-5" : "pb-10"}>
         <div className="relative z-10 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
           <time dateTime={post.date}>{post.date}</time>
           {post.tags?.length > 0 ? (
@@ -70,7 +82,13 @@ export function PostCard({ post }: { post: Post; featured?: boolean }) {
             </>
           ) : null}
         </div>
-        <CardTitle className="mt-1 text-2xl tracking-tight text-balance">
+        <CardTitle
+          className={
+            editorial
+              ? "mt-1 text-xl tracking-tight text-balance"
+              : "mt-1 text-2xl tracking-tight text-balance"
+          }
+        >
           {post.title}
         </CardTitle>
         <CardDescription className="mt-2 line-clamp-3 text-sm text-muted-foreground">
@@ -78,7 +96,7 @@ export function PostCard({ post }: { post: Post; featured?: boolean }) {
         </CardDescription>
       </CardHeader>
 
-      <div className="mt-auto px-6 pb-2">
+      <div className={editorial ? "mt-auto px-0 pb-2" : "mt-auto px-6 pb-2"}>
         <div className="flex items-center justify-between gap-3">
           <div className="relative z-10 flex flex-wrap items-center gap-x-3 gap-y-1">
             {authors.map((a) => (

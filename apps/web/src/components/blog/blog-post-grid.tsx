@@ -1,6 +1,7 @@
 import type { Post } from "@/lib/blog/types"
 
 import { FeaturedRow } from "./featured-row"
+import { FeaturedPost } from "./featured-post"
 import { PostCard } from "./post-card"
 
 /**
@@ -25,6 +26,22 @@ import { PostCard } from "./post-card"
  * the cell border.
  */
 export function PostCardGrid({
+  posts,
+  featured,
+  layout,
+}: {
+  posts: ReadonlyArray<Post>
+  featured?: ReadonlyArray<Post> | undefined
+  layout?: "editorial" | undefined
+}) {
+  return layout === "editorial" ? (
+    <EditorialPostGrid posts={posts} featured={featured} />
+  ) : (
+    <FramedPostGrid posts={posts} featured={featured} />
+  )
+}
+
+function FramedPostGrid({
   posts,
   featured,
 }: {
@@ -68,6 +85,41 @@ export function PostCardGrid({
               className="min-w-0 border-r border-b border-border"
             >
               <PostCard post={post} />
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  )
+}
+
+function EditorialPostGrid({
+  posts,
+  featured,
+}: {
+  posts: ReadonlyArray<Post>
+  featured?: ReadonlyArray<Post> | undefined
+}) {
+  if (posts.length === 0 && (!featured || featured.length === 0)) {
+    return null
+  }
+
+  const featuredSlugs = new Set(featured?.map((post) => post.slug) ?? [])
+  const filteredPosts = posts.filter((post) => !featuredSlugs.has(post.slug))
+  const mainAriaLabel =
+    featured && featured.length > 0 ? "All blog posts" : "Posts"
+
+  return (
+    <div className="space-y-10 py-8 sm:space-y-12 sm:py-12">
+      {featured?.[0] ? <FeaturedPost post={featured[0]} /> : null}
+      {filteredPosts.length > 0 ? (
+        <ul
+          aria-label={mainAriaLabel}
+          className="grid list-none grid-cols-1 gap-x-8 gap-y-12 p-0 sm:grid-cols-2 lg:grid-cols-3"
+        >
+          {filteredPosts.map((post) => (
+            <li key={post.slug} className="min-w-0">
+              <PostCard post={post} editorial />
             </li>
           ))}
         </ul>
