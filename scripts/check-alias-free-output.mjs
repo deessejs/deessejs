@@ -121,6 +121,30 @@ export function scanPackedWorkspace(workspace, packDirectory) {
   )
 }
 
+// The tarballs a consumer of `entry` installs: the entry itself and, transitively,
+// every packed workspace package it depends on or peers with. Workspace packages
+// are private or unpublished in their own right, so they are always taken from
+// their tarballs. A workspace package without packed output cannot be installed,
+// and the check fails on it instead of letting npm look it up on the registry.
+export function requiredTarballs(entry, packedByName, workspaceNames) {
+  const required = new Map([[entry.name, entry]])
+  const queue = [entry]
+  while (queue.length > 0) {
+    const current = queue.shift()
+    for (const name of Object.keys({ ...current.manifest.dependencies, ...current.manifest.peerDependencies })) {
+      if (required.has(name)) continue
+      const dependency = packedByName.get(name)
+      if (dependency) {
+        required.set(name, dependency)
+        queue.push(dependency)
+      } else if (workspaceNames.has(name)) {
+        throw new Error(`${current.name}: workspace package ${name} has no packed output`)
+      }
+    }
+  }
+  return [...required.values()].map((item) => item.tarball)
+}
+
 function main() {
   const failures = []
   const packed = []
@@ -140,15 +164,15 @@ function main() {
       failures.push(`${workspace}: ${match.file}:${match.line}: ${match.text}`)
     }
     const tarball = readdirSync(packDirectory).find((name) => name.endsWith(".tgz"))
-    packed.push({ workspace, name: readManifest(workspace).name, tarball: join(packDirectory, tarball) })
+    const manifest = readManifest(workspace)
+    packed.push({ workspace, name: manifest.name, manifest, tarball: join(packDirectory, tarball) })
   }
-  for (const { workspace, tarball } of packed) {
-    const peers = Object.keys(readManifest(workspace).peerDependencies ?? {})
-    const siblings = packed
-      .filter((other) => other.workspace !== workspace && peers.includes(other.name))
-      .map((other) => other.tarball)
-    const { imported } = installAndImportTarball(workspace, [tarball, ...siblings])
-    console.log(`${workspace}: installed outside the repo and imported ${imported} entry points`)
+  const packedByName = new Map(packed.map((item) => [item.name, item]))
+  const workspaceNames = new Set(Object.keys(SOURCE_ALIAS_WORKSPACES).map((workspace) => readManifest(workspace).name))
+  for (const entry of packed) {
+    const tarballs = requiredTarballs(entry, packedByName, workspaceNames)
+    const { imported } = installAndImportTarball(entry.workspace, tarballs)
+    console.log(`${entry.workspace}: installed outside the repo and imported ${imported} entry points`)
   }
   if (failures.length > 0) {
     console.error(failures.join("\n"))

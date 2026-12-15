@@ -3,6 +3,7 @@ import { describe, it } from "node:test"
 import {
   findAliasSpecifiers,
   packedConsumerManifest,
+  requiredTarballs,
 } from "./check-alias-free-output.mjs"
 
 describe("alias-free packed output", () => {
@@ -46,6 +47,42 @@ describe("alias-free packed output", () => {
         type: "module",
         dependencies: { react: "^19.3.0", next: "^16.4.6" },
       }
+    )
+  })
+
+  it("takes every packed workspace package a consumer needs from its own tarball", () => {
+    const entry = (name, dependencies = {}, peerDependencies = {}) => ({
+      name,
+      workspace: name,
+      manifest: { dependencies, peerDependencies },
+      tarball: `${name}.tgz`,
+    })
+    const packedByName = new Map(
+      [
+        entry("@workspace/api", { "@workspace/core": "0.0.0", "external-lib": "^1.0.0" }),
+        entry("@workspace/core", {}, { "@workspace/database": "0.0.0" }),
+        entry("@workspace/database"),
+        entry("@workspace/unrelated"),
+      ].map((item) => [item.name, item])
+    )
+    const workspaceNames = new Set([...packedByName.keys()])
+    assert.deepEqual(requiredTarballs(packedByName.get("@workspace/api"), packedByName, workspaceNames), [
+      "@workspace/api.tgz",
+      "@workspace/core.tgz",
+      "@workspace/database.tgz",
+    ])
+  })
+
+  it("fails on a workspace package dependency that has no packed output", () => {
+    const api = {
+      name: "api",
+      workspace: "api",
+      manifest: { dependencies: { "@workspace/cache": "0.0.0" } },
+      tarball: "api.tgz",
+    }
+    assert.throws(
+      () => requiredTarballs(api, new Map([["api", api]]), new Set(["api", "@workspace/cache"])),
+      /api: workspace package @workspace\/cache has no packed output/
     )
   })
 })
