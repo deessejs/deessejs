@@ -21,6 +21,24 @@ export function findAliasSpecifiers(text) {
   return matches
 }
 
+export function packedConsumerManifest(manifest) {
+  const optionalPeers = Object.fromEntries(
+    Object.entries(manifest.peerDependenciesMeta ?? {})
+      .filter(([, metadata]) => metadata.optional)
+      .map(([name]) => {
+        const version = manifest.peerDependencies?.[name]
+        if (!version) throw new Error(`${manifest.name}: optional peer ${name} has no peer dependency version`)
+        return [name, version]
+      })
+  )
+  return {
+    name: "packed-consumer",
+    private: true,
+    type: "module",
+    ...(Object.keys(optionalPeers).length > 0 ? { dependencies: optionalPeers } : {}),
+  }
+}
+
 function outputFiles(directory) {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
     const path = join(directory, entry.name)
@@ -52,10 +70,7 @@ export function installAndImportTarball(workspace, tarball) {
     throw new Error(`${workspace}: wildcard exports need an explicit consumer entry: ${wildcards.join(", ")}`)
   }
   const consumer = mkdtempSync(join(tmpdir(), "packed-consumer-"))
-  writeFileSync(
-    join(consumer, "package.json"),
-    JSON.stringify({ name: "packed-consumer", private: true, type: "module" })
-  )
+  writeFileSync(join(consumer, "package.json"), JSON.stringify(packedConsumerManifest(manifest)))
   execFileSync("npm", ["install", "--no-audit", "--no-fund", "--ignore-scripts", tarball], {
     cwd: consumer,
     stdio: "inherit",

@@ -1,6 +1,9 @@
 import assert from "node:assert/strict"
 import { describe, it } from "node:test"
-import { findAliasSpecifiers } from "./check-alias-free-output.mjs"
+import {
+  findAliasSpecifiers,
+  packedConsumerManifest,
+} from "./check-alias-free-output.mjs"
 
 describe("alias-free packed output", () => {
   it("flags alias module specifiers in emitted code and declarations", () => {
@@ -25,5 +28,24 @@ describe("alias-free packed output", () => {
       'const label = "@/ is the source root"',
     ].join("\n")
     assert.deepEqual(findAliasSpecifiers(source), [])
+  })
+
+  it("installs optional peers required to import every packed export", () => {
+    assert.deepEqual(
+      packedConsumerManifest({
+        name: "deesse",
+        peerDependencies: { react: "^19.3.0", next: "^16.4.6" },
+        peerDependenciesMeta: {
+          react: { optional: true },
+          next: { optional: true },
+        },
+      }),
+      {
+        name: "packed-consumer",
+        private: true,
+        type: "module",
+        dependencies: { react: "^19.3.0", next: "^16.4.6" },
+      }
+    )
   })
 })

@@ -112,6 +112,7 @@
   },
   "devDependencies": {
     "@better-auth/memory-adapter": "catalog:",
+    "@workspace/vitest-config": "workspace:*",
     "@workspace/typescript-config": "workspace:*",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
