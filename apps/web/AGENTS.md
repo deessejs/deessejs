@@ -33,7 +33,7 @@ The [root guide](../../AGENTS.md) holds the rules that cut across every workspac
 
 ## Render layer boundary
 
-`src/components/` renders only. A component must not reach, directly or through a helper, the product API, auth, the database, `@orpc/*`, the Better Auth runtime clients, `@tanstack/react-query`, `fetch()` or `XMLHttpRequest`, the web service client modules, or `next/headers`. Pages, layouts and the route-local modules beside them call the clients and pass the results down. `scripts/check-render-layer-boundary.mjs` enforces this in CI; a type-only import is allowed and is reported. A component in `src/components/` must not be named `Page` or end with `Page`: a page screen belongs to its Next.js route. The `project/no-page-named-component` oxlint rule enforces this through `pnpm lint`.
+`src/components/` renders only. A component must not reach, directly or through a helper, the product API, auth, the database, `@orpc/*`, the Better Auth runtime clients, `@tanstack/react-query`, `fetch()`, `XMLHttpRequest`, `sendBeacon`, a network client library (`axios`, `ky`, `swr`, `ws`), the web service client modules, or `next/headers`. A component must not import a `"use server"` module or declare an inline server action: marketing forms and mutations that call a server action stay in the route module that renders them. Pages, layouts and the route-local modules beside them call the clients and pass the results down. `scripts/check-render-layer-boundary.mjs` enforces this in CI; a type-only import is allowed and is reported. A component in `src/components/` must not be named `Page` or end with `Page`: a page screen belongs to its Next.js route. The `project/no-page-named-component` oxlint rule enforces this through `pnpm lint`.
 
 ## Hooks and effects
 

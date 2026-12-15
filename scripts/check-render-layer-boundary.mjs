@@ -13,8 +13,9 @@ const SOURCE_EXTENSIONS = [".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs",
 const TYPESCRIPT_FOR_JAVASCRIPT = { ".js": [".ts", ".tsx"], ".jsx": [".tsx"], ".mjs": [".mts"], ".cjs": [".cts"] }
 const IGNORED_DIRECTORIES = new Set([".next", ".turbo", "coverage", "dist", "node_modules"])
 const UI_PACKAGE = "@workspace/ui"
-const NETWORK_GLOBALS = new Set(["fetch", "XMLHttpRequest", "WebSocket", "EventSource"])
-const GLOBAL_OBJECTS = new Set(["window", "globalThis", "self"])
+const NETWORK_GLOBALS = new Set(["fetch", "XMLHttpRequest", "WebSocket", "EventSource", "sendBeacon"])
+const GLOBAL_OBJECTS = new Set(["window", "globalThis", "self", "navigator"])
+const SERVER_ACTION_DIRECTIVE = "use server"
 
 const FORBIDDEN_PACKAGES = [
   [/^@workspace\/(api|auth|database)(\/|$)/, "product API, auth or database package"],
@@ -25,6 +26,7 @@ const FORBIDDEN_PACKAGES = [
   [/^@tanstack\/(react-query|query-core)(\/|$)/, "query client"],
   [/^(next\/headers|server-only)$/, "server-only module"],
   [/^(drizzle-orm|postgres)(\/|$)/, "database driver"],
+  [/^(axios|ky|swr|ws)(\/|$)/, "network client library"],
 ]
 
 const FORBIDDEN_FILES = [
@@ -178,12 +180,22 @@ function lineOf(sourceFile, node) {
   return sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile)).line + 1
 }
 
+function directivesOf(statements) {
+  const directives = []
+  for (const statement of statements) {
+    if (!ts.isExpressionStatement(statement) || !ts.isStringLiteral(statement.expression)) break
+    directives.push(statement.expression.text)
+  }
+  return directives
+}
+
 function analyzeSource(text, relativePath) {
   const kind = /\.[jt]sx$/.test(relativePath) ? ts.ScriptKind.TSX : ts.ScriptKind.TS
   const sourceFile = ts.createSourceFile(relativePath, text, ts.ScriptTarget.Latest, true, kind)
   const runtime = []
   const typeOnly = []
   const sites = []
+  const serverAction = directivesOf(sourceFile.statements).includes(SERVER_ACTION_DIRECTIVE)
 
   const addEdge = (list, specifier, node) => list.push({ specifier, line: lineOf(sourceFile, node) })
   const addSite = (siteKind, detail, node) => sites.push({ kind: siteKind, detail, line: lineOf(sourceFile, node) })
@@ -212,6 +224,13 @@ function analyzeSource(text, relativePath) {
           addSite("computed-specifier", isDynamicImport ? "dynamic import" : "require", node)
         }
       }
+    } else if (
+      ts.isFunctionLike(node) &&
+      node.body &&
+      ts.isBlock(node.body) &&
+      directivesOf(node.body.statements).includes(SERVER_ACTION_DIRECTIVE)
+    ) {
+      addSite("server-action", "inline", node)
     } else if (ts.isIdentifier(node) && NETWORK_GLOBALS.has(node.text)) {
       const parent = node.parent
       if (ts.isPropertyAccessExpression(parent) && parent.name === node) {
@@ -226,7 +245,7 @@ function analyzeSource(text, relativePath) {
   }
 
   visit(sourceFile)
-  return { runtime, typeOnly, sites }
+  return { runtime, typeOnly, sites, serverAction }
 }
 
 function listComponentFiles(root) {
@@ -284,9 +303,14 @@ export function checkRenderLayerBoundary(root = ROOT) {
       const { module, chain } = queue[index]
       reached.add(module)
       const analysis = analysisOf(module)
+      if (analysis.serverAction) {
+        report(`${module}:server-module`, { module, line: 1, kind: "server-action", detail: "module" }, chain)
+      }
       for (const site of analysis.sites) {
         if (site.kind === "network") {
           report(`${module}:${site.line}:network:${site.detail}`, { module, line: site.line, kind: "network", detail: site.detail }, chain)
+        } else if (site.kind === "server-action") {
+          report(`${module}:${site.line}:server-action`, { module, line: site.line, kind: "server-action", detail: "inline" }, chain)
         } else {
           report(`${module}:${site.line}:computed`, { module, line: site.line, kind: "computed-specifier", detail: site.detail }, chain)
         }
@@ -324,6 +348,11 @@ function describe(violation) {
     return `imports ${violation.detail}${file}, which is in the ${violation.reason} category that components must not reach`
   }
   if (violation.kind === "network") return `calls ${violation.detail}, direct networking is not allowed in components`
+  if (violation.kind === "server-action") {
+    return violation.detail === "module"
+      ? 'is a server action module ("use server"), which components must not import'
+      : 'declares an inline server action ("use server"), which components must not contain'
+  }
   if (violation.kind === "computed-specifier") return `${violation.detail} with a computed specifier cannot be verified`
   return `cannot resolve ${violation.detail}, so the render boundary cannot be verified`
 }

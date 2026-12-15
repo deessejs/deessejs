@@ -128,3 +128,27 @@ test("each forbidden target family fails", () => {
     ["apps/app/components/families/fetch-call.tsx", "apps/app/components/families/xhr-constructor.tsx"]
   )
 })
+
+test("a component importing a use server module fails", () => {
+  assert.deepEqual(findings(check("fail-server-action")), [{ module: "apps/app/lib/save-item.ts", kind: "server-action" }])
+})
+
+test("a component declaring an inline server action fails", () => {
+  assert.deepEqual(findings(check("fail-server-action-inline")), [
+    { module: "apps/app/components/inline-action.tsx", kind: "server-action" },
+  ])
+})
+
+test("a use client module passes", () => {
+  assert.deepEqual(check("pass-use-client").violations, [])
+})
+
+test("a sendBeacon call fails", () => {
+  assert.deepEqual(findings(check("fail-network-beacon")), [{ module: "apps/web/src/components/beacon.tsx", kind: "network" }])
+})
+
+test("a network client library import fails", () => {
+  assert.deepEqual(findings(check("fail-network-library")), [
+    { module: "apps/app/components/item-loader.tsx", kind: "forbidden-import" },
+  ])
+})
