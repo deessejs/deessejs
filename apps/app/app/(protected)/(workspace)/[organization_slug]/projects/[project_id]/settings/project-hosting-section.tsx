@@ -16,7 +16,7 @@ import {
   type ProjectHostingView,
 } from "@/components/organizations/projects/project-hosting-card"
 
-export function ProjectHostingSettings(props: ProjectHostingView) {
+export function ProjectHostingSection(props: ProjectHostingView) {
   const queryClient = useQueryClient()
   const { slug: organizationSlug, role } = useOrganization()
   const { projectId, refresh } = useProject()

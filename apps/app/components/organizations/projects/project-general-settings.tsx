@@ -23,8 +23,6 @@ import {
   organizationProjectQueryKey,
   organizationProjectsQueryKey,
 } from "@/lib/github-projects-query"
-import type { ProjectHostingView } from "@/components/organizations/projects/project-hosting-card"
-import { ProjectHostingSettings } from "@/components/organizations/projects/project-hosting-settings"
 
 const projectDisplayNameFormSchema = z.object({
   displayName: z
@@ -37,11 +35,9 @@ const projectDisplayNameFormSchema = z.object({
 export function ProjectGeneralSettings({
   repositoryFullName,
   configurationPath,
-  hosting,
 }: {
   repositoryFullName: string
   configurationPath: string
-  hosting: ProjectHostingView
 }) {
   const queryClient = useQueryClient()
   const { slug: organizationSlug, role } = useOrganization()
@@ -190,7 +186,6 @@ export function ProjectGeneralSettings({
           </dl>
         </CardContent>
       </Card>
-      <ProjectHostingSettings {...hosting} />
     </div>
   )
 }
