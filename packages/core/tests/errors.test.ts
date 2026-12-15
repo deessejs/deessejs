@@ -59,7 +59,6 @@ import {
   ManagedDatabaseRestoreClaimLostError,
   StorageOperationFailedError,
 } from "../src/errors/index.js"
-import { DesignSystemUseCaseError } from "../src/design-system/use-cases.js"
 import { classifyStorageOperations } from "../src/storage-errors.js"
 
 describe("Core business errors", () => {
@@ -260,24 +259,6 @@ describe("Core business errors", () => {
     expect(is(error, DesignSystemError)).toBe(true)
     expect(is(error, DomainError)).toBe(true)
     expect(is(error, DeesseError)).toBe(true)
-  })
-
-  it("keeps each produced design system failure on its existing leaf", () => {
-    const cases = [
-      ["forbidden", "DESIGN_SYSTEM_ACCESS_DENIED", "forbidden"],
-      ["not-found", "DESIGN_SYSTEM_NOT_FOUND", "not-found"],
-      ["conflict", "DESIGN_SYSTEM_CONFLICT", "conflict"],
-      ["bad-request", "DESIGN_SYSTEM_INPUT_INVALID", "bad-request"],
-    ] as const
-
-    for (const [reason, code, message] of cases) {
-      const error = DesignSystemUseCaseError(reason)
-      expect(error.fields.code).toBe(code)
-      expect(error.fields.failure.category).toBe(message)
-      expect(error.fields.failure.safeMessage).toBe(message)
-      expect(is(error, DesignSystemError)).toBe(true)
-      expect(is(error, DomainError)).toBe(true)
-    }
   })
 
   it("retains the organization seat leaves and their existing categories", () => {

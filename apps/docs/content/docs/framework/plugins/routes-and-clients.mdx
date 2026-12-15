@@ -52,7 +52,7 @@ export const HEAD = handler
 export const OPTIONS = handler
 ```
 
-The example places this in `src/app/api/[[...route]]/route.ts`. The runtime uses `/api/auth` for Better Auth and `/api/rpc` for oRPC. The route handler bridges both through the same framework instance.
+The example places this in `src/app/api/[[...route]]/route.ts`. By default, the runtime mounts Better Auth at `/api/auth` and oRPC at `/api/rpc`. If you set `paths: { apiPrefix: "/api/v1" }`, those endpoints move to `/api/v1/auth` and `/api/v1/rpc`. Use the same prefix in `createClient()`.
 
 ## Use the typed client
 
@@ -62,10 +62,13 @@ Browser code imports `createClient` and `deesseServer` from `deesse/react`. Use 
 import { createClient, deesseServer } from "deesse/react"
 import type { deesse } from "@deesse-config"
 
-export const client = createClient({ server: deesseServer<typeof deesse>() })
+export const client = createClient({
+  server: deesseServer<typeof deesse>(),
+  paths: { apiPrefix: "/api/v1" },
+})
 ```
 
-After the quickstart guide adds this guarded procedure to `reportsPlugin()`, the inferred API includes `client.api.reports.dashboard({ limit: 10 })`. For the shipped Blog plugin, existing procedures include `client.api.blog.published.list(...)` and `client.api.blog.management.list(...)`.
+This client configuration matches a runtime configured with `paths: { apiPrefix: "/api/v1" }`. After adding the guarded procedure to `reportsPlugin()`, the inferred API includes `client.api.reports.dashboard({ limit: 10 })`. For the shipped Blog plugin, procedures include `client.api.blog.published.list(...)` and `client.api.blog.management.list(...)`.
 
 In server code, call `deesse.api` and pass headers from the incoming request. The runtime resolves the session for that call. Direct server calls don't accept caller-supplied user or session overrides. For a host route that needs an access decision before rendering, use a server-side guard like the Admin renderer. Client-side checks don't enforce access.
 

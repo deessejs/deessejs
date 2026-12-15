@@ -49,11 +49,6 @@
       "import": "./dist/queries/blocks/publications.js",
       "default": "./dist/queries/blocks/publications.js"
     },
-    "./queries/design-system/items": {
-      "types": "./dist/queries/design-system/items.d.ts",
-      "import": "./dist/queries/design-system/items.js",
-      "default": "./dist/queries/design-system/items.js"
-    },
     "./queries/feature-flags/state": {
       "types": "./dist/queries/feature-flags/state.d.ts",
       "import": "./dist/queries/feature-flags/state.js",
@@ -103,6 +98,11 @@
       "types": "./dist/queries/managed-databases/restores.d.ts",
       "import": "./dist/queries/managed-databases/restores.js",
       "default": "./dist/queries/managed-databases/restores.js"
+    },
+    "./queries/managed-vercel-projects": {
+      "types": "./dist/queries/managed-vercel-projects.d.ts",
+      "import": "./dist/queries/managed-vercel-projects.js",
+      "default": "./dist/queries/managed-vercel-projects.js"
     },
     "./queries/managed-releases/lifecycle": {
       "types": "./dist/queries/managed-releases/lifecycle.d.ts",

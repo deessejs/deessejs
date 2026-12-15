@@ -10,12 +10,11 @@ function serverPlugins<const TPlugins extends readonly unknown[]>(...plugins: TP
  * endpoint inference match a direct `betterAuth({ plugins: [organization()] })`.
  */
 export function organization<const TOptions extends OrganizationOptions>(options?: TOptions) {
-  const nativePlugin = betterAuthOrganization(options)
   return {
     id: "organization" as const,
     definition: {
       id: "organization" as const,
-      handler: () => ({ auth: { serverPlugins: serverPlugins(nativePlugin) } }),
+      handler: () => ({ auth: { serverPlugins: serverPlugins(betterAuthOrganization(options)) } }),
     },
   }
 }

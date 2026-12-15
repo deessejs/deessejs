@@ -5,7 +5,7 @@ import { os, type RouterClient } from "@orpc/server"
 import { username } from "better-auth/plugins"
 import { Hono } from "hono"
 import { z } from "zod"
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { createDeesse, plugin } from "../src/index.js"
 import { admin as deesseAdmin } from "../src/plugins/admin/index.js"
 import { createClient, deesseServer } from "../src/react.js"
@@ -16,6 +16,8 @@ type RequestContext = DeesseRequestContext<never, DeesseDatabaseCapabilities, { 
 const base = os.$context<RequestContext>()
 
 describe("Deesse runtime composition", () => {
+  beforeEach(() => vi.stubEnv("API_BASE_URL", ""))
+
   it("retains each processed plugin output by id after one parsed handler call", () => {
     const handler = vi.fn(({ amount }: { amount: number }) => ({ amount, label: amount.toFixed(2) }))
     const configured = plugin({
@@ -68,6 +70,7 @@ describe("Deesse runtime composition", () => {
       plugins: [feature()],
     })
 
+    void app.paths
     expect(handler).toHaveBeenCalledTimes(1)
     const hostClient = createORPCClient(new RPCLink({ url: "http://localhost/api/rpc", fetch: (request, init) => app.handler(new Request(request, init)) })) as RouterClient<{ feature: typeof identityRouter }>
     const httpAnonymous = await hostClient.feature.identity()
@@ -123,7 +126,7 @@ describe("Deesse runtime composition", () => {
       auth,
       api: { router: { feature: appHandler } },
       plugins: [feature()],
-    })).toThrow('Deesse plugin router namespace conflicts with application router key: feature')
+    }).paths).toThrow('Deesse plugin router namespace conflicts with application router key: feature')
   })
 
   it("rejects duplicate IDs, missing/self requirements, and dependency cycles before handlers run", () => {
@@ -141,10 +144,10 @@ describe("Deesse runtime composition", () => {
     const right = plugin({ id: "right", requires: ["left"], handler })
     const create = <const TPlugins extends readonly AnyPlugin[]>(plugins: TPlugins) => createDeesse({ database, auth, plugins })
 
-    expect(() => create([feature(), featureDuplicate()])).toThrow("Duplicate Deesse plugin id: feature")
-    expect(() => create([missing()])).toThrow("Plugin missing requires missing plugin provider")
-    expect(() => create([self()])).toThrow("Deesse plugin dependency cycle at: self")
-    expect(() => create([left(), right()])).toThrow("Deesse plugin dependency cycle at:")
+    expect(() => create([feature(), featureDuplicate()]).paths).toThrow("Duplicate Deesse plugin id: feature")
+    expect(() => create([missing()]).paths).toThrow("Plugin missing requires missing plugin provider")
+    expect(() => create([self()]).paths).toThrow("Deesse plugin dependency cycle at: self")
+    expect(() => create([left(), right()]).paths).toThrow("Deesse plugin dependency cycle at:")
     expect(handler).not.toHaveBeenCalled()
   })
 
@@ -179,7 +182,8 @@ describe("Deesse runtime composition", () => {
       initializeSchema: vi.fn(),
     } satisfies DatabaseAdapter
     const auth = { baseURL: "http://localhost", secret: "deesse-plugin-order-secret-long-enough" }
-    createDeesse({ database, auth, plugins: [consumer(), provider()] })
+    const runtime = createDeesse({ database, auth, plugins: [consumer(), provider()] })
+    void runtime.paths
     expect(calls).toEqual(["provider", "consumer"])
     expect(database.initializeSchema).toHaveBeenCalledTimes(1)
     expect(Object.keys(database.initializeSchema.mock.calls[0]?.[0] ?? {})).toEqual(["first", "second"])
@@ -190,7 +194,7 @@ describe("Deesse runtime composition", () => {
         database: { schema: { first: { fields: { title: { type: "string" } } } } },
       }),
     })
-    expect(() => createDeesse({ database, auth, plugins: [provider(), duplicateModel()] })).toThrow("contributes duplicate database model: first")
+    expect(() => createDeesse({ database, auth, plugins: [provider(), duplicateModel()] }).paths).toThrow("contributes duplicate database model: first")
   })
 
   it("passes Zod-defaulted plugin args to the handler exactly once", () => {
@@ -212,11 +216,12 @@ describe("Deesse runtime composition", () => {
       authAdapter: memoryAdapter({ user: [], session: [], account: [], verification: [] }),
     } satisfies DatabaseAdapter
 
-    createDeesse({
+    const runtime = createDeesse({
       database,
       auth: { baseURL: "http://localhost", secret: "deesse-zod-args-test-secret-long-enough" },
       plugins: [registration],
     })
+    void runtime.paths
 
     expect(registration.args).toEqual({})
     expect(parseCount).toBe(1)
@@ -246,7 +251,7 @@ describe("Deesse runtime composition", () => {
       database,
       auth: { baseURL: "http://localhost", secret: "deesse-invalid-args-test-secret-long-enough" },
       plugins: [validRegistration, invalidRegistration],
-    })).toThrow()
+    }).paths).toThrow()
     expect(validHandler).not.toHaveBeenCalled()
     expect(handler).not.toHaveBeenCalled()
   })
@@ -269,8 +274,8 @@ describe("Deesse runtime composition", () => {
       id: "invalid-index",
       handler: () => ({ database: { schema: unknownIndexSchema } }),
     })
-    expect(() => createDeesse({ database, auth, plugins: [invalidType()] })).toThrow("has an unsupported type")
-    expect(() => createDeesse({ database, auth, plugins: [invalidIndex()] })).toThrow("index references unknown field: missing")
+    expect(() => createDeesse({ database, auth, plugins: [invalidType()] }).paths).toThrow("has an unsupported type")
+    expect(() => createDeesse({ database, auth, plugins: [invalidIndex()] }).paths).toThrow("index references unknown field: missing")
     expect(initializeSchema).not.toHaveBeenCalled()
   })
 
@@ -378,7 +383,7 @@ describe("Deesse runtime composition", () => {
         apiKey: apiKeyPlugin,
       },
       plugins: [apiKeyExtension()],
-    })).toThrow("Duplicate Better Auth plugin id: api-key")
+    }).paths).toThrow("Duplicate Better Auth plugin id: api-key")
   })
 
   it("rejects MCP capability configuration without its fitted login and consent routes", () => {
@@ -398,15 +403,15 @@ describe("Deesse runtime composition", () => {
           cimd: { fetchClientMetadataResource: async () => new Response("{}") },
         },
       },
-    })).toThrow("MCP auth requires a resource, loginPage, and consentPage")
+    }).paths).toThrow("MCP auth requires a resource, loginPage, and consentPage")
   })
 
-  it("rejects MCP configuration without the required JWT plugin", () => {
+  it("rejects MCP configuration without the required JWT plugin", async () => {
     const database = {
       database: { capabilities: { transactions: true as const } } as unknown as DeesseDatabaseService,
       authAdapter: memoryAdapter({ user: [], session: [], account: [], verification: [] }),
     } satisfies DatabaseAdapter
-    expect(() => createDeesse({
+    await expect(createDeesse({
       database,
       auth: {
         baseURL: "http://localhost",
@@ -420,7 +425,7 @@ describe("Deesse runtime composition", () => {
           cimd: { fetchClientMetadataResource: async () => new Response("{}") },
         },
       },
-    })).toThrow("MCP auth requires auth.jwt and either publicOrigin, DEESSE_PUBLIC_ORIGIN, or an explicit jwt.issuer")
+    }).auth.$context).rejects.toThrow("MCP auth requires auth.jwt and either publicOrigin, API_BASE_URL, DEESSE_PUBLIC_ORIGIN, or an explicit jwt.issuer")
   })
 
   it("serializes invalid oRPC input and keeps request users isolated", async () => {
@@ -579,18 +584,18 @@ describe("Deesse runtime composition", () => {
       authAdapter: memoryAdapter({ user: [], session: [], account: [], verification: [] }),
     } satisfies DatabaseAdapter
     const auth = { baseURL: "http://localhost", secret: "deesse-invalid-path-test-secret-long-enough" }
-    expect(() => createDeesse({ database, auth, paths: { auth: "https://evil.example/api/auth" } })).toThrow("Invalid Deesse auth path")
-    expect(() => createDeesse({ database, auth: { ...auth, basePath: "/different/auth" } })).toThrow("must match Deesse auth path")
+    expect(() => createDeesse({ database, auth, paths: { auth: "https://evil.example/api/auth" } }).paths).toThrow("Invalid Deesse auth path")
+    expect(() => createDeesse({ database, auth: { ...auth, basePath: "/different/auth" } }).paths).toThrow("must match Deesse auth path")
     expect(() => createDeesse({
       database,
       auth: { secret: auth.secret },
       paths: { auth: "/api/v1/auth", rpc: "/api/v1/rpc" },
-    })).toThrow("Custom Deesse auth path /api/v1/auth needs an explicit Better Auth baseURL")
+    }).paths).toThrow("Custom Deesse auth path /api/v1/auth needs an explicit Better Auth baseURL")
     expect(() => createDeesse({
       database,
       auth: { ...auth, baseURL: "http://localhost/api/auth", basePath: "/api/v1/auth" },
       paths: { auth: "/api/v1/auth", rpc: "/api/v1/rpc" },
-    })).toThrow("Better Auth baseURL path must match Deesse auth path")
+    }).paths).toThrow("Better Auth baseURL path must match Deesse auth path")
     expect(() => createClient({
       server: deesseServer<{ api: object }>(),
       baseURL: "http://localhost/api/auth",
@@ -613,7 +618,7 @@ describe("Deesse runtime composition", () => {
       },
       publicOrigin: "https://api.example.test",
       paths: { apiPrefix: "/api/v2" },
-    })).toThrow("Better Auth JWT issuer must match the configured Deesse issuer https://api.example.test/api/v2/auth")
+    }).paths).toThrow("Better Auth JWT issuer must match the configured Deesse issuer https://api.example.test/api/v2/auth")
     expect(() => createDeesse({
       database,
       auth: {
@@ -621,7 +626,7 @@ describe("Deesse runtime composition", () => {
         secret: "deesse-issuer-test-secret-long-enough",
         jwt: { issuer: "ftp://auth.example.test" },
       },
-    })).toThrow("Better Auth JWT issuer must be an HTTP or HTTPS URL")
+    }).paths).toThrow("Better Auth JWT issuer must be an HTTP or HTTPS URL")
   })
 
   it("can leave RPC ownership with the host without resolving an unused Deesse session", async () => {
@@ -676,6 +681,8 @@ describe("Deesse runtime composition", () => {
 })
 
 describe("Deesse public origin", () => {
+  beforeEach(() => vi.stubEnv("API_BASE_URL", ""))
+
   afterEach(() => {
     vi.unstubAllEnvs()
   })
@@ -686,6 +693,7 @@ describe("Deesse public origin", () => {
   }
 
   it("derives the issuer from DEESSE_PUBLIC_ORIGIN when publicOrigin is omitted, and JWT uses the same value", () => {
+    vi.stubEnv("API_BASE_URL", "")
     vi.stubEnv("DEESSE_PUBLIC_ORIGIN", "https://api.example.test")
     const database = {
       database: { capabilities: { transactions: true as const } } as unknown as DeesseDatabaseService,
@@ -701,6 +709,7 @@ describe("Deesse public origin", () => {
   })
 
   it("lets an explicit publicOrigin win over DEESSE_PUBLIC_ORIGIN", () => {
+    vi.stubEnv("API_BASE_URL", "https://api-default.example.test")
     vi.stubEnv("DEESSE_PUBLIC_ORIGIN", "https://env.example.test")
     const database = {
       database: { capabilities: { transactions: true as const } } as unknown as DeesseDatabaseService,
@@ -716,12 +725,29 @@ describe("Deesse public origin", () => {
     expect(jwtPluginOptions(runtime)?.jwt?.issuer).toBe("https://explicit.example.test/api/auth")
   })
 
+  it("uses the existing product API origin as a framework environment default", () => {
+    vi.stubEnv("API_BASE_URL", "https://api-configured.example.test")
+    vi.stubEnv("DEESSE_PUBLIC_ORIGIN", "")
+    const database = {
+      database: { capabilities: { transactions: true as const } } as unknown as DeesseDatabaseService,
+      authAdapter: memoryAdapter({ user: [], session: [], account: [], verification: [], jwks: [] }),
+    } satisfies DatabaseAdapter
+    const runtime = createDeesse({
+      database,
+      auth: { secret: "deesse-api-origin-default-test-secret-long-enough", jwt: {} },
+    })
+
+    expect(runtime.issuer).toBe("https://api-configured.example.test/api/auth")
+    expect(jwtPluginOptions(runtime)?.jwt?.issuer).toBe(runtime.issuer)
+  })
+
   it.each([
     ["a path", "https://api.example.test/path", "must be an origin without credentials, path, query, or fragment"],
     ["a query", "https://api.example.test?next=1", "must be an origin without credentials, path, query, or fragment"],
     ["credentials", "https://user:secret@api.example.test", "must be an origin without credentials, path, query, or fragment"],
     ["a non-HTTP scheme", "ftp://api.example.test", "must use HTTP or HTTPS"],
   ])("rejects DEESSE_PUBLIC_ORIGIN with %s", (_label, value, message) => {
+    vi.stubEnv("API_BASE_URL", "")
     vi.stubEnv("DEESSE_PUBLIC_ORIGIN", value)
     const database = {
       database: { capabilities: { transactions: true as const } } as unknown as DeesseDatabaseService,
@@ -731,20 +757,21 @@ describe("Deesse public origin", () => {
     expect(() => createDeesse({
       database,
       auth: { secret: "deesse-invalid-env-origin-secret-long-enough", jwt: {} },
-    })).toThrow(message)
+    }).paths).toThrow(message)
   })
 
-  it("fails clearly when JWT is enabled and neither publicOrigin nor DEESSE_PUBLIC_ORIGIN is set", () => {
+  it("fails clearly when JWT is enabled and neither publicOrigin nor DEESSE_PUBLIC_ORIGIN is set", async () => {
+    vi.stubEnv("API_BASE_URL", "")
     vi.stubEnv("DEESSE_PUBLIC_ORIGIN", "")
     const database = {
       database: { capabilities: { transactions: true as const } } as unknown as DeesseDatabaseService,
       authAdapter: memoryAdapter({ user: [], session: [], account: [], verification: [] }),
     } satisfies DatabaseAdapter
 
-    expect(() => createDeesse({
+    await expect(createDeesse({
       database,
       auth: { secret: "deesse-missing-origin-secret-long-enough", jwt: {} },
-    })).toThrow("Deesse JWT requires a public origin: set publicOrigin, set DEESSE_PUBLIC_ORIGIN, or set an explicit jwt.issuer")
+    }).auth.$context).rejects.toThrow("Deesse JWT requires a public origin: set publicOrigin, API_BASE_URL, DEESSE_PUBLIC_ORIGIN, or an explicit jwt.issuer")
   })
 
   it("keeps an explicit jwt.issuer as a valid origin source without publicOrigin", () => {

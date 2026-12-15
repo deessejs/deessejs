@@ -8,9 +8,11 @@ import { createStripePlugin } from "./stripe/config.js"
 
 let stripePluginInstance: ReturnType<typeof createStripePlugin> | undefined
 
-// Built on first use, so importing this module reads no environment.
+// The plugin is configured from the raw environment, which is the form Better
+// Auth accepts for plugin options. The validated environment is read during
+// Better Auth initialization (see trustedOrigins) and rejects an invalid value.
 export function getStripePlugin(): ReturnType<typeof createStripePlugin> {
-  if (stripePluginInstance === undefined) stripePluginInstance = createStripePlugin(serverEnv)
+  if (stripePluginInstance === undefined) stripePluginInstance = createStripePlugin(process.env)
   return stripePluginInstance
 }
 
@@ -82,12 +84,15 @@ export const createAuthConfig = (): BetterAuthOptions => ({
         },
       }
     : {}),
-  secret: serverEnv.BETTER_AUTH_SECRET,
+  // The secret is not passed here. Better Auth resolves BETTER_AUTH_SECRET
+  // during its async initialization and rejects a missing or default value.
   // Ad-hoc extras only (staging, partner origins). Prod origins and
   // Vercel previews are auto-added via `allowedHosts` above. Gated
   // on NODE_ENV to keep the localhost defaults in .env.example from
   // leaking into prod (the same hazard pitfalls.md §2 warns about).
-  trustedOrigins:
+  // Better Auth calls this during its async initialization, so the validated
+  // environment is read there and an invalid value rejects auth.$context.
+  trustedOrigins: () =>
     process.env.NODE_ENV === "development"
       ? serverEnv.ALLOWED_ORIGINS
       : serverEnv.ALLOWED_ORIGINS.filter(
@@ -185,11 +190,11 @@ export const createAuthConfig = (): BetterAuthOptions => ({
     database: {
       joins: true,
     },
-    ...(serverEnv.PARENT_DOMAIN
+    ...(process.env.PARENT_DOMAIN
       ? {
           crossSubDomainCookies: {
             enabled: true,
-            domain: serverEnv.PARENT_DOMAIN,
+            domain: process.env.PARENT_DOMAIN,
           },
           defaultCookieAttributes: {
             sameSite: "none",
@@ -199,11 +204,11 @@ export const createAuthConfig = (): BetterAuthOptions => ({
   },
 
   socialProviders: {
-    ...(serverEnv.GITHUB_CLIENT_ID && serverEnv.GITHUB_CLIENT_SECRET
+    ...(process.env.GITHUB_CLIENT_ID && process.env.GITHUB_CLIENT_SECRET
       ? {
           github: {
-            clientId: serverEnv.GITHUB_CLIENT_ID,
-            clientSecret: serverEnv.GITHUB_CLIENT_SECRET,
+            clientId: process.env.GITHUB_CLIENT_ID,
+            clientSecret: process.env.GITHUB_CLIENT_SECRET,
           },
         }
       : {}),
