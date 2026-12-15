@@ -60,6 +60,12 @@ function isPackedWorkspace(workspace) {
   return JSON.stringify([manifest.main, manifest.exports, manifest.bin]).includes("./dist/")
 }
 
+// `pnpm pack` rewrites `catalog:` ranges into concrete versions, so the consumer
+// takes its optional peers from the packed manifest rather than the source one.
+function packedManifest(tarball) {
+  return JSON.parse(execFileSync("tar", ["-xOzf", tarball, "package/package.json"], { encoding: "utf8" }))
+}
+
 // Installs the tarball into a fresh directory outside the repository, then
 // imports every export and runs every bin. Wildcard exports cannot be listed
 // statically, so they fail the check instead of being skipped.
@@ -70,7 +76,7 @@ export function installAndImportTarball(workspace, tarball) {
     throw new Error(`${workspace}: wildcard exports need an explicit consumer entry: ${wildcards.join(", ")}`)
   }
   const consumer = mkdtempSync(join(tmpdir(), "packed-consumer-"))
-  writeFileSync(join(consumer, "package.json"), JSON.stringify(packedConsumerManifest(manifest)))
+  writeFileSync(join(consumer, "package.json"), JSON.stringify(packedConsumerManifest(packedManifest(tarball))))
   execFileSync("npm", ["install", "--no-audit", "--no-fund", "--ignore-scripts", tarball], {
     cwd: consumer,
     stdio: "inherit",
