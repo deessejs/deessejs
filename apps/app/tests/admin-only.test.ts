@@ -38,14 +38,14 @@ describe("AdminOnly", () => {
     expect(markup).toBe("")
   })
 
-  it("calls mocked Next notFound for explicit page mode", async () => {
-    await expect(
+  it("calls mocked Next notFound for explicit page mode", () => {
+    expect(() =>
       AdminOnly({
         isAdmin: false,
         children: createElement("main", null, "Private page"),
         unauthorized: "notFound",
       })
-    ).rejects.toThrow("NEXT_NOT_FOUND")
+    ).toThrow("NEXT_NOT_FOUND")
   })
 
   it("adds a discreet accessible badge only when emphasized", async () => {
