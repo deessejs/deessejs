@@ -23,7 +23,9 @@ on:
     branches: [staging]
     paths:
       - ".github/workflows/cli-catalog-proof.yml"
-      - "packages/api/scripts/serve-catalog-fixture.mjs"
+      - "scripts/catalog-proof/**"
+      - "packages/database/src/schema/index.ts"
+      - "packages/api/**"
   workflow_dispatch:
 
 permissions:
@@ -91,7 +93,7 @@ jobs:
           SECRET=$(openssl rand -hex 32)
           echo "::add-mask::$SECRET"
           echo "BETTER_AUTH_SECRET=$SECRET" >> "$GITHUB_ENV"
-          CATALOG_FIXTURE_PORT="$FIXTURE_PORT" nohup node packages/api/scripts/serve-catalog-fixture.mjs > "$RUNNER_TEMP/fixture-api.log" 2>&1 &
+          CATALOG_FIXTURE_PORT="$FIXTURE_PORT" nohup node scripts/catalog-proof/serve-fixture.mjs > "$RUNNER_TEMP/fixture-api.log" 2>&1 &
           for _ in $(seq 1 60); do
             if curl -fsS "http://127.0.0.1:${FIXTURE_PORT}/api/v1/health" > /dev/null; then
               echo "fixture API is healthy"
