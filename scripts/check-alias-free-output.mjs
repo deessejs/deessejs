@@ -66,10 +66,13 @@ function packedManifest(tarball) {
   return JSON.parse(execFileSync("tar", ["-xOzf", tarball, "package/package.json"], { encoding: "utf8" }))
 }
 
-// Installs the tarball into a fresh directory outside the repository, then
-// imports every export and runs every bin. Wildcard exports cannot be listed
+// Installs the tarballs into a fresh directory outside the repository, then
+// imports every export and runs every bin. The first tarball is the workspace
+// itself; the others are the packed workspaces it requires as peers, so npm
+// never fetches a registry copy in their place. Wildcard exports cannot be listed
 // statically, so they fail the check instead of being skipped.
-export function installAndImportTarball(workspace, tarball) {
+export function installAndImportTarball(workspace, tarballs) {
+  const [tarball] = tarballs
   const manifest = readManifest(workspace)
   const wildcards = Object.keys(manifest.exports ?? {}).filter((key) => key.includes("*"))
   if (wildcards.length > 0) {
@@ -77,7 +80,7 @@ export function installAndImportTarball(workspace, tarball) {
   }
   const consumer = mkdtempSync(join(tmpdir(), "packed-consumer-"))
   writeFileSync(join(consumer, "package.json"), JSON.stringify(packedConsumerManifest(packedManifest(tarball))))
-  execFileSync("npm", ["install", "--no-audit", "--no-fund", "--ignore-scripts", tarball], {
+  execFileSync("npm", ["install", "--no-audit", "--no-fund", "--ignore-scripts", ...tarballs], {
     cwd: consumer,
     stdio: "inherit",
   })
@@ -125,6 +128,7 @@ export function scanPackedWorkspace(workspace, packDirectory) {
 
 function main() {
   const failures = []
+  const packed = []
   for (const workspace of Object.keys(SOURCE_ALIAS_WORKSPACES)) {
     if (!isPackedWorkspace(workspace)) {
       console.log(`${workspace}: not packed (no dist entry point), skipped`)
@@ -141,7 +145,14 @@ function main() {
       failures.push(`${workspace}: ${match.file}:${match.line}: ${match.text}`)
     }
     const tarball = readdirSync(packDirectory).find((name) => name.endsWith(".tgz"))
-    const { imported } = installAndImportTarball(workspace, join(packDirectory, tarball))
+    packed.push({ workspace, name: readManifest(workspace).name, tarball: join(packDirectory, tarball) })
+  }
+  for (const { workspace, tarball } of packed) {
+    const peers = Object.keys(readManifest(workspace).peerDependencies ?? {})
+    const siblings = packed
+      .filter((other) => other.workspace !== workspace && peers.includes(other.name))
+      .map((other) => other.tarball)
+    const { imported } = installAndImportTarball(workspace, [tarball, ...siblings])
     console.log(`${workspace}: installed outside the repo and imported ${imported} entry points`)
   }
   if (failures.length > 0) {
