@@ -75,6 +75,15 @@ const csv = z.string().transform((s) =>
  * `ServerEnv` consumers depend on. Avoiding the transform keeps the
  * inferred type matching what consumers expect.
  */
+export const mcpResourceUrlSchema = z
+  .string()
+  .url()
+  .default("http://localhost:3001/api/v1/mcp")
+  .refine(
+    (value) => !value.endsWith("/"),
+    "MCP_RESOURCE_URL must not end with a slash"
+  )
+
 export const serverInputShape = {
   NODE_ENV: z
     .enum(["development", "test", "production"])
@@ -85,14 +94,7 @@ export const serverInputShape = {
   DATABASE_URL: z.string().url().optional(),
   TEST_DATABASE_URL: z.string().url().optional(),
   BETTER_AUTH_URL: z.string().url().default("http://localhost:3000"),
-  MCP_RESOURCE_URL: z
-    .string()
-    .url()
-    .default("http://localhost:3001/api/v1/mcp")
-    .refine(
-      (value) => !value.endsWith("/"),
-      "MCP_RESOURCE_URL must not end with a slash"
-    ),
+  MCP_RESOURCE_URL: mcpResourceUrlSchema,
   // Optional. In production, better-auth throws if unset.
   // In dev/test, better-auth uses a built-in default secret.
   // We only validate length when the value is present (prevents crash in test).
