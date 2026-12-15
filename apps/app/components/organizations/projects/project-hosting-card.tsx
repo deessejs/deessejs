@@ -63,6 +63,7 @@ export function ProjectHostingCard({
   errorMessage: string | null
   onEnable: () => void
 }) {
+  const phase = hostingPhase({ ...view, canManage })
   return (
     <Card>
       <CardHeader>
@@ -75,11 +76,11 @@ export function ProjectHostingCard({
       <CardContent className="flex flex-col gap-4">
         <HostingBody
           hosting={view.hosting}
-          phase={hostingPhase({ ...view, canManage })}
+          phase={phase}
           pending={pending}
           onEnable={onEnable}
         />
-        {errorMessage ? (
+        {errorMessage && phase === "enable" ? (
           <p className="text-sm text-destructive" role="alert">
             {errorMessage}
           </p>

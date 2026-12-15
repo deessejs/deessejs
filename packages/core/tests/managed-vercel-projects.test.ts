@@ -27,6 +27,7 @@ vi.mock("../src/integrations/vercel/projects.js", () => ({
   createVercelProjectAdapter: () => ({ ensureEmptyProject: mocks.ensureProject }),
 }))
 
+import { VercelProjectError } from "../src/integrations/vercel/projects.js"
 import { provisionManagedVercelProject } from "../src/managed-vercel-projects.js"
 
 const intent = {
@@ -84,5 +85,67 @@ describe("managed Vercel project persistence retries", () => {
       name: intent.projectName,
       createRequestedAt: intent.createRequestedAt,
     })
+  })
+})
+
+describe("managed Vercel project reuse and reconciliation", () => {
+  const input = { organizationId: "org-1", projectId: "project-1" }
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mocks.recordProject.mockResolvedValue(undefined)
+    mocks.setState.mockResolvedValue(undefined)
+  })
+
+  it("reuses the linked Vercel project without calling the provider again", async () => {
+    mocks.createIntent.mockResolvedValue({
+      ...intent,
+      state: "ready",
+      vercelProjectId: "prj_existing",
+    })
+
+    await expect(provisionManagedVercelProject(input)).resolves.toEqual({
+      state: "ready",
+      vercelTeamId: "team_operator",
+      vercelProjectId: "prj_existing",
+    })
+    expect(mocks.ensureProject).not.toHaveBeenCalled()
+    expect(mocks.recordProject).not.toHaveBeenCalled()
+  })
+
+  it("does not call the provider for an intent already marked for reconciliation", async () => {
+    mocks.createIntent.mockResolvedValue({ ...intent, state: "needs_reconciliation" })
+
+    await expect(provisionManagedVercelProject(input)).resolves.toEqual({
+      state: "needs_reconciliation",
+    })
+    expect(mocks.ensureProject).not.toHaveBeenCalled()
+  })
+
+  it("persists reconciliation when the stored team or name no longer matches", async () => {
+    mocks.createIntent.mockResolvedValue({ ...intent, vercelTeamId: "team_other" })
+
+    await expect(provisionManagedVercelProject(input)).resolves.toEqual({
+      state: "needs_reconciliation",
+    })
+    expect(mocks.setState).toHaveBeenCalledWith(expect.objectContaining({
+      id: intent.id,
+      state: "needs_reconciliation",
+    }))
+    expect(mocks.ensureProject).not.toHaveBeenCalled()
+  })
+
+  it("persists reconciliation when the provider reports a name collision", async () => {
+    mocks.createIntent.mockResolvedValue(intent)
+    mocks.ensureProject.mockRejectedValueOnce(new VercelProjectError("collision"))
+
+    await expect(provisionManagedVercelProject(input)).resolves.toEqual({
+      state: "needs_reconciliation",
+    })
+    expect(mocks.setState).toHaveBeenCalledWith(expect.objectContaining({
+      id: intent.id,
+      state: "needs_reconciliation",
+    }))
+    expect(mocks.recordProject).not.toHaveBeenCalled()
   })
 })

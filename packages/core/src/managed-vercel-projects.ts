@@ -40,6 +40,11 @@ export async function provisionManagedVercelProject(input: {
       createRequestedAt: now,
     })
     if (intent.vercelTeamId !== teamId || intent.projectName !== name) {
+      await setManagedVercelProjectState({
+        id: intent.id,
+        state: "needs_reconciliation",
+        updatedAt: new Date(),
+      })
       return { state: "needs_reconciliation" }
     }
     if (intent.vercelProjectId) {
@@ -48,6 +53,9 @@ export async function provisionManagedVercelProject(input: {
         vercelTeamId: intent.vercelTeamId,
         vercelProjectId: intent.vercelProjectId,
       }
+    }
+    if (intent.state === "needs_reconciliation") {
+      return { state: "needs_reconciliation" }
     }
     const project = await adapter.ensureEmptyProject({
       name: intent.projectName,

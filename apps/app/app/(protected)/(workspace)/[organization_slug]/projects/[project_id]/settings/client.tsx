@@ -20,6 +20,17 @@ export function ProjectHostingSection(props: ProjectHostingView) {
   const queryClient = useQueryClient()
   const { slug: organizationSlug, role } = useOrganization()
   const { projectId, refresh } = useProject()
+  // Success and failure both re-read the server state, so a retryable
+  // failure shows the persisted intent and a reconciliation shows its notice.
+  const refreshHosting = async () => {
+    await queryClient.invalidateQueries({
+      queryKey: organizationProjectQueryKey(organizationSlug, projectId),
+    })
+    await queryClient.invalidateQueries({
+      queryKey: organizationProjectsQueryKey(organizationSlug),
+    })
+    refresh()
+  }
   const enableHosting = useMutation({
     mutationFn: () =>
       client.rpc.githubApp.projects.enableHosting({
@@ -27,15 +38,10 @@ export function ProjectHostingSection(props: ProjectHostingView) {
         projectId,
       }),
     onSuccess: async () => {
-      await queryClient.invalidateQueries({
-        queryKey: organizationProjectQueryKey(organizationSlug, projectId),
-      })
-      await queryClient.invalidateQueries({
-        queryKey: organizationProjectsQueryKey(organizationSlug),
-      })
       toast.success("Hosting is enabled")
-      refresh()
+      await refreshHosting()
     },
+    onError: refreshHosting,
   })
 
   return (

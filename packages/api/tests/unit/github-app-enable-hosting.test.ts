@@ -208,6 +208,17 @@ describe("GitHub project hosting state", () => {
     expect(result.project.hosting).toBeNull()
   })
 
+  it("reports a persisted reconciliation so the page does not offer a retry", async () => {
+    const { context } = contextFor({
+      role: "owner",
+      managed: { state: "needs_reconciliation", vercelProjectId: null },
+    })
+
+    const result = await call(appRouter.githubApp.projects.get, input, { context })
+
+    expect(result.project.hosting).toEqual({ state: "needs_reconciliation" })
+  })
+
   it("reports an unfinished provisioning attempt as provisioning", async () => {
     const { context } = contextFor({
       role: "owner",
