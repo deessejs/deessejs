@@ -3,12 +3,14 @@ import { notFound } from "next/navigation"
 
 import { CatalogPreviewTabs } from "@/components/catalog/catalog-preview-tabs"
 import { ComponentPreview } from "@/components/catalog/components/preview"
+import { Gtgg } from "@workspace/content/registry/specimens/gtgg"
 import {
   getAllComponentParams,
   getComponent,
 } from "@/components/catalog/components/catalogue"
 import { getCategory } from "@/components/catalog/components/categories"
 import { getComponentSnippet } from "@/components/catalog/components/snippets"
+import { isShipped } from "@/registry/is-shipped"
 import {
   getPublishedDesignSystemItem,
   getDesignSystemCategory,
@@ -81,7 +83,7 @@ export default async function ComponentRoute({
     return (
       <>
         <PublishedDesignSystemHeader category={category} item={item} />
-        <PublishedDesignSystemDetail item={item} />
+        <PublishedDesignSystemDetail item={item} preview={component === "gtgg" ? <Gtgg /> : undefined} />
       </>
     )
   }
@@ -112,6 +114,7 @@ export default async function ComponentRoute({
       >
         <CatalogPreviewTabs
           slug={match.slug}
+          shipped={isShipped(match.slug)}
           itemName={match.name}
           itemKind="component"
           sourceRepoUrl={COMPONENTS_REPO_URL}

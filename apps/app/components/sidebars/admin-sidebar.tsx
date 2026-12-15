@@ -24,8 +24,6 @@ import {
   MailIcon,
 } from "lucide-react"
 
-import { DesignSystemNavigationItems } from "@/components/sidebars/design-system-navigation-items"
-
 const TEMPLATES_HREF = "/admin/templates"
 const SUBMISSIONS_HREF = "/admin/templates/submissions"
 const BLOCKS_HREF = "/admin/blocks"
@@ -50,10 +48,6 @@ export function AdminSidebar({ account }: { account: ReactNode }) {
         <SidebarGroup>
           <SidebarGroupLabel>Catalog</SidebarGroupLabel>
           <SidebarMenu>
-            <DesignSystemNavigationItems
-              pathname={pathname}
-              onNavigate={() => setOpenMobile(false)}
-            />
             <SidebarMenuItem>
               <SidebarMenuButton
                 asChild

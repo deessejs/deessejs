@@ -1,8 +1,6 @@
-import { notFound } from "next/navigation"
 import { orpc } from "@/lib/orpc"
 import { AdminBlocksScreen } from "@/components/admin/screens/blocks"
 import { AdminBlockSubmissionsScreen } from "@/components/admin/screens/block-submissions"
-import { DesignSystemRegistryView } from "@/components/admin/screens/registry-list"
 import { AdminProjectInquiriesScreen } from "@/components/admin/screens/project-inquiries"
 import { AdminFeatureFlagsScreen } from "@/components/admin/screens/feature-flags"
 import { AdminTemplatesScreen } from "@/components/admin/screens/templates"
@@ -18,7 +16,6 @@ import {
   PlaybookSignupsClient,
   ProjectInquiriesClient,
   ManagedDatabasesFlagClient,
-  DesignSystemEditorClient,
 } from "@/app/(protected)/admin/[[...adminPath]]/screens/client"
 
 export async function BlocksScreen() {
@@ -68,76 +65,6 @@ export async function TemplateSubmissionsScreen() {
       )}
     />
   )
-}
-
-async function DesignSystemRegistryScreen({
-  kind,
-}: {
-  kind: "component" | "section"
-}) {
-  const { items } = await orpc.admin.designSystem.list()
-  return (
-    <DesignSystemRegistryView
-      kind={kind}
-      items={items.filter((item) => item.kind === kind)}
-    />
-  )
-}
-
-async function getDesignSystemItem(itemId: string) {
-  try {
-    return await orpc.admin.designSystem.get({ itemId })
-  } catch (error) {
-    if (error instanceof Error && error.message.includes("NOT_FOUND"))
-      return null
-    throw error
-  }
-}
-
-export async function DesignSystemItemScreen({
-  params,
-}: {
-  params: { itemId: string }
-}) {
-  const { itemId } = params
-  if (itemId === "components")
-    return <DesignSystemRegistryScreen kind="component" />
-  if (itemId === "sections")
-    return <DesignSystemRegistryScreen kind="section" />
-  const item = await getDesignSystemItem(itemId)
-  if (!item) notFound()
-  return (
-    <div className="mx-auto max-w-5xl">
-      <DesignSystemEditorClient initial={item} />
-    </div>
-  )
-}
-
-export async function DesignSystemItemNewScreen({
-  params,
-}: {
-  params: { itemId: string }
-}) {
-  const { itemId } = params
-  if (itemId !== "components" && itemId !== "sections") notFound()
-  return (
-    <DesignSystemEditorClient
-      kind={itemId === "components" ? "component" : "section"}
-    />
-  )
-}
-
-export async function DesignSystemItemEditScreen({
-  params,
-}: {
-  params: { itemId: string; registryItemId: string }
-}) {
-  const { itemId, registryItemId } = params
-  if (itemId !== "components" && itemId !== "sections") notFound()
-  const item = await orpc.admin.designSystem.get({ itemId: registryItemId })
-  const expectedKind = itemId === "components" ? "component" : "section"
-  if (item.item.kind !== expectedKind) notFound()
-  return <DesignSystemEditorClient initial={item} />
 }
 
 export function FeatureFlagsScreen() {

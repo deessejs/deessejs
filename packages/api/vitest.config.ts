@@ -35,12 +35,6 @@ const config: UserConfig = {
         ),
       },
       {
-        find: /^@workspace\/database\/queries\/design-system\/items$/,
-        replacement: fileURLToPath(
-          new URL("../database/src/queries/design-system/items.ts", import.meta.url)
-        ),
-      },
-      {
         find: /^@workspace\/database$/,
         replacement: fileURLToPath(
           new URL("../database/src/index.ts", import.meta.url)

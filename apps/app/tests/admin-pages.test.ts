@@ -25,11 +25,6 @@ describe("registered product Admin pages", () => {
       "home",
       "blocks",
       "blocks/submissions",
-      "design-system",
-      "design-system/new",
-      "design-system/:itemId",
-      "design-system/:itemId/new",
-      "design-system/:itemId/:registryItemId",
       "feature-flags",
       "playbook",
       "project-inquiries",
@@ -43,14 +38,6 @@ describe("registered product Admin pages", () => {
     ["/admin/home", "home"],
     ["/admin/blocks", "blocks"],
     ["/admin/blocks/submissions", "blocks/submissions"],
-    ["/admin/design-system", "design-system"],
-    ["/admin/design-system/new", "design-system/new"],
-    ["/admin/design-system/components", "design-system/:itemId"],
-    ["/admin/design-system/sections/new", "design-system/:itemId/new"],
-    [
-      "/admin/design-system/components/card",
-      "design-system/:itemId/:registryItemId",
-    ],
     ["/admin/feature-flags", "feature-flags"],
     ["/admin/playbook", "playbook"],
     ["/admin/project-inquiries", "project-inquiries"],
@@ -62,13 +49,6 @@ describe("registered product Admin pages", () => {
     ).toBe(expectedPattern)
   })
 
-  it("passes the latest Design System registry editor parameters", () => {
-    const match = matchAdminPage(adminPages, "design-system/sections/hero")
-    expect(match?.params).toEqual({
-      itemId: "sections",
-      registryItemId: "hero",
-    })
-  })
 })
 
 describe("product Admin page wiring", () => {

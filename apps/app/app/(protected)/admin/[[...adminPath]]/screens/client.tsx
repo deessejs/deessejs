@@ -14,15 +14,10 @@ import { useProjectInquiriesWorkspace } from "@/hooks/admin/use-project-inquirie
 import { AdminProjectInquiriesWorkspace } from "@/components/admin/screens/admin-project-inquiries-workspace"
 import { PlaybookSignupsScreen } from "@/components/admin/screens/playbook-signups"
 import {
-  useDesignSystemEditor,
-  type DesignSystemEditorData,
-} from "@/hooks/design-system/use-design-system-editor"
-import {
   useManagedDatabasesFlag,
   useUpdateManagedDatabasesFlag,
 } from "@/hooks/admin/use-feature-flag"
 import { ManagedDatabasesFlagControl } from "@/components/admin/screens/managed-databases-flag-control"
-import { DesignSystemEditor } from "@/components/admin/screens/design-system-editor"
 
 export function PlaybookSignupsClient() {
   const [offset, setOffset] = useState(0)
@@ -45,17 +40,6 @@ export function ManagedDatabasesFlagClient() {
   const flag = useManagedDatabasesFlag()
   const update = useUpdateManagedDatabasesFlag()
   return <ManagedDatabasesFlagControl flag={flag} update={update} />
-}
-
-export function DesignSystemEditorClient({
-  initial,
-  kind,
-}: {
-  initial?: DesignSystemEditorData | undefined
-  kind?: "component" | "section"
-}) {
-  const editor = useDesignSystemEditor(initial, kind)
-  return <DesignSystemEditor editor={editor} initial={initial} />
 }
 
 export function AdminOfficialBlockCreateClient({ label }: { label: string }) {

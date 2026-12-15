@@ -1,22 +1,14 @@
-import {
-  createAdminPages,
-  type AdminPageComponentProps,
-} from "deesse/plugins/admin"
+import { createAdminPages } from "deesse/plugins/admin"
 
 import {
   BlockSubmissionsScreen,
   BlocksScreen,
   TemplatesScreen,
   TemplateSubmissionsScreen,
-  DesignSystemItemEditScreen,
-  DesignSystemItemScreen,
-  DesignSystemItemNewScreen,
   FeatureFlagsScreen,
   PlaybookScreen,
   ProjectInquiriesScreen,
 } from "@/lib/admin-screens"
-import DesignSystemNewRedirect from "@/app/(protected)/admin/[[...adminPath]]/screens/design-system-new-redirect"
-import DesignSystemRedirect from "@/app/(protected)/admin/[[...adminPath]]/screens/design-system-redirect"
 import HomePage from "@/components/admin/screens/home"
 import AdminIndexRedirect from "@/app/(protected)/admin/[[...adminPath]]/screens/index-redirect"
 
@@ -44,47 +36,6 @@ export const adminPages = createAdminPages({
       component: BlockSubmissionsScreen,
       group: "Catalog",
       order: 30,
-    },
-    {
-      path: "design-system",
-      title: "Design system",
-      component: DesignSystemRedirect,
-      group: "Catalog",
-      order: 10,
-    },
-    {
-      path: "design-system/new",
-      title: "New design system item",
-      component: DesignSystemNewRedirect,
-      group: "Catalog",
-    },
-    {
-      path: "design-system/:itemId",
-      title: "Design system",
-      component: ({ params }: AdminPageComponentProps) =>
-        DesignSystemItemScreen({ params: { itemId: String(params.itemId) } }),
-      group: "Catalog",
-    },
-    {
-      path: "design-system/:itemId/new",
-      title: "New design system item",
-      component: ({ params }: AdminPageComponentProps) =>
-        DesignSystemItemNewScreen({
-          params: { itemId: String(params.itemId) },
-        }),
-      group: "Catalog",
-    },
-    {
-      path: "design-system/:itemId/:registryItemId",
-      title: "Edit design system item",
-      component: ({ params }: AdminPageComponentProps) =>
-        DesignSystemItemEditScreen({
-          params: {
-            itemId: String(params.itemId),
-            registryItemId: String(params.registryItemId),
-          },
-        }),
-      group: "Catalog",
     },
     {
       path: "feature-flags",

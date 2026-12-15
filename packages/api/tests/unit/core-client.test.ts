@@ -7,7 +7,6 @@ import { templateCapabilities } from "@workspace/core/templates"
 import { playbookCapabilities } from "@workspace/core/playbook"
 import { featureFlagCapabilities } from "@workspace/core/feature-flags"
 import { projectInquiryCapabilities } from "@workspace/core/project-inquiries"
-import { designSystemCapabilities } from "@workspace/core/design-system"
 import { managedDatabaseCapabilities } from "@workspace/core/managed-databases"
 import { managedReleaseCapabilities } from "@workspace/core/managed-releases"
 import { avatarCapabilities } from "@workspace/core/avatars"
@@ -27,7 +26,6 @@ describe("CoreClient", () => {
       "playbook",
       "featureFlags",
       "projectInquiries",
-      "designSystem",
       "managedDatabases",
       "managedReleases",
       "avatars",
@@ -99,25 +97,6 @@ describe("CoreClient", () => {
       "listProjectInquiryRecords",
       "submitProjectInquiry",
     ])
-    expect(Object.keys(core.designSystem)).toEqual([
-      "cleanupExpiredDesignSystemPreviewUploads",
-      "completeDesignSystemPreviewUpload",
-      "createAdminDesignSystemDraft",
-      "createDesignSystemPreviewLink",
-      "createDesignSystemPreviewUpload",
-      "getAdminDesignSystemItem",
-      "getPublishedRegistryImage",
-      "getPublishedRegistryItem",
-      "listAdminDesignSystemItems",
-      "listPublishedDesignSystemEntries",
-      "listPublishedRegistryItems",
-      "publishAdminDesignSystemDraft",
-      "reviewAdminDesignSystemDraft",
-      "rollbackAdminDesignSystemPublication",
-      "saveAdminDesignSystemDraft",
-      "unpublishAdminDesignSystemItem",
-      "validateAdminDesignSystemDraft",
-    ])
     expect(Object.keys(core.managedDatabases)).toEqual([
       "authorizeManagedDatabaseProject",
       "createManagedDatabase",
@@ -182,7 +161,6 @@ describe("CoreClient", () => {
     expect(core.playbook).toBe(playbookCapabilities)
     expect(core.featureFlags).toBe(featureFlagCapabilities)
     expect(core.projectInquiries).toBe(projectInquiryCapabilities)
-    expect(core.designSystem).toBe(designSystemCapabilities)
     expect(core.managedDatabases).toBe(managedDatabaseCapabilities)
     expect(core.managedReleases).toBe(managedReleaseCapabilities)
     expect(core.avatars).toBe(avatarCapabilities)
@@ -193,7 +171,6 @@ describe("CoreClient", () => {
     expect(Object.isFrozen(core.playbook)).toBe(true)
     expect(Object.isFrozen(core.featureFlags)).toBe(true)
     expect(Object.isFrozen(core.projectInquiries)).toBe(true)
-    expect(Object.isFrozen(core.designSystem)).toBe(true)
     expect(Object.isFrozen(core.managedDatabases)).toBe(true)
     expect(Object.isFrozen(core.managedReleases)).toBe(true)
     expect(Object.isFrozen(core.avatars)).toBe(true)
