@@ -81,6 +81,14 @@ test("the guard fails first-party storage and its provider SDK", () => {
   assert.ok(messages.some((message) => /@aws-sdk\/client-s3/.test(message)))
 })
 
+test("the guard fails the product MCP server package", () => {
+  const result = checkStorybookGraph({
+    roots: fixtureRoot("product-mcp", "mcp.stories.tsx"),
+  })
+  assert.equal(result.violations.length, 1)
+  assert.match(result.violations[0].message, /@workspace\/mcp/)
+})
+
 test("every forbidden path and workspace package still exists in the repository", () => {
   const stalePaths = FORBIDDEN_PATHS.filter(
     (prefix) =>
