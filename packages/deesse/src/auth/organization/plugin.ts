@@ -1,4 +1,7 @@
 import { organization, type OrganizationOptions } from "better-auth/plugins"
+// Loads the repository env file into process.env before the flag is read.
+import "@workspace/env/server"
+import { requireEmailVerificationOnInvitationSchema } from "@workspace/env/schema"
 import { sendInvitationEmail } from "@workspace/core/auth/organization/invitation"
 import {
   beforeCreateOrganizationWithMarker,
@@ -51,9 +54,10 @@ export function createOrganizationOptions(
     requireEmailVerificationOnInvitation?: boolean
   } = {},
 ) {
-  // The schema default is "true". The guard below rejects any other value.
   const requireEmailVerificationOnInvitation = resolveRequireEmailVerification(
-    process.env.REQUIRE_EMAIL_VERIFICATION_ON_INVITATION ?? "true",
+    requireEmailVerificationOnInvitationSchema.parse(
+      process.env.REQUIRE_EMAIL_VERIFICATION_ON_INVITATION || undefined,
+    ),
     process.env.NODE_ENV,
   )
   return {

@@ -84,6 +84,13 @@ export const mcpResourceUrlSchema = z
     "MCP_RESOURCE_URL must not end with a slash"
   )
 
+// Schema is strict: `z.enum(["true", "false"])` (NOT
+// `z.coerce.boolean()`, which would coerce the string "false" to
+// `true` because any non-empty string is truthy in JS).
+export const requireEmailVerificationOnInvitationSchema = z
+  .enum(["true", "false"])
+  .default("true")
+
 export const serverInputShape = {
   NODE_ENV: z
     .enum(["development", "test", "production"])
@@ -233,12 +240,7 @@ export const serverInputShape = {
   // contract on the locked version; it is not part of the runtime
   // contract. No Vercel production environment entry.
   //
-  // Schema is strict: `z.enum(["true", "false"])` (NOT
-  // `z.coerce.boolean()`, which would coerce the string "false" to
-  // `true` because any non-empty string is truthy in JS).
-  REQUIRE_EMAIL_VERIFICATION_ON_INVITATION: z
-    .enum(["true", "false"])
-    .default("true"),
+  REQUIRE_EMAIL_VERIFICATION_ON_INVITATION: requireEmailVerificationOnInvitationSchema,
 }
 
 function validateR2AvatarConfiguration(
