@@ -8,7 +8,8 @@
     "build": "storybook build --output-dir storybook-static && node scripts/check-storybook-output.mjs",
     "lint": "pnpm --dir ../../ exec oxlint --config .oxlintrc.json apps/storybook",
     "format": "oxfmt --config ../../.oxfmtrc.json --ignore-path ../../.oxfmtignore \"**/*.{ts,tsx,mdx}\"",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test:guard": "node --test tests/storybook-api-guard.test.mjs tests/storybook-runtime-guard.test.mjs"
   },
   "dependencies": {
     "@storybook/mcp": "catalog:",
@@ -20,6 +21,7 @@
     "sonner": "catalog:"
   },
   "devDependencies": {
+    "@playwright/test": "catalog:",
     "@storybook/addon-docs": "catalog:",
     "@storybook/react-vite": "catalog:",
     "@types/node": "catalog:",

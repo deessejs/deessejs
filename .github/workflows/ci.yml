@@ -169,6 +169,12 @@ jobs:
         run: |
           rm -rf apps/app/.next
           env -u DATABASE_URL pnpm --filter app build
+      - name: Install Chromium for the Storybook API guard
+        run: pnpm --filter @workspace/storybook exec playwright install --with-deps chromium
+      - name: Test Storybook API guard (static graph, fixtures, runtime requests)
+        env:
+          NEXT_PUBLIC_API_BASE_URL: http://guard.invalid/api/v1
+        run: pnpm --filter @workspace/storybook test:guard
       - name: Prove the packed framework in an isolated installed consumer
         run: node apps/deesse/scripts/packed-consumer-check.mjs
 
