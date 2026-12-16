@@ -113,9 +113,15 @@ export function ProjectEnvironmentVariablesSection({
             : null
       }
       onScopeChange={setScope}
-      onCreate={(input) => mutation.mutateAsync({ kind: "create", ...input })}
-      onReplace={(input) => mutation.mutateAsync({ kind: "replace", ...input })}
-      onDelete={(id) => mutation.mutateAsync({ kind: "delete", id })}
+      onCreate={async (input) => {
+        await mutation.mutateAsync({ kind: "create", ...input })
+      }}
+      onReplace={async (input) => {
+        await mutation.mutateAsync({ kind: "replace", ...input })
+      }}
+      onDelete={async (id) => {
+        await mutation.mutateAsync({ kind: "delete", id })
+      }}
     />
   )
 }
