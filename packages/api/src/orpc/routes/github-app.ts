@@ -89,10 +89,10 @@ const environmentVariableErrors = {
 function mapEnvironmentVariableError(
   error: unknown,
   errors: {
-    ENVIRONMENT_VARIABLE_SCOPE_CONFLICT: () => never
-    ENVIRONMENT_VARIABLE_NOT_FOUND: () => never
-    ENVIRONMENT_VARIABLE_PUBLIC_SECRET: () => never
-    HOSTING_UNAVAILABLE: () => never
+    ENVIRONMENT_VARIABLE_SCOPE_CONFLICT: (...args: never[]) => unknown
+    ENVIRONMENT_VARIABLE_NOT_FOUND: (...args: never[]) => unknown
+    ENVIRONMENT_VARIABLE_PUBLIC_SECRET: (...args: never[]) => unknown
+    HOSTING_UNAVAILABLE: (...args: never[]) => unknown
   }
 ): never {
   if (error instanceof Error && "failure" in error) {
