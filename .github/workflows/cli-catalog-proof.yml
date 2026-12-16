@@ -1,0 +1,251 @@
+name: CLI catalog proof
+
+# Proves that `deessejs template init cli-starter` resolves through the
+# catalog with the released @deessejs/cli, and never with --ref.
+#
+# Everything runs against disposable services in each job only:
+# - a throwaway Postgres service that holds one test catalog row,
+# - the built API host, served locally from scripts/catalog-proof,
+# - the released CLI, pointed at that local API with DEESSEJS_API_URL.
+#
+# Production is never touched. No secret is read: the auth secret is
+# generated per run and discarded with the runner.
+#
+# Three jobs keep three results apart:
+# 1. candidate-gate: reports whether deessejs/cli-template's default branch
+#    contains the pinned candidate. It fails nothing.
+# 2. catalog-proof: the released CLI lists the test row through the
+#    isolated API. This is a simulation of the catalog, not of GitHub. It
+#    needs no candidate and passes or fails on its own assertion.
+# 3. install-proof: the real install with no --ref. It is skipped, not
+#    failed, until the gate reports the candidate is in the default branch.
+#    A skipped install proof is never a pass.
+
+on:
+  pull_request:
+    branches: [staging]
+    paths:
+      - ".github/workflows/cli-catalog-proof.yml"
+      - "scripts/catalog-proof/**"
+      - "packages/database/src/schema/index.ts"
+      - "packages/api/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  RELEASED_CLI: "@deessejs/cli@3.6.1"
+  TEMPLATE_REPO: deessejs/cli-template
+  CANDIDATE_SHA: fcb34f91a564ecec9f6872c787dbbddde83ff15a
+  FIXTURE_PORT: "3100"
+
+jobs:
+  candidate-gate:
+    name: Candidate gate (cli-template default branch)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      default_sha: ${{ steps.gate.outputs.default_sha }}
+      ready: ${{ steps.gate.outputs.ready }}
+    steps:
+      # `compare` with base = candidate and head = default branch returns
+      # "ahead" or "identical" only when the default branch contains it.
+      - name: Gate on candidate in default branch
+        id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          DEFAULT_SHA=$(git ls-remote "https://github.com/${TEMPLATE_REPO}.git" HEAD | cut -f1)
+          STATUS=$(gh api "repos/${TEMPLATE_REPO}/compare/${CANDIDATE_SHA}...${DEFAULT_SHA}" -q .status)
+          echo "default_sha=${DEFAULT_SHA}" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Candidate gate"
+            echo "- Repository: \`${TEMPLATE_REPO}\`"
+            echo "- Default branch head: \`${DEFAULT_SHA}\`"
+            echo "- Candidate: \`${CANDIDATE_SHA}\`"
+            echo "- Candidate vs default branch: \`${STATUS}\`"
+            if [ "$STATUS" = "ahead" ] || [ "$STATUS" = "identical" ]; then
+              echo "- Install proof: runs"
+            else
+              echo "- Install proof: **skipped**, the candidate is not in the default branch. This is not a pass."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$STATUS" = "ahead" ] || [ "$STATUS" = "identical" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  catalog-proof:
+    name: Catalog proof (released CLI, isolated catalog)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: proof
+          POSTGRES_PASSWORD: proof
+          POSTGRES_DB: catalog_proof
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U proof -d catalog_proof"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgres://proof:proof@127.0.0.1:5432/catalog_proof
+      DEESSEJS_API_URL: http://127.0.0.1:3100
+      API_BASE_URL: http://127.0.0.1:3100
+      BETTER_AUTH_URL: http://127.0.0.1:3100
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      # Builds the API host and its workspace dependencies in dependency
+      # order. The fixture server imports the built dist.
+      - name: Build API host
+        run: pnpm turbo build --filter=@workspace/api...
+
+      - name: Migrate disposable database
+        run: pnpm db:migrate
+
+      # The one test row. The slug and the repository are the only facts
+      # under test; every other column is a neutral placeholder.
+      - name: Seed test catalog row
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c \
+            "insert into templates (slug, name, owner, repo, category) values ('cli-starter', 'CLI Starter (catalog proof fixture)', 'deessejs', 'cli-template', 'cli');"
+
+      - name: Start catalog fixture API
+        run: |
+          SECRET=$(openssl rand -hex 32)
+          echo "::add-mask::$SECRET"
+          echo "BETTER_AUTH_SECRET=$SECRET" >> "$GITHUB_ENV"
+          CATALOG_FIXTURE_PORT="$FIXTURE_PORT" nohup node scripts/catalog-proof/serve-fixture.mjs > "$RUNNER_TEMP/fixture-api.log" 2>&1 &
+          for _ in $(seq 1 60); do
+            if curl -fsS "http://127.0.0.1:${FIXTURE_PORT}/api/v1/health" > /dev/null; then
+              echo "fixture API is healthy"
+              exit 0
+            fi
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/fixture-api.log"
+          exit 1
+
+      # Catalog resolution through the released CLI, with a throwaway HOME
+      # so no cached catalog or auth state is reused.
+      - name: Resolve test row through released CLI
+        run: |
+          set -euo pipefail
+          export HOME="$RUNNER_TEMP/home"
+          mkdir -p "$HOME"
+          npx --yes --package="$RELEASED_CLI" deessejs template list --refresh --json > "$RUNNER_TEMP/list.json"
+          node -e '
+            const fs = require("node:fs")
+            const out = JSON.parse(fs.readFileSync(process.argv[1], "utf8"))
+            const row = out.templates.find((t) => t.slug === "cli-starter")
+            if (!row || row.owner !== "deessejs" || row.repo !== "cli-template") {
+              console.error("cli-starter did not resolve to deessejs/cli-template:", JSON.stringify(row ?? null))
+              process.exit(1)
+            }
+            console.log("OK: released CLI lists cli-starter -> deessejs/cli-template (isolated catalog)")
+          ' "$RUNNER_TEMP/list.json"
+
+  install-proof:
+    name: Install proof (candidate in default branch)
+    needs: [candidate-gate, catalog-proof]
+    if: needs.candidate-gate.outputs.ready == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: proof
+          POSTGRES_PASSWORD: proof
+          POSTGRES_DB: catalog_proof
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U proof -d catalog_proof"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgres://proof:proof@127.0.0.1:5432/catalog_proof
+      DEESSEJS_API_URL: http://127.0.0.1:3100
+      API_BASE_URL: http://127.0.0.1:3100
+      BETTER_AUTH_URL: http://127.0.0.1:3100
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Build API host
+        run: pnpm turbo build --filter=@workspace/api...
+
+      - name: Migrate disposable database
+        run: pnpm db:migrate
+
+      - name: Seed test catalog row
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c \
+            "insert into templates (slug, name, owner, repo, category) values ('cli-starter', 'CLI Starter (catalog proof fixture)', 'deessejs', 'cli-template', 'cli');"
+
+      - name: Start catalog fixture API
+        run: |
+          SECRET=$(openssl rand -hex 32)
+          echo "::add-mask::$SECRET"
+          echo "BETTER_AUTH_SECRET=$SECRET" >> "$GITHUB_ENV"
+          CATALOG_FIXTURE_PORT="$FIXTURE_PORT" nohup node scripts/catalog-proof/serve-fixture.mjs > "$RUNNER_TEMP/fixture-api.log" 2>&1 &
+          for _ in $(seq 1 60); do
+            if curl -fsS "http://127.0.0.1:${FIXTURE_PORT}/api/v1/health" > /dev/null; then
+              echo "fixture API is healthy"
+              exit 0
+            fi
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/fixture-api.log"
+          exit 1
+
+      # No --ref. The payload must report the default branch head that the
+      # gate found, which contains the candidate.
+      - name: Install cli-starter through released CLI
+        env:
+          EXPECTED_REF: ${{ needs.candidate-gate.outputs.default_sha }}
+        run: |
+          set -euo pipefail
+          export HOME="$RUNNER_TEMP/home"
+          mkdir -p "$HOME"
+          TARGET="$RUNNER_TEMP/northstar"
+          npx --yes --package="$RELEASED_CLI" deessejs template init cli-starter --dir "$TARGET" --no-install --json > "$RUNNER_TEMP/init.json"
+          node -e '
+            const fs = require("node:fs")
+            const out = JSON.parse(fs.readFileSync(process.argv[1], "utf8"))
+            const expected = process.argv[2]
+            const payload = out.payload ?? out
+            if (payload.ok !== true || payload.slug !== "cli-starter" || payload.ref !== expected) {
+              console.error("init payload mismatch:", JSON.stringify(payload))
+              process.exit(1)
+            }
+            console.log("OK: init cli-starter (no --ref) resolved to", payload.ref)
+          ' "$RUNNER_TEMP/init.json" "$EXPECTED_REF"
