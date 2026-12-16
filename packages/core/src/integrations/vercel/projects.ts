@@ -165,9 +165,10 @@ export function createVercelProjectAdapter(input: {
     const parsed = z.object({ user: z.object({ id: z.string() }).optional(), uid: z.string().optional() }).safeParse(raw)
     const userId = parsed.success ? parsed.data.user?.id : undefined
     const legacyId = parsed.success ? parsed.data.uid : undefined
-    const id = userId !== undefined && legacyId !== undefined && userId !== legacyId
-      ? undefined
-      : userId ?? legacyId
+    if (userId !== undefined && legacyId !== undefined && userId !== legacyId) {
+      throw new VercelProjectError("unavailable", { stage: "identity", category: "invalid_response" })
+    }
+    const id = userId ?? legacyId
     if (!id) throw new VercelProjectError("unavailable", { stage: "identity", category: "invalid_response" })
     return id
   }
