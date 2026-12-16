@@ -55,6 +55,143 @@ the change.
    hierarchy, unclear relationships, illegible text, or implausible examples
    before calling the design ready for review.
 
+## Design quality gates
+
+Use the gates that fit the surface. They guide reasoning and evidence, not a
+universal component inventory or a numeric score. Do not call a page complete
+because its board is tidy or one example looks polished.
+
+### 1. Connect intent to a complete journey
+
+Before drawing, write down the chain:
+
+| Question | What to identify |
+| --- | --- |
+| Intent | What is the person trying to accomplish? |
+| Decision | What must they understand or choose? |
+| Content | What information lets them make that decision? |
+| Action | What can they do next? |
+| Destination | Where does each action lead in the current product? |
+| States | What changes for empty, loading, error, permission, or other relevant states? |
+
+Check the current route map and source. If a necessary destination is missing,
+design it when it fits the authorized scope. Otherwise describe the gap in the
+handoff and leave the journey visibly incomplete. Do not draw a dead button or
+make an unimplemented feature look available. Mark proposed routes or actions
+as proposals in the handoff, with the real destination they would need.
+
+**Example:** For template discovery, the decision is which template fits. A
+card needs enough real or clearly marked sample content to support that choice;
+its action leads to that template's actual detail route. If that detail route
+does not exist, design it only when in scope. Never make every card lead to one
+unrelated detail page just to suggest that navigation works.
+
+### 2. Show the complete page and its shell
+
+For a full-page concept, show a full frame with the relevant shared header,
+navigation, and footer as well as route content. Use the actual public shell or
+authenticated workspace shell where one exists. Keep shared shell decisions
+distinct from route-local composition, and keep public editorial or discovery
+layouts distinct from dense dashboard layouts. Both can use the same semantic
+roles and light or dark modes.
+
+If no shell has been approved, identify the frame as a draft shell with a plain
+title such as “Draft public shell,” and note that status in the handoff. Do not
+present a locally invented header or footer as established product chrome.
+Keep the whole vertical frame visible in screenshots. If the artifact is only
+a section study, name and describe it as a section study rather than implying
+it is a complete page.
+
+**Example:** A public catalogue frame includes its site navigation, catalogue
+heading, filters, collection, pagination when relevant, and footer. A dashboard
+frame uses its workspace navigation and route content. Do not paste the public
+header over the dashboard to save time.
+
+### 3. Use credible content at realistic scale
+
+Inspect the real source and current product before deciding how much content
+exists. One real record proves that one record exists; it does not describe the
+full catalogue. When real inventory is sparse, use representative sample items
+to test the design and clearly distinguish them from shipped inventory in the
+handoff. Do not invent counts, links, capabilities, or status as product facts.
+
+For a card catalogue, 9 to 12 varied sample cards can expose grid rhythm,
+content density, wrapping, and common media differences. This is an example of
+useful coverage, not a minimum or a rule for every page. Adjust the sample to
+the task and expected density. Include the cases the layout must handle, such
+as a long title, short and long descriptions, missing media, and varied
+categories. Show empty or no-results and additional pages when those states
+exist or are in scope. Only show working filters and pagination when their
+behavior and destinations are established or explicitly part of the proposal.
+
+**Do:** Label representative content as sample, vary its shape, and show a
+no-image card beside cards with real imagery. **Do not:** repeat one real
+record across a large grid, imply sample items are live inventory, or show
+pagination with no destination.
+
+### 4. Give a detail page the content visitors came for
+
+Design the substance and hierarchy of the page, not just its title and a
+generic feature summary. For a template detail page, show the template's actual
+README content or representative content of comparable depth, with realistic
+section headings, prose, lists, and end-user installation instructions. A
+command a customer would copy is legitimate page content. Keep implementation
+source, branch details, CSS, and author-only notes off the canvas.
+
+Where they exist or are approved, show the template title, optional hero image,
+real demo or site destination, and one clear primary action. Include a useful
+copy-command action when the page presents an installation command. Account for
+the absence of hero media or demo links without leaving a conspicuously empty
+placeholder. Use actual destinations, and avoid duplicate primary actions.
+
+**Do:** Let a visitor understand and use the actual README, including its
+installation steps. **Do not:** replace that content with a thin “Included
+areas” panel or show a demo link that has no real destination.
+
+### 5. Decide component boundaries before assembly
+
+First inventory the available linked Paper components and the relevant
+Storybook and source examples. Reuse an existing native Paper instance when it
+matches the intended purpose and behavior. A hand-drawn lookalike is not
+evidence that a component is reusable or that its behavior exists. If a needed
+instance is unavailable, state the gap in the handoff and make only the
+composition that the current task supports.
+
+Choose a boundary from actual repeated structure or behavior:
+
+- A shared header or footer belongs to the shell when multiple pages use that
+  same composition.
+- A grid is often a route section that arranges content, not a primitive by
+  itself. Reuse a grid component only when it has a stable, meaningful API and
+  more than one real use.
+- A repeated card can be a component when its content and behavior are stable.
+  Give relevant variants real meaning, such as media present or absent.
+- A filter area may compose a search field, checkbox facets, and pagination.
+  Use the available controls and states; do not create a generic filter
+  component unless its behavior is truly shared.
+- A copy-command control should copy the displayed command and show its real
+  feedback state. Do not add a second CTA that repeats the same action.
+
+These are examples, not mandatory components for every page. Avoid both copied
+lookalikes and overgeneralized components. Before assembly, decide what is a
+shared primitive, a composed section, or local content. Describe limitations
+and unverified behavior honestly in the handoff.
+
+### 6. Finish the first pass, then walk it as a visitor
+
+The first reviewable pass should show the complete intended journey and enough
+realistic content to judge it. Do not polish one card while the rest of the
+catalogue, shell, detail content, and states are still absent.
+
+Review full-frame screenshots at page fit for the whole composition and at 1x
+for readable text, alignment, and actual density. Walk through as an external
+visitor: start at a real entry point, scan or read, take each relevant action,
+and reach its actual destination or a clearly identified unresolved gap. Review
+states that change the decision, including empty results, missing media,
+pagination, and detail content when applicable. When browser review is in
+scope, inspect the real app separately; a Paper image does not prove route,
+keyboard, or interaction behavior.
+
 ## Foundation examples
 
 ### Colors
@@ -166,6 +303,21 @@ navigation, and shipped behavior.
 
 ### Visual quality
 
+- Can a visitor complete the intended journey from a real entry point through
+  meaningful actions and destinations? Are missing routes, states, or proposed
+  behavior called out instead of implied to exist?
+- Does a full-page frame show the applicable shared shell and the whole route,
+  including the footer where present? Is an unapproved shell clearly marked as
+  a draft?
+- Does the amount and variety of content support the decision? Are sample
+  specimens distinct from actual shipped inventory, with long content, missing
+  media, empty results, and multiple pages represented when relevant?
+- Does a detail view contain the substance a visitor came to read or use, with
+  real or clearly representative content and honest media and destination
+  availability?
+- Were linked Paper instances and relevant Storybook/source examples checked
+  before assembly? Are component boundaries based on reuse and behavior, with
+  limitations and unverified states recorded?
 - At page fit, can a reviewer immediately see the hierarchy and the decision
   the page is meant to support?
 - At 1x, can the labels and specimens be read without zooming? Are alignment,
@@ -181,10 +333,12 @@ navigation, and shipped behavior.
 - Are existing linked instances reused where they communicate real component
   behavior?
 
-Reject a page that is orderly but visually weak: for example, a clean token
-list without hierarchy in use, a spacious scale that hides grouping logic, or
-a readable title above tiny or implausible examples. Correct the specimen and
-review again.
+Reject a page that is orderly but incomplete or visually weak: for example, a
+single item presented as a catalogue, a clean token list without hierarchy in
+use, a spacious scale that hides grouping logic, a detail page replaced by a
+generic feature summary, or a readable title above tiny or implausible
+examples. Correct the missing journey, shell, content, or specimen and review
+again before calling it ready.
 
 ### Accessibility requirements and review advice
 
