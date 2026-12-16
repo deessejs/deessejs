@@ -1,6 +1,13 @@
-import { createManagedVercelProjectIntent, recordManagedVercelProject, setManagedVercelProjectState } from "@workspace/database/queries/managed-vercel-projects"
+import { createManagedVercelProjectIntent, findManagedVercelProjectForProject, recordManagedVercelProject, setManagedVercelProjectState } from "@workspace/database/queries/managed-vercel-projects"
 import { serverEnv } from "@workspace/env/server"
 import { createVercelProjectAdapter, VercelProjectError } from "@/integrations/vercel/projects.js"
+
+export function readManagedVercelProject(input: {
+  organizationId: string
+  projectId: string
+}) {
+  return findManagedVercelProjectForProject(input)
+}
 
 export type ManagedVercelProvisioningResult =
   | { state: "ready"; vercelTeamId: string; vercelProjectId: string }
@@ -33,6 +40,11 @@ export async function provisionManagedVercelProject(input: {
       createRequestedAt: now,
     })
     if (intent.vercelTeamId !== teamId || intent.projectName !== name) {
+      await setManagedVercelProjectState({
+        id: intent.id,
+        state: "needs_reconciliation",
+        updatedAt: new Date(),
+      })
       return { state: "needs_reconciliation" }
     }
     if (intent.vercelProjectId) {
@@ -41,6 +53,9 @@ export async function provisionManagedVercelProject(input: {
         vercelTeamId: intent.vercelTeamId,
         vercelProjectId: intent.vercelProjectId,
       }
+    }
+    if (intent.state === "needs_reconciliation") {
+      return { state: "needs_reconciliation" }
     }
     const project = await adapter.ensureEmptyProject({
       name: intent.projectName,

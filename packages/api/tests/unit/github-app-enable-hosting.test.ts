@@ -1,0 +1,232 @@
+import { call } from "@orpc/server"
+import { beforeEach, describe, expect, it, vi } from "vitest"
+import { appRouter } from "../../src/orpc/index.js"
+
+const env = vi.hoisted(() => ({
+  VERCEL_API_TOKEN: "vercel-test-token" as string | undefined,
+  VERCEL_TEAM_ID: "team_operator" as string | undefined,
+}))
+
+vi.mock("@workspace/env/server", () => ({ serverEnv: env }))
+
+const projectId = "00000000-0000-4000-8000-000000000001"
+const organizationId = "org-1"
+
+type Role = "owner" | "admin" | "member" | null
+
+function contextFor(options: {
+  role?: Role
+  project?: boolean
+  checkStatus?: "valid" | "invalid"
+  provision?: () => Promise<unknown>
+  managed?: { state: string; vercelProjectId: string | null } | null
+}) {
+  const provisionManagedVercelProject = vi.fn(
+    options.provision ??
+      (async () => ({
+        state: "ready" as const,
+        vercelTeamId: "team_operator",
+        vercelProjectId: "prj_managed",
+      }))
+  )
+  const readManagedVercelProject = vi.fn(async () => options.managed ?? null)
+  const core = {
+    githubApp: {
+      findGitHubAppWorkspaceForMember: vi.fn(async () =>
+        options.role === null
+          ? null
+          : { id: organizationId, slug: "acme", role: options.role ?? "owner" }
+      ),
+      getGitHubProject: vi.fn(async () =>
+        options.project === false
+          ? null
+          : {
+              id: projectId,
+              organizationId,
+              repositoryFullName: "acme/site",
+              displayName: null,
+            }
+      ),
+      getLatestGitHubProjectCheck: vi.fn(async () => ({
+        status: options.checkStatus ?? "valid",
+        checkedAt: new Date("2026-12-15T00:00:00.000Z"),
+        commitSha: "a".repeat(40),
+        formatVersion: 1,
+        pathCount: 0,
+        aliasCount: 0,
+      })),
+    },
+    managedVercelProjects: {
+      provisionManagedVercelProject,
+      readManagedVercelProject,
+    },
+  }
+  return {
+    core,
+    provisionManagedVercelProject,
+    readManagedVercelProject,
+    context: {
+      headers: new Headers(),
+      user: { id: "user-1" },
+      session: { activeOrganizationId: organizationId },
+      requestId: "enable-hosting-test",
+      core,
+    } as never,
+  }
+}
+
+const input = { slug: "acme", projectId }
+
+beforeEach(() => {
+  env.VERCEL_API_TOKEN = "vercel-test-token"
+  env.VERCEL_TEAM_ID = "team_operator"
+})
+
+describe("GitHub project hosting enablement", () => {
+  it("provisions through the shared managed path for an owner or admin", async () => {
+    const { context, provisionManagedVercelProject } = contextFor({ role: "admin" })
+
+    const result = await call(appRouter.githubApp.projects.enableHosting, input, { context })
+
+    expect(provisionManagedVercelProject).toHaveBeenCalledWith({
+      organizationId,
+      projectId,
+    })
+    expect(result).toEqual({ hostingState: "ready", vercelProjectId: "prj_managed" })
+  })
+
+  it("returns the same Vercel project when activation is repeated", async () => {
+    const { context, provisionManagedVercelProject } = contextFor({ role: "owner" })
+
+    const first = await call(appRouter.githubApp.projects.enableHosting, input, { context })
+    const second = await call(appRouter.githubApp.projects.enableHosting, input, { context })
+
+    expect(second).toEqual(first)
+    expect(provisionManagedVercelProject).toHaveBeenCalledTimes(2)
+  })
+
+  it("denies a member who cannot manage the project", async () => {
+    const { context, provisionManagedVercelProject } = contextFor({ role: "member" })
+
+    await expect(
+      call(appRouter.githubApp.projects.enableHosting, input, { context })
+    ).rejects.toMatchObject({ code: "PROJECT_MANAGEMENT_REQUIRED" })
+    expect(provisionManagedVercelProject).not.toHaveBeenCalled()
+  })
+
+  it("denies a caller outside the organization", async () => {
+    const { context, provisionManagedVercelProject } = contextFor({ role: null })
+
+    await expect(
+      call(appRouter.githubApp.projects.enableHosting, input, { context })
+    ).rejects.toMatchObject({ code: "ORGANIZATION_ACCESS_DENIED" })
+    expect(provisionManagedVercelProject).not.toHaveBeenCalled()
+  })
+
+  it("does not reveal a project from another organization", async () => {
+    const { context, provisionManagedVercelProject } = contextFor({
+      role: "owner",
+      project: false,
+    })
+
+    await expect(
+      call(appRouter.githubApp.projects.enableHosting, input, { context })
+    ).rejects.toMatchObject({ code: "PROJECT_NOT_FOUND" })
+    expect(provisionManagedVercelProject).not.toHaveBeenCalled()
+  })
+
+  it("refuses a project whose configuration is not valid", async () => {
+    const { context, provisionManagedVercelProject } = contextFor({
+      role: "owner",
+      checkStatus: "invalid",
+    })
+
+    await expect(
+      call(appRouter.githubApp.projects.enableHosting, input, { context })
+    ).rejects.toMatchObject({ code: "PROJECT_NOT_ELIGIBLE" })
+    expect(provisionManagedVercelProject).not.toHaveBeenCalled()
+  })
+
+  it("refuses hosting when the operator has not configured Vercel", async () => {
+    env.VERCEL_API_TOKEN = undefined
+    const { context, provisionManagedVercelProject } = contextFor({ role: "owner" })
+
+    await expect(
+      call(appRouter.githubApp.projects.enableHosting, input, { context })
+    ).rejects.toMatchObject({ code: "HOSTING_NOT_CONFIGURED" })
+    expect(provisionManagedVercelProject).not.toHaveBeenCalled()
+  })
+
+  it("reports a reconciliation state without attaching a project", async () => {
+    const { context } = contextFor({
+      role: "owner",
+      provision: async () => ({ state: "needs_reconciliation" as const }),
+    })
+
+    await expect(
+      call(appRouter.githubApp.projects.enableHosting, input, { context })
+    ).rejects.toMatchObject({ code: "HOSTING_NEEDS_RECONCILIATION" })
+  })
+
+  it("reports a retryable failure without leaking provider details", async () => {
+    const { context } = contextFor({
+      role: "owner",
+      provision: async () => ({ state: "error" as const }),
+    })
+
+    const error = await call(appRouter.githubApp.projects.enableHosting, input, {
+      context,
+    }).catch((caught: unknown) => caught)
+
+    expect(error).toMatchObject({ code: "HOSTING_UNAVAILABLE" })
+    expect(JSON.stringify(error)).not.toContain("vercel-test-token")
+  })
+})
+
+describe("GitHub project hosting state", () => {
+  it("returns the linked Vercel project for a managed project", async () => {
+    const { context, readManagedVercelProject } = contextFor({
+      role: "member",
+      managed: { state: "ready", vercelProjectId: "prj_managed" },
+    })
+
+    const result = await call(appRouter.githubApp.projects.get, input, { context })
+
+    expect(readManagedVercelProject).toHaveBeenCalledWith({
+      organizationId,
+      projectId,
+    })
+    expect(result.project.hosting).toEqual({ state: "ready", vercelProjectId: "prj_managed" })
+    expect(result.project.hostingConfigured).toBe(true)
+  })
+
+  it("reports no hosting when the project was never enabled", async () => {
+    const { context } = contextFor({ role: "member", managed: null })
+
+    const result = await call(appRouter.githubApp.projects.get, input, { context })
+
+    expect(result.project.hosting).toBeNull()
+  })
+
+  it("reports a persisted reconciliation so the page does not offer a retry", async () => {
+    const { context } = contextFor({
+      role: "owner",
+      managed: { state: "needs_reconciliation", vercelProjectId: null },
+    })
+
+    const result = await call(appRouter.githubApp.projects.get, input, { context })
+
+    expect(result.project.hosting).toEqual({ state: "needs_reconciliation" })
+  })
+
+  it("reports an unfinished provisioning attempt as provisioning", async () => {
+    const { context } = contextFor({
+      role: "owner",
+      managed: { state: "provisioning", vercelProjectId: null },
+    })
+
+    const result = await call(appRouter.githubApp.projects.get, input, { context })
+
+    expect(result.project.hosting).toEqual({ state: "provisioning" })
+  })
+})
