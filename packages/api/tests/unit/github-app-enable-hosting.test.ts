@@ -34,6 +34,12 @@ function contextFor(options: {
       }))
   )
   const readManagedVercelProject = vi.fn(async () => options.managed ?? null)
+  const listManagedVercelEnvironmentVariables = vi.fn(async () => [
+    { id: "env_preview", key: "API_TOKEN", target: "preview", type: "secret", editable: true, branch: null, managedExternally: false, updatedAt: 1 },
+  ])
+  const createManagedVercelEnvironmentVariable = vi.fn(async () => undefined)
+  const replaceManagedVercelEnvironmentVariable = vi.fn(async () => undefined)
+  const deleteManagedVercelEnvironmentVariable = vi.fn(async () => undefined)
   const core = {
     githubApp: {
       findGitHubAppWorkspaceForMember: vi.fn(async () =>
@@ -63,12 +69,20 @@ function contextFor(options: {
     managedVercelProjects: {
       provisionManagedVercelProject,
       readManagedVercelProject,
+      listManagedVercelEnvironmentVariables,
+      createManagedVercelEnvironmentVariable,
+      replaceManagedVercelEnvironmentVariable,
+      deleteManagedVercelEnvironmentVariable,
     },
   }
   return {
     core,
     provisionManagedVercelProject,
     readManagedVercelProject,
+    listManagedVercelEnvironmentVariables,
+    createManagedVercelEnvironmentVariable,
+    replaceManagedVercelEnvironmentVariable,
+    deleteManagedVercelEnvironmentVariable,
     context: {
       headers: new Headers(),
       user: { id: "user-1" },
@@ -253,5 +267,70 @@ describe("GitHub project hosting state", () => {
     const result = await call(appRouter.githubApp.projects.get, input, { context })
 
     expect(result.project.hosting).toEqual({ state: "provisioning" })
+  })
+})
+
+describe("managed Vercel environment variable permissions", () => {
+  it("lists only after owner/admin and project membership checks, without values", async () => {
+    const { context, listManagedVercelEnvironmentVariables } = contextFor({ role: "admin" })
+    const result = await call(appRouter.githubApp.projects.environmentVariables.list, {
+      ...input,
+      scope: "preview",
+    }, { context })
+
+    expect(listManagedVercelEnvironmentVariables).toHaveBeenCalledWith({
+      organizationId,
+      projectId,
+      scope: "preview",
+    })
+    expect(JSON.stringify(result)).not.toContain("must-not-be-present")
+  })
+
+  it("denies members and projects outside the organization before provider access", async () => {
+    const member = contextFor({ role: "member" })
+    await expect(call(appRouter.githubApp.projects.environmentVariables.list, {
+      ...input,
+      scope: "production",
+    }, { context: member.context })).rejects.toMatchObject({ code: "PROJECT_MANAGEMENT_REQUIRED" })
+    expect(member.listManagedVercelEnvironmentVariables).not.toHaveBeenCalled()
+
+    const outside = contextFor({ role: "owner", project: false })
+    await expect(call(appRouter.githubApp.projects.environmentVariables.list, {
+      ...input,
+      scope: "production",
+    }, { context: outside.context })).rejects.toMatchObject({ code: "PROJECT_NOT_FOUND" })
+    expect(outside.listManagedVercelEnvironmentVariables).not.toHaveBeenCalled()
+  })
+
+  it("uses the organization scoped Deesse project and selected provider environment id", async () => {
+    const { context, replaceManagedVercelEnvironmentVariable } = contextFor({ role: "owner" })
+    await call(appRouter.githubApp.projects.environmentVariables.replace, {
+      ...input,
+      scope: "production",
+      id: "provider-env-id",
+      value: "dummy-replacement",
+    }, { context })
+
+    expect(replaceManagedVercelEnvironmentVariable).toHaveBeenCalledWith({
+      organizationId,
+      projectId,
+      scope: "production",
+      id: "provider-env-id",
+      value: "dummy-replacement",
+    })
+  })
+
+  it("maps provider failures without returning their details", async () => {
+    const { context } = contextFor({ role: "owner" })
+    const failingCore = context.core as { managedVercelProjects: { listManagedVercelEnvironmentVariables: ReturnType<typeof vi.fn> } }
+    failingCore.managedVercelProjects.listManagedVercelEnvironmentVariables.mockRejectedValue(
+      Object.assign(new Error("secret-bearing provider response"), { failure: "unavailable" }),
+    )
+    const error = await call(appRouter.githubApp.projects.environmentVariables.list, {
+      ...input,
+      scope: "preview",
+    }, { context }).catch((caught: unknown) => caught)
+    expect(error).toMatchObject({ code: "HOSTING_UNAVAILABLE" })
+    expect(JSON.stringify(error)).not.toContain("secret-bearing provider response")
   })
 })

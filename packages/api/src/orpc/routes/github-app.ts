@@ -38,6 +38,171 @@ const deniedErrors = {
   },
 }
 
+const environmentVariableInput = z.object({
+  slug: z.string().min(1),
+  projectId: z.string().uuid(),
+  scope: z.enum(["preview", "production"]),
+})
+
+const environmentVariableErrors = {
+  ...deniedErrors,
+  PROJECT_NOT_FOUND: {
+    status: 404,
+    message: "This project was not found in this organization.",
+  },
+  PROJECT_MANAGEMENT_REQUIRED: {
+    status: 403,
+    message: "An organization owner or admin is required to manage environment variables.",
+  },
+  HOSTING_UNAVAILABLE: {
+    status: 409,
+    message: "Managed hosting is unavailable or not ready. Try again later.",
+  },
+  ENVIRONMENT_VARIABLE_NOT_FOUND: {
+    status: 404,
+    message: "This environment variable is no longer available in the selected environment.",
+  },
+  ENVIRONMENT_VARIABLE_SCOPE_CONFLICT: {
+    status: 409,
+    message: "This variable is shared with another environment or managed by a linked resource. Change it in Vercel.",
+  },
+  ENVIRONMENT_VARIABLE_INVALID: {
+    status: 400,
+    message: "Use a valid variable name and a value no larger than 64 KB.",
+  },
+}
+
+function mapEnvironmentVariableError(error: unknown, errors: {
+  ENVIRONMENT_VARIABLE_SCOPE_CONFLICT: () => never
+  ENVIRONMENT_VARIABLE_NOT_FOUND: () => never
+  HOSTING_UNAVAILABLE: () => never
+}): never {
+  if (error instanceof Error && "failure" in error) {
+    const failure = error.failure
+    if (failure === "scope_conflict") throw errors.ENVIRONMENT_VARIABLE_SCOPE_CONFLICT()
+    if (failure === "not_found") throw errors.ENVIRONMENT_VARIABLE_NOT_FOUND()
+  }
+  throw errors.HOSTING_UNAVAILABLE()
+}
+
+function validEnvironmentValue(value: string): boolean {
+  return new TextEncoder().encode(value).byteLength <= 64 * 1024
+}
+
+const listEnvironmentVariables = base
+  .input(environmentVariableInput)
+  .errors(environmentVariableErrors)
+  .use(authGuard)
+  .handler(async ({ context, input, errors }) => {
+    const organization = await findOrganizationForMember(context.core, context.user.id, input.slug)
+    if (!organization) throw errors.ORGANIZATION_ACCESS_DENIED()
+    if (!hasManagingRole(organization.role)) throw errors.PROJECT_MANAGEMENT_REQUIRED()
+    const project = await context.core.githubApp.getGitHubProject({
+      projectId: input.projectId,
+      organizationId: organization.id,
+    })
+    if (!project) throw errors.PROJECT_NOT_FOUND()
+    try {
+      return await context.core.managedVercelProjects.listManagedVercelEnvironmentVariables({
+        organizationId: organization.id,
+        projectId: project.id,
+        scope: input.scope,
+      })
+    } catch (error) {
+      return mapEnvironmentVariableError(error, errors)
+    }
+  })
+
+const createEnvironmentVariable = base
+  .input(environmentVariableInput.extend({
+    key: z.string().regex(/^[A-Za-z_][A-Za-z0-9_]*$/).max(256),
+    value: z.string().min(1).max(65_536),
+    type: z.enum(["secret", "config"]).default("secret"),
+  }))
+  .errors(environmentVariableErrors)
+  .use(authGuard)
+  .handler(async ({ context, input, errors }) => {
+    const organization = await findOrganizationForMember(context.core, context.user.id, input.slug)
+    if (!organization) throw errors.ORGANIZATION_ACCESS_DENIED()
+    if (!hasManagingRole(organization.role)) throw errors.PROJECT_MANAGEMENT_REQUIRED()
+    const project = await context.core.githubApp.getGitHubProject({
+      projectId: input.projectId,
+      organizationId: organization.id,
+    })
+    if (!project) throw errors.PROJECT_NOT_FOUND()
+    if (!validEnvironmentValue(input.value)) throw errors.ENVIRONMENT_VARIABLE_INVALID()
+    try {
+      await context.core.managedVercelProjects.createManagedVercelEnvironmentVariable({
+        organizationId: organization.id,
+        projectId: project.id,
+        scope: input.scope,
+        key: input.key,
+        value: input.value,
+        type: input.type,
+      })
+      return { success: true as const }
+    } catch (error) {
+      return mapEnvironmentVariableError(error, errors)
+    }
+  })
+
+const replaceEnvironmentVariable = base
+  .input(environmentVariableInput.extend({
+    id: z.string().min(1),
+    value: z.string().min(1).max(65_536),
+  }))
+  .errors(environmentVariableErrors)
+  .use(authGuard)
+  .handler(async ({ context, input, errors }) => {
+    const organization = await findOrganizationForMember(context.core, context.user.id, input.slug)
+    if (!organization) throw errors.ORGANIZATION_ACCESS_DENIED()
+    if (!hasManagingRole(organization.role)) throw errors.PROJECT_MANAGEMENT_REQUIRED()
+    const project = await context.core.githubApp.getGitHubProject({
+      projectId: input.projectId,
+      organizationId: organization.id,
+    })
+    if (!project) throw errors.PROJECT_NOT_FOUND()
+    if (!validEnvironmentValue(input.value)) throw errors.ENVIRONMENT_VARIABLE_INVALID()
+    try {
+      await context.core.managedVercelProjects.replaceManagedVercelEnvironmentVariable({
+        organizationId: organization.id,
+        projectId: project.id,
+        scope: input.scope,
+        id: input.id,
+        value: input.value,
+      })
+      return { success: true as const }
+    } catch (error) {
+      return mapEnvironmentVariableError(error, errors)
+    }
+  })
+
+const deleteEnvironmentVariable = base
+  .input(environmentVariableInput.extend({ id: z.string().min(1) }))
+  .errors(environmentVariableErrors)
+  .use(authGuard)
+  .handler(async ({ context, input, errors }) => {
+    const organization = await findOrganizationForMember(context.core, context.user.id, input.slug)
+    if (!organization) throw errors.ORGANIZATION_ACCESS_DENIED()
+    if (!hasManagingRole(organization.role)) throw errors.PROJECT_MANAGEMENT_REQUIRED()
+    const project = await context.core.githubApp.getGitHubProject({
+      projectId: input.projectId,
+      organizationId: organization.id,
+    })
+    if (!project) throw errors.PROJECT_NOT_FOUND()
+    try {
+      await context.core.managedVercelProjects.deleteManagedVercelEnvironmentVariable({
+        organizationId: organization.id,
+        projectId: project.id,
+        scope: input.scope,
+        id: input.id,
+      })
+      return { success: true as const }
+    } catch (error) {
+      return mapEnvironmentVariableError(error, errors)
+    }
+  })
+
 const repositoryErrors = {
   ...deniedErrors,
   GITHUB_INSTALLATION_NOT_CONNECTED: {
@@ -682,6 +847,7 @@ const enableProjectHosting = base
       message: "Hosting could not be enabled. Try again.",
     },
   })
+
   .use(authGuard)
   .handler(async ({ context, input, errors }) => {
     const organization = await findOrganizationForMember(
@@ -758,5 +924,11 @@ export const githubAppRouter = {
     get: getProject,
     updateDisplayName: updateProjectDisplayName,
     enableHosting: enableProjectHosting,
+    environmentVariables: {
+      list: listEnvironmentVariables,
+      create: createEnvironmentVariable,
+      replace: replaceEnvironmentVariable,
+      delete: deleteEnvironmentVariable,
+    },
   },
 }

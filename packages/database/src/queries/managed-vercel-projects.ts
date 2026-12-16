@@ -23,9 +23,10 @@ export async function createManagedVercelProjectIntent(input: {
 export async function findManagedVercelProjectForProject(input: {
   organizationId: string
   projectId: string
-}): Promise<{ state: string; vercelProjectId: string | null } | null> {
+}): Promise<{ state: string; vercelTeamId: string; vercelProjectId: string | null } | null> {
   const [row] = await db.select({
     state: managedVercelProject.state,
+    vercelTeamId: managedVercelProject.vercelTeamId,
     vercelProjectId: managedVercelProject.vercelProjectId,
   }).from(managedVercelProject).where(and(
     eq(managedVercelProject.organizationId, input.organizationId),

@@ -8,7 +8,14 @@ import { managedDatabaseCapabilities } from "@/managed-databases/index.js"
 import { managedReleaseCapabilities } from "@/managed-releases/index.js"
 import { avatarCapabilities } from "@/avatars/index.js"
 import { githubAppCapabilities } from "@/integrations/github-app/index.js"
-import { provisionManagedVercelProject, readManagedVercelProject } from "@/managed-vercel-projects.js"
+import {
+  createManagedVercelEnvironmentVariable,
+  deleteManagedVercelEnvironmentVariable,
+  listManagedVercelEnvironmentVariables,
+  provisionManagedVercelProject,
+  readManagedVercelProject,
+  replaceManagedVercelEnvironmentVariable,
+} from "@/managed-vercel-projects.js"
 
 const coreCapabilities = Object.freeze({
   organization: organizationCapabilities,
@@ -24,6 +31,10 @@ const coreCapabilities = Object.freeze({
   managedVercelProjects: Object.freeze({
     provisionManagedVercelProject,
     readManagedVercelProject,
+    listManagedVercelEnvironmentVariables,
+    createManagedVercelEnvironmentVariable,
+    replaceManagedVercelEnvironmentVariable,
+    deleteManagedVercelEnvironmentVariable,
   }),
 })
 
@@ -31,3 +42,8 @@ export const createCoreClient = () =>
   Object.freeze({ ...coreCapabilities })
 
 export type CoreClient = ReturnType<typeof createCoreClient>
+
+export type {
+  VercelEnvironmentScope,
+  VercelEnvironmentVariable,
+} from "@/integrations/vercel/environment-variables.js"
