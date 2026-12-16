@@ -22,7 +22,10 @@ vi.mock("@workspace/env/server", () => ({
 
 vi.mock("../src/integrations/vercel/projects.js", () => ({
   VercelProjectError: class VercelProjectError extends Error {
-    constructor(readonly code: string) { super("safe fake provider error") }
+    constructor(readonly code: string, readonly diagnostic = {
+      stage: "project_lookup",
+      category: "collision",
+    }) { super("safe fake provider error") }
   },
   createVercelProjectAdapter: () => ({ ensureEmptyProject: mocks.ensureProject }),
 }))
@@ -127,6 +130,7 @@ describe("managed Vercel project reuse and reconciliation", () => {
 
     await expect(provisionManagedVercelProject(input)).resolves.toEqual({
       state: "needs_reconciliation",
+      diagnostic: { stage: "intent", category: "internal" },
     })
     expect(mocks.setState).toHaveBeenCalledWith(expect.objectContaining({
       id: intent.id,
@@ -137,15 +141,36 @@ describe("managed Vercel project reuse and reconciliation", () => {
 
   it("persists reconciliation when the provider reports a name collision", async () => {
     mocks.createIntent.mockResolvedValue(intent)
-    mocks.ensureProject.mockRejectedValueOnce(new VercelProjectError("collision"))
+    mocks.ensureProject.mockRejectedValueOnce(new VercelProjectError("collision", {
+      stage: "project_lookup",
+      category: "collision",
+    }))
 
     await expect(provisionManagedVercelProject(input)).resolves.toEqual({
       state: "needs_reconciliation",
+      diagnostic: { stage: "project_lookup", category: "collision" },
     })
     expect(mocks.setState).toHaveBeenCalledWith(expect.objectContaining({
       id: intent.id,
       state: "needs_reconciliation",
     }))
     expect(mocks.recordProject).not.toHaveBeenCalled()
+  })
+
+  it("returns only safe provider diagnostics for API logging", async () => {
+    mocks.ensureProject.mockRejectedValueOnce(new VercelProjectError("unavailable", {
+      stage: "project_create",
+      category: "http",
+      providerStatus: 403,
+    }))
+
+    await expect(provisionManagedVercelProject(input)).resolves.toEqual({
+      state: "error",
+      diagnostic: {
+        stage: "project_create",
+        category: "http",
+        providerStatus: 403,
+      },
+    })
   })
 })

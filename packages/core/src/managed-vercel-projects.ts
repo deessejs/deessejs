@@ -1,6 +1,11 @@
 import { createManagedVercelProjectIntent, findManagedVercelProjectForProject, recordManagedVercelProject, setManagedVercelProjectState } from "@workspace/database/queries/managed-vercel-projects"
 import { serverEnv } from "@workspace/env/server"
-import { createVercelProjectAdapter, VercelProjectError } from "@/integrations/vercel/projects.js"
+import { createVercelProjectAdapter, VercelProjectError, type VercelProjectDiagnostic } from "@/integrations/vercel/projects.js"
+
+export type ManagedVercelDiagnostic = VercelProjectDiagnostic | {
+  stage: "intent" | "provider" | "persistence"
+  category: "internal"
+}
 
 export function readManagedVercelProject(input: {
   organizationId: string
@@ -11,7 +16,8 @@ export function readManagedVercelProject(input: {
 
 export type ManagedVercelProvisioningResult =
   | { state: "ready"; vercelTeamId: string; vercelProjectId: string }
-  | { state: "error" | "needs_reconciliation" }
+  | { state: "error"; diagnostic: ManagedVercelDiagnostic }
+  | { state: "needs_reconciliation"; diagnostic?: ManagedVercelDiagnostic }
 
 export async function provisionManagedVercelProject(input: {
   organizationId: string
@@ -27,9 +33,15 @@ export async function provisionManagedVercelProject(input: {
   const now = new Date()
   const operationKey = `managed-vercel:${input.organizationId}:${input.projectId}`
   const name = `deesse-${input.projectId.toLowerCase()}`
+  let operationStage: "intent" | "provider" | "persistence" = "intent"
 
   try {
-    if (!teamId) throw new VercelProjectError("unconfigured")
+    if (!teamId) {
+      throw new VercelProjectError("unconfigured", {
+        stage: "identity",
+        category: "unconfigured",
+      })
+    }
     const intent = await createManagedVercelProjectIntent({
       id: operationKey,
       organizationId: input.organizationId,
@@ -45,7 +57,10 @@ export async function provisionManagedVercelProject(input: {
         state: "needs_reconciliation",
         updatedAt: new Date(),
       })
-      return { state: "needs_reconciliation" }
+      return {
+        state: "needs_reconciliation",
+        diagnostic: { stage: "intent", category: "internal" },
+      }
     }
     if (intent.vercelProjectId) {
       return {
@@ -57,10 +72,12 @@ export async function provisionManagedVercelProject(input: {
     if (intent.state === "needs_reconciliation") {
       return { state: "needs_reconciliation" }
     }
+    operationStage = "provider"
     const project = await adapter.ensureEmptyProject({
       name: intent.projectName,
       createRequestedAt: intent.createRequestedAt,
     })
+    operationStage = "persistence"
     await recordManagedVercelProject({
       id: intent.id,
       teamId: intent.vercelTeamId,
@@ -69,7 +86,9 @@ export async function provisionManagedVercelProject(input: {
     })
     return { state: "ready", vercelTeamId: project.teamId, vercelProjectId: project.id }
   } catch (error) {
-    // Error details from the provider are intentionally discarded.
+    const diagnostic: ManagedVercelDiagnostic = error instanceof VercelProjectError
+      ? error.diagnostic
+      : { stage: operationStage, category: "internal" }
     try {
       await setManagedVercelProjectState({
         id: operationKey,
@@ -82,7 +101,7 @@ export async function provisionManagedVercelProject(input: {
       // The durable intent remains the source of truth for the next retry.
     }
     return error instanceof VercelProjectError && error.code === "collision"
-      ? { state: "needs_reconciliation" }
-      : { state: "error" }
+      ? { state: "needs_reconciliation", diagnostic }
+      : { state: "error", diagnostic }
   }
 }

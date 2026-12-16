@@ -142,4 +142,49 @@ describe("Vercel project adapter", () => {
       .rejects.toMatchObject({ code: "unconfigured" })
     expect(fetcher).not.toHaveBeenCalled()
   })
+
+  it("keeps only the provider status for an HTTP failure", async () => {
+    const fetcher = vi.fn(async (url: FakeRequest) => {
+      const requestUrl = String(url)
+      if (requestUrl.endsWith("/v2/user")) return response({ user: { id: "operator-user" } })
+      return response({
+        error: { code: "forbidden", message: "private response detail" },
+        token: "must-not-be-retained",
+      }, 403)
+    })
+    const adapter = createVercelProjectAdapter({ token: "test-token", teamId, fetcher })
+
+    await expect(adapter.ensureEmptyProject({ name, createRequestedAt: requestedAt }))
+      .rejects.toHaveProperty("diagnostic", {
+        stage: "project_lookup",
+        category: "http",
+        providerStatus: 403,
+      })
+  })
+
+  it("classifies timeout, network, and response-shape failures without error text", async () => {
+    const timeoutAdapter = createVercelProjectAdapter({
+      token: "test-token",
+      teamId,
+      fetcher: vi.fn(async () => { throw Object.assign(new Error("private timeout detail"), { name: "TimeoutError" }) }),
+    })
+    await expect(timeoutAdapter.ensureEmptyProject({ name, createRequestedAt: requestedAt }))
+      .rejects.toMatchObject({ diagnostic: { stage: "identity", category: "timeout" } })
+
+    const networkAdapter = createVercelProjectAdapter({
+      token: "test-token",
+      teamId,
+      fetcher: vi.fn(async () => { throw new Error("secret-bearing transport detail") }),
+    })
+    await expect(networkAdapter.ensureEmptyProject({ name, createRequestedAt: requestedAt }))
+      .rejects.toMatchObject({ diagnostic: { stage: "identity", category: "network" } })
+
+    const shapeAdapter = createVercelProjectAdapter({
+      token: "test-token",
+      teamId,
+      fetcher: vi.fn(async () => response({ uid: 42 })),
+    })
+    await expect(shapeAdapter.ensureEmptyProject({ name, createRequestedAt: requestedAt }))
+      .rejects.toMatchObject({ diagnostic: { stage: "identity", category: "invalid_response" } })
+  })
 })
