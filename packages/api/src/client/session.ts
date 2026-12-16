@@ -1,4 +1,4 @@
-import { API_AUTH_PATH } from "../constants/base-path.js"
+import { API_AUTH_PATH } from "@/constants/base-path.js"
 
 /**
  * Read the caller's Better Auth session from the API auth mount, forwarding

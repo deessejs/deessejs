@@ -3,8 +3,8 @@ import { RPCLink } from "@orpc/client/fetch"
 import type { RouterClient } from "@orpc/server"
 import { BlogPostsPageV1, type AvatarUploadResponseV1 } from "@workspace/contracts/v1"
 import { z } from "zod"
-import type { appRouter } from "../orpc/index.js"
-import { API_AUTH_PATH, API_BASE_PATH, API_RPC_PATH } from "../constants/base-path.js"
+import type { appRouter } from "@/orpc/index.js"
+import { API_AUTH_PATH, API_BASE_PATH, API_RPC_PATH } from "@/constants/base-path.js"
 
 /**
  * Browser-only transport options. Apps may supply the host and shape each
