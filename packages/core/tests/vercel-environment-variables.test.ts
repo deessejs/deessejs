@@ -238,7 +238,7 @@ describe("Vercel environment variable adapter", () => {
   it("allows a key in the other target and blocks a duplicate in the selected target", async () => {
     let createBody: unknown
     const fetcher = vi.fn(async (url: FakeRequest, init?: RequestInit) => {
-      if (String(url).includes("/v10/")) return response([rows[1]])
+      if (init?.method !== "POST") return response([rows[1]])
       createBody = JSON.parse(String(init?.body))
       return response({ id: "preview-new" }, 201)
     })
