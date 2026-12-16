@@ -111,6 +111,9 @@ After editing, review the affected pages and a screenshot when available.
 Check that the page breakdown uses actual pages, titles and labels follow these
 rules, and existing linked instances remain in use where appropriate.
 
+For detailed foundation examples, visual review criteria, and the handoff
+checklist, use the [Paper design handbook](references/paper-design-handbook.md).
+
 ## 5. Inventory and select components
 
 Consult Storybook before deciding how to compose a screen. Inventory existing
