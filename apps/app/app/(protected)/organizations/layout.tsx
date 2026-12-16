@@ -1,6 +1,7 @@
 import type { ReactNode } from "react"
 
 import { AppHeader } from "@/components/headers/app-header"
+import { AccountNavUserClient } from "@/app/(protected)/client"
 
 /**
  * Chrome for the organizations page.
@@ -17,7 +18,7 @@ export default function OrganizationsLayout({
 }) {
   return (
     <div className="flex min-h-dvh flex-col">
-      <AppHeader />
+      <AppHeader account={<AccountNavUserClient presentation="header" />} />
       <main className="flex-1">{children}</main>
     </div>
   )

@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation"
 import { ORPCError } from "@orpc/client"
-import { ManagedDatabaseDetail } from "@/components/organizations/projects/managed-database-detail"
+import { ManagedDatabaseDetailClient } from "./client"
 import { orpc } from "@/lib/orpc"
 import { workspaceProjectDatabasesPath } from "@/lib/workspace-paths"
 
@@ -26,9 +26,6 @@ export default async function Page({
   }
   const basePath = `${workspaceProjectDatabasesPath(organization_slug, project_id)}/${database_id}`
   return (
-    <ManagedDatabaseDetail
-      databaseId={database_id}
-      basePath={basePath}
-    />
+    <ManagedDatabaseDetailClient databaseId={database_id} basePath={basePath} />
   )
 }

@@ -1,43 +1,14 @@
 import Link from "next/link"
 
 import { TemplateCard } from "@/components/templates/template-card"
-import {
-  splitTemplatesByImage,
-  type CatalogTemplate,
-} from "@/lib/templates/catalog"
-import { getPlatformTemplateCatalog } from "@/lib/template-catalog-cache"
+import { type CatalogTemplate } from "@/lib/templates/catalog"
+import { splitTemplatesByImage } from "@/lib/templates/catalog"
 
-const FEATURED_TEMPLATE_SLUGS = [
-  "saas-starter",
-  "electron-starter",
-  "docs-starter",
-  "eve-starter",
-]
-
-async function getFeaturedTemplates(): Promise<CatalogTemplate[]> {
-  try {
-    const result = await getPlatformTemplateCatalog()
-    const templates = result.templates ?? []
-    const featured = FEATURED_TEMPLATE_SLUGS.flatMap((slug) => {
-      const match = templates.find((template) => template.slug === slug)
-      return match ? [match] : []
-    })
-    return [
-      ...featured,
-      ...templates.filter(
-        (template) =>
-          !FEATURED_TEMPLATE_SLUGS.includes(template.slug) &&
-          !featured.some((item) => item.slug === template.slug)
-      ),
-    ].slice(0, 4)
-  } catch (error) {
-    if (process.env.NEXT_PHASE === "phase-production-build") return []
-    throw error
-  }
-}
-
-export async function TemplateShowcase() {
-  const templates = await getFeaturedTemplates()
+export function TemplateShowcase({
+  templates,
+}: {
+  templates: CatalogTemplate[]
+}) {
   const { withImage, withoutImage } = splitTemplatesByImage(templates)
 
   const renderGrid = (rows: CatalogTemplate[], testId: string) =>

@@ -9,7 +9,7 @@ import {
   type LucideIcon,
 } from "lucide-react"
 
-import { SettingsCard, SettingsPage } from "@/components/settings"
+import { SettingsCard, SettingsShell } from "@/components/settings"
 import { DOCS_URL, WEB_URL } from "@/lib/app-config"
 
 const SUPPORT_EMAIL = "support@deessejs.com"
@@ -129,7 +129,7 @@ function SupportLink({
 
 export default function AccountSupportPage() {
   return (
-    <SettingsPage
+    <SettingsShell
       title="Support"
       description="Find answers, learn about DeesseJS, or get in touch with the team."
     >
@@ -159,6 +159,6 @@ export default function AccountSupportPage() {
         <LifeBuoyIcon className="size-4" aria-hidden />
         Support requests are handled through these existing channels.
       </p>
-    </SettingsPage>
+    </SettingsShell>
   )
 }

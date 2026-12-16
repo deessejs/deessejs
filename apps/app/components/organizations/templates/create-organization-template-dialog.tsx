@@ -1,9 +1,7 @@
 "use client"
 
-import { client } from "@/lib/client"
 import { useRef, useState } from "react"
 import { useForm } from "@tanstack/react-form"
-import { ORPCError } from "@orpc/client"
 import { Button } from "@workspace/ui/components/button"
 import {
   Dialog,
@@ -14,21 +12,38 @@ import {
   DialogTitle,
 } from "@workspace/ui/components/dialog"
 
-import { genericFailure, refusals } from "./create-organization-template-form"
-import { OrganizationTemplateFields } from "./organization-template-fields"
-import { defaults, formSchema } from "./create-organization-template-form"
+import type { z } from "zod"
+import { genericFailure } from "@/components/organizations/templates/create-organization-template-form"
+import { OrganizationTemplateFields } from "@/components/organizations/templates/organization-template-fields"
+import {
+  defaults,
+  formSchema,
+} from "@/components/organizations/templates/create-organization-template-form"
 import { repositoryUrlForSource } from "@/lib/template-source-form"
 import { handleTanStackFormSubmit } from "@/lib/handle-tanstack-form-submit"
+
+export type CreateOrganizationTemplateInput = {
+  sourceType: "github" | "managed"
+  repositoryUrl?: string
+  slug: string
+  name: string
+  descriptionOverride: string | null
+  category: z.infer<typeof formSchema>["category"]
+  labels: string[]
+  licenseFallback: string | null
+}
 
 export function CreateOrganizationTemplateDialog({
   open,
   onOpenChange,
   organizationSlug,
+  onCreate,
   onCreated,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   organizationSlug: string
+  onCreate: (input: CreateOrganizationTemplateInput) => Promise<void>
   onCreated: () => void
 }) {
   const [failure, setFailure] = useState<string | null>(null)
@@ -39,8 +54,7 @@ export function CreateOrganizationTemplateDialog({
     onSubmit: async ({ value }) => {
       setFailure(null)
       try {
-        await client.rpc.organization.templates.create({
-          organizationSlug,
+        await onCreate({
           sourceType: value.sourceType,
           ...repositoryUrlForSource(value.sourceType, value.repositoryUrl),
           slug: value.slug,
@@ -57,11 +71,7 @@ export function CreateOrganizationTemplateDialog({
         onOpenChange(false)
         onCreated()
       } catch (error) {
-        setFailure(
-          error instanceof ORPCError
-            ? (refusals[error.code] ?? genericFailure)
-            : genericFailure
-        )
+        setFailure(error instanceof Error ? error.message : genericFailure)
       }
     },
   })
@@ -91,10 +101,7 @@ export function CreateOrganizationTemplateDialog({
             {organizationSlug} and publish its archive from the local project.
           </DialogDescription>
         </DialogHeader>
-        <form
-          className="flex flex-col gap-4"
-          onSubmit={handleSubmit}
-        >
+        <form className="flex flex-col gap-4" onSubmit={handleSubmit}>
           <OrganizationTemplateFields form={form} />
           {failure && (
             <p className="text-sm text-destructive" role="alert">

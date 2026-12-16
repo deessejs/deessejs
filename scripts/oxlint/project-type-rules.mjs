@@ -141,6 +141,117 @@ function isAppRoutePage(filename) {
   )
 }
 
+const COMPONENT_MODULE =
+  /(?:^|\/)apps\/(?:app\/components|web\/src\/components)\//
+
+function isComponentModule(filename) {
+  return COMPONENT_MODULE.test(filename.replaceAll("\\", "/"))
+}
+
+function isFunctionBinding(declarator) {
+  const init = declarator.init
+  return (
+    declarator.id.type === "Identifier" &&
+    (init?.type === "ArrowFunctionExpression" ||
+      init?.type === "FunctionExpression")
+  )
+}
+
+function declaredFunctionIdentifiers(statement) {
+  const declaration =
+    statement.type === "ExportNamedDeclaration" ||
+    statement.type === "ExportDefaultDeclaration"
+      ? statement.declaration
+      : statement
+  if (declaration?.type === "FunctionDeclaration") {
+    return declaration.id ? [declaration.id] : []
+  }
+  if (declaration?.type !== "VariableDeclaration") return []
+  return declaration.declarations
+    .filter(isFunctionBinding)
+    .map((declarator) => declarator.id)
+}
+
+function isPageNamedComponentName(name) {
+  return /^[A-Z]/.test(name) && (name === "Page" || name.endsWith("Page"))
+}
+
+const NEXT_APP_ROUTE_COMPONENT_FILES =
+  /(?:^|\/)(?:apps\/app\/app|apps\/web\/src\/app)\//
+const APP_ROUTE_EXTENSIONS = new Set(["js", "jsx", "ts", "tsx"])
+const WEB_ROUTE_EXTENSIONS = new Set(["js", "jsx", "ts", "tsx", "md", "mdx"])
+const NEXT_APP_SPECIAL_FILES = new Set([
+  "page",
+  "layout",
+  "template",
+  "default",
+  "loading",
+  "error",
+  "global-error",
+  "not-found",
+  "forbidden",
+  "unauthorized",
+  "route",
+  "robots",
+  "manifest",
+  "sitemap",
+])
+// `global-not-found` requires experimental.globalNotFound, which neither app enables.
+
+function isNextAppRouteComponentFile(filename) {
+  const normalized = filename.replaceAll("\\", "/")
+  if (!NEXT_APP_ROUTE_COMPONENT_FILES.test(normalized)) return false
+  const file = normalized.slice(normalized.lastIndexOf("/") + 1)
+  const extension = file.slice(file.lastIndexOf(".") + 1)
+  const allowedExtensions = normalized.includes("/apps/web/src/app/")
+    ? WEB_ROUTE_EXTENSIONS
+    : APP_ROUTE_EXTENSIONS
+  if (!allowedExtensions.has(extension)) return false
+  const stem = file.slice(0, -(extension.length + 1))
+  if (NEXT_APP_SPECIAL_FILES.has(stem)) return true
+  if (/^icon\d*$/.test(stem) || /^apple-icon\d*$/.test(stem)) return true
+  if (/^(?:opengraph-image|twitter-image)\d*$/.test(stem)) return true
+  return false
+}
+
+function isUseClientDirective(program) {
+  if (
+    program.directives?.some(
+      (directive) => directive.value?.value === "use client"
+    )
+  ) {
+    return true
+  }
+  const first = program.body?.[0]
+  return (
+    first?.type === "ExpressionStatement" &&
+    first.expression?.type === "Literal" &&
+    first.expression.value === "use client"
+  )
+}
+
+function isImportedView(source, specifier, isClientCompanion, importKind) {
+  if (!isClientCompanion || importKind === "type") return false
+  if (
+    !(source?.startsWith("@/components/") || source?.includes("/components/"))
+  ) {
+    return false
+  }
+  return ["ImportDefaultSpecifier", "ImportSpecifier"].includes(specifier.type)
+}
+
+function importsComponentSource(source) {
+  return source?.startsWith("@/components/") || source?.includes("/components/")
+}
+
+function isRuntimeImportSpecifier(node, specifier) {
+  return node.importKind !== "type" && specifier.importKind !== "type"
+}
+
+function exportName(node) {
+  return node?.name ?? node?.value ?? ""
+}
+
 function asyncFunction(node) {
   return (
     node &&
@@ -1074,6 +1185,238 @@ const plugin = {
               )
             ) {
               check(node.value, node.key?.name)
+            }
+          },
+        }
+      },
+    },
+    "no-render-components-in-route-tree": {
+      meta: {
+        type: "problem",
+        schema: [],
+        docs: {
+          description:
+            "Keep arbitrary React render components out of non-conventional Next.js App Router files. A route-local client.tsx may wire interactions to imported components, and providers.tsx may compose imported providers; reusable views belong in components/.",
+        },
+        messages: {
+          render:
+            "Non-conventional App Router modules must not render or re-export React components. Move the view to the existing components architecture and keep route orchestration in a native route module or non-rendering helper.",
+        },
+      },
+      create(context) {
+        const filename = context.filename ?? context.getFilename?.() ?? ""
+        if (
+          !NEXT_APP_ROUTE_COMPONENT_FILES.test(
+            filename.replaceAll("\\", "/")
+          ) ||
+          isNextAppRouteComponentFile(filename)
+        )
+          return {}
+
+        const normalizedFilename = filename.replaceAll("\\", "/")
+        const isClientCompanion =
+          normalizedFilename.endsWith("/client.tsx") ||
+          normalizedFilename.endsWith("/client.jsx")
+        const isProviderStack =
+          normalizedFilename.endsWith("/providers.tsx") ||
+          normalizedFilename.endsWith("/providers.jsx")
+        const importedViews = new Set()
+        const importedComponents = new Set()
+        const importedProviders = new Set()
+        let hasUseClientDirective = false
+        const reactObjects = new Set()
+        const renderFactories = new Set()
+        return {
+          Program(node) {
+            hasUseClientDirective = isUseClientDirective(node)
+          },
+          ImportDeclaration(node) {
+            const source = node.source?.value
+            for (const specifier of node.specifiers ?? []) {
+              if (
+                importsComponentSource(source) &&
+                isRuntimeImportSpecifier(node, specifier) &&
+                ["ImportDefaultSpecifier", "ImportSpecifier"].includes(
+                  specifier.type
+                )
+              ) {
+                importedComponents.add(specifier.local.name)
+              }
+              if (
+                isImportedView(
+                  source,
+                  specifier,
+                  isClientCompanion,
+                  node.importKind
+                )
+              ) {
+                importedViews.add(specifier.local.name)
+              }
+              if (
+                isProviderStack &&
+                ["ImportDefaultSpecifier", "ImportSpecifier"].includes(
+                  specifier.type
+                ) &&
+                (/Provider$/.test(specifier.local.name) ||
+                  specifier.local.name === "AnalyticsConsent")
+              ) {
+                importedProviders.add(specifier.local.name)
+              }
+              if (
+                source === "react" &&
+                ["ImportDefaultSpecifier", "ImportNamespaceSpecifier"].includes(
+                  specifier.type
+                )
+              )
+                reactObjects.add(specifier.local.name)
+              if (
+                source === "react" &&
+                specifier.type === "ImportSpecifier" &&
+                (specifier.imported?.name ?? specifier.imported?.value) ===
+                  "createElement"
+              )
+                renderFactories.add(specifier.local.name)
+              if (
+                source === "react/jsx-runtime" &&
+                specifier.type === "ImportSpecifier" &&
+                ["jsx", "jsxs", "jsxDEV"].includes(
+                  specifier.imported?.name ?? specifier.imported?.value
+                )
+              )
+                renderFactories.add(specifier.local.name)
+            }
+          },
+          VariableDeclarator(node) {
+            if (node.id.type === "Identifier") {
+              const initializer = node.init
+              if (
+                initializer?.type === "Identifier" &&
+                importedComponents.has(initializer.name)
+              ) {
+                importedComponents.add(node.id.name)
+              }
+              if (
+                initializer?.type === "Identifier" &&
+                renderFactories.has(initializer.name)
+              )
+                renderFactories.add(node.id.name)
+              if (
+                initializer?.type === "MemberExpression" &&
+                !initializer.computed &&
+                initializer.property?.name === "createElement" &&
+                initializer.object?.type === "Identifier" &&
+                reactObjects.has(initializer.object.name)
+              )
+                renderFactories.add(node.id.name)
+              if (
+                initializer?.type === "CallExpression" &&
+                initializer.callee?.type === "Identifier" &&
+                initializer.callee.name === "require" &&
+                initializer.arguments?.[0]?.value === "react"
+              )
+                reactObjects.add(node.id.name)
+            }
+          },
+          ExportNamedDeclaration(node) {
+            if (node.exportKind === "type" || node.isTypeOnly) return
+            const source = node.source?.value
+            if (importsComponentSource(source)) {
+              const specifiers = node.specifiers ?? []
+              if (
+                specifiers.length === 0 ||
+                specifiers.some((specifier) => {
+                  const name = exportName(specifier.exported)
+                  return name === "default" || /^[A-Z]/.test(name)
+                })
+              ) {
+                context.report({ node, messageId: "render" })
+                return
+              }
+            }
+            if (
+              (node.specifiers ?? []).some((specifier) =>
+                importedComponents.has(exportName(specifier.local))
+              )
+            ) {
+              context.report({ node, messageId: "render" })
+            }
+          },
+          ExportAllDeclaration(node) {
+            if (
+              node.exportKind !== "type" &&
+              importsComponentSource(node.source?.value)
+            ) {
+              context.report({ node, messageId: "render" })
+            }
+          },
+          ExportDefaultDeclaration(node) {
+            if (
+              node.declaration?.type === "Identifier" &&
+              importedComponents.has(node.declaration.name)
+            ) {
+              context.report({ node, messageId: "render" })
+            }
+          },
+          JSXElement(node) {
+            const name = node.openingElement?.name
+            if (
+              isClientCompanion &&
+              hasUseClientDirective &&
+              name?.type === "JSXIdentifier" &&
+              importedViews.has(name.name)
+            )
+              return
+            if (
+              isProviderStack &&
+              hasUseClientDirective &&
+              name?.type === "JSXIdentifier" &&
+              importedProviders.has(name.name)
+            )
+              return
+            context.report({ node, messageId: "render" })
+          },
+          JSXFragment(node) {
+            context.report({ node, messageId: "render" })
+          },
+          CallExpression(node) {
+            const callee = node.callee
+            const isFactory =
+              (callee.type === "Identifier" &&
+                renderFactories.has(callee.name)) ||
+              (callee.type === "MemberExpression" &&
+                !callee.computed &&
+                callee.property?.name === "createElement" &&
+                callee.object?.type === "Identifier" &&
+                reactObjects.has(callee.object.name))
+            if (isFactory) context.report({ node, messageId: "render" })
+          },
+        }
+      },
+    },
+    "no-page-named-component": {
+      meta: {
+        type: "problem",
+        schema: [],
+        docs: {
+          description:
+            "Forbid top-level UI components named Page or ending in Page inside apps/app and apps/web components directories. Page screens belong to the Next.js route that renders them. Types and non-component functions are not checked.",
+        },
+        messages: {
+          name: "Components in components/ must not be named Page or end with Page. Move the screen into its Next.js route.",
+        },
+      },
+      create(context) {
+        const filename = context.filename ?? context.getFilename?.() ?? ""
+        if (!isComponentModule(filename)) return {}
+
+        return {
+          Program(program) {
+            for (const statement of program.body ?? []) {
+              for (const identifier of declaredFunctionIdentifiers(statement)) {
+                if (isPageNamedComponentName(identifier.name)) {
+                  context.report({ node: identifier, messageId: "name" })
+                }
+              }
             }
           },
         }

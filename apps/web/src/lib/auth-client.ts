@@ -13,7 +13,7 @@ import { API_AUTH_PATH } from "@workspace/api/base-path"
  * module load. The browser bundle never sees
  * `VERCEL_RELATED_PROJECTS`, so `withRelatedProject` always fell
  * back to `defaultHost` (= the prod URL) on Vercel previews. The
- * Server Component wrapper at `user-menu-server.tsx` resolves the
+ * The root layout resolves the
  * URL server-side and calls this factory at component-mount time
  * with the resolved value.
  *

@@ -9,11 +9,30 @@ export type PublishedDesignSystemItem = Omit<GitDesignSystemEntry, "registryItem
   categories: string[]
   previewImageUrl: string | null
   installable: boolean
+  category: string
+  installUrl: string
+}
+
+// The components read `category` and `installUrl` from the item instead of
+// importing this module, which keeps `fetch` out of the render layer.
+function withDerivedFields<
+  T extends {
+    kind: "component" | "section"
+    name: string
+    version: number
+    categories: string[]
+  },
+>(item: T) {
+  return {
+    ...item,
+    category: getDesignSystemCategory(item),
+    installUrl: registryItemUrl(item),
+  }
 }
 
 export async function getPublishedDesignSystemItems(): Promise<PublishedDesignSystemItem[]> {
-  return GIT_DESIGN_SYSTEM_ENTRIES.map((entry) => {
-    return {
+  return GIT_DESIGN_SYSTEM_ENTRIES.map((entry) =>
+    withDerivedFields({
       ...entry.registryItem,
       ...entry,
       name: entry.slug,
@@ -23,8 +42,8 @@ export async function getPublishedDesignSystemItems(): Promise<PublishedDesignSy
       categories: [entry.metadata.category, ...entry.metadata.tags],
       previewImageUrl: null,
       installable: entry.registryItem.files.length > 0,
-    }
-  })
+    })
+  )
 }
 
 export async function getPublishedDesignSystemItem(
@@ -49,7 +68,7 @@ export async function getPublishedDesignSystemItem(
     ? registryItem.categories.filter((value: unknown): value is string => typeof value === "string")
     : []
   const category = categories[0] ?? "other"
-  return {
+  return withDerivedFields({
     ...registryItem,
     kind,
     slug,
@@ -69,7 +88,7 @@ export async function getPublishedDesignSystemItem(
     previewImageUrl: null,
     installable: true,
     contentDigest: "",
-  }
+  })
 }
 
 export function getDesignSystemCategory(item: { categories: string[] }) {

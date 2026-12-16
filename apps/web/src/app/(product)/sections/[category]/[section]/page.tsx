@@ -10,6 +10,7 @@ import {
   getSection,
 } from "@/components/catalog/sections/catalogue"
 import { getSectionSnippet } from "@/components/catalog/sections/snippets"
+import { isShipped } from "@/registry/is-shipped"
 import {
   getPublishedDesignSystemItem,
   getDesignSystemCategory,
@@ -118,6 +119,7 @@ export default async function SectionRoute({
       >
         <CatalogPreviewTabs
           slug={match.slug}
+          shipped={isShipped(match.slug)}
           itemName={match.name}
           itemKind="block"
           sourceRepoUrl={SECTIONS_REPO_URL}
