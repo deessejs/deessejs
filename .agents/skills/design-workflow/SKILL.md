@@ -71,6 +71,15 @@ Keep shared shell decisions separate from screen composition: identify what
 belongs to the app layout, header, navigation, or footer, then identify what
 belongs only to the route and its local sections.
 
+Unless the request includes a shell redesign, inspect and carry forward the
+existing shell and its responsive or account-state variations. The public web
+shell is assembled in `apps/web/src/app/layout.tsx` from `SiteHeader` and
+`AppFooter`; the authenticated workspace has its own sidebar and `AppHeader`.
+Do not invent brand chrome or mix those shells. Do not add a route eyebrow,
+breadcrumb, or extra navigation label above the page title by reflex. Use one
+when it adds needed context or orientation, and make navigation lead somewhere
+useful.
+
 For a full-page concept, include the relevant shared shell in the full frame,
 including navigation, header, and footer where the surface has them. Keep the
 public shell distinct from the authenticated workspace shell. If no shell has
@@ -143,6 +152,10 @@ and behavior fit. Decide whether each repeated pattern is a shared component,
 a route section, or local content based on its real reuse and behavior. Do not
 make a lookalike that implies unsupported behavior or turn every repeated shape
 into a primitive.
+
+When primitive components are part of the deliverable, give each primitive
+its own actual Paper page. Use the handbook taxonomy to separate those pages
+from composed components, shared shells, and route sections.
 
 Apply the smallest suitable reuse choice:
 
