@@ -209,8 +209,6 @@ jobs:
       - uses: vercel/setup-turborepo-remote-cache-action@v1.1.0
         with:
           team: ${{ vars.TURBO_TEAM }}
-      - name: TEMP diagnostic force rebuild of contracts
-        run: pnpm turbo build --force --filter=@workspace/contracts
       - run: pnpm turbo build
       - run: pnpm turbo test
       - name: Test local agent worktree URL selection
