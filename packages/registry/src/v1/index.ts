@@ -6,7 +6,7 @@ export {
   type BlockDescriptorDiagnostic,
   type BlockDescriptorDiagnosticCode,
   type ParseBlockDescriptorResult,
-} from "./block-descriptor.js"
+} from "@/v1/block-descriptor.js"
 export {
   TEMPLATE_DESCRIPTOR_SCHEMA_URL,
   TEMPLATE_PROJECT_TYPES,
@@ -17,7 +17,7 @@ export {
   type TemplateDescriptorDiagnostic,
   type TemplateDescriptorDiagnosticCode,
   type TemplateDescriptorV1,
-} from "./template-descriptor.js"
+} from "@/v1/template-descriptor.js"
 export {
   createTemplateDescriptorInfo,
   createTemplateInstallationPlan,
@@ -28,7 +28,7 @@ export {
   type TemplateInstallationDiagnostic,
   type TemplateInstallationDiagnosticCode,
   type TemplateInstallationPlan,
-} from "./installation-plan.js"
+} from "@/v1/installation-plan.js"
 export {
   createGitHubTemplateSourceAdapter,
   createTemplateSourceError,
@@ -41,9 +41,9 @@ export {
   type TemplateDescriptorSourceSnapshot,
   type TemplateSourceRequest,
   type TemplateSourceSnapshot,
-} from "./template-source.js"
-export { inspectManagedReleaseArchive, MAX_MANAGED_ARCHIVE_BYTES, type ManagedReleaseArchiveInfo } from "./managed-release-archive.js"
-export { createManagedTemplateSourceAdapter } from "./managed-template-source.js"
+} from "@/v1/template-source.js"
+export { inspectManagedReleaseArchive, MAX_MANAGED_ARCHIVE_BYTES, type ManagedReleaseArchiveInfo } from "@/v1/managed-release-archive.js"
+export { createManagedTemplateSourceAdapter } from "@/v1/managed-template-source.js"
 export {
   PROJECT_CONFIG_SCHEMA_URL,
   ProjectConfigV1Schema,
@@ -52,4 +52,4 @@ export {
   type ProjectConfigDiagnostic,
   type ProjectConfigDiagnosticCode,
   type ParseProjectConfigResult,
-} from "./project-config.js"
+} from "@/v1/project-config.js"

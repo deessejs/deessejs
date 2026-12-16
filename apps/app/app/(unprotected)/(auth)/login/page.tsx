@@ -1,6 +1,6 @@
 import { safeRedirect } from "@workspace/utils/safe-redirect"
 import { AuthContainer } from "@/components/auth"
-import { LoginFormContainer } from "../client"
+import { LoginFormContainer } from "@/app/(unprotected)/(auth)/client"
 
 /**
  * Login page (RFC: "DeesseJS Administration Routes, V1" §6.5).

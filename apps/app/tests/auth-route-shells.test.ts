@@ -3,18 +3,18 @@ import { describe, expect, it, vi } from "vitest"
 import { isValidElement, type ReactElement, type ReactNode } from "react"
 import { fileURLToPath } from "node:url"
 import { AuthContainer } from "@/components/auth"
-import AcceptInvitationPage from "../app/(unprotected)/(auth)/accept-invitation/[invitation_id]/page"
-import { AcceptInvitationClient } from "../app/(unprotected)/(auth)/accept-invitation/[invitation_id]/client"
-import ForgotPasswordPage from "../app/(unprotected)/(auth)/forgot-password/page"
-import LoginPage from "../app/(unprotected)/(auth)/login/page"
-import ResetPasswordPage from "../app/(unprotected)/(auth)/reset-password/page"
-import SignupPage from "../app/(unprotected)/(auth)/signup/page"
+import AcceptInvitationPage from "@/app/(unprotected)/(auth)/accept-invitation/[invitation_id]/page"
+import { AcceptInvitationClient } from "@/app/(unprotected)/(auth)/accept-invitation/[invitation_id]/client"
+import ForgotPasswordPage from "@/app/(unprotected)/(auth)/forgot-password/page"
+import LoginPage from "@/app/(unprotected)/(auth)/login/page"
+import ResetPasswordPage from "@/app/(unprotected)/(auth)/reset-password/page"
+import SignupPage from "@/app/(unprotected)/(auth)/signup/page"
 import {
   ForgotPasswordFormContainer,
   LoginFormContainer,
   ResetPasswordFormContainer,
   SignupFormContainer,
-} from "../app/(unprotected)/(auth)/client"
+} from "@/app/(unprotected)/(auth)/client"
 
 const authContainerMock = vi.hoisted(() => () => {
   const Root = ({ children }: { children?: ReactNode }) => children
@@ -24,14 +24,14 @@ const authContainerMock = vi.hoisted(() => () => {
 })
 vi.mock("@/components/auth", authContainerMock)
 vi.mock("@/components/auth/container", authContainerMock)
-vi.mock("../app/(unprotected)/(auth)/client", () => ({
+vi.mock("@/app/(unprotected)/(auth)/client", () => ({
   LoginFormContainer: () => null,
   SignupFormContainer: () => null,
   ForgotPasswordFormContainer: () => null,
   ResetPasswordFormContainer: () => null,
 }))
 vi.mock(
-  "../app/(unprotected)/(auth)/accept-invitation/[invitation_id]/client",
+  "@/app/(unprotected)/(auth)/accept-invitation/[invitation_id]/client",
   () => ({
     AcceptInvitationClient: () => null,
   })
@@ -86,7 +86,10 @@ describe("moved auth route shells", () => {
   it.each([...settingsPages])(
     "%s renders its interactive part through a route-local client",
     (path) => {
-      expect(sourceOf(path)).toMatch(/from "\.\/client"|from "\.\.\/client"/)
+      // The route-local client sits beside the page; the source alias is the only
+      // specifier form the app accepts for an internal module.
+      const routeDirectory = path.replace(/^\.\.\//, "").replace(/\/page\.tsx$/, "")
+      expect(sourceOf(path)).toContain(`from "@/${routeDirectory}/client"`)
     }
   )
 

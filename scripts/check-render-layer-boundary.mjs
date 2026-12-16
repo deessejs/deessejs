@@ -2,13 +2,10 @@ import { readdirSync, readFileSync, statSync } from "node:fs"
 import { dirname, extname, join, relative, resolve, sep } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import ts from "typescript"
+import { SOURCE_ALIAS_WORKSPACES } from "./oxlint/source-alias.mjs"
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..")
 const COMPONENT_ROOTS = ["apps/app/components", "apps/web/src/components"]
-const ALIAS_ROOTS = [
-  ["apps/app/", "apps/app"],
-  ["apps/web/", "apps/web/src"],
-]
 const SOURCE_EXTENSIONS = [".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"]
 const TYPESCRIPT_FOR_JAVASCRIPT = { ".js": [".ts", ".tsx"], ".jsx": [".tsx"], ".mjs": [".mts"], ".cjs": [".cts"] }
 const IGNORED_DIRECTORIES = new Set([".next", ".turbo", "coverage", "dist", "node_modules"])
@@ -131,6 +128,13 @@ function resolveWorkspaceFile(specifier, context) {
   return resolveFile(join(pkg.directory, sourceTarget))
 }
 
+// The `@/` alias of an importer resolves in its own workspace's source root, the
+// same map the source alias rule uses.
+function aliasRootOf(importer, root) {
+  const workspace = Object.keys(SOURCE_ALIAS_WORKSPACES).find((name) => importer.startsWith(name + "/"))
+  return workspace === undefined ? null : join(root, workspace, SOURCE_ALIAS_WORKSPACES[workspace])
+}
+
 function resolveSpecifier(specifier, importer, context) {
   const forbidden = forbiddenPackage(specifier)
   if (forbidden) return { kind: "forbidden", reason: forbidden, file: null }
@@ -138,8 +142,8 @@ function resolveSpecifier(specifier, importer, context) {
 
   let resolved = null
   if (specifier.startsWith("@/")) {
-    const aliasRoot = ALIAS_ROOTS.find(([prefix]) => importer.startsWith(prefix))?.[1]
-    if (aliasRoot) resolved = resolveFile(join(context.root, aliasRoot, specifier.slice(2)))
+    const aliasRoot = aliasRootOf(importer, context.root)
+    if (aliasRoot) resolved = resolveFile(join(aliasRoot, specifier.slice(2)))
   } else if (specifier.startsWith("./") || specifier.startsWith("../")) {
     resolved = resolveFile(resolve(context.root, dirname(importer), specifier))
   } else if (specifier.startsWith("@workspace/")) {

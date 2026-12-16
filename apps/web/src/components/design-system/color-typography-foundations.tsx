@@ -1,4 +1,4 @@
-import { SpecimenPanel, SourceLink, SourceNote } from "./common"
+import { SpecimenPanel, SourceLink, SourceNote } from "@/components/design-system/common"
 
 const DESIGN_SOURCE =
   "https://github.com/deessejs/deessejs/blob/staging/DESIGN.md"

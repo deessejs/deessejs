@@ -3,8 +3,8 @@ import { Input } from "@workspace/ui/components/input"
 import { Textarea } from "@workspace/ui/components/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@workspace/ui/components/select"
 import { switchTemplateSource } from "@/lib/template-source-form"
-import { Field } from "./organization-template-form-field"
-import type { OrganizationTemplateFieldsComponent } from "./organization-template-form-types"
+import { Field } from "@/components/organizations/templates/organization-template-form-field"
+import type { OrganizationTemplateFieldsComponent } from "@/components/organizations/templates/organization-template-form-types"
 
 export const OrganizationTemplateFields: OrganizationTemplateFieldsComponent = ({ form }) => {
   const repositoryError = form.state.fieldMeta.repositoryUrl?.errors[0]

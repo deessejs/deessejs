@@ -4,8 +4,8 @@ import type { CoreClient } from "@workspace/core/client"
 import {
   createGitHubTemplateSourceAdapter,
 } from "@workspace/registry"
-import { authGuard } from "../../middleware/auth-middleware.js"
-import { base } from "../../base.js"
+import { authGuard } from "@/orpc/middleware/auth-middleware.js"
+import { base } from "@/orpc/base.js"
 
 const orgInput = z.object({ organizationSlug: z.string().min(1) })
 const resolve = async (core: CoreClient, userId: string, slug: string) => {

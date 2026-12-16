@@ -12,11 +12,11 @@
  * but not yet shipped as registry items. They will be added
  * as their primitives land in @workspace/ui.
  */
-import { badge } from "./items/badge.js"
-import { button } from "./items/button.js"
-import { input } from "./items/input.js"
-import { gtgg } from "./items/gtgg.js"
-import type { RegistryCatalogueItem } from "./item-helper.js"
+import { badge } from "@/shadcn-registry/items/badge.js"
+import { button } from "@/shadcn-registry/items/button.js"
+import { input } from "@/shadcn-registry/items/input.js"
+import { gtgg } from "@/shadcn-registry/items/gtgg.js"
+import type { RegistryCatalogueItem } from "@/shadcn-registry/item-helper.js"
 
 const blocks: Record<string, RegistryCatalogueItem> = {}
 
@@ -30,4 +30,4 @@ export const ITEMS = {
   blocks,
 } as const
 
-export { isShipped } from "./is-shipped.js"
+export { isShipped } from "@/shadcn-registry/is-shipped.js"

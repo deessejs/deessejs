@@ -9,7 +9,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core"
-import { user } from "./auth.js"
+import { user } from "@/schema/auth.js"
 
 export const projectInquiryProjectType = pgEnum(
   "project_inquiry_project_type",

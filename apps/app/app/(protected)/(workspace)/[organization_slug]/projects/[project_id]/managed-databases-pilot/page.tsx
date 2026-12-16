@@ -1,4 +1,4 @@
-import { ManagedDatabasesPilotClient } from "./client"
+import { ManagedDatabasesPilotClient } from "@/app/(protected)/(workspace)/[organization_slug]/projects/[project_id]/managed-databases-pilot/client"
 
 export default async function Page({
   params,

@@ -16,7 +16,7 @@ import { HostedProjectReady } from "@/components/organizations/projects/hosted-p
 import {
   ImportSteps,
   RepositoryQueryState,
-} from "./github-repository-browser-states"
+} from "@/components/organizations/projects/github-repository-browser-states"
 
 export function GitHubRepositoryBrowser({
   installationAccount,

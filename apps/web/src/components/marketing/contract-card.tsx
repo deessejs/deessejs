@@ -8,8 +8,8 @@ import * as motion from "motion/react-client"
 import { Button } from "@workspace/ui/components/button"
 import { cn } from "@workspace/ui/lib/utils"
 
-import { MockupPlaceholder } from "./mockup-placeholder"
-import type { Contract } from "./contract-types"
+import { MockupPlaceholder } from "@/components/marketing/mockup-placeholder"
+import type { Contract } from "@/components/marketing/contract-types"
 
 type ContractCardProps = {
   contract: Contract

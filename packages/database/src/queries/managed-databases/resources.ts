@@ -1,12 +1,12 @@
 import { and, eq } from "drizzle-orm"
 
-import { db } from "../../client.js"
+import { db } from "@/client.js"
 
-import { githubProject } from "../../schema/github-app.js"
+import { githubProject } from "@/schema/github-app.js"
 
-import { member, organization } from "../../schema/index.js"
+import { member, organization } from "@/schema/index.js"
 
-import { managedDatabaseCredential, managedDatabaseOperation, managedDatabaseResource } from "../../schema/managed-databases.js"
+import { managedDatabaseCredential, managedDatabaseOperation, managedDatabaseResource } from "@/schema/managed-databases.js"
 
 export type ManagedDatabaseResourceRow = typeof managedDatabaseResource.$inferSelect
 

@@ -1,7 +1,7 @@
 import { cn } from "@workspace/ui/lib/utils"
 
 import type { CatalogTemplate as Template } from "@/lib/templates/catalog"
-import { TemplateCard } from "./template-card"
+import { TemplateCard } from "@/components/templates/template-card"
 
 export type TemplateGridProps = {
   templates: Template[]

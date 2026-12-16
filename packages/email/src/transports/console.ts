@@ -1,7 +1,7 @@
 import { render } from "@react-email/render"
 import { appendFileSync, chmodSync, mkdirSync } from "node:fs"
 import path from "node:path"
-import type { MailerTransport, SendArgs } from "../types.js"
+import type { MailerTransport, SendArgs } from "@/types.js"
 
 /**
  * Dev default — no infrastructure.

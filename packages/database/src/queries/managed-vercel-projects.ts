@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm"
-import { db } from "../client.js"
-import { managedVercelProject } from "../schema/managed-vercel-projects.js"
+import { db } from "@/client.js"
+import { managedVercelProject } from "@/schema/managed-vercel-projects.js"
 
 export async function createManagedVercelProjectIntent(input: {
   id: string

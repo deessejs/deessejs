@@ -3,9 +3,9 @@ import { XIcon } from "lucide-react"
 import {
   type TemplateFilterChange,
   type TemplateFilters,
-} from "./template-table-model"
-import { formatCategory, formatLabel } from "./template-table-format"
-import { statusLabels } from "./template-filter-labels"
+} from "@/components/organizations/templates/template-table-model"
+import { formatCategory, formatLabel } from "@/components/organizations/templates/template-table-format"
+import { statusLabels } from "@/components/organizations/templates/template-filter-labels"
 
 export function ActiveFilterSummary({
   filters,

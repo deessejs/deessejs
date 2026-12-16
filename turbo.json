@@ -1,6 +1,11 @@
 {
   "$schema": "https://turbo.build/schema.json",
   "ui": "tui",
+  "globalDependencies": [
+    "scripts/rewrite-source-alias-output.mjs",
+    "apps/web/src/components/catalog/static-specimens/button-showcase.tsx",
+    "apps/web/src/components/catalog/static-specimens/hero-section.tsx"
+  ],
   "globalEnv": ["CI", "NODE_ENV"],
   "globalPassThroughEnv": ["TURBO_TOKEN", "TURBO_TEAM", "GITHUB_ACTIONS", "VERCEL_URL", "VERCEL_ENV", "VERCEL_BRANCH_URL", "VERCEL_PROJECT_PRODUCTION_URL", "VERCEL_RELATED_PROJECTS"],
   "tasks": {

@@ -5,11 +5,11 @@ import {
   PROJECT_INQUIRY_PROJECT_TYPES,
 } from "@workspace/contracts/v1"
 import { z } from "zod"
-import { adminProcedure } from "../middleware/admin-middleware.js"
-import { base } from "../base.js"
-import { checkProjectInquirySubmissionLimit } from "../middleware/rate-limit.js"
+import { adminProcedure } from "@/orpc/middleware/admin-middleware.js"
+import { base } from "@/orpc/base.js"
+import { checkProjectInquirySubmissionLimit } from "@/orpc/middleware/rate-limit.js"
 import { PROJECT_INQUIRY_STATUSES } from "@workspace/core/project-inquiries"
-import { logger } from "../../constants/logger.js"
+import { logger } from "@/constants/logger.js"
 
 const projectTypeSchema = z.enum(PROJECT_INQUIRY_PROJECT_TYPES)
 const inquiryFields = {

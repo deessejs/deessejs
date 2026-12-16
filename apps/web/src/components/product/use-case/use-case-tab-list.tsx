@@ -31,7 +31,7 @@ import {
 import { TabsList, TabsTrigger } from "@workspace/ui/components/tabs"
 import { cn } from "@workspace/ui/lib/utils"
 
-import type { UseCaseTab } from "./use-case-tabs"
+import type { UseCaseTab } from "@/components/product/use-case/use-case-tabs"
 
 const ICON_REGISTRY: Record<string, LucideIcon> = {
   Activity,

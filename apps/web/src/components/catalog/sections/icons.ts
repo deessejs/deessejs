@@ -34,7 +34,7 @@ import {
   type LucideIcon,
 } from "lucide-react"
 
-import type { CatalogueSection } from "./catalogue"
+import type { CatalogueSection } from "@/components/catalog/sections/catalogue"
 
 export const SECTION_ICONS = {
   "hero-centered": Sparkles,

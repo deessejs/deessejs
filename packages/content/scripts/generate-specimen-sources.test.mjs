@@ -15,12 +15,13 @@ test("generated registry sources match their canonical TSX specimens", async () 
     new URL("generated-specimen-sources.ts", root),
     "utf8",
   )
-  for (const [exportName, path, needsButton] of [
-    ["buttonShowcaseSource", "specimens/button-showcase.tsx", true],
-    ["heroSectionSource", "specimens/hero-section.tsx", true],
-    ["gtggSource", "specimens/gtgg.tsx", false],
+  const catalogue = new URL("../../../apps/web/src/components/catalog/static-specimens/", import.meta.url)
+  for (const [exportName, url, needsButton] of [
+    ["buttonShowcaseSource", new URL("button-showcase.tsx", catalogue), true],
+    ["heroSectionSource", new URL("hero-section.tsx", catalogue), true],
+    ["gtggSource", new URL("specimens/gtgg.tsx", root), false],
   ]) {
-    const source = await readFile(new URL(path, root), "utf8")
+    const source = await readFile(url, "utf8")
     assert.ok(generated.includes(`export const ${exportName} = ${JSON.stringify(source)}`))
     if (needsButton) assert.match(source, /from "@workspace\/ui\/components\/button"/)
   }

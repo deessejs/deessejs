@@ -14,7 +14,7 @@
  * error, not a runtime fallback.
  */
 
-import type { CatalogueSection } from "./catalogue"
+import type { CatalogueSection } from "@/components/catalog/sections/catalogue"
 
 const PREVIEW_PLACEHOLDER = `// Source coming in V3.
 //

@@ -3,8 +3,8 @@ import Image from "next/image"
 
 import { CookiePreferencesButton } from "@workspace/cookies"
 
-import { ConwayBand } from "./conway-grid"
-import { FooterColumn, type FooterLink } from "./footer-column"
+import { ConwayBand } from "@/components/footers/conway-grid"
+import { FooterColumn, type FooterLink } from "@/components/footers/footer-column"
 import type { ReactNode } from "react"
 
 const currentYear = new Date().getFullYear()

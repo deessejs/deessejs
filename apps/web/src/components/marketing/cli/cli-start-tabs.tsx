@@ -10,8 +10,8 @@ import {
 } from "@workspace/ui/components/tabs"
 import { cn } from "@workspace/ui/lib/utils"
 
-import { CliStartMockup } from "./cli-start-mockup"
-import type { CliStartSlug } from "./cli-start-snippets"
+import { CliStartMockup } from "@/components/marketing/cli/cli-start-mockup"
+import type { CliStartSlug } from "@/components/marketing/cli/cli-start-snippets"
 
 /**
  * Tabbed view of the four install steps. Mirrors the visual

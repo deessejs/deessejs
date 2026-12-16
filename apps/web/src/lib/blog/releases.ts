@@ -1,6 +1,6 @@
 import { allPosts, allReleases } from "content-collections"
-import type { Post, Release } from "./types"
-import { sortReleasesDesc } from "./types"
+import type { Post, Release } from "@/lib/blog/types"
+import { sortReleasesDesc } from "@/lib/blog/types"
 
 export function getAllReleases(): Release[] {
   return sortReleasesDesc(allReleases)

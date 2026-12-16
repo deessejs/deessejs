@@ -1,4 +1,4 @@
-import type { DeesseModelRow } from "../../types.js"
+import type { DeesseModelRow } from "@/types.js"
 
 export const blogSchema = {
   posts: {

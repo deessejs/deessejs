@@ -1,5 +1,5 @@
 import { AuthContainer } from "@/components/auth"
-import { ForgotPasswordFormContainer } from "../client"
+import { ForgotPasswordFormContainer } from "@/app/(unprotected)/(auth)/client"
 
 export default function ForgotPasswordPage() {
   return (

@@ -3,7 +3,7 @@ import {
   LockKeyholeIcon, Undo2Icon,
 } from "lucide-react"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@workspace/ui/components/tooltip"
-import { getTemplateStatuses, type OrganizationTemplate, type TemplateStatusFilter } from "./template-table-model"
+import { getTemplateStatuses, type OrganizationTemplate, type TemplateStatusFilter } from "@/components/organizations/templates/template-table-model"
 
 export function TemplateStatus({
   template,

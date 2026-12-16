@@ -1,9 +1,9 @@
-import { plugin } from "../../index.js"
-import { blogRouter } from "./api.js"
-import { blogSchema } from "./schema.js"
+import { plugin } from "@/index.js"
+import { blogRouter } from "@/plugins/blog/api.js"
+import { blogSchema } from "@/plugins/blog/schema.js"
 
-export { blogRouter } from "./api.js"
-export { blogSchema, type BlogPost, type BlogPostStatus } from "./schema.js"
+export { blogRouter } from "@/plugins/blog/api.js"
+export { blogSchema, type BlogPost, type BlogPostStatus } from "@/plugins/blog/schema.js"
 
 export const blogPlugin = plugin({
   id: "blog",

@@ -1,7 +1,7 @@
 import { docs } from "collections/server"
 import { loader } from "fumadocs-core/source"
 import { lucideIconsPlugin } from "fumadocs-core/source/lucide-icons"
-import { docsContentRoute, docsImageRoute, docsRoute } from "./shared"
+import { docsContentRoute, docsImageRoute, docsRoute } from "@/lib/shared"
 
 // See https://fumadocs.dev/docs/headless/source-api for more info
 export const source = loader({

@@ -5,7 +5,7 @@ import {
   OrganizationTemplateCreateClient,
   OrganizationTemplatesClient,
   OrganizationTemplatesEmptyStateClient,
-} from "./client"
+} from "@/app/(protected)/(workspace)/[organization_slug]/templates/client"
 
 export default async function Page({
   params,

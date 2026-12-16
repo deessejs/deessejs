@@ -13,8 +13,8 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core"
-import { user } from "./auth.js"
-import { storageObjects } from "./avatars.js"
+import { user } from "@/schema/auth.js"
+import { storageObjects } from "@/schema/avatars.js"
 
 export const designSystemKind = pgEnum("design_system_kind", [
   "component",

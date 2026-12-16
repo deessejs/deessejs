@@ -1,10 +1,10 @@
-import type { TemplateRepositoryProvider } from "../../templates/repository-acquisition.js"
+import type { TemplateRepositoryProvider } from "@/templates/repository-acquisition.js"
 import { serverEnv } from "@workspace/env/server"
 import {
   fetchCommit as fetchGitHubCommit,
   fetchReadme as fetchGitHubReadme,
   fetchRepo as fetchGitHubRepository,
-} from "./client.js"
+} from "@/integrations/github/client.js"
 
 /** GitHub REST operations used by template source acquisition. */
 export const githubTemplateRepositoryProvider: TemplateRepositoryProvider = {

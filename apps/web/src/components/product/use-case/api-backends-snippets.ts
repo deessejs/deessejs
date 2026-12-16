@@ -96,7 +96,7 @@ const openapiGenFile: ApiBackendsPillarSnippet = {
   tabName: "openapi-gen.ts",
   lang: "typescript",
   code: `import { generateOpenAPI } from "@orpc/openapi"
-import { router } from "./router"
+import { router } from "@/components/product/use-case/router"
 
 export const writeSpec = async (path: string) => {
   const spec = await generateOpenAPI(router, {

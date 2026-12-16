@@ -2,7 +2,7 @@ import { readWorkspaceProject } from "@/lib/workspace-project"
 import {
   ProjectGeneralSettingsClient,
   ProjectHostingSection,
-} from "./client"
+} from "@/app/(protected)/(workspace)/[organization_slug]/projects/[project_id]/settings/client"
 
 export default async function Page({
   params,

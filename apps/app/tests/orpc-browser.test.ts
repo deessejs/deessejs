@@ -46,7 +46,7 @@ describe("the browser oRPC link", () => {
     fetchMock.mockResolvedValue(rpcResponse())
     vi.stubGlobal("fetch", fetchMock)
 
-    const { orpcBrowser } = await import("../lib/orpc-browser")
+    const { orpcBrowser } = await import("@/lib/orpc-browser")
     const created = await orpcBrowser.organization.create({ name: "Acme" })
 
     expect(created).toEqual({
@@ -68,7 +68,7 @@ describe("the browser oRPC link", () => {
     fetchMock.mockResolvedValue(rpcResponse())
     vi.stubGlobal("fetch", fetchMock)
 
-    const { orpcBrowser } = await import("../lib/orpc-browser")
+    const { orpcBrowser } = await import("@/lib/orpc-browser")
     await orpcBrowser.organization.create({ name: "Acme" })
 
     const request = requestOf(fetchMock.mock.calls[0]?.[0])
@@ -80,7 +80,7 @@ describe("the browser oRPC link", () => {
     fetchMock.mockResolvedValue(rpcResponse())
     vi.stubGlobal("fetch", fetchMock)
 
-    const { orpcBrowser } = await import("../lib/orpc-browser")
+    const { orpcBrowser } = await import("@/lib/orpc-browser")
 
     // The page moved to another origin, which happens on a preview.
     vi.stubGlobal("window", { location: { origin: "https://preview.example" } })

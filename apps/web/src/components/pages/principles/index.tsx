@@ -13,9 +13,9 @@
  * The closing "Read next" block lives outside this namespace and is
  * rendered directly by `page.tsx` via the shared `_shared/RelatedLinks`.
  */
-import { FinalCta } from "./final-cta"
-import { Hero } from "./hero"
-import { NineTenets } from "./nine-tenets"
+import { FinalCta } from "@/components/pages/principles/final-cta"
+import { Hero } from "@/components/pages/principles/hero"
+import { NineTenets } from "@/components/pages/principles/nine-tenets"
 
 export const Principles = {
   Hero,

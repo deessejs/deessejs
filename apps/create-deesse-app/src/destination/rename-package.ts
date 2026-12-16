@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 
-import { validateProjectName } from "../name/validate.js"
+import { validateProjectName } from "@/name/validate.js"
 
 export type RenameRootPackageArgs = {
   tempDir: string

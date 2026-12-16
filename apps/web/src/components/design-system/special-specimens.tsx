@@ -29,7 +29,7 @@ import {
 } from "@workspace/ui/components/navigation-menu"
 import { SiteHeader, SiteLogo } from "@workspace/ui/components/site-header"
 import { NavSections } from "@/components/headers/nav-sections"
-import { SpecimenPanel } from "./common"
+import { SpecimenPanel } from "@/components/design-system/common"
 
 export function FieldSpecimen() {
   return (

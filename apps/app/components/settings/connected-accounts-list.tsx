@@ -10,7 +10,7 @@ import {
   LinkAccountButtons,
   UnlinkAccountDialog,
   type UnlinkConfirmation,
-} from "./connected-account-parts"
+} from "@/components/settings/connected-account-parts"
 
 type LinkedAccount = ComponentProps<
   typeof LinkedAccountsListItems

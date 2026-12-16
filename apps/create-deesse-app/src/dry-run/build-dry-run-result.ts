@@ -1,9 +1,9 @@
-import { internal } from "../errors/index.js"
+import { internal } from "@/errors/index.js"
 import type {
   CreateDryRunResult,
   DryRunInstall,
   ResultSource,
-} from "../result.js"
+} from "@/result.js"
 
 const DOCUMENTATION_URL = "https://docs.deessejs.com/getting-started"
 

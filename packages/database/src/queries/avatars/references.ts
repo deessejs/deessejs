@@ -1,8 +1,8 @@
 import { and, eq } from "drizzle-orm"
 
-import { db } from "../../client.js"
+import { db } from "@/client.js"
 
-import { member, organizationAvatars, storageObjects, storageUploads, userAvatars } from "../../schema/index.js"
+import { member, organizationAvatars, storageObjects, storageUploads, userAvatars } from "@/schema/index.js"
 
 async function markAvatarObjectForCleanup(tx: Parameters<Parameters<typeof db.transaction>[0]>[0], objectId: string) {
   const [upload] = await tx.select({ cleanupAfter: storageUploads.cleanupAfter }).from(storageUploads).where(eq(storageUploads.objectId, objectId)).limit(1)

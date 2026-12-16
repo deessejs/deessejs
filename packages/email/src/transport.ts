@@ -1,9 +1,9 @@
 import { serverEnv } from "@workspace/env/server"
-import { ConsoleTransport } from "./transports/console.js"
-import { ResendTransport } from "./transports/resend.js"
-import type { MailerTransport } from "./types.js"
+import { ConsoleTransport } from "@/transports/console.js"
+import { ResendTransport } from "@/transports/resend.js"
+import type { MailerTransport } from "@/types.js"
 
-export type { MailerTransport, SendArgs } from "./types.js"
+export type { MailerTransport, SendArgs } from "@/types.js"
 
 /**
  * Build a MailerTransport from serverEnv.MAIL_TRANSPORT.

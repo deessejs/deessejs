@@ -1,4 +1,4 @@
-import { PlaybookFaq } from "./faq"
+import { PlaybookFaq } from "@/components/pages/playbook/faq"
 
 /**
  * FAQ section: 2-col layout, same design as the enterprise page's
