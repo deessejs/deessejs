@@ -5,9 +5,27 @@ const projectSchema = z.object({
   name: z.string(),
   accountId: z.string(),
   createdAt: z.number(),
-  creator: z.object({ uid: z.string() }).optional(),
+  creator: z.unknown().optional(),
   link: z.unknown().nullable().optional(),
 })
+
+const currentUserCreatorSchema = z
+  .object({
+    type: z.literal("user"),
+    via: z.union([z.null(), z.record(z.string(), z.unknown())]),
+    user: z.object({ id: z.string().min(1) }).strict(),
+  })
+  .strict()
+
+const legacyUserCreatorSchema = z
+  .object({
+    uid: z.string().min(1),
+    email: z.string().nullable().optional(),
+    githubLogin: z.string().nullable().optional(),
+    gitlabLogin: z.string().nullable().optional(),
+    username: z.string().nullable().optional(),
+  })
+  .strict()
 
 export type VercelEmptyProject = {
   id: string
@@ -35,6 +53,14 @@ function parseProject(value: unknown) {
   return projectSchema.safeParse(value)
 }
 
+function creatorUserId(value: unknown): string | undefined {
+  const current = currentUserCreatorSchema.safeParse(value)
+  if (current.success) return current.data.user.id
+
+  const legacy = legacyUserCreatorSchema.safeParse(value)
+  return legacy.success ? legacy.data.uid : undefined
+}
+
 function isOwnedEmptyProject(
   project: z.infer<typeof projectSchema> | null,
   input: {
@@ -48,7 +74,7 @@ function isOwnedEmptyProject(
   if (project.accountId !== input.teamId) return false
   if (project.name !== input.name) return false
   if (project.createdAt < input.createRequestedAt.getTime()) return false
-  if (project.creator?.uid !== input.ownerId) return false
+  if (creatorUserId(project.creator) !== input.ownerId) return false
   if (project.link != null) return false
   return true
 }
@@ -110,7 +136,11 @@ export function createVercelProjectAdapter(input: {
     return parsed.data
   }
 
-  async function createEmptyProject(name: string): Promise<VercelEmptyProject> {
+  async function createEmptyProject(
+    name: string,
+    createRequestedAt: Date,
+    ownerId: string
+  ): Promise<VercelEmptyProject> {
     if (!input.token || !input.teamId) {
       throw new VercelProjectError("unconfigured", { stage: "project_create", category: "unconfigured" })
     }
@@ -119,7 +149,12 @@ export function createVercelProjectAdapter(input: {
       body: JSON.stringify({ name, framework: null }),
     })
     const parsed = parseProject(raw)
-    if (!parsed.success || parsed.data.name !== name || parsed.data.accountId !== input.teamId || parsed.data.link != null) {
+    if (!parsed.success || !isOwnedEmptyProject(parsed.data, {
+      teamId: input.teamId,
+      name,
+      createRequestedAt,
+      ownerId,
+    })) {
       throw new VercelProjectError("unavailable", { stage: "project_create", category: "invalid_response" })
     }
     return { id: parsed.data.id, name: parsed.data.name, teamId: parsed.data.accountId }
@@ -128,7 +163,11 @@ export function createVercelProjectAdapter(input: {
   async function creatorId(): Promise<string> {
     const raw = await request("/v2/user", "identity")
     const parsed = z.object({ user: z.object({ id: z.string() }).optional(), uid: z.string().optional() }).safeParse(raw)
-    const id = parsed.success ? parsed.data.user?.id ?? parsed.data.uid : undefined
+    const userId = parsed.success ? parsed.data.user?.id : undefined
+    const legacyId = parsed.success ? parsed.data.uid : undefined
+    const id = userId !== undefined && legacyId !== undefined && userId !== legacyId
+      ? undefined
+      : userId ?? legacyId
     if (!id) throw new VercelProjectError("unavailable", { stage: "identity", category: "invalid_response" })
     return id
   }
@@ -155,7 +194,11 @@ export function createVercelProjectAdapter(input: {
       }
 
       try {
-        return await createEmptyProject(inputProject.name)
+        return await createEmptyProject(
+          inputProject.name,
+          inputProject.createRequestedAt,
+          ownerId
+        )
       } catch (error) {
         if (!(error instanceof VercelProjectError) || !["collision", "unavailable"].includes(error.code)) throw error
         // A timeout or duplicate-name response may follow a successful create.
