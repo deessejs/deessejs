@@ -57,7 +57,10 @@ async function resolveManagedVercelEnvironmentProvider(input: {
   if (!teamId || !serverEnv.VERCEL_API_TOKEN) {
     throw new ManagedVercelEnvironmentError("unavailable")
   }
-  const managed = await findManagedVercelProjectForProject(input)
+  const managed = await findManagedVercelProjectForProject({
+    organizationId: input.organizationId,
+    projectId: input.projectId,
+  })
   if (!managed || managed.state !== "ready" || !managed.vercelProjectId) {
     throw new ManagedVercelEnvironmentError("not_ready")
   }
