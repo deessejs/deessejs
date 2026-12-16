@@ -7,7 +7,7 @@ import {
   OrganizationBlockCreateClient,
   OrganizationBlockEmptyStateClient,
   OrganizationBlocksClient,
-} from "./client"
+} from "@/app/(protected)/(workspace)/[organization_slug]/blocks/client"
 import { Badge } from "@workspace/ui/components/badge"
 import {
   Card,

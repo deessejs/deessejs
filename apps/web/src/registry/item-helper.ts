@@ -1,4 +1,4 @@
-import { rewriteImports } from "./rewrite-imports"
+import { rewriteImports } from "@/registry/rewrite-imports"
 
 type Args = {
   name: string

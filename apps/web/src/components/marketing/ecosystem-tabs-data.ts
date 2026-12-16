@@ -6,7 +6,7 @@ import {
   type LucideIcon,
 } from "lucide-react"
 
-import type { EcosystemSlug } from "./ecosystem-snippets"
+import type { EcosystemSlug } from "@/components/marketing/ecosystem-snippets"
 
 export type EcosystemTab = {
   slug: EcosystemSlug

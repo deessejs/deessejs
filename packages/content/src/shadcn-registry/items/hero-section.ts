@@ -1,5 +1,5 @@
-import { registryBlock } from "../item-helper.js"
-import { heroSectionSource } from "../generated-specimen-sources.js"
+import { registryBlock } from "@/shadcn-registry/item-helper.js"
+import { heroSectionSource } from "@/shadcn-registry/generated-specimen-sources.js"
 
 export const heroSection = registryBlock({
   name: "hero-centered",

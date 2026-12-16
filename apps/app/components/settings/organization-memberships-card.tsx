@@ -8,7 +8,7 @@ import {
 import { Button } from "@workspace/ui/components/button"
 
 import { ORGANIZATIONS_PATH, workspaceHomePath } from "@/lib/workspace-paths"
-import { SettingsCard } from "./settings-card"
+import { SettingsCard } from "@/components/settings/settings-card"
 
 interface OrganizationMembership {
   id: string

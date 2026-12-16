@@ -1,8 +1,8 @@
 import { and, asc, desc, eq, or } from "drizzle-orm"
 
-import { db } from "../../client.js"
+import { db } from "@/client.js"
 
-import { blockPublications } from "../../schema/index.js"
+import { blockPublications } from "@/schema/index.js"
 
 export type BlockPublicationRecord = typeof blockPublications.$inferSelect
 

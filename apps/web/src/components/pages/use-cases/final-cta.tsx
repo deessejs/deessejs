@@ -1,4 +1,4 @@
-import { FinalCta as FinalCtaShell } from "../_shared/final-cta"
+import { FinalCta as FinalCtaShell } from "@/components/pages/_shared/final-cta"
 
 /**
  * Use cases Final CTA — shared by all 7 static routes under

@@ -14,7 +14,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@workspace/ui/components/dialog"
-import { DangerZone } from "./danger-zone"
+import { DangerZone } from "@/components/settings/danger-zone"
 
 const CONFIRM_TEXT = "DELETE"
 

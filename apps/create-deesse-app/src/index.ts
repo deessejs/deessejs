@@ -2,12 +2,12 @@ import { resolve } from "node:path"
 
 import { Command } from "commander"
 
-import { CliError, internal, sourceFailed } from "./errors/index.js"
-import { printError, printResult } from "./output/index.js"
-import { printInstallLog } from "./output/print-install-log.js"
-import { run } from "./pipeline.js"
-import type { CreateResult } from "./result.js"
-import { readPackageVersion } from "./utils/package-version.js"
+import { CliError, internal, sourceFailed } from "@/errors/index.js"
+import { printError, printResult } from "@/output/index.js"
+import { printInstallLog } from "@/output/print-install-log.js"
+import { run } from "@/pipeline.js"
+import type { CreateResult } from "@/result.js"
+import { readPackageVersion } from "@/utils/package-version.js"
 
 // Pre-parse `--version` and `-v` BEFORE Commander sees argv. Commander
 // 12's default version flag is `--version` / `-V` (uppercase). The

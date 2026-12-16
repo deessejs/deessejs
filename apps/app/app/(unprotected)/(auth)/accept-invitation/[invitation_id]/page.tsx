@@ -1,5 +1,5 @@
 import { AuthContainer } from "@/components/auth/container"
-import { AcceptInvitationClient } from "./client"
+import { AcceptInvitationClient } from "@/app/(unprotected)/(auth)/accept-invitation/[invitation_id]/client"
 
 export default async function Page({
   params,

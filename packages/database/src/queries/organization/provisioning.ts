@@ -1,6 +1,6 @@
 import { and, asc, eq, exists, inArray, lt } from "drizzle-orm"
 
-import { db } from "../../client.js"
+import { db } from "@/client.js"
 
 import {
   isOrganizationProvisioningStatus,
@@ -12,7 +12,7 @@ import {
   subscription,
   type OrganizationProvisioningRow,
   type OrganizationProvisioningStatus,
-} from "../../schema/index.js"
+} from "@/schema/index.js"
 
 export { ORGANIZATION_PROVISIONING_STATUS }
 export type { OrganizationProvisioningRow, OrganizationProvisioningStatus }

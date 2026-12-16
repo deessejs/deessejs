@@ -15,7 +15,7 @@ import {
   workspaceNavEntries,
   workspaceNavGroups,
   type WorkspaceNavEntry,
-} from "../lib/workspace-nav"
+} from "@/lib/workspace-nav"
 
 /** The root of the application's own directory. */
 const appDir = fileURLToPath(new URL("..", import.meta.url))

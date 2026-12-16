@@ -1,4 +1,4 @@
-import { ITEMS } from "./items.js"
+import { ITEMS } from "@/shadcn-registry/items.js"
 
 /**
  * Returns `true` if a given slug is registered as an installable

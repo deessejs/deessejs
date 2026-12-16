@@ -13,7 +13,7 @@ import {
   SelectValue,
 } from "@workspace/ui/components/select"
 
-import { GuideProductPill } from "./badges"
+import { GuideProductPill } from "@/components/knowledge-base/badges"
 
 type GuideListItem = {
   slug: string

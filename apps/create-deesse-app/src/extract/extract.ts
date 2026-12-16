@@ -1,7 +1,7 @@
 import * as tar from "tar"
 
-import { unsafeArchive } from "../errors/index.js"
-import { validateEntry } from "./validate-entry.js"
+import { unsafeArchive } from "@/errors/index.js"
+import { validateEntry } from "@/extract/validate-entry.js"
 
 // Safety is enforced by the two-pass pipeline: validate-entries.ts
 // runs tar.t() read-only first and rejects any unsafe entry before

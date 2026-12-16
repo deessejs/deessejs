@@ -2,7 +2,7 @@ import { Suspense } from "react"
 
 import { AuthContainer } from "@/components/auth"
 import { OAuthConsentPending } from "@/components/auth/oauth-consent-form"
-import { OAuthConsentFormContainer } from "../../client"
+import { OAuthConsentFormContainer } from "@/app/(unprotected)/(auth)/client"
 
 export default function Page() {
   return (

@@ -12,9 +12,9 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core"
-import { organization, user } from "./auth.js"
-import { templates } from "./templates.js"
-import { storageObjects } from "./avatars.js"
+import { organization, user } from "@/schema/auth.js"
+import { templates } from "@/schema/templates.js"
+import { storageObjects } from "@/schema/avatars.js"
 
 export const templateSubmissionStatus = pgEnum("template_submission_status", [
   "pending",

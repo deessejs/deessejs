@@ -10,9 +10,9 @@ import {
   updateManagedDatabaseOperation,
   updateManagedDatabaseResource,
   upsertManagedDatabaseCredential,
-} from "./persistence.js"
-import { decryptDatabaseUri, encryptDatabaseUri } from "./secrets.js"
-import { provisionNeonDatabase } from "./neon.js"
+} from "@/managed-databases/persistence.js"
+import { decryptDatabaseUri, encryptDatabaseUri } from "@/managed-databases/secrets.js"
+import { provisionNeonDatabase } from "@/managed-databases/neon.js"
 
 export type ManagedDatabaseProvisioningInput = {
   id: string

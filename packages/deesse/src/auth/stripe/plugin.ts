@@ -1,5 +1,5 @@
 import type { BetterAuthPlugin } from "better-auth"
-import { getStripePlugin } from "../config.js"
+import { getStripePlugin } from "@/auth/config.js"
 
 function serverPlugins<const TPlugins extends readonly BetterAuthPlugin[]>(...plugins: TPlugins): TPlugins {
   return plugins

@@ -1,9 +1,9 @@
-// Why we use tsup's `define` instead of `import pkg from "../package.json"`:
+// Why we use tsup's `define` instead of `import pkg from "@/package.json"`:
 //
 // Three options were considered for reading this package's version at
 // runtime, all of which work for a plain Node script:
 //
-//   1. `import pkg from "../package.json" with { type: "json" }` —
+//   1. `import pkg from "@/package.json" with { type: "json" }` —
 //      works in Node 20+ thanks to import attributes. But tsup bundles
 //      the CLI into a single ESM file and does NOT inline JSON imports
 //      the way it inlines the `define` substitution. The bundled

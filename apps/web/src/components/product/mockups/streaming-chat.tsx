@@ -14,7 +14,7 @@
 import * as m from "motion/react-m"
 import { useTypewriter } from "@/hooks/mockups/use-typewriter"
 
-import { MockupMotionBoundary } from "./motion-boundary"
+import { MockupMotionBoundary } from "@/components/product/mockups/motion-boundary"
 
 const PROMPT =
   "What's our MRR this month, and how does it compare to last month?"

@@ -15,8 +15,8 @@ import {
 import { FinalCta } from "@/components/pages/use-cases/final-cta"
 import { APP_CONFIG } from "@/lib/app-config"
 
-import { BUILT_TEMPLATES, RELATED, STACK, STEPS } from "./saas-apps-content"
-import { PILLARS_GROUP_1, PILLARS_GROUP_2 } from "./saas-apps-pillars"
+import { BUILT_TEMPLATES, RELATED, STACK, STEPS } from "@/app/(product)/use-cases/saas-apps/saas-apps-content"
+import { PILLARS_GROUP_1, PILLARS_GROUP_2 } from "@/app/(product)/use-cases/saas-apps/saas-apps-pillars"
 
 export const metadata: Metadata = {
   title: "SaaS apps | DeesseJS",

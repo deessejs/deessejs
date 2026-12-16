@@ -60,6 +60,8 @@ jobs:
         run: pnpm test:tsx-line-limit
       - name: Test React effect and hook rules
         run: pnpm test:react-rules
+      - name: Test local source alias rule
+        run: pnpm test:source-alias
       - name: Test no page-named component rule fixtures
         run: pnpm test:no-page-named-component
       - name: Test final review readiness policy fixtures
@@ -102,6 +104,8 @@ jobs:
           team: ${{ vars.TURBO_TEAM }}
       - run: pnpm turbo build --filter=web --summarize
       - run: pnpm turbo typecheck --summarize
+      - name: Verify the public UI package from its independent consumer
+        run: pnpm --filter @deesse-example/ui-consumer typecheck
       - name: Typecheck create-deesse-app e2e harness
         # The e2e harness has its own tsconfig (tsconfig.e2e.json)
         # that includes test/e2e/**/*.ts. The main typecheck above
@@ -165,6 +169,8 @@ jobs:
       - name: Validate env
         run: pnpm env:check
       - run: pnpm turbo build --summarize
+      - name: Verify packed output has no source alias specifiers
+        run: pnpm check:alias-free-output
       - name: Build the product Next app with DATABASE_URL absent
         run: |
           rm -rf apps/app/.next

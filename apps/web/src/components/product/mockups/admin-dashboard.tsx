@@ -12,7 +12,7 @@
 
 import * as m from "motion/react-m"
 
-import { MockupMotionBoundary } from "./motion-boundary"
+import { MockupMotionBoundary } from "@/components/product/mockups/motion-boundary"
 
 type Role = "owner" | "admin" | "member"
 

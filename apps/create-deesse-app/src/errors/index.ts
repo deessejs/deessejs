@@ -1,4 +1,4 @@
-import { EXIT_ERROR } from "../constants/exit.js"
+import { EXIT_ERROR } from "@/constants/exit.js"
 
 // Public surface: the closed list of error codes that downstream
 // tooling may pattern-match against. Adding a code here is a breaking

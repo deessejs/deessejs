@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from "react"
-import { TESTIMONIALS, type Testimonial } from "./testimonials-data"
+import { TESTIMONIALS, type Testimonial } from "@/components/marketing/testimonials-data"
 
 /**
  * Testimonials marquee — 12 placeholder quotes split into two

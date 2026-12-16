@@ -1,5 +1,5 @@
 import { SettingsCard, SettingsShell } from "@/components/settings"
-import { AuthorizedAppsClient, LinkedAccountsClient } from "./client"
+import { AuthorizedAppsClient, LinkedAccountsClient } from "@/app/(protected)/account/settings/connections/client"
 
 export default function ConnectionsPage() {
   return (

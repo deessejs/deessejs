@@ -1,5 +1,5 @@
 import { findOrganizationMemberRole } from "@workspace/database/queries/organization/membership"
-import { hasManagingRole } from "./roles.js"
+import { hasManagingRole } from "@/auth/organization/roles.js"
 
 export type StripeBillingAction =
   | "upgrade-subscription"

@@ -1,7 +1,7 @@
 import { ORPCError } from "@orpc/server"
 import { z } from "zod"
-import { adminProcedure } from "../../middleware/admin-middleware.js"
-import { API_BASE_PATH } from "../../../constants/base-path.js"
+import { adminProcedure } from "@/orpc/middleware/admin-middleware.js"
+import { API_BASE_PATH } from "@/constants/base-path.js"
 import { serverEnv } from "@workspace/env/server"
 
 const publicationSummary = z.object({

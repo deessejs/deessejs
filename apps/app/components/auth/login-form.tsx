@@ -7,10 +7,10 @@ import { toast } from "sonner"
 import { Button } from "@workspace/ui/components/button"
 import { Checkbox } from "@workspace/ui/components/checkbox"
 import { Separator } from "@workspace/ui/components/separator"
-import { Field, PasswordField } from "./field"
+import { Field, PasswordField } from "@/components/auth/field"
 import { loginSchema } from "@/components/auth/schemas"
 
-import type { AuthResult } from "./auth-result"
+import type { AuthResult } from "@/components/auth/auth-result"
 
 export function LoginForm({
   continueOAuthFlow = false,

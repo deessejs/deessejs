@@ -12,7 +12,7 @@ import {
   splitTemplatesByImage,
   type CatalogTemplate as Template,
 } from "@/lib/templates/catalog"
-import { TemplateGrid } from "./template-grid"
+import { TemplateGrid } from "@/components/templates/template-grid"
 
 export type SearchableTemplateGridProps = {
   templates: Template[]

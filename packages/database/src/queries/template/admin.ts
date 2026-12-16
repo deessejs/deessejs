@@ -1,8 +1,8 @@
 import { and, asc, eq, inArray, isNull, max } from "drizzle-orm"
 
-import { db } from "../../client.js"
+import { db } from "@/client.js"
 
-import { templatePublications, templateRepositorySnapshots, templates, user } from "../../schema/index.js"
+import { templatePublications, templateRepositorySnapshots, templates, user } from "@/schema/index.js"
 
 export async function listAdminPlatformTemplateRows() {
   const rows = await db

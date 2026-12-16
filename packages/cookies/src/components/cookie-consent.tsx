@@ -16,7 +16,7 @@ import { Switch } from "@workspace/ui/components/switch"
 import {
   useCookieConsentStore,
   rehydrateCookieConsent,
-} from "../store/cookie-consent"
+} from "@/store/cookie-consent"
 
 export function CookieConsent() {
   const {

@@ -1,5 +1,5 @@
 import { allPosts } from "content-collections"
-import type { BlogTag, Post } from "./types"
+import type { BlogTag, Post } from "@/lib/blog/types"
 
 export function getAllPosts(): Post[] {
   return [...allPosts].sort((a, b) => b.date.localeCompare(a.date))

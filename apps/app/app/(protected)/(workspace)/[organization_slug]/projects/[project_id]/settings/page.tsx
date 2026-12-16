@@ -1,5 +1,5 @@
 import { readWorkspaceProject } from "@/lib/workspace-project"
-import { ProjectGeneralSettingsClient } from "./client"
+import { ProjectGeneralSettingsClient } from "@/app/(protected)/(workspace)/[organization_slug]/projects/[project_id]/settings/client"
 
 export default async function Page({
   params,

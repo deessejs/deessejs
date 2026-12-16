@@ -18,15 +18,15 @@
  *   - FinalCta        — last 2-col block
  *
  */
-import { Comparison } from "./comparison"
-import { EnterpriseReady } from "./enterprise-ready"
-import { FAQ } from "./faq"
-import { FinalCta } from "./final-cta"
-import { Hero } from "./hero"
-import { JsonLd } from "./json-ld"
-import { LicenseTypes } from "./license-types"
-import { Personas } from "./personas"
-import { TechStack } from "./tech-stack"
+import { Comparison } from "@/components/pages/pricing/comparison"
+import { EnterpriseReady } from "@/components/pages/pricing/enterprise-ready"
+import { FAQ } from "@/components/pages/pricing/faq"
+import { FinalCta } from "@/components/pages/pricing/final-cta"
+import { Hero } from "@/components/pages/pricing/hero"
+import { JsonLd } from "@/components/pages/pricing/json-ld"
+import { LicenseTypes } from "@/components/pages/pricing/license-types"
+import { Personas } from "@/components/pages/pricing/personas"
+import { TechStack } from "@/components/pages/pricing/tech-stack"
 
 export const Pricing = {
   JsonLd,

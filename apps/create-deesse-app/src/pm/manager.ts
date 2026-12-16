@@ -1,4 +1,4 @@
-import type { InstallStrategy } from "./install-strategy.js"
+import type { InstallStrategy } from "@/pm/install-strategy.js"
 
 // Closed enum for #225 (pnpm-only). #226 keeps pnpm as the only
 // install target; npm/yarn/bun refer to invokers, not installs.

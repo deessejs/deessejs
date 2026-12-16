@@ -188,7 +188,7 @@
   "types": "./dist/index.d.ts",
   "scripts": {
     "lint": "pnpm --dir ../../ exec oxlint --config .oxlintrc.json packages/database --deny-warnings",
-    "build": "tsc",
+    "build": "tsc && node ../../scripts/rewrite-source-alias-output.mjs packages/database",
     "test": "vitest",
     "test:run": "vitest run",
     "test:coverage": "vitest run --coverage",

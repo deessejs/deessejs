@@ -2,7 +2,7 @@
 
 import { MDXContent } from "@content-collections/mdx/react"
 
-import { mdxComponents } from "./mdx-components"
+import { mdxComponents } from "@/components/blog/mdx-components"
 
 /**
  * Runtime wrapper around <MDXContent>.

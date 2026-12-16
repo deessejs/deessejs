@@ -1,9 +1,9 @@
-import { headers } from "next/headers"
-import { notFound, redirect } from "next/navigation"
+import { headers } from "next/headers.js"
+import { notFound, redirect } from "next/navigation.js"
 import type { ReactNode } from "react"
-import { admin, matchAdminPage, normalizeAdminPath, type AdminPageComponent, type AdminPageContext, type AdminPageDefinition, type AdminPluginOutput } from "./index.js"
-import { resolveAdminAccess } from "./access.js"
-import { AccessDenied, AdminDashboard } from "./views.js"
+import { admin, matchAdminPage, normalizeAdminPath, type AdminPageComponent, type AdminPageContext, type AdminPageDefinition, type AdminPluginOutput } from "@/plugins/admin/index.js"
+import { resolveAdminAccess } from "@/plugins/admin/access.js"
+import { AccessDenied, AdminDashboard } from "@/plugins/admin/views.js"
 
 export type AdminSession = {
   session: object

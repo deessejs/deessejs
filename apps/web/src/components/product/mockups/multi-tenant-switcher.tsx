@@ -17,7 +17,7 @@ import { Check, Plus } from "lucide-react"
 
 import { cn } from "@workspace/ui/lib/utils"
 
-import { MockupMotionBoundary } from "./motion-boundary"
+import { MockupMotionBoundary } from "@/components/product/mockups/motion-boundary"
 
 type Org = {
   id: string

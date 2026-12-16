@@ -3,10 +3,10 @@
 import { useState } from "react"
 import { Dialog, DialogContent } from "@workspace/ui/components/dialog"
 import { Input } from "@workspace/ui/components/input"
-import { Field } from "./add-organization-block-field"
-import { AddOrganizationBlockHeader } from "./add-organization-block-header"
-import { AddOrganizationBlockActions } from "./add-organization-block-actions"
-import { AddOrganizationBlockFailure } from "./add-organization-block-failure"
+import { Field } from "@/components/organizations/blocks/add-organization-block-field"
+import { AddOrganizationBlockHeader } from "@/components/organizations/blocks/add-organization-block-header"
+import { AddOrganizationBlockActions } from "@/components/organizations/blocks/add-organization-block-actions"
+import { AddOrganizationBlockFailure } from "@/components/organizations/blocks/add-organization-block-failure"
 import { Textarea } from "@workspace/ui/components/textarea"
 import { useForm } from "@tanstack/react-form"
 
@@ -15,8 +15,8 @@ import {
   failures,
   schema,
   type FormValues,
-} from "./add-organization-block-form"
-import type { OrganizationBlockCallResult } from "./organization-block-types"
+} from "@/components/organizations/blocks/add-organization-block-form"
+import type { OrganizationBlockCallResult } from "@/components/organizations/blocks/organization-block-types"
 export function AddOrganizationBlockDialog({
   open,
   onOpenChange,

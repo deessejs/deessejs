@@ -1,6 +1,6 @@
 import { Button } from "@workspace/ui/components/button"
-import type { ProjectConfigInspection, ProjectConfigInspectionQuery } from "./github-project-config-types"
-import { ValidConfigurationResult, InvalidConfigurationResult, ConfigurationMessage } from "./github-project-config-results"
+import type { ProjectConfigInspection, ProjectConfigInspectionQuery } from "@/components/organizations/projects/github-project-config-types"
+import { ValidConfigurationResult, InvalidConfigurationResult, ConfigurationMessage } from "@/components/organizations/projects/github-project-config-results"
 
 export function ProjectConfigInspectionState({
   query,

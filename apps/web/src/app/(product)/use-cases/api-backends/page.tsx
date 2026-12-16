@@ -13,9 +13,9 @@ import { API_BACKENDS_SNIPPETS } from "@/components/product/use-case/api-backend
 import { UseCaseBuiltTemplates, UseCaseProcess } from "@/components/product/use-case/use-case-sections"
 import { FinalCta } from "@/components/pages/use-cases/final-cta"
 
-import { GROUP_1, GROUP_2 } from "./api-backends-tabs"
+import { GROUP_1, GROUP_2 } from "@/app/(product)/use-cases/api-backends/api-backends-tabs"
 
-import { BUILT_TEMPLATES, RELATED, STACK, STEPS } from "./api-backends-content"
+import { BUILT_TEMPLATES, RELATED, STACK, STEPS } from "@/app/(product)/use-cases/api-backends/api-backends-content"
 export const metadata: Metadata = {
   title: "API backends | DeesseJS",
   description:
