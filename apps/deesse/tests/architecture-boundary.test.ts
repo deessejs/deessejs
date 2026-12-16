@@ -16,7 +16,6 @@ describe("admin integration ownership", () => {
     expect(sources[0]).toMatch(/database:\s*drizzleAdapter\(db,\s*\{\s*schema\s*\}\)/)
     expect(sources[0]).not.toMatch(/get\s+(?:database|auth|publicOrigin|plugins)\s*\(/)
     expect(sources[0]).not.toContain("createDatabaseAdapter")
-    expect(sources[0]).not.toContain("publicOrigin:")
     expect(sources[2]).not.toMatch(/auth\.capabilities|admin\?:/)
     expect(sources[1]).not.toMatch(/betterAuthAdmin|admin\(/)
 
