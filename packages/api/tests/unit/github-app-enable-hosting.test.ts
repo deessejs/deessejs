@@ -34,22 +34,24 @@ function contextFor(options: {
       }))
   )
   const readManagedVercelProject = vi.fn(async () => options.managed ?? null)
-  const listManagedVercelEnvironmentVariables = vi.fn(async () => [
-    {
-      id: "env_preview",
-      key: "API_TOKEN",
-      target: "preview",
-      type: "secret",
-      editable: true,
-      branch: null,
-      managedExternally: false,
-      sharedWithOtherTargets: false,
-      customEnvironment: false,
-      updatedAt: 1,
-      value: "must-not-be-present",
-      decrypted: true,
-    },
-  ])
+  const listManagedVercelEnvironmentVariables = vi.fn(
+    async ({ scope }: { scope: "preview" | "production" }) => [
+      {
+        id: "env_preview",
+        key: "API_TOKEN",
+        target: scope,
+        type: "secret",
+        editable: true,
+        branch: null,
+        managedExternally: false,
+        sharedWithOtherTargets: false,
+        customEnvironment: false,
+        updatedAt: 1,
+        value: "must-not-be-present",
+        decrypted: true,
+      },
+    ]
+  )
   const createManagedVercelEnvironmentVariable = vi.fn(async () => undefined)
   const replaceManagedVercelEnvironmentVariable = vi.fn(async () => undefined)
   const deleteManagedVercelEnvironmentVariable = vi.fn(async () => undefined)
@@ -326,7 +328,7 @@ describe("GitHub project hosting state", () => {
 })
 
 describe("managed Vercel environment variable permissions", () => {
-  it("lists only after owner/admin and project membership checks, without values", async () => {
+  it("lists for project organization members without returning values", async () => {
     const { context, listManagedVercelEnvironmentVariables } = contextFor({
       role: "member",
     })
@@ -370,8 +372,25 @@ describe("managed Vercel environment variable permissions", () => {
         },
         { context: member.context }
       )
-    ).rejects.toMatchObject({ code: "PROJECT_MANAGEMENT_REQUIRED" })
-    expect(member.listManagedVercelEnvironmentVariables).not.toHaveBeenCalled()
+    ).resolves.toEqual([
+      {
+        id: "env_preview",
+        key: "API_TOKEN",
+        target: "preview",
+        type: "secret",
+        updatedAt: 1,
+        branch: null,
+        managedExternally: false,
+        sharedWithOtherTargets: false,
+        customEnvironment: false,
+        editable: true,
+      },
+    ])
+    expect(member.listManagedVercelEnvironmentVariables).toHaveBeenCalledWith({
+      organizationId,
+      projectId,
+      scope: "production",
+    })
 
     await expect(
       call(
