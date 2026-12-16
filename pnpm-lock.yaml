@@ -1478,9 +1478,6 @@ importers:
 
   packages/content:
     dependencies:
-      '@workspace/ui':
-        specifier: workspace:*
-        version: link:../ui
       reading-time:
         specifier: 'catalog:'
         version: 1.5.0
@@ -1699,12 +1696,12 @@ importers:
       better-auth:
         specifier: 'catalog:'
         version: 1.7.25(drizzle-kit@0.31.10)(drizzle-orm@0.45.2(@upstash/redis@1.41.1)(kysely@0.29.2)(postgres@3.4.9))(next@16.4.6(@playwright/test@1.62.1)(@types/node@24.13.2)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(vitest@4.1.10)
-      drizzle-orm:
-        specifier: 'catalog:'
-        version: 0.45.2(@upstash/redis@1.41.1)(kysely@0.29.2)(postgres@3.4.9)
       deesse:
         specifier: workspace:*
         version: link:../../apps/deesse
+      drizzle-orm:
+        specifier: 'catalog:'
+        version: 0.45.2(@upstash/redis@1.41.1)(kysely@0.29.2)(postgres@3.4.9)
       stripe:
         specifier: 'catalog:'
         version: 22.6.2(@types/node@24.13.2)

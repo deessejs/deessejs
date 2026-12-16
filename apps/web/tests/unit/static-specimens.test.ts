@@ -2,8 +2,8 @@ import { createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import { describe, expect, it } from "vitest"
 
-import { ButtonShowcase } from "@workspace/content/registry/specimens/button-showcase"
-import { HeroSection } from "@workspace/content/registry/specimens/hero-section"
+import { ButtonShowcase } from "@/components/catalog/static-specimens/button-showcase"
+import { HeroSection } from "@/components/catalog/static-specimens/hero-section"
 import { Gtgg } from "@workspace/content/registry/specimens/gtgg"
 
 describe("isolated static catalogue specimens", () => {

@@ -2,14 +2,18 @@ import { readFile, writeFile } from "node:fs/promises"
 import { fileURLToPath } from "node:url"
 
 const root = new URL("../src/shadcn-registry/", import.meta.url)
+// The Button specimens render the product Button, so their canonical TSX lives
+// with the web catalogue that renders them. Their registry source is still
+// generated here, from the same files.
+const catalogue = new URL("../../../apps/web/src/components/catalog/static-specimens/", import.meta.url)
 const specimens = [
-  ["buttonShowcaseSource", "specimens/button-showcase.tsx"],
-  ["heroSectionSource", "specimens/hero-section.tsx"],
-  ["gtggSource", "specimens/gtgg.tsx"],
+  ["buttonShowcaseSource", new URL("button-showcase.tsx", catalogue)],
+  ["heroSectionSource", new URL("hero-section.tsx", catalogue)],
+  ["gtggSource", new URL("specimens/gtgg.tsx", root)],
 ]
 const entries = await Promise.all(
-  specimens.map(async ([name, path]) => {
-    const source = await readFile(new URL(path, root), "utf8")
+  specimens.map(async ([name, url]) => {
+    const source = await readFile(url, "utf8")
     return `export const ${name} = ${JSON.stringify(source)}\n`
   }),
 )
