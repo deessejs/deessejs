@@ -8,7 +8,7 @@ vi.mock("next/navigation", () => ({
   usePathname: () => pathname.value,
 }))
 
-import TemplatesError from "../app/(protected)/admin/[[...adminPath]]/error"
+import TemplatesError from "@/app/(protected)/admin/[[...adminPath]]/error"
 
 describe("registered Admin error boundary", () => {
   beforeEach(() => {

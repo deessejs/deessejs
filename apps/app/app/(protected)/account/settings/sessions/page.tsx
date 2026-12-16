@@ -1,5 +1,5 @@
 import { SettingsShell } from "@/components/settings"
-import { SessionsClient } from "./client"
+import { SessionsClient } from "@/app/(protected)/account/settings/sessions/client"
 
 export default function SessionsPage() {
   return (

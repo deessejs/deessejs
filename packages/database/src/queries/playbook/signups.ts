@@ -1,8 +1,8 @@
 import { desc, eq } from "drizzle-orm"
 
-import { db } from "../../client.js"
+import { db } from "@/client.js"
 
-import { playbookSignups } from "../../schema/index.js"
+import { playbookSignups } from "@/schema/index.js"
 
 export async function insertPlaybookSignup(input: {
   email: string

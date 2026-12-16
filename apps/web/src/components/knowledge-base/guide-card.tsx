@@ -10,7 +10,7 @@ import {
 
 import { AuthorAvatarLink } from "@/components/blog/author-avatar"
 
-import { GuideProductPill } from "./badges"
+import { GuideProductPill } from "@/components/knowledge-base/badges"
 
 /**
  * Card for a guide in a KB grid (related guides, guides in

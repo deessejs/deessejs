@@ -2,7 +2,7 @@ import {
   type TemplateFilterChange,
   type TemplateFilters,
   type TemplateStatusFilter,
-} from "./template-table-model"
+} from "@/components/organizations/templates/template-table-model"
 
 export function OrganizationTemplatesTableFilters({
   filters,
@@ -86,5 +86,5 @@ import {
   LabelFilter,
   SourceFilter,
   SortFilter,
-} from "./organization-template-filter-controls"
-import { ActiveFilterSummary } from "./organization-template-filter-summary"
+} from "@/components/organizations/templates/organization-template-filter-controls"
+import { ActiveFilterSummary } from "@/components/organizations/templates/organization-template-filter-summary"

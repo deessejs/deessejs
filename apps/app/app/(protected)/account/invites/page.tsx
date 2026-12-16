@@ -1,4 +1,4 @@
-import { AccountInvitationsClient } from "./client"
+import { AccountInvitationsClient } from "@/app/(protected)/account/invites/client"
 import { SettingsShell } from "@/components/settings"
 
 export default function InvitationsPage() {

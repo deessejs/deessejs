@@ -9,7 +9,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@workspace/ui/components/dialog"
-import type { OrganizationTemplate } from "./template-table-model"
+import type { OrganizationTemplate } from "@/components/organizations/templates/template-table-model"
 
 export function OrganizationTemplateUnpublishDialog({
   template,

@@ -1,4 +1,4 @@
-import type { ComponentSlug } from "./data"
+import type { ComponentSlug } from "@/components/design-system/data"
 
 type Usage = { imports: string; example: string }
 

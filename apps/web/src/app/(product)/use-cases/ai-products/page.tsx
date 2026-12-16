@@ -13,9 +13,9 @@ import { AI_PRODUCTS_SNIPPETS } from "@/components/product/use-case/ai-products-
 import { UseCaseBuiltTemplates, UseCaseProcess } from "@/components/product/use-case/use-case-sections"
 import { FinalCta } from "@/components/pages/use-cases/final-cta"
 
-import { GROUP_1, GROUP_2 } from "./ai-products-tabs"
+import { GROUP_1, GROUP_2 } from "@/app/(product)/use-cases/ai-products/ai-products-tabs"
 
-import { BUILT_TEMPLATES, RELATED, STACK, STEPS } from "./ai-products-content"
+import { BUILT_TEMPLATES, RELATED, STACK, STEPS } from "@/app/(product)/use-cases/ai-products/ai-products-content"
 export const metadata: Metadata = {
   title: "AI products | DeesseJS",
   description:

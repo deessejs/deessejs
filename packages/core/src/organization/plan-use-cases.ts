@@ -1,6 +1,6 @@
-import { subscriptionGrantsPro } from "./entitlement.js"
-import { findOrganizationsForMember } from "./membership.js"
-import { listOrganizationSubscriptions } from "./persistence.js"
+import { subscriptionGrantsPro } from "@/organization/entitlement.js"
+import { findOrganizationsForMember } from "@/organization/membership.js"
+import { listOrganizationSubscriptions } from "@/organization/persistence.js"
 
 export async function listOrganizationsWithPlansForMember(userId: string): Promise<Array<{
   id: string

@@ -8,7 +8,7 @@ import {
   type FrameworkSlug,
 } from "@workspace/core/templates/labels"
 import { cn } from "@workspace/ui/lib/utils"
-import { CategoryFilterGroup } from "./category-filter-group"
+import { CategoryFilterGroup } from "@/components/templates/category-filter-group"
 
 /**
  * Sidebar shown on /templates with two multi-select filter

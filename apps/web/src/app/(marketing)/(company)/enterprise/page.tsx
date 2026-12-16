@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 
 import { Enterprise } from "@/app/(marketing)/(company)/enterprise/enterprise"
 import { ProjectInquiryForm } from "@/components/pages/project-inquiry-form"
-import { submitProjectInquiry } from "../../actions"
+import { submitProjectInquiry } from "@/app/(marketing)/actions"
 import { getPlatformTemplateCatalog } from "@/lib/template-catalog-cache"
 import type { CatalogTemplate } from "@/lib/templates/catalog"
 

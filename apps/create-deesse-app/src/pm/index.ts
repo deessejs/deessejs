@@ -1,6 +1,6 @@
-import { internal } from "../errors/index.js"
-import type { PackageManager, PackageManagerId } from "./manager.js"
-import { pnpm } from "./pnpm.js"
+import { internal } from "@/errors/index.js"
+import type { PackageManager, PackageManagerId } from "@/pm/manager.js"
+import { pnpm } from "@/pm/pnpm.js"
 
 export const SUPPORTED_MANAGERS: readonly PackageManagerId[] = ["pnpm"] as const
 

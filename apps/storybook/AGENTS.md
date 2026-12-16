@@ -14,7 +14,7 @@ Storybook is a documentation surface. Its previews and stories must never send r
 
 The split follows responsibility:
 
-- Pages, route handlers and orchestration-only containers may fetch, use query hooks and connect callbacks to the real API. The product wrapper, such as `apps/web/src/components/footers/product-newsletter-signup.tsx`, is that container.
+- Pages, route handlers and orchestration-only containers may fetch, use query hooks and connect callbacks to the real API. For the newsletter, `apps/web/src/app/actions.ts` owns the `subscribeToProductNewsletter` server action and calls the web app's existing oRPC client.
 - Reusable rendering components (footer, header, template grid and similar) must not know or call an external service. They must not import a client, a query hook or anything that transitively pulls one in.
 - Domain data, state and callbacks reach rendering components from app orchestration through props or slots. Storybook supplies fixtures and local fake callbacks that resolve without a request.
 - Local UI state, formatting and interaction inside a rendering component are fine.
@@ -25,7 +25,7 @@ The split follows responsibility:
 
 Forbidden packages, matched by name and every subpath: `@workspace/api`, `@workspace/deesse` (the first-party runtime that builds the product API and Better Auth), `@workspace/database`, `@workspace/core`, `@workspace/cache`, `@workspace/email`, `@workspace/storage` (first-party object storage with server-only credentials), `@workspace/mcp` (the product MCP server), `@workspace/env/server`, `better-auth`, `@better-auth/*`, `@orpc/*`, `hono`, `@hono/*`, `drizzle-orm`, `postgres`, `pg`, `resend`, `@upstash/*`, `@aws-sdk/*` (the storage provider SDK).
 
-Forbidden paths: `packages/{api,deesse,database,core,cache,email,storage,mcp}`, `packages/env/src/server`, `apps/app`, `apps/agent`, `apps/web/src/lib/orpc.ts`, `apps/web/src/lib/auth-client.ts` and `apps/web/src/components/footers/product-newsletter-signup.tsx`.
+Forbidden paths: `packages/{api,deesse,database,core,cache,email,storage,mcp}`, `packages/env/src/server`, `apps/app`, `apps/agent`, `apps/web/src/lib/orpc.ts`, `apps/web/src/lib/auth-client.ts` and `apps/web/src/app/actions.ts`.
 
 The guard test `every forbidden path and workspace package still exists in the repository` fails when an entry names a path or `@workspace/*` package that no longer exists, so a renamed package cannot leave a silent gap. Add an entry only with the package or path it names.
 
@@ -51,7 +51,7 @@ Three different things can send traffic from Storybook, and each check covers on
 
 A passing guard therefore proves that no forbidden module is reachable and that no page sends a real request when opened. It does not prove that interactions are free of traffic.
 
-The newsletter footer story follows the rule for interactions. It renders `NewsletterSignup` with `demo`, so submitting the form shows "Demo only" text and never calls the fake callback. The callback only satisfies the required prop. The product wrapper `product-newsletter-signup.tsx` stays out of the story graph, as the forbidden paths require.
+The newsletter footer story follows the rule for interactions. It renders `NewsletterSignup` with `demo` and a local `demoSubscribe` callback, so submitting the form shows "Demo only" text and never calls the fake callback. The callback only satisfies the required prop. The live `subscribeToProductNewsletter` action in `apps/web/src/app/actions.ts` and its `apps/web/src/lib/orpc.ts` client stay out of the story graph, as the forbidden paths require.
 
 ### Adding a fake for a new component
 

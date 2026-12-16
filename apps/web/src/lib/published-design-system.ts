@@ -1,6 +1,6 @@
 import { API_BASE_PATH } from "@workspace/api/base-path"
 import { GIT_DESIGN_SYSTEM_ENTRIES, type GitDesignSystemEntry } from "@workspace/content/registry"
-import { apiBaseUrl } from "./preview-urls"
+import { apiBaseUrl } from "@/lib/preview-urls"
 
 export type PublishedDesignSystemItem = Omit<GitDesignSystemEntry, "registryItem"> & {
   title: string

@@ -6,8 +6,18 @@
     "module": "ES2022",
     "moduleResolution": "Bundler",
     "types": ["node"],
-    "isolatedDeclarations": false
+    "isolatedDeclarations": false,
+    "paths": {
+      "@/*": ["./src/*"]
+    }
   },
   "include": ["src/**/*"],
-  "exclude": ["node_modules", "dist", "vitest.config.ts", "drizzle.config.ts", "src/test-utils.ts", "tests/**/*"]
+  "exclude": [
+    "node_modules",
+    "dist",
+    "vitest.config.ts",
+    "drizzle.config.ts",
+    "src/test-utils.ts",
+    "tests/**/*"
+  ]
 }

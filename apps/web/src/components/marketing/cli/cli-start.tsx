@@ -3,8 +3,8 @@ import { codeToHtml } from "shiki"
 import { Section } from "@/components/marketing/section"
 import { SectionHeader } from "@/components/marketing/section-header"
 
-import { CliStartTabs } from "./cli-start-tabs"
-import { CLI_START_SNIPPETS } from "./cli-start-snippets"
+import { CliStartTabs } from "@/components/marketing/cli/cli-start-tabs"
+import { CLI_START_SNIPPETS } from "@/components/marketing/cli/cli-start-snippets"
 
 /**
  * The "Get started" section. Same visual rhythm as the homepage

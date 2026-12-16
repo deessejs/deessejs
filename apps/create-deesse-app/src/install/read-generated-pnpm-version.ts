@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
 
-import { sourceFailed } from "../errors/index.js"
+import { sourceFailed } from "@/errors/index.js"
 
 /**
  * The shape of the `package.json` field we care about. We

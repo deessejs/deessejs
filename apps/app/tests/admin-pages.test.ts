@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from "vitest"
 import { AdminPage } from "deesse/plugins/admin/next"
 import { matchAdminPage } from "deesse/plugins/admin"
-import Page from "../app/(protected)/admin/[[...adminPath]]/page"
+import Page from "@/app/(protected)/admin/[[...adminPath]]/page"
 import { AdminLayout } from "@/components/admin/admin-layout"
 import { AccountNavUserClient } from "@/app/(protected)/client"
-import { adminPages } from "../lib/admin-pages"
-import { getServerSession, isAdministrator } from "../lib/admin-auth"
+import { adminPages } from "@/lib/admin-pages"
+import { getServerSession, isAdministrator } from "@/lib/admin-auth"
 
 vi.mock("deesse/plugins/admin/next", () => ({ AdminPage: vi.fn() }))
 vi.mock("@/components/admin/admin-layout", () => ({ AdminLayout: () => null }))

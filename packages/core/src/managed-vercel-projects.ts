@@ -1,6 +1,6 @@
 import { createManagedVercelProjectIntent, recordManagedVercelProject, setManagedVercelProjectState } from "@workspace/database/queries/managed-vercel-projects"
 import { serverEnv } from "@workspace/env/server"
-import { createVercelProjectAdapter, VercelProjectError } from "./integrations/vercel/projects.js"
+import { createVercelProjectAdapter, VercelProjectError } from "@/integrations/vercel/projects.js"
 
 export type ManagedVercelProvisioningResult =
   | { state: "ready"; vercelTeamId: string; vercelProjectId: string }

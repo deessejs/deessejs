@@ -1,6 +1,6 @@
 import { execFile } from "node:child_process"
 
-import { gitNotInstalled, sourceFailed } from "../errors/index.js"
+import { gitNotInstalled, sourceFailed } from "@/errors/index.js"
 
 const SHA_REGEX = /^[0-9a-f]{40}$/
 

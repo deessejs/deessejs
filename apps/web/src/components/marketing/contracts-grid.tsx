@@ -11,8 +11,8 @@ import {
 } from "lucide-react"
 import * as motion from "motion/react-client"
 
-import { ContractCard } from "./contract-card"
-import type { Contract } from "./contract-types"
+import { ContractCard } from "@/components/marketing/contract-card"
+import type { Contract } from "@/components/marketing/contract-types"
 
 const ICON_MAP = {
   auth: Zap,
@@ -76,4 +76,4 @@ export function ContractsGrid({
   )
 }
 
-export type { Contract, Provider } from "./contract-types"
+export type { Contract, Provider } from "@/components/marketing/contract-types"

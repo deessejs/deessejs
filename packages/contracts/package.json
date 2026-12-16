@@ -18,7 +18,7 @@
   "types": "./dist/index.d.ts",
   "scripts": {
     "lint": "pnpm --dir ../../ exec oxlint --config .oxlintrc.json packages/contracts --deny-warnings",
-    "build": "tsc",
+    "build": "tsc && node ../../scripts/rewrite-source-alias-output.mjs packages/contracts",
     "test": "vitest",
     "test:run": "vitest run",
     "typecheck": "tsc --noEmit"

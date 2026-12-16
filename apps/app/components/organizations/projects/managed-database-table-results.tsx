@@ -1,8 +1,8 @@
 "use client"
 
 import { Badge } from "@workspace/ui/components/badge"
-import type { RowsPage } from "./managed-database-viewer-types"
-import { RowsGrid, PageControls } from "./managed-database-row-grid"
+import type { RowsPage } from "@/components/organizations/projects/managed-database-viewer-types"
+import { RowsGrid, PageControls } from "@/components/organizations/projects/managed-database-row-grid"
 
 export function TableResults({
   schema,

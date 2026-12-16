@@ -1,6 +1,6 @@
 import { lstatSync } from "node:fs"
 
-import { destinationExists } from "../errors/index.js"
+import { destinationExists } from "@/errors/index.js"
 
 /**
  * Reject any existing destination — file, dir, symlink, or dangling symlink —

@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation"
 
 import { AuthContainer } from "@/components/auth"
-import { DeviceFormClient } from "./client"
+import { DeviceFormClient } from "@/app/(unprotected)/(auth)/device/client"
 import { userCodeSchema } from "@/components/auth/schemas"
 import { getServerSession } from "@/lib/admin-auth"
 

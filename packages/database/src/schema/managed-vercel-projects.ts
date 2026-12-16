@@ -1,6 +1,6 @@
 import { pgTable, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core"
-import { githubProject } from "./github-app.js"
-import { organization } from "./auth.js"
+import { githubProject } from "@/schema/github-app.js"
+import { organization } from "@/schema/auth.js"
 
 /** A Deesse-created empty Vercel project owned by one organization project. */
 export const managedVercelProject = pgTable(

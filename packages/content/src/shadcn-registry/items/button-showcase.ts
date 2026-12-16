@@ -1,5 +1,5 @@
-import { registryItem } from "../item-helper.js"
-import { buttonShowcaseSource } from "../generated-specimen-sources.js"
+import { registryItem } from "@/shadcn-registry/item-helper.js"
+import { buttonShowcaseSource } from "@/shadcn-registry/generated-specimen-sources.js"
 
 export const buttonShowcase = registryItem({
   name: "button-showcase",

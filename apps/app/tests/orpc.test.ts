@@ -58,7 +58,7 @@ describe("the oRPC link", () => {
     fetchMock.mockResolvedValue(rpcResponse())
     vi.stubGlobal("fetch", fetchMock)
 
-    const { orpc } = await import("../lib/orpc")
+    const { orpc } = await import("@/lib/orpc")
     const organization = await orpc.organization.bySlug({ slug: "acme" })
 
     expect(organization).toEqual({
@@ -88,7 +88,7 @@ describe("the oRPC link", () => {
     fetchMock.mockResolvedValue(rpcResponse())
     vi.stubGlobal("fetch", fetchMock)
 
-    const { orpc } = await import("../lib/orpc")
+    const { orpc } = await import("@/lib/orpc")
     await orpc.organization.bySlug({ slug: "acme" })
 
     const request = requestOf(fetchMock.mock.calls[0]?.[0])

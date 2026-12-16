@@ -7,7 +7,7 @@ import {
   REFERENCE_NAV_GROUPS,
   REFERENCE_PAGES,
   type ReferencePageId,
-} from "./data"
+} from "@/components/design-system/data"
 
 function PageLink({ id }: { id: ReferencePageId }) {
   const page = REFERENCE_PAGES[id]

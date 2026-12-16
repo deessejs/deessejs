@@ -5,7 +5,7 @@ import {
   AccordionTrigger,
 } from "@workspace/ui/components/accordion"
 
-import { CLI_FAQ } from "./cli-faq-data"
+import { CLI_FAQ } from "@/components/marketing/cli/cli-faq-data"
 
 /**
  * The FAQ section: 2/4 split (heading + lead on the left, the

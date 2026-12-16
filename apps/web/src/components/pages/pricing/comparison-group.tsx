@@ -5,8 +5,8 @@ import {
   type ComparisonGroup as ComparisonGroupData,
 } from "@/lib/pricing"
 
-import { AttributeTooltip } from "./attribute-tooltip"
-import { ComparisonStatusIcon } from "./comparison-status-icon"
+import { AttributeTooltip } from "@/components/pages/pricing/attribute-tooltip"
+import { ComparisonStatusIcon } from "@/components/pages/pricing/comparison-status-icon"
 
 /**
  * One comparison group: a heading row spanning the table + N data

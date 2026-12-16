@@ -6,9 +6,9 @@ import { toast } from "sonner"
 import { Button } from "@workspace/ui/components/button"
 import { Separator } from "@workspace/ui/components/separator"
 import type { ReactNode } from "react"
-import type { AuthResult } from "./auth-result"
-import { Field, PasswordField } from "./field"
-import { PasswordStrength } from "./password-strength"
+import type { AuthResult } from "@/components/auth/auth-result"
+import { Field, PasswordField } from "@/components/auth/field"
+import { PasswordStrength } from "@/components/auth/password-strength"
 import { signupSchema } from "@/components/auth/schemas"
 
 export function SignupForm({

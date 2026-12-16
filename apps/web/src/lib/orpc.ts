@@ -11,7 +11,7 @@
 import { createWebClient, type WebClient } from "@workspace/api/client/web"
 import { API_RPC_PATH } from "@workspace/api/base-path"
 
-import { apiBaseUrl } from "./preview-urls"
+import { apiBaseUrl } from "@/lib/preview-urls"
 
 /**
  * Per-call context advertised by the marketing-site oRPC client.

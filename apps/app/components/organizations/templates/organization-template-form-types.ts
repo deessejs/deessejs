@@ -4,7 +4,7 @@ import type {
   ReactFormExtendedApi,
 } from "@tanstack/react-form"
 import type { ReactNode } from "react"
-import type { FormValues } from "./create-organization-template-form"
+import type { FormValues } from "@/components/organizations/templates/create-organization-template-form"
 
 export type OrganizationTemplateFieldsComponent = <
   TOnMount extends FormValidateOrFn<FormValues> | undefined,

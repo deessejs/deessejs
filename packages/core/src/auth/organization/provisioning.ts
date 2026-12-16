@@ -20,7 +20,7 @@ import {
   assertOrganizationLogoUrl,
   assertOrganizationName,
   assertOrganizationSlug,
-} from "./policy.js"
+} from "@/auth/organization/policy.js"
 
 /**
  * The provisioning of an organization.

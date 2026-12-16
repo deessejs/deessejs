@@ -126,6 +126,8 @@ import { API_BASE_PATH } from "./constants/base-path.js"
 
 Type-only imports use `import type`, because the compiler runs with `verbatimModuleSyntax`.
 
+In the workspaces listed in `SOURCE_ALIAS_WORKSPACES` (`scripts/oxlint/source-alias.mjs`), internal source modules are imported through the local `@/` alias instead of a relative path. `@/` means the source root of the current workspace, never the monorepo root. The oxlint rule `source-alias/no-relative-source-import` rejects a relative import that resolves inside that root, and the fixture test `scripts/oxlint/source-alias-rules.test.mjs` runs in the CI Lint job. A workspace joins the list only when its own tooling resolves `@/`. `tsc`-emitted packages keep relative imports, because `tsc` does not rewrite the alias in its output.
+
 ### Zod at the boundaries
 
 Environment variables, wire payloads and form inputs are validated with Zod. `packages/env` validates the environment, and `packages/contracts` holds the shape of what crosses the wire. The server and the clients import the same contract, so a change to the shape is a compile error on both sides.

@@ -36,8 +36,8 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core"
-import { organization, user } from "./auth.js"
-import { storageObjects } from "./avatars.js"
+import { organization, user } from "@/schema/auth.js"
+import { storageObjects } from "@/schema/avatars.js"
 
 /**
  * Access classification for an official template.

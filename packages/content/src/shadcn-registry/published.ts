@@ -1,5 +1,5 @@
-import { gtgg } from "./items/gtgg.js"
-import type { RegistryCatalogueItem } from "./item-helper.js"
+import { gtgg } from "@/shadcn-registry/items/gtgg.js"
+import type { RegistryCatalogueItem } from "@/shadcn-registry/item-helper.js"
 
 /** Git-owned representation of the production-published registry entry. */
 export type GitDesignSystemEntry = {

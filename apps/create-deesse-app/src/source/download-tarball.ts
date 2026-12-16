@@ -3,7 +3,7 @@ import { mkdir, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 
-import { networkError } from "../errors/index.js"
+import { networkError } from "@/errors/index.js"
 
 export type DownloadTarballArgs = {
   owner: string

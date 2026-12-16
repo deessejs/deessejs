@@ -2,7 +2,7 @@ import { cn } from "@workspace/ui/lib/utils"
 
 import { PRICING_FAQ_GROUPS } from "@/lib/pricing"
 
-import { FAQCell } from "./faq-cell"
+import { FAQCell } from "@/components/pages/pricing/faq-cell"
 
 /**
  * Generic shared-border cell. Local to pricing.

@@ -1,12 +1,12 @@
 import { deesse } from "@workspace/deesse"
 import { serverEnv } from "@workspace/env/server"
-import { api as productApi } from "./index.js"
+import { api as productApi } from "@/index.js"
 import { isHostAllowed } from "@workspace/deesse/auth/host-allowlist"
 import { Hono, type Context } from "hono"
 import { cors } from "hono/cors"
 import { logger as honoLogger } from "hono/logger"
 import { secureHeaders } from "hono/secure-headers"
-import { onError as onApiError, requestId, type ApiEnv } from "./http/index.js"
+import { onError as onApiError, requestId, type ApiEnv } from "@/http/index.js"
 
 const forwardToProductApi = (context: Context<ApiEnv>) => {
   const headers = new Headers(context.req.raw.headers)

@@ -16,7 +16,7 @@ import {
 } from "@workspace/ui/components/field"
 import { Input } from "@workspace/ui/components/input"
 import Link from "next/link"
-import { handlePlaybookSignupError } from "./form-actions"
+import { handlePlaybookSignupError } from "@/components/pages/playbook/form-actions"
 
 /** The outcome of a signup, as the container reports it. */
 export type PlaybookSignupResult =

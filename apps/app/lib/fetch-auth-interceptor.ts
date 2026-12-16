@@ -1,7 +1,7 @@
 "use client"
 
 import { API_AUTH_PATH } from "@workspace/api/base-path"
-import { getAuthBaseUrl } from "./auth-base-url"
+import { getAuthBaseUrl } from "@/lib/auth-base-url"
 
 /**
  * Install a `window.fetch` interceptor that rewrites the origin of

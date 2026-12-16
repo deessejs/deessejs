@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { resolveFirstPartyParityDatabaseUrl } from "./unit-env.js"
+import { resolveFirstPartyParityDatabaseUrl } from "@/tests/unit-env.js"
 
 const appEnvironment = (ci: string, optedIn = true) => ({
   API_TEST_DATABASE_DISPOSABLE: optedIn ? "true" : "false",

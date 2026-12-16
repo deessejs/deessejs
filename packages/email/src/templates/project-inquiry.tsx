@@ -1,6 +1,6 @@
 import { Heading, Link, Section, Text } from "@react-email/components"
 
-import { BaseLayout } from "./layout.js"
+import { BaseLayout } from "@/templates/layout.js"
 
 export interface ProjectInquiryEmailProps {
   fullName: string

@@ -1,5 +1,5 @@
 import { orpc } from "@/lib/orpc"
-import { OrganizationProjectsClient } from "./client"
+import { OrganizationProjectsClient } from "@/app/(protected)/(workspace)/[organization_slug]/projects/client"
 
 export default async function Page({
   params,

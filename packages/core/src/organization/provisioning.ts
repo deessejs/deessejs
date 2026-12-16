@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto"
 import { deleteOrganizationById, deleteOrganizationIfProvisioningPending, findOrganizationBySlug as findOrganizationBySlugQuery } from "@workspace/database/queries/organization/provisioning"
-import { createOrganization as createOrganizationWithPlugin } from "../auth/organization/create.js"
-import type { CreatedOrganization } from "../auth/organization/create.js"
+import { createOrganization as createOrganizationWithPlugin } from "@/auth/organization/create.js"
+import type { CreatedOrganization } from "@/auth/organization/create.js"
 import {
   beginOperation,
   claimStaleRecovery,
@@ -11,9 +11,9 @@ import {
   readOrganizationMarker,
   touchOperation,
   transitionOperation,
-} from "../auth/organization/provisioning.js"
-import type { ProvisioningOperation } from "../auth/organization/provisioning.js"
-import { organizationSlugCandidatesFromSlug } from "../auth/organization/policy.js"
+} from "@/auth/organization/provisioning.js"
+import type { ProvisioningOperation } from "@/auth/organization/provisioning.js"
+import { organizationSlugCandidatesFromSlug } from "@/auth/organization/policy.js"
 
 /**
  * The provisioning of an organization.

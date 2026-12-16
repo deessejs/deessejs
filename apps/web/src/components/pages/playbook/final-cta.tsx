@@ -1,4 +1,4 @@
-import { FinalCta as FinalCtaShell } from "../_shared/final-cta"
+import { FinalCta as FinalCtaShell } from "@/components/pages/_shared/final-cta"
 
 /**
  * Playbook Final CTA. Closes the page with the same block the

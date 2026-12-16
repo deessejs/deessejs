@@ -5,9 +5,9 @@ import { useState } from "react"
 import { useForm } from "@tanstack/react-form"
 import { toast } from "sonner"
 import { Button } from "@workspace/ui/components/button"
-import { Field } from "./field"
+import { Field } from "@/components/auth/field"
 import { forgotPasswordSchema } from "@/components/auth/schemas"
-import type { AuthResult } from "./auth-result"
+import type { AuthResult } from "@/components/auth/auth-result"
 
 export function ForgotPasswordForm({
   onRequestReset,

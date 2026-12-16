@@ -3,8 +3,8 @@ import { APIError, createAuthMiddleware } from "better-auth/api"
 import { serverEnv } from "@workspace/env/server"
 import { sendAuthEmail, templates } from "@workspace/email"
 import { isPersonalSubscriptionRequest } from "@workspace/core/auth/stripe/route-guard"
-import { HOST_ALLOWLIST } from "./host-allowlist.js"
-import { createStripePlugin } from "./stripe/config.js"
+import { HOST_ALLOWLIST } from "@/auth/host-allowlist.js"
+import { createStripePlugin } from "@/auth/stripe/config.js"
 
 let stripePluginInstance: ReturnType<typeof createStripePlugin> | undefined
 

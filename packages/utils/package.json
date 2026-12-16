@@ -4,9 +4,14 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./safe-redirect": "./src/safe-redirect.ts"
+    "./safe-redirect": {
+      "types": "./dist/safe-redirect.d.ts",
+      "import": "./dist/safe-redirect.js",
+      "default": "./dist/safe-redirect.js"
+    }
   },
   "scripts": {
+    "build": "tsc -p tsconfig.build.json",
     "lint": "pnpm --dir ../../ exec oxlint --config .oxlintrc.json packages/utils --deny-warnings",
     "test": "vitest",
     "test:run": "vitest run",
@@ -18,5 +23,6 @@
     "@workspace/typescript-config": "workspace:*",
     "vitest": "catalog:",
     "oxlint": "catalog:"
-  }
+  },
+  "files": ["dist"]
 }

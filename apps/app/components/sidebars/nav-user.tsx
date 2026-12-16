@@ -17,8 +17,8 @@ import {
 } from "@workspace/ui/components/sidebar"
 import { ChevronsUpDownIcon } from "lucide-react"
 import { getInitials } from "@/lib/initials"
-import { AccountDropdownMenu } from "./account-dropdown-menu"
-import { LogoutConfirmationDialog } from "./logout-confirmation-dialog"
+import { AccountDropdownMenu } from "@/components/sidebars/account-dropdown-menu"
+import { LogoutConfirmationDialog } from "@/components/sidebars/logout-confirmation-dialog"
 
 const VERCEL_AVATAR_BASE = "https://vercel.com/api/www/avatar"
 

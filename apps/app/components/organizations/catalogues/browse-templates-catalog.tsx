@@ -20,7 +20,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@workspace/ui/components/select"
-import { PublicTemplateCards } from "./browse-template-cards"
+import { PublicTemplateCards } from "@/components/organizations/catalogues/browse-template-cards"
 
 type CatalogTemplate = TemplateSummaryV1Type | CommunityTemplateSummaryV1Type
 

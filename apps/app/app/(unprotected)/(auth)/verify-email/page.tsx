@@ -1,5 +1,5 @@
 import { AuthContainer } from "@/components/auth"
-import { VerifyEmailViewContainer } from "../client"
+import { VerifyEmailViewContainer } from "@/app/(unprotected)/(auth)/client"
 
 export default function Page() {
   return (

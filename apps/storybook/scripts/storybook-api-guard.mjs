@@ -52,7 +52,7 @@ export const FORBIDDEN_PATHS = [
   "apps/agent/",
   "apps/web/src/lib/orpc.ts",
   "apps/web/src/lib/auth-client.ts",
-  "apps/web/src/components/footers/product-newsletter-signup.tsx",
+  "apps/web/src/app/actions.ts",
 ]
 
 const SOURCE_EXTENSIONS = new Set([

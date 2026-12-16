@@ -1,4 +1,4 @@
-import { hasManagingRole } from "../auth/organization/roles.js"
+import { hasManagingRole } from "@/auth/organization/roles.js"
 import { withTemplateDeletionTransaction, type TemplateDeletionTransaction } from "@workspace/database/queries/template/deletion"
 
 export type TemplateDeleteScope =

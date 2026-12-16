@@ -3,6 +3,9 @@ import { fileURLToPath } from "node:url"
 import { mergeConfig } from "vite"
 
 const webSource = fileURLToPath(new URL("../../web/src", import.meta.url))
+const cookiesSource = fileURLToPath(
+  new URL("../../../packages/cookies/src", import.meta.url)
+)
 
 const config: StorybookConfig = {
   stories: ["../stories/**/*.mdx", "../stories/**/*.stories.@(ts|tsx)"],
@@ -34,6 +37,10 @@ const config: StorybookConfig = {
           "next/navigation": fileURLToPath(
             new URL("../stories/mocks/next-navigation.ts", import.meta.url)
           ),
+          "@/content/cookie-policy": `${cookiesSource}/content/cookie-policy.tsx`,
+          "@/store/cookie-consent": `${cookiesSource}/store/cookie-consent.ts`,
+          "@/components/preferences-button": `${cookiesSource}/components/preferences-button.tsx`,
+          "@/components/cookie-consent": `${cookiesSource}/components/cookie-consent.tsx`,
           "@": webSource,
         },
       },

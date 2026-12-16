@@ -8,14 +8,14 @@ import type {
   ManagedDatabaseOperation,
   ManagedDatabaseProjectAccess,
   ManagedDatabaseResource,
-} from "./types.js"
+} from "@/managed-databases/types.js"
 
 export type {
   ManagedDatabaseCredential,
   ManagedDatabaseOperation,
   ManagedDatabaseProjectAccess,
   ManagedDatabaseResource,
-} from "./types.js"
+} from "@/managed-databases/types.js"
 
 export class ManagedDatabaseRestoreCompletionConflictError extends Error {}
 

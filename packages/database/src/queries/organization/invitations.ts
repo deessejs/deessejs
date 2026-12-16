@@ -1,8 +1,8 @@
 import { and, desc, eq, sql } from "drizzle-orm"
 
-import { db } from "../../client.js"
+import { db } from "@/client.js"
 
-import { invitation, organization, user } from "../../schema/index.js"
+import { invitation, organization, user } from "@/schema/index.js"
 
 export async function listPendingOrganizationInvitations(organizationId: string) {
   return db

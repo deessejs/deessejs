@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 
 import { Playbook } from "@/components/pages/playbook"
 import { Form } from "@/components/pages/playbook/form"
-import { signupPlaybook } from "../actions"
+import { signupPlaybook } from "@/app/(marketing)/actions"
 
 /**
  * Playbook lead-magnet landing page at `/playbook`.

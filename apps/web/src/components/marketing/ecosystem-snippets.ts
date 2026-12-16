@@ -63,7 +63,7 @@ const routeFile: EcosystemSnippet = {
   tabName: "route.ts",
   lang: "typescript",
   code: `import { Errors } from "@deessejs/errors"
-import { findUser } from "./errors"
+import { findUser } from "@/components/marketing/errors"
 
 export const GET = Errors.handle(
   async ({ params }: { params: { id: string } }) => {

@@ -14,7 +14,7 @@ import {
   sanitizeAnalyticsEvent,
   sanitizePath,
   sanitizeSpeedInsightsEvent,
-} from "./sanitize"
+} from "@/sanitize"
 
 type SpeedInsightsBeforeSend = NonNullable<
   ComponentProps<typeof SpeedInsights>["beforeSend"]

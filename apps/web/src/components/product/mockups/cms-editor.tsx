@@ -14,7 +14,7 @@
 import * as m from "motion/react-m"
 import { Check } from "lucide-react"
 
-import { MockupMotionBoundary } from "./motion-boundary"
+import { MockupMotionBoundary } from "@/components/product/mockups/motion-boundary"
 
 const FRONTMATTER = `---
 title: "Ship from contracts, not scratch"

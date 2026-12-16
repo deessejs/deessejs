@@ -1,5 +1,5 @@
 import { connection } from "next/server"
-import { OrganizationsClient } from "./client"
+import { OrganizationsClient } from "@/app/(protected)/organizations/client"
 
 /**
  * The page lists every organization the caller belongs to, and the

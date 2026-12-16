@@ -1,1 +1,1 @@
-export { AuthContainer } from "./container"
+export { AuthContainer } from "@/components/auth/container"
