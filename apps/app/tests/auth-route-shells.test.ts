@@ -86,7 +86,10 @@ describe("moved auth route shells", () => {
   it.each([...settingsPages])(
     "%s renders its interactive part through a route-local client",
     (path) => {
-      expect(sourceOf(path)).toMatch(/from "\.\/client"|from "\.\.\/client"/)
+      // The route-local client sits beside the page; the source alias is the only
+      // specifier form the app accepts for an internal module.
+      const routeDirectory = path.replace(/^\.\.\//, "").replace(/\/page\.tsx$/, "")
+      expect(sourceOf(path)).toContain(`from "@/${routeDirectory}/client"`)
     }
   )
 
