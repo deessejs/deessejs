@@ -2,6 +2,8 @@
 "@deessejs/cli": patch
 "create-deesse-app": patch
 deesse: patch
+"@deessejs/drizzle-adapter": patch
+"@deessejs/ui": patch
 ---
 
-Import internal source modules through the local `@/` alias. The published output is unchanged, and React peer dependencies accept compatible 19.3 patch releases.
+Use workspace-local `@/` aliases for internal imports while keeping emitted package imports resolvable without consumer alias configuration. The Drizzle schema CLI now supports `-h` and `--help` before config validation. Deesse accepts compatible React 19.3 patch releases.
