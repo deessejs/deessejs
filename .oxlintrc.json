@@ -635,6 +635,15 @@
       }
     },
     {
+      "files": [
+        "apps/app/**/*.{js,jsx,ts,tsx,mjs,cjs,mts,cts}",
+        "apps/web/**/*.{js,jsx,ts,tsx,mjs,cjs,mts,cts}"
+      ],
+      "rules": {
+        "project/no-ambient-fetch": "error"
+      }
+    },
+    {
       "files": ["apps/app/**/*.{js,jsx,ts,tsx,mjs,cjs,mts,cts}"],
       "rules": {
         "@tanstack/query/exhaustive-deps": "error",

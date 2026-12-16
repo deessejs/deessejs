@@ -882,3 +882,187 @@ describe("Next.js async page component name rule", () => {
     }
   })
 })
+
+function fetchRule(filename, scope = { set: new Map(), upper: null }) {
+  const reports = []
+  const visitor = plugin.rules["no-ambient-fetch"].create({
+    filename,
+    sourceCode: { getScope: () => scope },
+    report: (report) => reports.push(report),
+  })
+  return { visitor, reports }
+}
+
+const FETCH_CHILD_KEYS = [
+  "callee",
+  "arguments",
+  "object",
+  "property",
+  "init",
+  "key",
+  "value",
+]
+
+function visitTree(visitor, node, parent = null) {
+  node.parent = parent
+  if (node.type === "Identifier") visitor.Identifier?.(node)
+  if (node.type === "MemberExpression") visitor.MemberExpression?.(node)
+  for (const key of FETCH_CHILD_KEYS) {
+    const value = node[key]
+    for (const child of Array.isArray(value) ? value : [value]) {
+      if (child) visitTree(visitor, child, node)
+    }
+  }
+}
+
+function identifier(name) {
+  return { type: "Identifier", name }
+}
+
+function member(object, property) {
+  return {
+    type: "MemberExpression",
+    computed: false,
+    object,
+    property,
+  }
+}
+
+function declarator(name, init) {
+  return { type: "VariableDeclarator", id: identifier(name), init }
+}
+
+describe("project fetch rules", () => {
+  it("flags a direct fetch call in apps/web and apps/app", () => {
+    const { visitor, reports } = fetchRule("/repo/apps/web/src/lib/data.ts")
+    visitTree(visitor, {
+      type: "CallExpression",
+      callee: identifier("fetch"),
+      arguments: [],
+    })
+    assert.equal(reports.length, 1)
+  })
+
+  it("flags a fetch reference assigned to a variable", () => {
+    const { visitor, reports } = fetchRule("/repo/apps/app/lib/transport.ts")
+    visitTree(visitor, declarator("transport", identifier("fetch")))
+    assert.equal(reports.length, 1)
+  })
+
+  it("flags a fetch reference passed as an argument", () => {
+    const { visitor, reports } = fetchRule("/repo/apps/app/lib/transport.ts")
+    visitTree(visitor, {
+      type: "CallExpression",
+      callee: identifier("createClient"),
+      arguments: [identifier("fetch")],
+    })
+    assert.equal(reports.length, 1)
+  })
+
+  it("flags a global fetch alias such as const f = globalThis.fetch", () => {
+    const { visitor, reports } = fetchRule("/repo/apps/web/src/lib/alias.ts")
+    visitTree(
+      visitor,
+      declarator("load", member(identifier("globalThis"), identifier("fetch")))
+    )
+    assert.equal(reports.length, 1)
+  })
+
+  it("flags window.fetch read through bind, reporting only the member read", () => {
+    const { visitor, reports } = fetchRule("/repo/apps/app/lib/interceptor.ts")
+    visitTree(
+      visitor,
+      member(
+        member(identifier("window"), identifier("fetch")),
+        identifier("bind")
+      )
+    )
+    assert.equal(reports.length, 1)
+  })
+
+  it("ignores a fetch bound by a local declaration or import", () => {
+    const scope = {
+      set: new Map([["fetch", { defs: [{ type: "ImportBinding" }] }]]),
+      upper: null,
+    }
+    const { visitor, reports } = fetchRule(
+      "/repo/apps/app/lib/transport.ts",
+      scope
+    )
+    visitTree(visitor, {
+      type: "CallExpression",
+      callee: identifier("fetch"),
+      arguments: [],
+    })
+    assert.equal(reports.length, 0)
+  })
+
+  it("ignores named API methods and property keys called fetch", () => {
+    const { visitor, reports } = fetchRule("/repo/apps/app/lib/client.ts")
+    visitTree(visitor, {
+      type: "CallExpression",
+      callee: member(identifier("api"), identifier("fetch")),
+      arguments: [],
+    })
+    visitTree(visitor, {
+      type: "Property",
+      key: identifier("fetch"),
+      value: identifier("loader"),
+      computed: false,
+      shorthand: false,
+    })
+    assert.equal(reports.length, 0)
+  })
+
+  it("registers no handlers outside the two apps", () => {
+    const { visitor } = fetchRule("/repo/packages/api/src/client/web.ts")
+    assert.equal(visitor.Identifier, undefined)
+    assert.equal(visitor.MemberExpression, undefined)
+  })
+
+  it("rejects fetch references in app source and leaves package transport allowed", async () => {
+    const appDirectory = await mkdtemp(
+      join(process.cwd(), "apps/web/src/lib/.ambient-fetch-rule-")
+    )
+    const packageDirectory = await mkdtemp(
+      join(process.cwd(), "packages/api/src/client/.ambient-fetch-rule-")
+    )
+    const appFile = join(appDirectory, "fixture.ts")
+    const packageFile = join(packageDirectory, "fixture.ts")
+    try {
+      const source = [
+        'export const call = () => fetch("/api/blog/posts")',
+        "export const transport = fetch",
+        "export const alias = globalThis.fetch",
+        "export const passed = [fetch]",
+        "",
+      ].join("\n")
+      await writeFile(appFile, source)
+      await writeFile(packageFile, source)
+      const oxlint = join(process.cwd(), "node_modules/.bin/oxlint")
+      const lint = (file) =>
+        spawnSync(
+          oxlint,
+          ["--config", ".oxlintrc.json", "--format", "json", file],
+          { cwd: process.cwd(), encoding: "utf8" }
+        )
+      const count = (result) =>
+        (JSON.parse(result.stdout).diagnostics ?? []).filter(
+          (diagnostic) => diagnostic.code === "project(no-ambient-fetch)"
+        ).length
+
+      const appResult = lint(appFile)
+      assert.equal(appResult.error, undefined, appResult.error?.message)
+      assert.equal(count(appResult), 4, appResult.stderr || appResult.stdout)
+
+      const packageResult = lint(packageFile)
+      assert.equal(packageResult.error, undefined, packageResult.error?.message)
+      assert.equal(count(packageResult), 0, packageResult.stderr || packageResult.stdout)
+    } finally {
+      await Promise.all([
+        rm(appDirectory, { recursive: true, force: true }),
+        rm(packageDirectory, { recursive: true, force: true }),
+      ])
+    }
+  })
+})
