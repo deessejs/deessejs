@@ -66,7 +66,10 @@ describe("managed Vercel project persistence retries", () => {
     await expect(provisionManagedVercelProject({
       organizationId: "org-1",
       projectId: "project-1",
-    })).resolves.toEqual({ state: "error" })
+    })).resolves.toEqual({
+      state: "error",
+      diagnostic: { stage: "persistence", category: "internal" },
+    })
 
     await expect(provisionManagedVercelProject({
       organizationId: "org-1",

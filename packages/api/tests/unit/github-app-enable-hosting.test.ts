@@ -191,6 +191,8 @@ describe("GitHub project hosting enablement", () => {
     }).catch((caught: unknown) => caught)
 
     expect(error).toMatchObject({ code: "HOSTING_UNAVAILABLE" })
+    expect(error).not.toHaveProperty("diagnostic")
+    expect(JSON.stringify(error)).not.toContain("project_create")
     expect(JSON.stringify(error)).not.toContain("vercel-test-token")
     expect(loggerError).toHaveBeenCalledWith(
       "managed_vercel_provisioning_failed",
