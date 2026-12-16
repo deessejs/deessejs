@@ -6,9 +6,9 @@ import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
 import { Textarea } from "@workspace/ui/components/textarea"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@workspace/ui/components/dropdown-menu"
-import { ButtonPreviewDemo } from "./button-preview-demo"
-import type { CatalogueComponent } from "./catalogue"
-import { SearchPreview, OtpPreview, TagsPreview } from "./preview-interaction-demos"
+import { ButtonPreviewDemo } from "@/components/catalog/components/button-preview-demo"
+import type { CatalogueComponent } from "@/components/catalog/components/catalogue"
+import { SearchPreview, OtpPreview, TagsPreview } from "@/components/catalog/components/preview-interaction-demos"
 
 export function renderPreview(slug: CatalogueComponent["slug"]) {
   switch (slug) {

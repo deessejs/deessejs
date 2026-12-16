@@ -12,7 +12,7 @@ import {
 } from "@workspace/ui/components/dialog"
 import { Input } from "@workspace/ui/components/input"
 import { Label } from "@workspace/ui/components/label"
-import type { OrganizationBlockCallResult } from "./organization-block-types"
+import type { OrganizationBlockCallResult } from "@/components/organizations/blocks/organization-block-types"
 
 export function SubmitOrganizationBlockDialog({
   open,

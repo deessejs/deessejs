@@ -1,7 +1,7 @@
 import { createHmac } from "node:crypto"
 import { readFileSync } from "node:fs"
 import { beforeAll, describe, expect, it } from "vitest"
-import { GET, OPTIONS, POST } from "../app/api/[[...route]]/route"
+import { GET, OPTIONS, POST } from "@/app/api/[[...route]]/route"
 import { serverEnv } from "@workspace/env/server"
 import { api as productApi } from "@workspace/api"
 import { API_AUTH_PATH, API_BASE_PATH, API_RPC_PATH } from "@workspace/api/base-path"

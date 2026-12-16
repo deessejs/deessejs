@@ -3,7 +3,7 @@ import {
   EmailChangeClient,
   PasswordChangeClient,
   ProfileHeaderClient,
-} from "./client"
+} from "@/app/(protected)/account/settings/profile/client"
 
 export default function ProfilePage() {
   return (

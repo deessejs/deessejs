@@ -1,6 +1,6 @@
 import { LICENSE_TYPES } from "@/lib/pricing"
 
-import { LicenseCell } from "./license-cell"
+import { LicenseCell } from "@/components/pages/pricing/license-cell"
 
 /**
  * License types — 3-card shared-border grid (Community / Pro /

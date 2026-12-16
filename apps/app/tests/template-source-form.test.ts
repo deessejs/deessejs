@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import {
   repositoryUrlForSource,
   switchTemplateSource,
-} from "../lib/template-source-form"
+} from "@/lib/template-source-form"
 
 const withGitHubUrl = {
   sourceType: "github" as const,

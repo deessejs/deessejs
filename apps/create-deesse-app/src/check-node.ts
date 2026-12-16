@@ -1,4 +1,4 @@
-import { unsupportedNode } from "./errors/index.js"
+import { unsupportedNode } from "@/errors/index.js"
 
 /**
  * The minimum Node major version supported by this CLI. pnpm 11

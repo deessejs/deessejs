@@ -8,9 +8,9 @@ import {
   InvalidTemplateSourceError,
   TemplateSourceFetchError,
 } from "@workspace/core/templates"
-import { authGuard } from "../../middleware/auth-middleware.js"
-import { base } from "../../base.js"
-import { API_BASE_PATH } from "../../../constants/base-path.js"
+import { authGuard } from "@/orpc/middleware/auth-middleware.js"
+import { base } from "@/orpc/base.js"
+import { API_BASE_PATH } from "@/constants/base-path.js"
 import { serverEnv } from "@workspace/env/server"
 import { getAvatarStorage } from "@workspace/core/avatars/storage"
 import { githubTemplateRepositoryProvider } from "@workspace/core/integrations/github"

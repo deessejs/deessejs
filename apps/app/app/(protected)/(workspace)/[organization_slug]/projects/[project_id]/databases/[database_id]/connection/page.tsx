@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation"
 import { ORPCError } from "@orpc/client"
-import { ManagedDatabaseDetailClient } from "../client"
+import { ManagedDatabaseDetailClient } from "@/app/(protected)/(workspace)/[organization_slug]/projects/[project_id]/databases/[database_id]/client"
 import { orpc } from "@/lib/orpc"
 import { workspaceProjectDatabasesPath } from "@/lib/workspace-paths"
 

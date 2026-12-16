@@ -3,9 +3,9 @@
 import { useState } from "react"
 import { toast } from "sonner"
 import { Button } from "@workspace/ui/components/button"
-import { GoogleIcon } from "./icons/google-icon"
-import { GitHubIcon } from "./icons/github-icon"
-import type { AuthResult } from "./auth-result"
+import { GoogleIcon } from "@/components/auth/icons/google-icon"
+import { GitHubIcon } from "@/components/auth/icons/github-icon"
+import type { AuthResult } from "@/components/auth/auth-result"
 
 export function OAuthButtons({
   onSignIn,

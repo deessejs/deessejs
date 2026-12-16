@@ -13,9 +13,9 @@ import { LANDING_PAGES_SNIPPETS } from "@/components/product/use-case/landing-pa
 import { UseCaseBuiltTemplates, UseCaseProcess } from "@/components/product/use-case/use-case-sections"
 import { FinalCta } from "@/components/pages/use-cases/final-cta"
 
-import { GROUP_1, GROUP_2 } from "./landing-pages-tabs"
+import { GROUP_1, GROUP_2 } from "@/app/(product)/use-cases/landing-pages/landing-pages-tabs"
 
-import { BUILT_TEMPLATES, RELATED, STACK, STEPS } from "./landing-pages-content"
+import { BUILT_TEMPLATES, RELATED, STACK, STEPS } from "@/app/(product)/use-cases/landing-pages/landing-pages-content"
 export const metadata: Metadata = {
   title: "Landing pages | DeesseJS",
   description:

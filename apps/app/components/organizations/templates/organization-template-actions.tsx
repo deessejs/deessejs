@@ -4,7 +4,7 @@ import {
   DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@workspace/ui/components/dropdown-menu"
 import { ArchiveXIcon, CircleCheckIcon, EllipsisIcon, HistoryIcon, Trash2Icon, Undo2Icon } from "lucide-react"
-import type { OrganizationTemplate } from "./template-table-model"
+import type { OrganizationTemplate } from "@/components/organizations/templates/template-table-model"
 import { isManagedDraftDeletionCandidate } from "@/components/templates/template-deletion-policy"
 
 export function TemplateActions({

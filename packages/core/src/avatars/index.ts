@@ -6,8 +6,8 @@ import {
   getUserAvatar,
   removeOrganizationAvatar,
   removeUserAvatar,
-} from "./lifecycle.js"
-import { resolveAvatarImageAccess } from "./image-access.js"
+} from "@/avatars/lifecycle.js"
+import { resolveAvatarImageAccess } from "@/avatars/image-access.js"
 
 export {
   AVATAR_INPUT_TYPES,
@@ -16,7 +16,7 @@ export {
   AVATAR_MAX_PIXELS,
   InvalidAvatarError,
   normalizeAvatar,
-} from "./image.js"
+} from "@/avatars/image.js"
 export {
   cleanupAvatars,
   completeAvatarUpload,
@@ -25,14 +25,14 @@ export {
   getUserAvatar,
   removeOrganizationAvatar,
   removeUserAvatar,
-} from "./lifecycle.js"
+} from "@/avatars/lifecycle.js"
 export {
   resolveAvatarStorage,
   type AvatarStoragePort,
   type AvatarStorageProvider,
-} from "./storage-port.js"
-export { getAvatarStorage } from "./storage.js"
-export { resolveAvatarImageAccess } from "./image-access.js"
+} from "@/avatars/storage-port.js"
+export { getAvatarStorage } from "@/avatars/storage.js"
+export { resolveAvatarImageAccess } from "@/avatars/image-access.js"
 
 export const avatarCapabilities = Object.freeze({
   cleanupAvatars,

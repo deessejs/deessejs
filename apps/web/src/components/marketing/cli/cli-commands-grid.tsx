@@ -1,4 +1,4 @@
-import { CLI_COMMANDS_GRID } from "./cli-commands-grid-data"
+import { CLI_COMMANDS_GRID } from "@/components/marketing/cli/cli-commands-grid-data"
 
 /**
  * The unified CLI "commands + flags" grid on /cli. A single

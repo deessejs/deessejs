@@ -1,4 +1,4 @@
-import { rewriteImports } from "./rewrite-imports.js"
+import { rewriteImports } from "@/shadcn-registry/rewrite-imports.js"
 
 type Args = {
   name: string

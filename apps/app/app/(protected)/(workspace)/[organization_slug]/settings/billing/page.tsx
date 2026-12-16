@@ -1,5 +1,5 @@
 import { readWorkspaceOrganization } from "@/lib/workspace-organization"
-import { OrganizationBillingClient } from "./client"
+import { OrganizationBillingClient } from "@/app/(protected)/(workspace)/[organization_slug]/settings/billing/client"
 
 export default async function Page({
   params,

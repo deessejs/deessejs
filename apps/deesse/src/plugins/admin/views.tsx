@@ -1,6 +1,6 @@
-import Link from "next/link"
+import Link from "next/link.js"
 import type { ReactNode } from "react"
-import type { AdminPluginOutput } from "./index.js"
+import type { AdminPluginOutput } from "@/plugins/admin/index.js"
 
 export function AdminDashboard({
   name,

@@ -1,7 +1,7 @@
 "use client"
 
 import { installAuthOriginRewrite } from "@workspace/api/client/web"
-import { getAuthBaseUrl } from "./auth-base-url"
+import { getAuthBaseUrl } from "@/lib/auth-base-url"
 
 /**
  * Installs the Better Auth origin rewrite that `packages/api` owns. The

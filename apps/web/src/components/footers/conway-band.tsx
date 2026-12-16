@@ -2,7 +2,7 @@
 
 import { usePathname } from "next/navigation"
 import { cn } from "@workspace/ui/lib/utils"
-import { ConwayGrid } from "./conway-grid"
+import { ConwayGrid } from "@/components/footers/conway-grid"
 
 // ----------------------------------------------------------------------
 // ConwayBand: the only component the footer imports. Renders the

@@ -1,5 +1,5 @@
-import type { InstallStrategy } from "./install-strategy.js"
-import type { InstallCommand, PackageManager } from "./manager.js"
+import type { InstallStrategy } from "@/pm/install-strategy.js"
+import type { InstallCommand, PackageManager } from "@/pm/manager.js"
 
 export const pnpm: PackageManager = {
   id: "pnpm",

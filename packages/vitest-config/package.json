@@ -17,6 +17,9 @@
     "lint": "pnpm --dir ../../ exec oxlint --config .oxlintrc.json packages/vitest-config",
     "build": "tsc"
   },
+  "peerDependencies": {
+    "vitest": "catalog:"
+  },
   "devDependencies": {
     "@vitest/coverage-v8": "catalog:",
     "vitest": "catalog:"

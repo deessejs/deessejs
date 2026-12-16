@@ -2,7 +2,7 @@ import {
   createOfficialBlock,
   createOrganizationBlock,
   submitOrganizationBlockRevisionFromSource,
-} from "./use-cases.js"
+} from "@/blocks/use-cases.js"
 import {
   approveBlockPublication,
   listOfficialBlockPublications,
@@ -11,13 +11,13 @@ import {
   listPublishedBlocksForCaller,
   rejectBlockPublication,
   resolvePublishedBlockForCaller,
-} from "./persistence.js"
+} from "@/blocks/persistence.js"
 
 export {
   createOfficialBlock,
   createOrganizationBlock,
   submitOrganizationBlockRevisionFromSource,
-} from "./use-cases.js"
+} from "@/blocks/use-cases.js"
 export {
   approveBlockPublication,
   createOrganizationBlockDraft,
@@ -29,7 +29,7 @@ export {
   resolvePublishedBlockForCaller,
   rejectBlockPublication,
   submitOrganizationBlockRevision,
-} from "./persistence.js"
+} from "@/blocks/persistence.js"
 
 export const blockCapabilities = Object.freeze({
   approveBlockPublication,

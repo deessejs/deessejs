@@ -9,7 +9,7 @@ import {
   uniqueIndex,
 } from "drizzle-orm/pg-core"
 
-import { organization, user } from "./auth.js"
+import { organization, user } from "@/schema/auth.js"
 
 /** A user's encrypted GitHub App OAuth credentials, separate from login accounts. */
 export const githubUserConnection = pgTable(

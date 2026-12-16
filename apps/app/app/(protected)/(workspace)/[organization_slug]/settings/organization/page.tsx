@@ -8,7 +8,7 @@ import {
 
 import { readWorkspaceOrganization } from "@/lib/workspace-organization"
 import { orpc } from "@/lib/orpc"
-import { GitHubAppIntegrationClient, OrganizationProfileClient } from "./client"
+import { GitHubAppIntegrationClient, OrganizationProfileClient } from "@/app/(protected)/(workspace)/[organization_slug]/settings/organization/client"
 
 /**
  * The organization's general page.

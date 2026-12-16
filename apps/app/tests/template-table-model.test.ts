@@ -4,7 +4,7 @@ import {
   getTemplateStatuses,
   type TemplateFilters,
   type TemplateTableRecord,
-} from "../components/organizations/templates/template-table-model"
+} from "@/components/organizations/templates/template-table-model"
 
 function template(
   overrides: Partial<TemplateTableRecord> = {}

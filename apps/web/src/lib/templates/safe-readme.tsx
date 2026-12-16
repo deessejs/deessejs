@@ -7,7 +7,7 @@ import rehypePrettyCode, {
 import rehypeSanitize, { defaultSchema } from "rehype-sanitize"
 import remarkGfm from "remark-gfm"
 
-import { CopyButton } from "../../components/templates/copy-button"
+import { CopyButton } from "@/components/templates/copy-button"
 
 /**
  * Sanitize and render a README fetched from GitHub.

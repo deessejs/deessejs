@@ -1,5 +1,5 @@
 import { createApiCache } from "@workspace/core/cache"
-import { logger } from "./constants/logger.js"
+import { logger } from "@/constants/logger.js"
 
 export type { RateLimitCheck } from "@workspace/core/cache"
 

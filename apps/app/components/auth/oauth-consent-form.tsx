@@ -5,8 +5,8 @@ import { useForm } from "@tanstack/react-form"
 import { toast } from "sonner"
 import { Button } from "@workspace/ui/components/button"
 import type { useOAuthConsentRequest } from "@/hooks/use-oauth-consent-request"
-import type { AuthResult } from "./auth-result"
-import { CONSENT_SCOPE_DESCRIPTIONS, safeHttpsUrl } from "./oauth-consent-copy"
+import type { AuthResult } from "@/components/auth/auth-result"
+import { CONSENT_SCOPE_DESCRIPTIONS, safeHttpsUrl } from "@/components/auth/oauth-consent-copy"
 
 /** The state of the consent request, as the container reads it. */
 export type ConsentRequestView = ReturnType<typeof useOAuthConsentRequest>

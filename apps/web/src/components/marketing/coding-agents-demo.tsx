@@ -3,9 +3,9 @@
 import { useState } from "react"
 import { useReducedMotion } from "motion/react"
 import { useCyclingDemo } from "@/hooks/marketing/use-cycling-demo"
-import { CodingAgentChat } from "./coding-agent-chat"
-import { CodingAgentScenarioList } from "./coding-agent-scenario-list"
-import { CYCLE_MS, SCENARIOS } from "./coding-agents-demo-data"
+import { CodingAgentChat } from "@/components/marketing/coding-agent-chat"
+import { CodingAgentScenarioList } from "@/components/marketing/coding-agent-scenario-list"
+import { CYCLE_MS, SCENARIOS } from "@/components/marketing/coding-agents-demo-data"
 
 export function CodingAgentsDemo() {
   const reduceMotion = useReducedMotion()

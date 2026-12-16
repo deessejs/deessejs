@@ -1,6 +1,6 @@
 "use client"
 
-import type { CatalogueComponent } from "./catalogue"
+import type { CatalogueComponent } from "@/components/catalog/components/catalogue"
 
 type Props = {
   slug: CatalogueComponent["slug"]
@@ -22,8 +22,8 @@ export function ComponentPreview({ slug }: Props) {
   )
 }
 
-import { renderPreview } from "./preview-renderer"
+import { renderPreview } from "@/components/catalog/components/preview-renderer"
 
 // ── small interactive sub-components ───────────────────────────
 
-export { SearchPreview, OtpPreview, TagsPreview } from "./preview-interaction-demos"
+export { SearchPreview, OtpPreview, TagsPreview } from "@/components/catalog/components/preview-interaction-demos"

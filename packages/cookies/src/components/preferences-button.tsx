@@ -1,6 +1,6 @@
 "use client"
 
-import { useCookieConsentStore } from "../store/cookie-consent"
+import { useCookieConsentStore } from "@/store/cookie-consent"
 import { Button } from "@workspace/ui/components/button"
 
 export function CookiePreferencesButton() {

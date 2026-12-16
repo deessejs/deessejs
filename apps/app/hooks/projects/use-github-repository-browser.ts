@@ -8,7 +8,7 @@ import type { RepositorySelection } from "@/components/organizations/projects/gi
 import {
   githubRepositoriesQueryOptions,
   githubRepositoryConfigQueryOptions,
-} from "./github-repository-browser-queries"
+} from "@/hooks/projects/github-repository-browser-queries"
 
 export function useGitHubRepositoryBrowser(organizationSlug: string) {
   const router = useRouter()

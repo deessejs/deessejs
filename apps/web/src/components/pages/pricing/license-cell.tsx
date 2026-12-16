@@ -8,9 +8,9 @@ import { cn } from "@workspace/ui/lib/utils"
 
 import type { LicenseType } from "@/lib/pricing"
 
-import { Cell } from "./_shared/cell"
-import { LICENSE_KICKER } from "./license-kicker"
-import { PriceBlock } from "./price-block"
+import { Cell } from "@/components/pages/pricing/_shared/cell"
+import { LICENSE_KICKER } from "@/components/pages/pricing/license-kicker"
+import { PriceBlock } from "@/components/pages/pricing/price-block"
 
 /**
  * License card — kicker + name + tagline + price + bullets + CTA.

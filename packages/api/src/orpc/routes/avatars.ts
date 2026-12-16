@@ -8,9 +8,9 @@ import {
 } from "@workspace/contracts/v1"
 import { hasManagingRole } from "@workspace/core/auth/organization/roles"
 import { getAvatarStorage } from "@workspace/core/avatars/storage"
-import { API_BASE_PATH } from "../../constants/base-path.js"
-import { base } from "../base.js"
-import { authGuard } from "../middleware/auth-middleware.js"
+import { API_BASE_PATH } from "@/constants/base-path.js"
+import { base } from "@/orpc/base.js"
+import { authGuard } from "@/orpc/middleware/auth-middleware.js"
 import { z } from "zod"
 
 const avatarImageUrl = (objectId: string) =>

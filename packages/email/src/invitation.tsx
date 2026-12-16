@@ -1,5 +1,5 @@
-import { sendAuthEmail, type SendEmailResult } from "./send-auth-email.js"
-import { OrganizationInvitation } from "./templates/organization-invitation.js"
+import { sendAuthEmail, type SendEmailResult } from "@/send-auth-email.js"
+import { OrganizationInvitation } from "@/templates/organization-invitation.js"
 
 export interface OrganizationInvitationEmail {
   /** Address of the invitee. */

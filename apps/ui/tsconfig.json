@@ -19,6 +19,9 @@
     "noUncheckedIndexedAccess": true,
     "skipLibCheck": true,
     "verbatimModuleSyntax": true,
+    "paths": {
+      "@/*": ["./src/*"]
+    },
     "types": ["react"]
   },
   "include": ["src/**/*"],

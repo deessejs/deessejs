@@ -43,7 +43,7 @@
   "types": "./dist/index.d.ts",
   "scripts": {
     "lint": "pnpm --dir ../../ exec oxlint --config .oxlintrc.json packages/api --deny-warnings",
-    "build": "tsc",
+    "build": "tsc && node ../../scripts/rewrite-source-alias-output.mjs packages/api",
     "test": "vitest",
     "test:run": "vitest run",
     "test:e2e:avatar": "vitest run --config vitest.e2e.config.ts",

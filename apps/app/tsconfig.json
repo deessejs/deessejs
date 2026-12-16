@@ -7,6 +7,23 @@
     "declarationMap": false,
     "paths": {
       "@/*": ["./*"],
+      "@/types": ["../../packages/cookies/src/types.ts"],
+      "@/store/cookie-consent": [
+        "../../packages/cookies/src/store/cookie-consent.ts"
+      ],
+      "@/components/preferences-button": [
+        "../../packages/cookies/src/components/preferences-button.tsx"
+      ],
+      "@/components/cookie-consent": [
+        "../../packages/cookies/src/components/cookie-consent.tsx"
+      ],
+      "@/content/cookie-policy": [
+        "../../packages/cookies/src/content/cookie-policy.tsx"
+      ],
+      "@/consent-gated-scripts": [
+        "../../packages/analytics/src/consent-gated-scripts.tsx"
+      ],
+      "@/sanitize": ["../../packages/analytics/src/sanitize.ts"],
       "@workspace/ui/*": ["../../packages/ui/src/*"]
     },
     "plugins": [

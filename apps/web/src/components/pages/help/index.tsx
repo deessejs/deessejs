@@ -21,12 +21,12 @@
  * No `JsonLd` (no FAQ schema today) and no `_shared/` sub-folder
  * (helpers are inlined because their shapes are unique to this page).
  */
-import { Community } from "./community"
-import { Email } from "./email"
-import { FinalCta } from "./final-cta"
-import { Hero } from "./hero"
-import { ResponseTimes } from "./response-times"
-import { SelfServe } from "./self-serve"
+import { Community } from "@/components/pages/help/community"
+import { Email } from "@/components/pages/help/email"
+import { FinalCta } from "@/components/pages/help/final-cta"
+import { Hero } from "@/components/pages/help/hero"
+import { ResponseTimes } from "@/components/pages/help/response-times"
+import { SelfServe } from "@/components/pages/help/self-serve"
 
 export const Help = {
   Hero,

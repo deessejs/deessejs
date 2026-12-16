@@ -1,7 +1,7 @@
 import { ORPCError } from "@orpc/server"
 import { z } from "zod"
 import { createGitHubTemplateSourceAdapter } from "@workspace/registry"
-import { adminProcedure } from "../../middleware/admin-middleware.js"
+import { adminProcedure } from "@/orpc/middleware/admin-middleware.js"
 
 export const listOfficial = adminProcedure.handler(async ({ context }) => {
   const rows = await context.core.blocks.listOfficialBlockPublications()

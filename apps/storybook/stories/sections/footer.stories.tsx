@@ -7,7 +7,7 @@ const meta = {
   component: AppFooter,
   tags: ["autodocs"],
   args: {
-    newsletter: <NewsletterSignup onSubscribe={demoSubscribe} />,
+    newsletter: <NewsletterSignup demo onSubscribe={demoSubscribe} />,
   },
 } satisfies Meta<typeof AppFooter>
 
@@ -16,7 +16,8 @@ type Story = StoryObj<typeof meta>
 
 export const Default: Story = {}
 
-// Storybook has no API. The fake resolves locally and never performs a request.
+// Storybook has no API. The demo mode of NewsletterSignup never calls this callback and
+// its status text says nothing was sent. The required prop is satisfied locally, without a request.
 async function demoSubscribe() {
   return { ok: true }
 }

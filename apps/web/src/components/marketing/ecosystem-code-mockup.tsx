@@ -5,7 +5,7 @@ import { File } from "lucide-react"
 
 import { Button } from "@workspace/ui/components/button"
 
-import type { EcosystemSlug } from "./ecosystem-snippets"
+import type { EcosystemSlug } from "@/components/marketing/ecosystem-snippets"
 
 type MockupFile = {
   tabName: string

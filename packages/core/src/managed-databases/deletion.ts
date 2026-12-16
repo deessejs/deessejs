@@ -8,8 +8,8 @@ import {
   updateManagedDatabaseOperation,
   updateManagedDatabaseResource,
   type ManagedDatabaseResource,
-} from "./persistence.js"
-import { deleteNeonProject, neonProjectExists } from "./neon.js"
+} from "@/managed-databases/persistence.js"
+import { deleteNeonProject, neonProjectExists } from "@/managed-databases/neon.js"
 
 export type ManagedDatabaseDeletionResult =
   | { kind: "pending" }

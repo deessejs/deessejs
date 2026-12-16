@@ -17,9 +17,9 @@ import {
   projectInquiryFormSchema,
   type ProjectInquiryFormInput,
   type ProjectInquiryFormOutput,
-} from "./project-inquiry-form-schema"
-import { ProjectTypeSelector } from "./project-inquiry-project-type-selector"
-import { ProjectInquirySubmitFooter } from "./project-inquiry-submit-footer"
+} from "@/components/pages/project-inquiry-form-schema"
+import { ProjectTypeSelector } from "@/components/pages/project-inquiry-project-type-selector"
+import { ProjectInquirySubmitFooter } from "@/components/pages/project-inquiry-submit-footer"
 
 export function ProjectInquiryForm({
   idPrefix,

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react"
 import { Input } from "@workspace/ui/components/input"
-import { PasswordInput } from "./password-input"
+import { PasswordInput } from "@/components/auth/password-input"
 
 type AuthField = {
 	name: string

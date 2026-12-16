@@ -1,5 +1,5 @@
 import { AuthContainer } from "@/components/auth"
-import { LoginFormContainer } from "../../client"
+import { LoginFormContainer } from "@/app/(unprotected)/(auth)/client"
 
 export default function Page() {
   return (

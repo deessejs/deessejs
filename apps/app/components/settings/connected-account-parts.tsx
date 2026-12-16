@@ -4,7 +4,7 @@ import { Button } from "@workspace/ui/components/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@workspace/ui/components/dialog"
 import { GoogleIcon } from "@/components/auth/icons/google-icon"
 import { GitHubIcon } from "@/components/auth/icons/github-icon"
-export { LinkedAccountsStatus } from "./linked-accounts-status"
+export { LinkedAccountsStatus } from "@/components/settings/linked-accounts-status"
 
 interface LinkedAccount {
   id: string

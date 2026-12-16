@@ -3,7 +3,7 @@ import { Badge } from "@workspace/ui/components/badge"
 import type { Release, ReleaseCategory } from "@/lib/blog/types"
 import { RELEASE_CATEGORY_LABELS } from "@/lib/blog/types"
 
-import { AuthorAvatarLink } from "./author-avatar"
+import { AuthorAvatarLink } from "@/components/blog/author-avatar"
 
 const CATEGORY_VARIANT: Record<
   ReleaseCategory,

@@ -33,7 +33,7 @@ export const metadata: Metadata = {
  * sub-domain feels (small, focused).
  */
 
-import { SHARED_VALUES, SUB_DOMAINS } from "./ecosystem-data"
+import { SHARED_VALUES, SUB_DOMAINS } from "@/app/(marketing)/ecosystem/ecosystem-data"
 
 export default function EcosystemPage() {
   return (

@@ -30,7 +30,7 @@ import { Section } from "@/components/marketing/section"
  * activate when the stack detail page ships.
  */
 
-import { TECHS } from "./integrations-data"
+import { TECHS } from "@/components/pages/homepage/integrations-data"
 
 export function Integrations() {
   return (

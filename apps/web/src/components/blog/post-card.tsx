@@ -9,8 +9,8 @@ import {
 } from "@workspace/ui/components/card"
 import type { Post } from "@/lib/blog/types"
 
-import { AuthorAvatarLink } from "./author-avatar"
-import { TagList } from "./tag-list"
+import { AuthorAvatarLink } from "@/components/blog/author-avatar"
+import { TagList } from "@/components/blog/tag-list"
 
 /**
  * Card for one blog post. The entire card surface is a single link

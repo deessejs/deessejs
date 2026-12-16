@@ -10,7 +10,7 @@ import {
   sortFn_basic,
   tableFeatures,
 } from "@tanstack/react-table"
-import type { AdminTemplate } from "./admin-template-types"
+import type { AdminTemplate } from "@/components/admin/templates/admin-template-types"
 
 const fetchedAtFormatter = new Intl.DateTimeFormat("en-US", {
   dateStyle: "medium",

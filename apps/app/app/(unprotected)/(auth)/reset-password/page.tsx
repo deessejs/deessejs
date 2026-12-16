@@ -1,5 +1,5 @@
 import { AuthContainer } from "@/components/auth"
-import { ResetPasswordFormContainer } from "../client"
+import { ResetPasswordFormContainer } from "@/app/(unprotected)/(auth)/client"
 
 export default async function Page({
   searchParams,

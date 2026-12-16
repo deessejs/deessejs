@@ -1,4 +1,4 @@
-import type { deesse } from "../index.js"
+import type { deesse } from "@/index.js"
 
 export type Session = typeof deesse.auth.$Infer.Session.session
 

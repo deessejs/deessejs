@@ -2,7 +2,7 @@ import { Briefcase, FileCheck, ShieldCheck } from "lucide-react"
 
 import type { ReactNode } from "react"
 
-import { Cell } from "./_shared/cell"
+import { Cell } from "@/components/pages/pricing/_shared/cell"
 
 const PILLARS = [
   {

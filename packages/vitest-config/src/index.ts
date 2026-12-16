@@ -10,6 +10,7 @@ export type VitestOverrides = {
   clearMocks?: boolean
   restoreMocks?: boolean
   environment?: "node" | "jsdom" | "happy-dom"
+  alias?: Record<string, string>
 }
 
 const DEFAULT_OVERRIDES = {
@@ -58,5 +59,8 @@ export const vitestConfig = (overrides: VitestOverrides = {}) => {
   } else if (merged.coverage && typeof merged.coverage === "object") {
     testConfig.coverage = { ...DEFAULT_COVERAGE, ...merged.coverage }
   }
-  return defineConfig({ test: testConfig })
+  return defineConfig({
+    ...(merged.alias ? { resolve: { alias: merged.alias } } : {}),
+    test: testConfig,
+  })
 }

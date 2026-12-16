@@ -8,7 +8,7 @@ import { cn } from "@workspace/ui/lib/utils"
 
 import { EcosystemCodeMockup } from "@/components/marketing/ecosystem-code-mockup"
 import { DotGrid } from "@/components/marketing/dot-grid"
-import { UseCaseTabList } from "./use-case-tab-list"
+import { UseCaseTabList } from "@/components/product/use-case/use-case-tab-list"
 
 /**
  * Tabbed view of four use-case pillars, used twice on every

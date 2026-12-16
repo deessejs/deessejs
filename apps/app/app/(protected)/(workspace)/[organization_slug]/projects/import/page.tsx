@@ -4,7 +4,7 @@ import { OrganizationProjectImportScreen } from "@/components/organizations/proj
 import { orpc } from "@/lib/orpc"
 import { workspaceOrganizationSettingsPath } from "@/lib/workspace-paths"
 import { readWorkspaceOrganization } from "@/lib/workspace-organization"
-import { GitHubRepositoryBrowserClient } from "./client"
+import { GitHubRepositoryBrowserClient } from "@/app/(protected)/(workspace)/[organization_slug]/projects/import/client"
 
 export default async function Page({
   params,

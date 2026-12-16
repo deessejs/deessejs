@@ -5,8 +5,8 @@ import {
   type RegistryCatalogueItem,
 } from "@workspace/content/registry"
 import type { Context, Hono } from "hono"
-import { API_BASE_PATH } from "../../constants/base-path.js"
-import type { ApiEnv } from "../env.js"
+import { API_BASE_PATH } from "@/constants/base-path.js"
+import type { ApiEnv } from "@/http/env.js"
 
 export const mountRegistryRoutes = (api: Hono<ApiEnv>): void => {
   api.get("/r/registry.json", (c) => serveRegistryIndex(c))

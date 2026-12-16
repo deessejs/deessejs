@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import Image from "next/image"
-import type { TemplatePublicationSubmission } from "./admin-template-publication-types"
+import type { TemplatePublicationSubmission } from "@/components/admin/templates/admin-template-publication-types"
 
 export function AdminTemplatePublicationDetails({
   submission,

@@ -1,5 +1,5 @@
 import { RootProvider } from "fumadocs-ui/provider/next"
-import "./global.css"
+import "@/app/global.css"
 import { Geist, Geist_Mono } from "next/font/google"
 import { AnalyticsConsent } from "@workspace/analytics"
 

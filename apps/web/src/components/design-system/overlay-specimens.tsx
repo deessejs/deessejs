@@ -53,7 +53,7 @@ import {
   TooltipTrigger,
 } from "@workspace/ui/components/tooltip"
 import { toast } from "sonner"
-import { SpecimenPanel } from "./common"
+import { SpecimenPanel } from "@/components/design-system/common"
 
 export function DialogSpecimen() {
   return (
