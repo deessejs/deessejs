@@ -5,10 +5,13 @@ import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
 import { Label } from "@workspace/ui/components/label"
 import { Skeleton } from "@workspace/ui/components/skeleton"
-import { organizationBillingState } from "@/lib/organization-billing-state"
-import { useOrganizationSubscriptions } from "@/hooks/organizations/use-organization-subscriptions"
+import type { organizationBillingState } from "@/lib/organization-billing-state"
+import type { useOrganizationSubscriptions } from "@/hooks/organizations/use-organization-subscriptions"
 
-const billingDateFormatter = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone: "UTC" })
+const billingDateFormatter = new Intl.DateTimeFormat("en-US", {
+  dateStyle: "medium",
+  timeZone: "UTC",
+})
 
 export function BillingDetails({
   state,

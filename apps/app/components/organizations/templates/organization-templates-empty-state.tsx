@@ -6,9 +6,16 @@ import { hasManagingRole } from "@workspace/core/auth/organization/roles"
 import { Button } from "@workspace/ui/components/button"
 import { PlusIcon } from "lucide-react"
 import { useOrganization } from "@/hooks/workspace/use-organization"
-import { CreateOrganizationTemplateDialog } from "./create-organization-template-dialog"
+import {
+  CreateOrganizationTemplateDialog,
+  type CreateOrganizationTemplateInput,
+} from "@/components/organizations/templates/create-organization-template-dialog"
 
-export function OrganizationTemplatesEmptyState() {
+export function OrganizationTemplatesEmptyState({
+  onCreate,
+}: {
+  onCreate: (input: CreateOrganizationTemplateInput) => Promise<void>
+}) {
   const { slug, role } = useOrganization()
   const router = useRouter()
   const canManage = hasManagingRole(role)
@@ -35,6 +42,7 @@ export function OrganizationTemplatesEmptyState() {
           open={open}
           onOpenChange={setOpen}
           organizationSlug={slug}
+          onCreate={onCreate}
           onCreated={() => router.refresh()}
         />
       ) : null}

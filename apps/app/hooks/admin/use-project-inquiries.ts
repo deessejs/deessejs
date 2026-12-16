@@ -22,23 +22,6 @@ export type InquiryProjectType =
   | "mcp_integration"
   | "other"
 
-export const INQUIRY_STATUSES: InquiryStatus[] = [
-  "new",
-  "in_review",
-  "qualified",
-  "closed",
-  "spam",
-]
-
-export const INQUIRY_PROJECT_TYPES: InquiryProjectType[] = [
-  "mobile_app",
-  "saas",
-  "api",
-  "package_sdk",
-  "mcp_integration",
-  "other",
-]
-
 export type ProjectInquiry = Awaited<
   ReturnType<typeof client.rpc.admin.projectInquiries.getById>
 >

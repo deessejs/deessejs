@@ -1,90 +1,114 @@
 import { createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { describe, expect, it } from "vitest"
 
-const { useQueryMock } = vi.hoisted(() => ({ useQueryMock: vi.fn() }))
+import { ManagedDatabaseViewer } from "@/components/organizations/projects/managed-database/managed-database-viewer-panel"
+import type { ManagedDatabaseViewerState } from "@/hooks/projects/use-managed-database-viewer"
 
-vi.mock("@tanstack/react-query", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@tanstack/react-query")>()
-  return { ...actual, useQuery: useQueryMock }
-})
+type QueryState = { data?: unknown; isLoading: boolean; isError: boolean }
 
-import { ManagedDatabaseViewer } from "@/components/organizations/projects/managed-database-viewer"
+function viewWith({
+  schemas,
+  tables,
+  rows,
+}: {
+  schemas: QueryState
+  tables: QueryState
+  rows: QueryState
+}): ManagedDatabaseViewerState {
+  const schemaData = schemas.data as
+    | { schemas: { schemaName: string }[] }
+    | undefined
+  const tableData = tables.data as
+    | { tables: { tableName: string; tableType: string }[] }
+    | undefined
+  const schemaNames =
+    schemaData?.schemas.map(({ schemaName }) => schemaName) ?? []
+  const tableItems = tableData?.tables ?? []
+  return {
+    schemas,
+    tables,
+    rows,
+    schema: schemaNames[0] ?? "",
+    table: tableItems[0]?.tableName ?? "",
+    schemaNames,
+    visibleSchemas: schemaNames,
+    visibleTables: tableItems,
+    search: "",
+    setSearch: () => undefined,
+    page: 0,
+    setPage: () => undefined,
+    chooseSchema: () => undefined,
+    chooseTable: () => undefined,
+  } as unknown as ManagedDatabaseViewerState
+}
 
-function renderViewer() {
+function renderViewer(queries: {
+  schemas: QueryState
+  tables: QueryState
+  rows: QueryState
+}) {
   return renderToStaticMarkup(
-    createElement(ManagedDatabaseViewer, {
-      projectId: "00000000-0000-4000-8000-000000000001",
-      databaseId: "00000000-0000-4000-8000-000000000002",
-      ready: true,
-    })
+    createElement(ManagedDatabaseViewer, { view: viewWith(queries) })
   )
 }
 
-const schemasReady = {
+const loading: QueryState = { data: undefined, isLoading: true, isError: false }
+const failed: QueryState = { data: undefined, isLoading: false, isError: true }
+const idle: QueryState = { data: undefined, isLoading: false, isError: false }
+const schemasReady: QueryState = {
   data: { schemas: [{ schemaName: "public" }] },
   isLoading: false,
   isError: false,
 }
-const tablesReady = {
+const tablesReady: QueryState = {
   data: { tables: [{ tableName: "sample", tableType: "BASE TABLE" }] },
   isLoading: false,
   isError: false,
 }
 
 describe("ManagedDatabaseViewer states", () => {
-  beforeEach(() => useQueryMock.mockReset())
-
   it("announces schema loading and metadata failures", () => {
-    useQueryMock
-      .mockReturnValueOnce({ data: undefined, isLoading: true, isError: false })
-      .mockReturnValueOnce({ data: undefined, isLoading: true, isError: false })
-      .mockReturnValueOnce({ data: undefined, isLoading: true, isError: false })
-    expect(renderViewer()).toContain("Loading schemas…")
-
-    useQueryMock
-      .mockReturnValueOnce({ data: undefined, isLoading: false, isError: true })
-      .mockReturnValueOnce({
-        data: undefined,
-        isLoading: false,
-        isError: false,
-      })
-      .mockReturnValueOnce({
-        data: undefined,
-        isLoading: false,
-        isError: false,
-      })
-    expect(renderViewer()).toContain("Schemas could not be loaded.")
+    expect(
+      renderViewer({ schemas: loading, tables: loading, rows: loading })
+    ).toContain("Loading schemas…")
+    expect(
+      renderViewer({ schemas: failed, tables: idle, rows: idle })
+    ).toContain("Schemas could not be loaded.")
   })
 
   it("renders row errors, empty tables, and synthetic rows with column types", () => {
-    useQueryMock
-      .mockReturnValueOnce(schemasReady)
-      .mockReturnValueOnce(tablesReady)
-      .mockReturnValueOnce({ data: undefined, isLoading: false, isError: true })
-    expect(renderViewer()).toContain("Rows could not be loaded")
-
-    useQueryMock
-      .mockReturnValueOnce(schemasReady)
-      .mockReturnValueOnce(tablesReady)
-      .mockReturnValueOnce({
-        data: {
-          columns: [{ name: "label", type: "text" }],
-          rows: [],
-          page: 0,
-          pageSize: 50,
-          hasMore: false,
-          stableOrdering: true,
-        },
-        isLoading: false,
-        isError: false,
+    expect(
+      renderViewer({
+        schemas: schemasReady,
+        tables: tablesReady,
+        rows: failed,
       })
-    expect(renderViewer()).toContain("This table is empty")
+    ).toContain("Rows could not be loaded")
 
-    useQueryMock
-      .mockReturnValueOnce(schemasReady)
-      .mockReturnValueOnce(tablesReady)
-      .mockReturnValueOnce({
+    expect(
+      renderViewer({
+        schemas: schemasReady,
+        tables: tablesReady,
+        rows: {
+          data: {
+            columns: [{ name: "label", type: "text" }],
+            rows: [],
+            page: 0,
+            pageSize: 50,
+            hasMore: false,
+            stableOrdering: true,
+          },
+          isLoading: false,
+          isError: false,
+        },
+      })
+    ).toContain("This table is empty")
+
+    const markup = renderViewer({
+      schemas: schemasReady,
+      tables: tablesReady,
+      rows: {
         data: {
           columns: [{ name: "label", type: "text" }],
           rows: [{ label: "synthetic-row" }],
@@ -95,8 +119,8 @@ describe("ManagedDatabaseViewer states", () => {
         },
         isLoading: false,
         isError: false,
-      })
-    const markup = renderViewer()
+      },
+    })
     expect(markup).toContain("synthetic-row")
     expect(markup).toContain("Page order is not stable")
     expect(markup).toContain("text")

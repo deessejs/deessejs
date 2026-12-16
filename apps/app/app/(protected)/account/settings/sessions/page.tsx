@@ -1,17 +1,13 @@
-import { SessionsTable, SettingsCard, SettingsPage } from "@/components/settings"
+import { SettingsShell } from "@/components/settings"
+import { SessionsClient } from "./client"
 
 export default function SessionsPage() {
   return (
-    <SettingsPage
+    <SettingsShell
       title="Sessions"
       description="Manage your active sessions and signed-in devices."
     >
-      <SettingsCard
-        title="Active sessions"
-        description="These devices are currently signed in to your account."
-      >
-        <SessionsTable />
-      </SettingsCard>
-    </SettingsPage>
+      <SessionsClient />
+    </SettingsShell>
   )
 }

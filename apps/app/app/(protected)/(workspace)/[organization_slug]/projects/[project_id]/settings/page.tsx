@@ -1,6 +1,8 @@
-import { ProjectGeneralSettings } from "@/components/organizations/projects/project-general-settings"
 import { readWorkspaceProject } from "@/lib/workspace-project"
-import { ProjectHostingSection } from "./client"
+import {
+  ProjectGeneralSettingsClient,
+  ProjectHostingSection,
+} from "./client"
 
 export default async function Page({
   params,
@@ -12,7 +14,7 @@ export default async function Page({
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
-      <ProjectGeneralSettings
+      <ProjectGeneralSettingsClient
         repositoryFullName={project.repositoryFullName}
         configurationPath={project.configurationPath}
       />

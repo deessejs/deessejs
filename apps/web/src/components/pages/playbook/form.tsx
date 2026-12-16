@@ -16,8 +16,12 @@ import {
 } from "@workspace/ui/components/field"
 import { Input } from "@workspace/ui/components/input"
 import Link from "next/link"
-import { orpc } from "@/lib/orpc"
 import { handlePlaybookSignupError } from "./form-actions"
+
+/** The outcome of a signup, as the container reports it. */
+export type PlaybookSignupResult =
+  | { ok: true; accepted: boolean }
+  | { ok: false; code: string | null }
 
 /**
  * /playbook signup form.
@@ -58,7 +62,14 @@ const playbookSchema = z.object({
 
 type PlaybookInput = z.infer<typeof playbookSchema>
 
-export function Form() {
+export function Form({
+  onSignup,
+}: {
+  onSignup: (input: {
+    email: string
+    consentMarketing: boolean
+  }) => Promise<PlaybookSignupResult>
+}) {
   // The form is rendered once on the page today. The ids stay
   // derived from `useId` rather than hardcoded: the form was
   // mounted twice until the closing FinalCta was removed, and two
@@ -89,18 +100,18 @@ export function Form() {
   const formClassName = "flex w-full max-w-md flex-col gap-5"
 
   const onSubmit = async (data: PlaybookInput) => {
-    try {
-      const { ok } = await orpc.playbook.signup({
-        email: data.email,
-        consentMarketing: data.consentMarketing,
-      })
-      if (ok) {
-        toast.success(
-          "The email service accepted your playbook request. Check your inbox soon."
-        )
-      }
-    } catch (err) {
-      handlePlaybookSignupError(err)
+    const result = await onSignup({
+      email: data.email,
+      consentMarketing: data.consentMarketing,
+    })
+    if (!result.ok) {
+      handlePlaybookSignupError(result.code)
+      return
+    }
+    if (result.accepted) {
+      toast.success(
+        "The email service accepted your playbook request. Check your inbox soon."
+      )
     }
   }
 
@@ -178,4 +189,3 @@ export function Form() {
     </form>
   )
 }
-
