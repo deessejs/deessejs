@@ -376,7 +376,7 @@ describe("managed Vercel environment variable permissions", () => {
       {
         id: "env_preview",
         key: "API_TOKEN",
-        target: "preview",
+        target: "production",
         type: "secret",
         updatedAt: 1,
         branch: null,
