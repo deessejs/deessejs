@@ -38,8 +38,7 @@ const coreCapabilities = Object.freeze({
   }),
 })
 
-export const createCoreClient = () =>
-  Object.freeze({ ...coreCapabilities })
+export const createCoreClient = () => Object.freeze({ ...coreCapabilities })
 
 export type CoreClient = ReturnType<typeof createCoreClient>
 

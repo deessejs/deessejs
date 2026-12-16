@@ -1,9 +1,9 @@
 import { readWorkspaceProject } from "@/lib/workspace-project"
 import {
   ProjectGeneralSettingsClient,
-  ProjectEnvironmentVariablesSection,
   ProjectHostingSection,
 } from "@/app/(protected)/(workspace)/[organization_slug]/projects/[project_id]/settings/client"
+import { ProjectEnvironmentVariablesSection } from "@/app/(protected)/(workspace)/[organization_slug]/projects/[project_id]/settings/environment-variables/client"
 
 export default async function Page({
   params,
@@ -25,7 +25,7 @@ export default async function Page({
         eligible={project.status === "valid"}
       />
       <ProjectEnvironmentVariablesSection
-        vercelProjectId={project.hosting?.state === "ready" ? project.hosting.vercelProjectId : null}
+        ready={project.hosting?.state === "ready"}
       />
     </div>
   )

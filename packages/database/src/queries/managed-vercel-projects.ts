@@ -12,10 +12,16 @@ export async function createManagedVercelProjectIntent(input: {
   createRequestedAt: Date
 }): Promise<typeof managedVercelProject.$inferSelect> {
   await db.insert(managedVercelProject).values(input).onConflictDoNothing()
-  const [row] = await db.select().from(managedVercelProject).where(and(
-    eq(managedVercelProject.organizationId, input.organizationId),
-    eq(managedVercelProject.projectId, input.projectId)
-  )).limit(1)
+  const [row] = await db
+    .select()
+    .from(managedVercelProject)
+    .where(
+      and(
+        eq(managedVercelProject.organizationId, input.organizationId),
+        eq(managedVercelProject.projectId, input.projectId)
+      )
+    )
+    .limit(1)
   if (!row) throw new Error("Hosting intent could not be persisted")
   return row
 }
@@ -23,15 +29,25 @@ export async function createManagedVercelProjectIntent(input: {
 export async function findManagedVercelProjectForProject(input: {
   organizationId: string
   projectId: string
-}): Promise<{ state: string; vercelTeamId: string; vercelProjectId: string | null } | null> {
-  const [row] = await db.select({
-    state: managedVercelProject.state,
-    vercelTeamId: managedVercelProject.vercelTeamId,
-    vercelProjectId: managedVercelProject.vercelProjectId,
-  }).from(managedVercelProject).where(and(
-    eq(managedVercelProject.organizationId, input.organizationId),
-    eq(managedVercelProject.projectId, input.projectId)
-  )).limit(1)
+}): Promise<{
+  state: string
+  vercelTeamId: string
+  vercelProjectId: string | null
+} | null> {
+  const [row] = await db
+    .select({
+      state: managedVercelProject.state,
+      vercelTeamId: managedVercelProject.vercelTeamId,
+      vercelProjectId: managedVercelProject.vercelProjectId,
+    })
+    .from(managedVercelProject)
+    .where(
+      and(
+        eq(managedVercelProject.organizationId, input.organizationId),
+        eq(managedVercelProject.projectId, input.projectId)
+      )
+    )
+    .limit(1)
   return row ?? null
 }
 
@@ -41,14 +57,20 @@ export async function recordManagedVercelProject(input: {
   projectId: string
   updatedAt: Date
 }): Promise<void> {
-  const [row] = await db.update(managedVercelProject).set({
-    vercelProjectId: input.projectId,
-    state: "ready",
-    updatedAt: input.updatedAt,
-  }).where(and(
-    eq(managedVercelProject.id, input.id),
-    eq(managedVercelProject.vercelTeamId, input.teamId)
-  )).returning({ id: managedVercelProject.id })
+  const [row] = await db
+    .update(managedVercelProject)
+    .set({
+      vercelProjectId: input.projectId,
+      state: "ready",
+      updatedAt: input.updatedAt,
+    })
+    .where(
+      and(
+        eq(managedVercelProject.id, input.id),
+        eq(managedVercelProject.vercelTeamId, input.teamId)
+      )
+    )
+    .returning({ id: managedVercelProject.id })
   if (!row) throw new Error("Hosting mapping could not be persisted")
 }
 
@@ -57,8 +79,11 @@ export async function setManagedVercelProjectState(input: {
   state: "provisioning" | "needs_reconciliation"
   updatedAt: Date
 }): Promise<void> {
-  await db.update(managedVercelProject).set({
-    state: input.state,
-    updatedAt: input.updatedAt,
-  }).where(eq(managedVercelProject.id, input.id))
+  await db
+    .update(managedVercelProject)
+    .set({
+      state: input.state,
+      updatedAt: input.updatedAt,
+    })
+    .where(eq(managedVercelProject.id, input.id))
 }

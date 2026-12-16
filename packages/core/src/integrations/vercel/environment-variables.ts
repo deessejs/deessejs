@@ -11,12 +11,22 @@ export type VercelEnvironmentVariable = {
   updatedAt: number
   branch: string | null
   managedExternally: boolean
+  sharedWithOtherTargets: boolean
+  customEnvironment: boolean
   editable: boolean
 }
 
 export type VercelEnvironmentDiagnostic = {
   stage: "list" | "create" | "update" | "delete"
-  category: "unconfigured" | "network" | "timeout" | "http" | "invalid_response" | "scope_conflict" | "not_found"
+  category:
+    | "unconfigured"
+    | "network"
+    | "timeout"
+    | "http"
+    | "invalid_response"
+    | "scope_conflict"
+    | "invalid_input"
+    | "not_found"
   providerStatus?: number
 }
 
@@ -36,46 +46,74 @@ const providerEnvironmentSchema = z.object({
   customEnvironmentIds: z.array(z.string()).optional(),
   configurationId: z.string().nullable().optional(),
   contentHint: z.unknown().nullable().optional(),
+  system: z.boolean().optional(),
+  edgeConfigId: z.string().nullable().optional(),
+  edgeConfigTokenId: z.string().nullable().optional(),
   updatedAt: z.number().optional(),
 })
 
 type ProviderEnvironment = z.infer<typeof providerEnvironmentSchema>
 
 function parseEnvironments(raw: unknown): ProviderEnvironment[] {
-  const entries = Array.isArray(raw)
-    ? raw
-    : typeof raw === "object" && raw !== null && "envs" in raw
-      ? raw.envs
-      : undefined
-  const parsed = z.array(providerEnvironmentSchema).safeParse(entries)
+  const parsed = z.array(providerEnvironmentSchema).safeParse(raw)
   if (!parsed.success) {
-    throw new VercelEnvironmentError({ stage: "list", category: "invalid_response" })
+    throw new VercelEnvironmentError({
+      stage: "list",
+      category: "invalid_response",
+    })
   }
   return parsed.data
 }
 
-function toPublicVariable(row: ProviderEnvironment, scope: VercelEnvironmentScope): VercelEnvironmentVariable | null {
+function toPublicVariable(
+  row: ProviderEnvironment,
+  scope: VercelEnvironmentScope
+): VercelEnvironmentVariable | null {
   if (!row.target.includes(scope)) return null
   const scopeIsolated = isIsolated(row, scope)
+  const isProviderLinked = [
+    row.contentHint,
+    row.configurationId,
+    row.edgeConfigId,
+    row.edgeConfigTokenId,
+  ].some((value) => value != null)
   return {
     id: row.id,
     key: row.key,
     target: scope,
-    type: row.type === "system" ? "system" : row.type === "plain" || row.type === "encrypted" ? "config" : "secret",
+    type: publicType(row.type),
     updatedAt: row.updatedAt ?? 0,
     branch: row.gitBranch ?? null,
-    managedExternally: row.contentHint != null || row.configurationId != null || (row.customEnvironmentIds?.length ?? 0) > 0,
+    managedExternally: isProviderLinked,
+    sharedWithOtherTargets: row.target.some((target) => target !== scope),
+    customEnvironment: (row.customEnvironmentIds?.length ?? 0) > 0,
     editable: scopeIsolated,
   }
 }
 
-function isIsolated(row: ProviderEnvironment, scope: VercelEnvironmentScope): boolean {
-  return row.type !== "system" &&
-    row.target.length === 1 && row.target[0] === scope &&
-    (row.gitBranch == null) &&
-    (row.customEnvironmentIds?.length ?? 0) === 0 &&
+function publicType(
+  type: ProviderEnvironment["type"]
+): VercelEnvironmentVariable["type"] {
+  if (type === "system") return "system"
+  if (type === "plain" || type === "encrypted") return "config"
+  return "secret"
+}
+
+function isIsolated(
+  row: ProviderEnvironment,
+  scope: VercelEnvironmentScope
+): boolean {
+  const isProjectVariable = row.type !== "system" && row.system !== true
+  const targetIsIsolated = row.target.length === 1 && row.target[0] === scope
+  const hasNoProviderLink =
     row.configurationId == null &&
-    row.contentHint == null
+    row.contentHint == null &&
+    row.edgeConfigId == null &&
+    row.edgeConfigTokenId == null
+  const hasCustomEnvironment = (row.customEnvironmentIds?.length ?? 0) > 0
+  if (!isProjectVariable || !targetIsIsolated) return false
+  if (row.gitBranch != null || hasCustomEnvironment) return false
+  return hasNoProviderLink
 }
 
 /** Server-only adapter. Values are sent to Vercel and never returned or retained. */
@@ -90,7 +128,7 @@ export function createVercelEnvironmentVariablesAdapter(input: {
   async function request(
     path: string,
     stage: VercelEnvironmentDiagnostic["stage"],
-    init?: RequestInit,
+    init?: RequestInit
   ): Promise<unknown> {
     if (!input.token || !input.teamId) {
       throw new VercelEnvironmentError({ stage, category: "unconfigured" })
@@ -110,7 +148,10 @@ export function createVercelEnvironmentVariablesAdapter(input: {
     } catch (error) {
       throw new VercelEnvironmentError({
         stage,
-        category: error instanceof Error && error.name === "TimeoutError" ? "timeout" : "network",
+        category:
+          error instanceof Error && error.name === "TimeoutError"
+            ? "timeout"
+            : "network",
       })
     }
     if (!response.ok) {
@@ -138,7 +179,7 @@ export function createVercelEnvironmentVariablesAdapter(input: {
     allRows: ProviderEnvironment[],
     id: string,
     scope: VercelEnvironmentScope,
-    stage: "update" | "delete",
+    stage: "update" | "delete"
   ): ProviderEnvironment {
     const row = allRows.find((candidate) => candidate.id === id)
     if (!row) throw new VercelEnvironmentError({ stage, category: "not_found" })
@@ -153,7 +194,10 @@ export function createVercelEnvironmentVariablesAdapter(input: {
     async list(projectId: string, scope: VercelEnvironmentScope) {
       return (await rows(projectId))
         .map((row) => toPublicVariable(row, scope))
-        .filter((row): row is VercelEnvironmentVariable => row !== null && row.target === scope)
+        .filter(
+          (row): row is VercelEnvironmentVariable =>
+            row !== null && row.target === scope
+        )
     },
     async create(inputValue: {
       projectId: string
@@ -165,10 +209,19 @@ export function createVercelEnvironmentVariablesAdapter(input: {
       const allRows = await rows(inputValue.projectId)
       const sameKey = allRows.filter((row) => row.key === inputValue.key)
       if (sameKey.some((row) => row.target.includes(inputValue.scope))) {
-        throw new VercelEnvironmentError({ stage: "create", category: "scope_conflict" })
+        throw new VercelEnvironmentError({
+          stage: "create",
+          category: "scope_conflict",
+        })
       }
-      if (inputValue.key.toUpperCase().startsWith("NEXT_PUBLIC_") && inputValue.type === "secret") {
-        throw new VercelEnvironmentError({ stage: "create", category: "scope_conflict" })
+      if (
+        inputValue.key.toUpperCase().startsWith("NEXT_PUBLIC_") &&
+        inputValue.type === "secret"
+      ) {
+        throw new VercelEnvironmentError({
+          stage: "create",
+          category: "invalid_input",
+        })
       }
       await request(projectPath(inputValue.projectId), "create", {
         method: "POST",
@@ -176,7 +229,6 @@ export function createVercelEnvironmentVariablesAdapter(input: {
           key: inputValue.key,
           value: inputValue.value,
           type: inputValue.type === "secret" ? "sensitive" : "encrypted",
-          visibility: inputValue.type,
           target: [inputValue.scope],
         }),
       })
@@ -187,8 +239,23 @@ export function createVercelEnvironmentVariablesAdapter(input: {
       scope: VercelEnvironmentScope
       value: string
     }): Promise<void> {
-      const row = selectedRow(await rows(inputValue.projectId), inputValue.id, inputValue.scope, "update")
-      const type = row.type === "plain" || row.type === "encrypted" ? "config" : "secret"
+      const row = selectedRow(
+        await rows(inputValue.projectId),
+        inputValue.id,
+        inputValue.scope,
+        "update"
+      )
+      const type =
+        row.type === "plain" || row.type === "encrypted" ? "config" : "secret"
+      if (
+        row.key.toUpperCase().startsWith("NEXT_PUBLIC_") &&
+        type === "secret"
+      ) {
+        throw new VercelEnvironmentError({
+          stage: "update",
+          category: "invalid_input",
+        })
+      }
       await request(
         `/v9/projects/${encodeURIComponent(inputValue.projectId)}/env/${encodeURIComponent(row.id)}?teamId=${encodeURIComponent(input.teamId ?? "")}`,
         "update",
@@ -198,9 +265,8 @@ export function createVercelEnvironmentVariablesAdapter(input: {
             value: inputValue.value,
             target: [inputValue.scope],
             type: type === "secret" ? "sensitive" : "encrypted",
-            visibility: type,
           }),
-        },
+        }
       )
     },
     async remove(inputValue: {
@@ -208,11 +274,16 @@ export function createVercelEnvironmentVariablesAdapter(input: {
       id: string
       scope: VercelEnvironmentScope
     }): Promise<void> {
-      const row = selectedRow(await rows(inputValue.projectId), inputValue.id, inputValue.scope, "delete")
+      const row = selectedRow(
+        await rows(inputValue.projectId),
+        inputValue.id,
+        inputValue.scope,
+        "delete"
+      )
       await request(
         `/v9/projects/${encodeURIComponent(inputValue.projectId)}/env/${encodeURIComponent(row.id)}?teamId=${encodeURIComponent(input.teamId ?? "")}`,
         "delete",
-        { method: "DELETE" },
+        { method: "DELETE" }
       )
     },
   }
