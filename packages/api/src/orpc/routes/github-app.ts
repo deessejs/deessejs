@@ -12,6 +12,24 @@ import {
 } from "@workspace/core/integrations/github-app"
 import { base } from "@/orpc/base.js"
 import { authGuard } from "@/orpc/middleware/auth-middleware.js"
+import { logger } from "@/constants/logger.js"
+
+type ManagedVercelProvisioningResult = Awaited<
+  ReturnType<CoreClient["managedVercelProjects"]["provisionManagedVercelProject"]>
+>
+
+function logHostingFailure(requestId: string, hosting: ManagedVercelProvisioningResult) {
+  if (hosting.state === "ready" || !hosting.diagnostic) return
+  const providerStatus = "providerStatus" in hosting.diagnostic
+    ? hosting.diagnostic.providerStatus
+    : undefined
+  logger.error("managed_vercel_provisioning_failed", undefined, {
+    requestId,
+    stage: hosting.diagnostic.stage,
+    category: hosting.diagnostic.category,
+    ...(providerStatus !== undefined ? { providerStatus } : {}),
+  })
+}
 
 const deniedErrors = {
   ORGANIZATION_ACCESS_DENIED: {
@@ -618,6 +636,7 @@ const importProject = base
       organizationId: organization.id,
       projectId: result.projectId,
     })
+    logHostingFailure(context.requestId, hosting)
     return {
       ...result,
       hostingState: hosting.state,
@@ -693,6 +712,7 @@ const enableProjectHosting = base
         organizationId: organization.id,
         projectId: project.id,
       })
+    logHostingFailure(context.requestId, hosting)
     if (hosting.state === "ready") {
       return {
         hostingState: "ready" as const,

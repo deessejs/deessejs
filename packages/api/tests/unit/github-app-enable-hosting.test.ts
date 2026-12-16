@@ -6,8 +6,12 @@ const env = vi.hoisted(() => ({
   VERCEL_API_TOKEN: "vercel-test-token" as string | undefined,
   VERCEL_TEAM_ID: "team_operator" as string | undefined,
 }))
+const loggerError = vi.hoisted(() => vi.fn())
 
 vi.mock("@workspace/env/server", () => ({ serverEnv: env }))
+vi.mock("../../src/constants/logger.js", () => ({
+  logger: { error: loggerError, info: vi.fn(), warn: vi.fn() },
+}))
 
 const projectId = "00000000-0000-4000-8000-000000000001"
 const organizationId = "org-1"
@@ -78,6 +82,7 @@ function contextFor(options: {
 const input = { slug: "acme", projectId }
 
 beforeEach(() => {
+  loggerError.mockClear()
   env.VERCEL_API_TOKEN = "vercel-test-token"
   env.VERCEL_TEAM_ID = "team_operator"
 })
@@ -171,7 +176,14 @@ describe("GitHub project hosting enablement", () => {
   it("reports a retryable failure without leaking provider details", async () => {
     const { context } = contextFor({
       role: "owner",
-      provision: async () => ({ state: "error" as const }),
+      provision: async () => ({
+        state: "error" as const,
+        diagnostic: {
+          stage: "project_create" as const,
+          category: "http" as const,
+          providerStatus: 403,
+        },
+      }),
     })
 
     const error = await call(appRouter.githubApp.projects.enableHosting, input, {
@@ -179,7 +191,20 @@ describe("GitHub project hosting enablement", () => {
     }).catch((caught: unknown) => caught)
 
     expect(error).toMatchObject({ code: "HOSTING_UNAVAILABLE" })
+    expect(error).not.toHaveProperty("diagnostic")
+    expect(JSON.stringify(error)).not.toContain("project_create")
     expect(JSON.stringify(error)).not.toContain("vercel-test-token")
+    expect(loggerError).toHaveBeenCalledWith(
+      "managed_vercel_provisioning_failed",
+      undefined,
+      {
+        requestId: "enable-hosting-test",
+        stage: "project_create",
+        category: "http",
+        providerStatus: 403,
+      }
+    )
+    expect(JSON.stringify(loggerError.mock.calls)).not.toContain("private response detail")
   })
 })
 
