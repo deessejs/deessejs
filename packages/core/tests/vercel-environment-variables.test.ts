@@ -67,7 +67,7 @@ function response(body: unknown, status = 200) {
 
 describe("Vercel environment variable adapter", () => {
   it("lists metadata for one target without returning provider values", async () => {
-    const fetcher = vi.fn(async () => response(rows))
+    const fetcher = vi.fn(async () => response({ envs: rows }))
     const adapter = createVercelEnvironmentVariablesAdapter({
       token: "dummy",
       teamId,

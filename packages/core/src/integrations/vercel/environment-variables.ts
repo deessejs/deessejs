@@ -55,7 +55,13 @@ const providerEnvironmentSchema = z.object({
 type ProviderEnvironment = z.infer<typeof providerEnvironmentSchema>
 
 function parseEnvironments(raw: unknown): ProviderEnvironment[] {
-  const parsed = z.array(providerEnvironmentSchema).safeParse(raw)
+  let entries: unknown
+  if (Array.isArray(raw)) {
+    entries = raw
+  } else if (typeof raw === "object" && raw !== null && "envs" in raw) {
+    entries = raw.envs
+  }
+  const parsed = z.array(providerEnvironmentSchema).safeParse(entries)
   if (!parsed.success) {
     throw new VercelEnvironmentError({
       stage: "list",
