@@ -177,6 +177,75 @@ lookalikes and overgeneralized components. Before assembly, decide what is a
 shared primitive, a composed section, or local content. Describe limitations
 and unverified behavior honestly in the handoff.
 
+#### Keep the component levels distinct
+
+For a primitive inventory, create a separate actual Paper page for each
+primitive, such as Button, Badge, Checkbox, Input, and Label. Do not put these
+unrelated building blocks together as artboards on a single “public journey
+components” page. On each page, show the component's purpose and the variants
+or states that matter to its real use. Derive those from the linked component
+and source API; do not invent a `variant` prop for a component that has none.
+For example, the current Button API has `variant` and `size`, while Input has
+no variant API. Show states such as focus, disabled, checked, or invalid only
+where the component supports them and the state helps a design decision.
+
+Keep the design handoff clear about which source and linked Paper component
+were used, and which props or variants the specimen represents. Put file
+provenance and technical notes in that handoff, not in visual canvas labels.
+The checked DeesseJS sources include the shared building blocks in
+`packages/ui/src/components/` and component stories in `apps/storybook/stories/`.
+
+Use the taxonomy below to assemble full page examples from actual linked
+instances rather than drawing components that only look alike:
+
+| Level | Examples | Design guidance |
+| --- | --- | --- |
+| Primitive | Button, Badge, Checkbox, Input, Label | Give each an independent Paper page when primitive design is in scope. Show the real semantic purpose, supported props, and relevant states. A Label names a form control; a Badge presents compact metadata such as a category or status. They are not interchangeable. |
+| Reusable product component | Template Card, search or filter controls, copy or initialization command | Reuse a linked component when its actual API and behavior fit. Show real differences such as image present or absent, selected filters, and copy feedback. Do not imply that a control works when the source has no such behavior. |
+| Shared shell | Public SiteHeader and AppFooter, authenticated workspace navigation and AppHeader | Start from the shell assembled by the app. Preserve its responsive, account, and navigation variations unless the request is to redesign them. Keep public and dashboard shells separate. |
+| Page section | Catalogue heading, filter area, results grid, README content, detail sidebar | Compose linked primitives and product components into the section. A grid is usually a section layout, not automatically a reusable primitive. |
+
+Only add a Steps page when a real, reusable step component exists or the task
+explicitly proposes one. Otherwise, describe the sequence as a local page
+composition and mark the component as proposed in the handoff. Do not say that
+an arbitrary pattern ships in DeesseJS without checking its source and Storybook
+entry.
+
+**Do:** A catalogue section uses the existing search, filter, and card
+components, then lays out linked card instances in the section grid. **Do not:**
+redraw each card and filter as a similar-looking mockup and call the result a
+reusable component system.
+
+#### Apply the split to real page decisions
+
+For a detail page, make the main action answer the visitor's intent and lead to
+a real or explicitly proposed destination. A demo, source, deploy, or install
+action is useful only when that destination or behavior exists. Avoid two
+primary actions that lead to the same place. Keep the title, summary, available
+actions, useful metadata, media, and substantive README content in a hierarchy
+that matches what a visitor needs to decide. As one concrete reference, the
+[Vercel Next.js SaaS Starter detail page](https://vercel.com/templates/next.js/next-js-saas-starter)
+places template identity and summary with actions and metadata before the
+description, feature list, stack, and setup content. Inspect its current page
+as an example, not a layout specification to copy.
+
+When filtering is part of the task, consider a compact small-screen control
+that opens a focused panel or drawer. If changes require confirmation, make
+Apply clear and show useful result-count feedback. If changes apply
+immediately, show the updated results without a redundant Apply step. When
+filters are applied, show their actual selected values so visitors can review
+and remove them individually; offer a clear-all action when it helps. An active
+filter count alone does not reveal what is selected. If the journey opens a
+result and returns to the catalogue, preserve its applied filters and search
+context on return. Reset them only through an intentional clear, reset, or new
+context, and make that change clear. Distinguish the count of active filters
+from the count of matching results, and show each result total once in its
+context. Show facet counts or selection visuals only when they help the visitor
+choose and the data is real. Baymard's
+[filtering research](https://baymard.com/blog/ecommerce-filter-ui) discusses
+visible selections and compact mobile filter interfaces; use it to inspect the
+problem and alternatives, not as a universal rule for DeesseJS.
+
 ### 6. Finish the first pass, then walk it as a visitor
 
 The first reviewable pass should show the complete intended journey and enough
