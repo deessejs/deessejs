@@ -1,8 +1,1 @@
 export { AuthContainer } from "@/components/auth/container"
-export { LoginForm } from "@/components/auth/login-form"
-export { SignupForm } from "@/components/auth/signup-form"
-export { ForgotPasswordForm } from "@/components/auth/forgot-password-form"
-export { VerifyEmailPage } from "@/components/auth/verify-email-page"
-export { ResetPasswordForm } from "@/components/auth/reset-password-form"
-export { DeviceForm } from "@/components/auth/device-form"
-export { PasswordInput } from "@/components/auth/password-input"

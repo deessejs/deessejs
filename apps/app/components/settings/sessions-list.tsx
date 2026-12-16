@@ -1,7 +1,7 @@
 "use client"
 
 import { Button } from "@workspace/ui/components/button"
-import { useSessions } from "@/hooks/use-sessions"
+import type { useSessions } from "@/hooks/use-sessions"
 
 const sessionExpiryFormatter = new Intl.DateTimeFormat("en-US", {
   dateStyle: "medium",

@@ -8,8 +8,7 @@ import {
 
 import { readWorkspaceOrganization } from "@/lib/workspace-organization"
 import { orpc } from "@/lib/orpc"
-import { GitHubAppIntegration } from "@/components/settings/github-app-integration"
-import { OrganizationProfile } from "@/components/settings/organization-profile"
+import { GitHubAppIntegrationClient, OrganizationProfileClient } from "@/app/(protected)/(workspace)/[organization_slug]/settings/organization/client"
 
 /**
  * The organization's general page.
@@ -41,7 +40,9 @@ export default async function Page({
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-8">
       <header className="flex flex-col gap-2 border-b pb-6">
-        <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Organization settings</p>
+        <p className="text-xs font-medium tracking-wider text-muted-foreground uppercase">
+          Organization settings
+        </p>
         <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
           {organization.name}
         </h1>
@@ -59,11 +60,11 @@ export default async function Page({
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <OrganizationProfile organization={organization} />
+          <OrganizationProfileClient organization={organization} />
         </CardContent>
       </Card>
 
-      <GitHubAppIntegration
+      <GitHubAppIntegrationClient
         slug={organization_slug}
         status={githubAppStatus}
         result={query.githubApp}

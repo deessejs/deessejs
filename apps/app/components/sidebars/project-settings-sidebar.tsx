@@ -1,5 +1,6 @@
 "use client"
 
+import type { ReactNode } from "react"
 import { usePathname } from "next/navigation"
 import {
   Sidebar,
@@ -8,27 +9,25 @@ import {
   SidebarRail,
 } from "@workspace/ui/components/sidebar"
 
-import { NavUser } from "@/components/sidebars/nav-user"
 import {
   ProjectSidebarHeader,
   ProjectSidebarSettingsGroup,
   ProjectSidebarWorkspaceGroup,
 } from "@/components/sidebars/project-sidebar-layout"
-import { organizationProjectQueryOptions } from "@/lib/github-projects-query"
-import { useQuery } from "@tanstack/react-query"
 import { workspaceProjectSettingsPath } from "@/lib/workspace-paths"
 
 export function ProjectSettingsSidebar({
   organizationSlug,
   projectId,
+  projectName,
+  account,
 }: {
   organizationSlug: string
   projectId: string
+  projectName: string
+  account: ReactNode
 }) {
   const pathname = usePathname()
-  const project = useQuery(
-    organizationProjectQueryOptions(organizationSlug, projectId)
-  )
   const settingsHref = workspaceProjectSettingsPath(organizationSlug, projectId)
   const isGeneralActive =
     pathname === settingsHref || pathname.startsWith(`${settingsHref}/`)
@@ -40,7 +39,7 @@ export function ProjectSettingsSidebar({
         <ProjectSidebarWorkspaceGroup
           organizationSlug={organizationSlug}
           projectId={projectId}
-          projectName={project.data?.project.name ?? "Project"}
+          projectName={projectName}
         />
         <ProjectSidebarSettingsGroup
           href={settingsHref}
@@ -48,7 +47,7 @@ export function ProjectSettingsSidebar({
         />
       </SidebarContent>
       <SidebarFooter className="border-t bg-background">
-        <NavUser />
+        {account}
       </SidebarFooter>
       <SidebarRail />
     </Sidebar>

@@ -1,6 +1,5 @@
+import type { ReactNode } from "react"
 import Image from "next/image"
-
-import { Form } from "@/components/pages/playbook/form"
 
 /**
  * The H1's supporting line. It frames who the guide is for and the
@@ -84,7 +83,7 @@ const COVER = {
  * asset lives at `apps/web/public/playbook/cover.png` and is
  * served exactly as exported.
  */
-export function Hero() {
+export function Hero({ form }: { form: ReactNode }) {
   return (
     <section className="border-b border-border">
       <div className="grid grid-cols-1 lg:grid-cols-[3fr_2fr]">
@@ -115,7 +114,7 @@ export function Hero() {
               {LEAD}
             </p>
           </div>
-          <Form />
+          {form}
         </div>
         <div className="flex items-center justify-center p-6 lg:py-20 lg:pl-12">
           <div

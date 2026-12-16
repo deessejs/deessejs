@@ -1,7 +1,10 @@
-import { AuthContainer } from "@/components/auth"
-import { OAuthConsentForm } from "@/components/auth/oauth-consent-form"
+import { Suspense } from "react"
 
-export default function OAuthConsentPage() {
+import { AuthContainer } from "@/components/auth"
+import { OAuthConsentPending } from "@/components/auth/oauth-consent-form"
+import { OAuthConsentFormContainer } from "@/app/(unprotected)/(auth)/client"
+
+export default function Page() {
   return (
     <AuthContainer.Root>
       <AuthContainer.Header
@@ -9,7 +12,9 @@ export default function OAuthConsentPage() {
         description="Review what this app can access before you continue."
       />
       <AuthContainer.Content>
-        <OAuthConsentForm />
+        <Suspense fallback={<OAuthConsentPending />}>
+          <OAuthConsentFormContainer />
+        </Suspense>
       </AuthContainer.Content>
     </AuthContainer.Root>
   )

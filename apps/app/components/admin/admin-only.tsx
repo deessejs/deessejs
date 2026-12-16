@@ -2,9 +2,9 @@ import type { ReactNode } from "react"
 import { notFound } from "next/navigation"
 
 import { Badge } from "@workspace/ui/components/badge"
-import { getCurrentAdmin } from "@/lib/admin-auth"
 
 type AdminOnlyProps = {
+  isAdmin: boolean
   children: ReactNode
   unauthorized?: "hide" | "notFound"
   emphasize?: boolean
@@ -19,14 +19,13 @@ type AdminOnlyProps = {
  * fragments. Use `unauthorized="notFound"` to return a 404 for a page.
  * Set `emphasize` to append a discreet, accessible Admin badge.
  */
-export async function AdminOnly({
+export function AdminOnly({
+  isAdmin,
   children,
   unauthorized = "hide",
   emphasize = false,
 }: AdminOnlyProps) {
-  const admin = await getCurrentAdmin()
-
-  if (!admin) {
+  if (!isAdmin) {
     if (unauthorized === "notFound") notFound()
     return null
   }

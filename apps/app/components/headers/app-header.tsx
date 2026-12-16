@@ -2,32 +2,27 @@ import type { ReactNode } from "react"
 import Link from "next/link"
 
 import { APP_NAME, WEB_URL } from "@/lib/app-config"
-import { NavUser } from "@/components/sidebars/nav-user"
 
 /**
  * The header the authenticated surfaces share.
  *
- * The brand link goes to the marketing site, admins can switch between
- * the workspace and admin dashboards, and `NavUser` carries the account
- * menu. The
- * workspace, the account settings and the administration area each
- * mount it, so the chrome reads the same from one surface to the
- * next.
+ * The brand link goes to the marketing site. The header is the same on
+ * every authenticated surface, so the chrome reads the same from one
+ * surface to the next.
  *
- * Two slots make it fit the surfaces that need more or less. The
- * `leading` slot renders before the brand, which is where the
- * workspace puts the button that opens the rail. The `user` flag
- * decides whether the account menu is in the header: the workspace
- * shows it in the rail's footer instead, and a viewport with the same
- * menu twice is a redundancy the product does not need.
+ * Slots make it fit the surfaces that need more or less. The `leading`
+ * slot renders before the brand, which is where the workspace puts the
+ * button that opens the rail. The `account` slot carries the account
+ * menu. A surface whose rail already carries the menu leaves it out, so
+ * the viewport never shows the same menu twice.
  */
 export function AppHeader({
   leading,
-  user = true,
+  account,
   trailing,
 }: {
   leading?: ReactNode
-  user?: boolean
+  account?: ReactNode
   trailing?: ReactNode
 }) {
   return (
@@ -48,7 +43,7 @@ export function AppHeader({
       </div>
       <div className="flex min-w-0 items-center gap-2">
         {trailing}
-        {user && <NavUser presentation="header" />}
+        {account}
       </div>
     </header>
   )

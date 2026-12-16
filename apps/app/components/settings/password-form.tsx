@@ -1,13 +1,21 @@
 "use client"
 
-import { client } from "@/lib/client"
+import type { AuthResult } from "@/components/auth/auth-result"
+
 import { useState } from "react"
 import { toast } from "sonner"
 import { Button } from "@workspace/ui/components/button"
 import { PasswordInput } from "@/components/auth/password-input"
 import { useForm } from "@tanstack/react-form"
 
-export function PasswordForm() {
+export function PasswordForm({
+  onChangePassword,
+}: {
+  onChangePassword: (input: {
+    currentPassword: string
+    newPassword: string
+  }) => Promise<AuthResult>
+}) {
   const [saved, setSaved] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const form = useForm({
@@ -28,7 +36,7 @@ export function PasswordForm() {
       }
 
       setSubmitting(true)
-      const { error } = await client.auth.changePassword({
+      const { error } = await onChangePassword({
         currentPassword: value.currentPassword,
         newPassword: value.newPassword,
       })

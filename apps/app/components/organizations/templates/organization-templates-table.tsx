@@ -6,7 +6,7 @@ import { hasManagingRole } from "@workspace/core/auth/organization/roles"
 import { Button } from "@workspace/ui/components/button"
 import { XIcon } from "lucide-react"
 import { useOrganization } from "@/hooks/workspace/use-organization"
-import { useOrganizationTemplateCatalogActions } from "@/hooks/organizations/use-organization-template-catalog-actions"
+import type { OrganizationTemplateCatalogActions } from "@/hooks/organizations/use-organization-template-catalog-actions"
 import { ConfirmManagedDraftDeletionDialog } from "@/components/templates/confirm-managed-draft-deletion-dialog"
 import { OrganizationTemplateUnpublishDialog } from "@/components/organizations/templates/organization-template-unpublish-dialog"
 import { RequestTemplatePublicationDialog } from "@/components/organizations/templates/request-template-publication-dialog"
@@ -19,20 +19,18 @@ import {
 import { OrganizationTemplatesTableFilters } from "@/components/organizations/templates/organization-templates-table-filters"
 import { OrganizationTemplatesTableResults } from "@/components/organizations/templates/organization-templates-table-results"
 
-export type TemplateFilterChange = <K extends keyof TemplateFilters>(
-  key: K,
-  value: TemplateFilters[K]
-) => void
-
 export function OrganizationTemplatesTable({
   templates,
+  actions,
+  onSubmitPublication,
 }: {
   templates: OrganizationTemplate[]
+  actions: OrganizationTemplateCatalogActions
+  onSubmitPublication: (templateId: string) => Promise<void>
 }) {
   const { name, role } = useOrganization()
   const canManage = hasManagingRole(role)
   const router = useRouter()
-  const actions = useOrganizationTemplateCatalogActions()
   const [filters, setFilters] = useState<TemplateFilters>({
     query: "",
     category: "all",
@@ -115,8 +113,8 @@ export function OrganizationTemplatesTable({
         <RequestTemplatePublicationDialog
           open={actions.publicationOpen}
           onOpenChange={actions.setPublicationOpen}
-          organizationSlug={actions.slug}
           template={actions.selectedTemplate}
+          onSubmit={onSubmitPublication}
           onSubmitted={() => router.refresh()}
         />
       ) : null}

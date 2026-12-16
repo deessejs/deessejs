@@ -2,13 +2,21 @@ import { describe, expect, it, vi } from "vitest"
 import { AdminPage } from "deesse/plugins/admin/next"
 import { matchAdminPage } from "deesse/plugins/admin"
 import Page from "@/app/(protected)/admin/[[...adminPath]]/page"
+import { AdminLayout } from "@/components/admin/admin-layout"
+import { AccountNavUserClient } from "@/app/(protected)/client"
 import { adminPages } from "@/lib/admin-pages"
 import { getServerSession, isAdministrator } from "@/lib/admin-auth"
 
 vi.mock("deesse/plugins/admin/next", () => ({ AdminPage: vi.fn() }))
 vi.mock("@/components/admin/admin-layout", () => ({ AdminLayout: () => null }))
-vi.mock("next/headers", () => ({ headers: vi.fn() }))
+vi.mock("next/headers", () => ({
+  headers: vi.fn(),
+  cookies: vi.fn(async () => ({ get: () => undefined })),
+}))
 vi.mock("@/lib/app-config", () => ({ APP_URL: "https://app.deessejs.com" }))
+vi.mock("@/app/(protected)/client", () => ({
+  AccountNavUserClient: () => null,
+}))
 
 describe("registered product Admin pages", () => {
   it("retains every staging Admin page route in Deesse registration", () => {
@@ -36,15 +44,18 @@ describe("registered product Admin pages", () => {
     ["/admin/templates", "templates"],
     ["/admin/templates/submissions", "templates/submissions"],
   ])("maps %s to the registered page pattern", (url, expectedPattern) => {
-    expect(matchAdminPage(adminPages, url.replace(/^\/admin\/?/, ""))?.page.path)
-      .toBe(expectedPattern)
+    expect(
+      matchAdminPage(adminPages, url.replace(/^\/admin\/?/, ""))?.page.path
+    ).toBe(expectedPattern)
   })
 
 })
 
 describe("product Admin page wiring", () => {
   it("passes the registered pages, the session source and the exact admin predicate to the framework page", async () => {
-    const element = await Page({ params: Promise.resolve({ adminPath: ["home"] }) })
+    const element = await Page({
+      params: Promise.resolve({ adminPath: ["home"] }),
+    })
 
     expect(element.type).toBe(AdminPage)
     expect(element.props.path).toBe("home")
@@ -54,6 +65,16 @@ describe("product Admin page wiring", () => {
     expect(element.props.isAdmin({ role: "admin" })).toBe(true)
     expect(element.props.isAdmin({ role: "user,admin" })).toBe(false)
     expect(element.props.isAdmin({ role: "user" })).toBe(false)
+  })
+
+  it("renders the account menu with sign-out in the admin sidebar", async () => {
+    const element = await Page({
+      params: Promise.resolve({ adminPath: ["home"] }),
+    })
+    const layout = element.props.renderLayout({ children: null })
+
+    expect(layout.type).toBe(AdminLayout)
+    expect(layout.props.account.type).toBe(AccountNavUserClient)
   })
 
   it("redirects anonymous visitors to sign-in and answers forbidden users with not-found", async () => {

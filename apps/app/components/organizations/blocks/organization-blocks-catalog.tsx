@@ -2,25 +2,31 @@
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
-import { hasManagingRole } from "@workspace/core/auth/organization/roles"
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupInput,
 } from "@workspace/ui/components/input-group"
 import { SearchIcon } from "lucide-react"
-import { useOrganization } from "@/hooks/workspace/use-organization"
 import { SubmitOrganizationBlockDialog } from "@/components/organizations/blocks/submit-organization-block-dialog"
 import { OrganizationBlocksTable } from "@/components/organizations/blocks/organization-blocks-table"
-import type { OrganizationBlock } from "@/components/organizations/blocks/organization-block-types"
+import type {
+  OrganizationBlock,
+  OrganizationBlockCallResult,
+} from "@/components/organizations/blocks/organization-block-types"
 
 export function OrganizationBlocksCatalog({
   blocks,
+  canManage,
+  onSubmitBlock,
 }: {
   blocks: OrganizationBlock[]
+  canManage: boolean
+  onSubmitBlock: (
+    blockId: string,
+    ref: string
+  ) => Promise<OrganizationBlockCallResult>
 }) {
-  const { slug, role } = useOrganization()
-  const canManage = hasManagingRole(role)
   const router = useRouter()
   const [selectedBlock, setSelectedBlock] = useState<OrganizationBlock | null>(
     null
@@ -69,8 +75,8 @@ export function OrganizationBlocksCatalog({
         <SubmitOrganizationBlockDialog
           open
           onOpenChange={(open) => !open && setSelectedBlock(null)}
-          organizationSlug={slug}
           block={selectedBlock}
+          onSubmit={(ref) => onSubmitBlock(selectedBlock.id, ref)}
           onSubmitted={() => router.refresh()}
         />
       ) : null}

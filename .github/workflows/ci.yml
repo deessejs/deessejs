@@ -50,6 +50,10 @@ jobs:
         run: pnpm lint:app-component-folders
       - name: Test app route component folder boundary
         run: pnpm test:app-component-folders
+      - name: Test render layer boundary fixtures
+        run: pnpm test:render-layer-boundary
+      - name: Enforce render layer boundary in apps/app and apps/web components
+        run: pnpm lint:render-layer-boundary
       - name: Enforce TSX physical line limit
         run: pnpm lint:tsx-line-limit
       - name: Test TSX physical line limit
@@ -58,6 +62,8 @@ jobs:
         run: pnpm test:react-rules
       - name: Test local source alias rule
         run: pnpm test:source-alias
+      - name: Test no page-named component rule fixtures
+        run: pnpm test:no-page-named-component
       - name: Test final review readiness policy fixtures
         run: node --test scripts/ready-for-final-review-policy.test.mjs
       - name: Lint suppression guard

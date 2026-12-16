@@ -5,8 +5,12 @@ import "@workspace/ui/globals.css"
 import { APP_CONFIG } from "@/lib/app-config"
 import { AppProviders } from "@/components/providers"
 import { AppFooter } from "@/components/footers/app-footer"
-import { ProductNewsletterSignup } from "@/components/footers/product-newsletter-signup"
-import { SiteHeaderServer } from "@/components/headers/site-header-server"
+import { NewsletterSignup } from "@/components/footers/newsletter-signup"
+import { SiteHeader } from "@/components/headers/site-header"
+import { AuthClientProvider } from "@/hooks/auth/auth-client-provider"
+import { appUrl, apiBaseUrl } from "@/lib/preview-urls"
+import { UserMenuClient } from "@/app/client"
+import { subscribeToProductNewsletter } from "@/app/actions"
 import { GlobalSearchDialog } from "@/components/search/global-search-dialog"
 import { GlobalSearchShortcut } from "@/components/search/global-search-shortcut"
 import { GlobalLayout } from "@/components/layouts/global-layout"
@@ -105,11 +109,26 @@ export default function RootLayout({
         <MotionConfig reducedMotion="user">
           <AppProviders>
             <div className="flex min-h-screen flex-col">
-              <SiteHeaderServer />
+              <AuthClientProvider apiBaseUrl={apiBaseUrl}>
+                <SiteHeader
+                  rightSlot={
+                    <UserMenuClient variant="desktop" baseUrl={appUrl} />
+                  }
+                  mobileMenuSlot={
+                    <UserMenuClient variant="mobile" baseUrl={appUrl} />
+                  }
+                />
+              </AuthClientProvider>
               <main className="flex-1">
                 <GlobalLayout>{children}</GlobalLayout>
               </main>
-              <AppFooter newsletter={<ProductNewsletterSignup />} />
+              <AppFooter
+                newsletter={
+                  <NewsletterSignup
+                    onSubscribe={subscribeToProductNewsletter}
+                  />
+                }
+              />
               <AnalyticsConsent />
               <Toaster />
             </div>

@@ -4,7 +4,6 @@ import { useRef, useState, type FormEvent } from "react"
 import { Controller, useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 
-import { orpc } from "@/lib/orpc"
 import {
   Field,
   FieldDescription,
@@ -22,7 +21,15 @@ import {
 import { ProjectTypeSelector } from "@/components/pages/project-inquiry-project-type-selector"
 import { ProjectInquirySubmitFooter } from "@/components/pages/project-inquiry-submit-footer"
 
-export function ProjectInquiryForm({ idPrefix }: { idPrefix: string }) {
+export function ProjectInquiryForm({
+  idPrefix,
+  onSubmit: submitInquiry,
+}: {
+  idPrefix: string
+  onSubmit: (
+    input: ProjectInquiryFormOutput & { idempotencyKey: string }
+  ) => Promise<unknown>
+}) {
   const {
     control,
     register,
@@ -47,7 +54,7 @@ export function ProjectInquiryForm({ idPrefix }: { idPrefix: string }) {
     keyRef.current = { fingerprint, key: idempotencyKey }
     setState({ kind: "idle", message: "Submitting your inquiry…" })
     try {
-      await orpc.projectInquiries.submit({ ...values, idempotencyKey })
+      await submitInquiry({ ...values, idempotencyKey })
       setState({
         kind: "success",
         message:

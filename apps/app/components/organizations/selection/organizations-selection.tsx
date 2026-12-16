@@ -2,13 +2,16 @@
 
 import { useCallback, useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
-import { client } from "@/lib/client"
 import {
   workspaceBillingSettingsPath,
   workspaceHomePath,
 } from "@/lib/workspace-paths"
-import { CreateOrganizationDialog } from "@/components/organizations/create-organization-dialog"
-import { useMyOrganizationsWithPlans } from "@/hooks/organizations/use-my-organizations-with-plans"
+import {
+  CreateOrganizationDialog,
+  type CreateOrganizationResult,
+} from "@/components/organizations/create-organization-dialog"
+import type { SwitchOrganizationResult } from "@/components/sidebars/organization-switcher"
+import type { useMyOrganizationsWithPlans } from "@/hooks/organizations/use-my-organizations-with-plans"
 import { OrganizationsCards } from "@/components/organizations/selection/organizations-cards"
 import {
   OrganizationsSelectionStatus,
@@ -21,11 +24,18 @@ type Organization = NonNullable<
 >["organizations"][number]
 const emptyOrganizations: Organization[] = []
 
-export function OrganizationsSelection() {
+export function OrganizationsSelection({
+  organizations,
+  onChoose,
+  onCreate,
+}: {
+  organizations: OrganizationsQuery
+  onChoose: (organizationId: string) => Promise<SwitchOrganizationResult>
+  onCreate: (name: string) => Promise<CreateOrganizationResult>
+}) {
   const router = useRouter()
   const searchParams = useSearchParams()
   const isProIntent = searchParams.get("intent") === "pro"
-  const organizations = useMyOrganizationsWithPlans()
   const [query, setQuery] = useState("")
   const [failure, setFailure] = useState<string | null>(null)
   const [dialogOpen, setDialogOpen] = useState(false)
@@ -42,18 +52,9 @@ export function OrganizationsSelection() {
   const choose = useCallback(
     async (organizationId: string, slug: string) => {
       setFailure(null)
-      try {
-        const { error: refusal } = await client.auth.organization.setActive({
-          organizationId,
-        })
-        if (refusal) {
-          setFailure(
-            refusal.message ?? "The organization could not be selected."
-          )
-          return
-        }
-      } catch {
-        setFailure("The organization could not be selected.")
+      const result = await onChoose(organizationId)
+      if (!result.ok) {
+        setFailure(result.message ?? "The organization could not be selected.")
         return
       }
       router.push(
@@ -62,7 +63,7 @@ export function OrganizationsSelection() {
           : workspaceHomePath(slug)
       )
     },
-    [isProIntent, router]
+    [isProIntent, onChoose, router]
   )
 
   return (
@@ -83,6 +84,7 @@ export function OrganizationsSelection() {
       <CreateOrganizationDialog
         open={dialogOpen}
         onOpenChange={setDialogOpen}
+        onCreate={onCreate}
         onCreated={() => void organizations.refetch()}
       />
     </>

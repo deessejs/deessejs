@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation"
 import { ORPCError } from "@orpc/client"
-import { ManagedDatabaseDetail } from "@/components/organizations/projects/managed-database-detail"
-import { ManagedDatabaseViewerPage } from "@/components/organizations/projects/managed-database-viewer"
+import { ManagedDatabaseDetailClient } from "@/app/(protected)/(workspace)/[organization_slug]/projects/[project_id]/databases/[database_id]/client"
+import { ManagedDatabaseDataClient } from "@/app/(protected)/(workspace)/[organization_slug]/projects/[project_id]/databases/[database_id]/data/client"
 import { orpc } from "@/lib/orpc"
 import { workspaceProjectDatabasesPath } from "@/lib/workspace-paths"
 
@@ -29,7 +29,7 @@ export default async function Page({
   const basePath = `${workspaceProjectDatabasesPath(organization_slug, project_id)}/${database_id}`
   if (database.database.status !== "ready") {
     return (
-      <ManagedDatabaseDetail
+      <ManagedDatabaseDetailClient
         projectId={project_id}
         databaseId={database_id}
         basePath={basePath}
@@ -38,7 +38,7 @@ export default async function Page({
     )
   }
   return (
-    <ManagedDatabaseViewerPage
+    <ManagedDatabaseDataClient
       projectId={project_id}
       databaseId={database_id}
       basePath={basePath}

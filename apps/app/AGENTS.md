@@ -26,7 +26,8 @@ The [root guide](../../AGENTS.md) holds the rules that cut across every workspac
 | `lib/admin-auth.ts` | The `role` check behind the `/admin` area. |
 | `next.config.ts` | App configuration, including the public project schema rewrite to the API package. |
 | `app/api/[[...route]]/route.ts` | The catch-all that exposes the API under the active base path. |
-| `components/` | The auth forms, the settings panels, the sidebars, the providers. |
+| `components/` | Rendering only: the auth forms, the settings panels, the sidebars, the providers. A component never calls a service. |
+| `app/**/` route-local modules | Orchestration beside the route that uses it: a route-local client module calls the browser client, the query hooks and the navigation-bound calls, then passes data and callbacks down as typed props to `components/`. Helpers shared by several routes live in `lib/`. |
 
 ## Routes
 
@@ -71,6 +72,10 @@ The tests live in `tests/`: `proxy.test.ts` covers the guard, `settings-paths.te
 - Forms use `@tanstack/react-form` and Zod. Keep validation schemas next to the form or in `components/auth/schemas.ts` when they are shared. The admin and organization template creation dialogs intentionally retain React Hook Form because their dynamic fields and watched category state are self-contained and do not currently benefit from shared TanStack form logic. `apps/web` continues to use React Hook Form.
 - The design system comes from `@workspace/ui`. Reference semantic tokens, never raw colors.
 - Redirect targets that come from a query parameter or an OAuth callback go through `safeRedirect` from `@workspace/utils`.
+
+## Render layer boundary
+
+`components/` renders only. It may hold local interaction state, typed props and callbacks, and local form state. A component must not reach, directly or through a helper, the product API, auth, the database, `@orpc/*`, the Better Auth runtime clients, `@tanstack/react-query`, `fetch()`, `XMLHttpRequest`, `sendBeacon`, a network client library (`axios`, `ky`, `swr`, `ws`), the app service client modules, or `next/headers`. A component must not import a `"use server"` module or declare an inline server action: marketing forms and mutations that call a server action stay in the route module that renders them. Pages, layouts, route handlers and the route-local modules beside them call services and pass the results down. `scripts/check-render-layer-boundary.mjs` checks the families listed above in CI, following the runtime import graph; it is not a complete proof of the rule (its exact coverage is defined by the script and its fixtures), and reviewers must still judge indirection it cannot resolve. A type-only import is allowed and is reported. A component in `components/` must not be named `Page` or end with `Page`: a page screen belongs to its Next.js route. The `project/no-page-named-component` oxlint rule enforces this through `pnpm lint`. Types and non-component functions are not checked.
 
 ## Hooks and effects
 

@@ -1,7 +1,7 @@
-import { ProjectInquiryForm } from "@/components/pages/project-inquiry-form"
+import type { ReactNode } from "react"
 
 /** Compact enterprise introduction beside the production inquiry form. */
-export function Hero() {
+export function Hero({ inquiryForm }: { inquiryForm: ReactNode }) {
   return (
     <section
       id="inquiry"
@@ -41,7 +41,7 @@ export function Hero() {
             We will follow up in a few days.
           </p>
         </div>
-        <ProjectInquiryForm idPrefix="enterprise-project-inquiry" />
+        {inquiryForm}
       </div>
     </section>
   )

@@ -1,14 +1,18 @@
 "use client"
 
-import { client } from "@/lib/client"
+import type { AuthResult } from "@/components/auth/auth-result"
+
 import { useState } from "react"
 import { toast } from "sonner"
 import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
-import { safeRedirect } from "@workspace/utils/safe-redirect"
 import { useForm } from "@tanstack/react-form"
 
-export function EmailForm() {
+export function EmailForm({
+  onSend,
+}: {
+  onSend: (email: string) => Promise<AuthResult>
+}) {
   const [sent, setSent] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const form = useForm({
@@ -16,10 +20,7 @@ export function EmailForm() {
     onSubmit: async ({ value }) => {
       if (!value.email.trim()) return
       setSubmitting(true)
-      const { error } = await client.auth.sendVerificationEmail({
-        email: value.email.trim(),
-        callbackURL: safeRedirect("/verify-email"),
-      })
+      const { error } = await onSend(value.email.trim())
       setSubmitting(false)
       if (error) {
         toast.error(error.message ?? "Failed to send verification email")

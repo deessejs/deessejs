@@ -108,10 +108,7 @@ export default async function PostPage({
 
       <div className="mx-auto grid w-full max-w-6xl grid-cols-1 items-start gap-10 xl:grid-cols-[minmax(0,700px)_260px] xl:justify-center xl:gap-16">
         <div className="min-w-0">
-          <MdxRenderer
-            id="article-prose"
-            code={post.mdxCode}
-          />
+          <MdxRenderer id="article-prose" code={post.mdxCode} />
         </div>
         <aside className="hidden xl:block xl:self-stretch">
           <TableOfContents targetId="article-prose" />

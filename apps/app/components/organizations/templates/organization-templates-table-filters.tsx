@@ -1,4 +1,5 @@
 import {
+  type TemplateFilterChange,
   type TemplateFilters,
   type TemplateStatusFilter,
 } from "@/components/organizations/templates/template-table-model"
@@ -78,6 +79,12 @@ export function OrganizationTemplatesTableFilters({
   )
 }
 
-import { TemplateSearchFilter, StatusFilter, CategoryFilter, LabelFilter, SourceFilter, SortFilter } from "@/components/organizations/templates/organization-template-filter-controls"
+import {
+  TemplateSearchFilter,
+  StatusFilter,
+  CategoryFilter,
+  LabelFilter,
+  SourceFilter,
+  SortFilter,
+} from "@/components/organizations/templates/organization-template-filter-controls"
 import { ActiveFilterSummary } from "@/components/organizations/templates/organization-template-filter-summary"
-import type { TemplateFilterChange } from "@/components/organizations/templates/organization-templates-table"
