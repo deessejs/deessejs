@@ -38,6 +38,12 @@ the existing screen. Map the start state, user actions, destinations, and
 success scenario. Include the necessary intermediate and failure states, such
 as empty, loading, error, permission, and responsive navigation states.
 
+Before drawing, trace the user's intent to the decision they need to make, the
+content they need, and the actions, destinations, and states that complete the
+job. Check that each necessary route or surface exists. Design a missing one
+when it fits the authorized scope; otherwise call out the gap in the handoff
+and do not present that part of the journey as complete.
+
 Make every visible CTA and link lead somewhere meaningful. For each one, name
 its destination or mark the fallback explicitly as out of scope. If a necessary
 page is missing, include it in the proposed design when it fits the authorized
@@ -64,6 +70,13 @@ Light and dark are modes of the same semantic roles and component behavior.
 Keep shared shell decisions separate from screen composition: identify what
 belongs to the app layout, header, navigation, or footer, then identify what
 belongs only to the route and its local sections.
+
+For a full-page concept, include the relevant shared shell in the full frame,
+including navigation, header, and footer where the surface has them. Keep the
+public shell distinct from the authenticated workspace shell. If no shell has
+been approved, identify the displayed shell as a draft in the design and
+handoff. Do not crop shared chrome in a way that makes a partial page look
+complete.
 
 Useful repository examples:
 
@@ -101,18 +114,21 @@ catchall page in place of separate pages.
 Use plain, factual page, artboard, and section titles without em dashes,
 marketing claims, or defensive qualifiers. Keep visual labels audience
 friendly. For example, label a spacing scale “Spacing” and show its values.
-Paper canvases are for design decisions: do not put code, branch names, file
-paths, commit details, CSS or utility-class terminology, or engineering
-provenance and translation notes in titles, labels, or other canvas content.
-Put implementation provenance and translation notes in the PR or technical
-handoff instead.
+Paper canvases are for design decisions and representative user-facing
+content. Keep implementation code, branch names, paths, commit details, CSS or
+utility-class terminology, and engineering provenance out of canvas labels and
+notes. User-facing content belongs in the design, including real installation
+instructions or code snippets that a reader would use in a README. Put source
+provenance and implementation translation notes in the PR or technical
+handoff.
 
 After editing, review the affected pages and a screenshot when available.
 Check that the page breakdown uses actual pages, titles and labels follow these
 rules, and existing linked instances remain in use where appropriate.
 
 For detailed foundation examples, visual review criteria, and the handoff
-checklist, use the [Paper design handbook](references/paper-design-handbook.md).
+checklist, including the design quality gates, use the
+[Paper design handbook](references/paper-design-handbook.md).
 
 ## 5. Inventory and select components
 
@@ -120,6 +136,13 @@ Consult Storybook before deciding how to compose a screen. Inventory existing
 primitives and relevant section stories, then verify their actual behavior in
 `packages/ui` or the owning app source. Storybook documents examples; source and
 the owning app guide define actual behavior.
+
+Before assembling the Paper composition, inspect available linked Paper
+components as well as Storybook. Reuse an existing instance when its purpose
+and behavior fit. Decide whether each repeated pattern is a shared component,
+a route section, or local content based on its real reuse and behavior. Do not
+make a lookalike that implies unsupported behavior or turn every repeated shape
+into a primitive.
 
 Apply the smallest suitable reuse choice:
 
@@ -154,11 +177,22 @@ labels, and the most important action can be judged. Make the primary task
 visually clear, group related information, and give empty states a useful next
 step that has a real destination or action.
 
+For catalogues and other collections, one real record is evidence for one
+record, not for the complete collection. Use source-backed inventory when
+available. If representative sample content is needed to judge layout, make
+clear that it is sample data and keep it distinct from shipped inventory. The
+handbook's examples show how to exercise realistic density without treating a
+sample count as a universal requirement.
+
 Keep decoration subordinate to the task. State practical checks for narrow and
 wide layouts, keyboard order, visible focus, and essential interactions. Check
 long labels or content and confirm that controls remain understandable and
 usable. Consider light and dark as alternate modes of the same composition,
 where the changed surface or state makes that check relevant.
+
+Before handoff, walk through the experience as a visitor and apply the handbook
+quality gates. Judge whether the complete page and content support the task,
+not only whether individual components look polished.
 
 ## 7. Keep Storybook and the application honest
 
@@ -186,6 +220,8 @@ Keep the handoff concise and include:
 - Proposed routes, destinations, shell ownership, and important states.
 - What is reused, extended, composed for reuse, or kept local.
 - Responsive and keyboard checks that matter to the flow.
+- Which content is real or representative, and any missing routes, states, or
+  unverified component behavior.
 - Evidence consulted and any unresolved real product decisions.
 
 If the same usability problem recurs, capture a clear reusable rule with a
