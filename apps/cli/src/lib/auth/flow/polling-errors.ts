@@ -1,7 +1,7 @@
 import {
   cliDeviceExpired,
   cliDeviceDenied,
-  CliError,
+  type CliError,
 } from "@/errors/index.js"
 
 /**

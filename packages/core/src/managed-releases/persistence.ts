@@ -1,4 +1,8 @@
 import { randomUUID } from "node:crypto"
+import {
+  createManagedReleaseUploadExpiredError,
+  createManagedReleaseVersionNotNewerError,
+} from "../errors/index.js"
 import { findBlockReleaseRequirement, findBlockReleaseTargetById, findManagedReleaseTarget, findManagedReleaseTargetAccess, findOrganizationMemberRole, findOrganizationReleaseDestination, findPlatformUserRole, findReleaseOrganizationForMember, findReleaseTargetByVersion, findTemplateReleaseRequirement, findTemplateReleaseTargetById, listEligibleManagedReleaseRows, listPaidManagedReleaseTargets, listReleaseTargetVersions } from "@workspace/database/queries/managed-releases/targets"
 import { findManagedReleaseById, listManagedReleaseRows, withdrawManagedRelease, withManagedReleaseFinalizationTransaction } from "@workspace/database/queries/managed-releases/lifecycle"
 import { findReleaseUploadById, findReleaseUploadByIdempotency, insertReleaseUploadAttempt, markReleaseUploadFailed } from "@workspace/database/queries/managed-releases/uploads"
@@ -45,8 +49,6 @@ export interface ManagedReleaseRecord {
   withdrawnAt: Date | null
 }
 
-export class ManagedReleaseUploadExpiredError extends Error {}
-export class ManagedReleaseVersionNotNewerError extends Error {}
 export class ManagedReleaseInsertFailedError extends Error {}
 
 export interface ManagedReleaseListRow {
@@ -249,7 +251,7 @@ export async function finalizeManagedReleaseUpload(input: {
   return withManagedReleaseFinalizationTransaction(async (transaction) => {
     const locked = await transaction.lockUpload(input.upload.id)
     if (!locked || locked.state !== "pending" || locked.expiresAt <= new Date())
-      throw new ManagedReleaseUploadExpiredError("UPLOAD_ATTEMPT_EXPIRED")
+      throw createManagedReleaseUploadExpiredError()
     await transaction.markSealing(locked.id, locked.fence + 1)
     await transaction.lockTarget(input.upload.kind, input.targetId)
     const versions = await transaction.listVersions(
@@ -259,7 +261,7 @@ export async function finalizeManagedReleaseUpload(input: {
     const highest = versions.sort(compareVersion).at(-1)
     if (highest && compareVersion(input.upload.version, highest) <= 0) {
       await transaction.markFailed(locked.id)
-      throw new ManagedReleaseVersionNotNewerError("VERSION_NOT_NEWER")
+      throw createManagedReleaseVersionNotNewerError()
     }
     const archiveKey = `managed-releases/sealed/${input.upload.kind}/${input.upload.ownerType}/${input.upload.organizationId ?? "deessejs"}/${input.upload.slug}/${input.upload.version}/${randomUUID()}.tar.gz`
     const previewKey = input.hasPreview

@@ -4,7 +4,12 @@ import {
   type Template,
   type TemplateSummary,
 } from "@/api/index.js"
-import { networkError, notFound, templateInvalid } from "@/errors/index.js"
+import {
+  isCliError,
+  networkError,
+  notFound,
+  templateInvalid,
+} from "@/errors/index.js"
 import { looksLikeUrl, parseGitHubRepositoryUrl } from "@/utils/github-repository.js"
 
 export type TemplateSource = Pick<Template, "slug"> &
@@ -33,7 +38,7 @@ async function fetchTemplatesForInfo(
       refresh,
     })
   } catch (error) {
-    if (error instanceof Error && error.name === "CliError") throw error
+    if (isCliError(error)) throw error
     const detail =
       error instanceof Error && "code" in error
         ? `${String(error.code)}: ${error.message}`

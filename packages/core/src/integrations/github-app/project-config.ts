@@ -1,5 +1,11 @@
 import { parseProjectConfig } from "@workspace/registry"
+import { is } from "@deessejs/errors"
 import { z } from "zod"
+import {
+  createGitHubProjectConfigInvalidError,
+  createGitHubRepositoryRequestFailedError,
+  GitHubProjectConfigInvalidError,
+} from "../../errors/index.js"
 
 const GITHUB_API_VERSION = "2022-11-28"
 const MAX_GITHUB_RESPONSE_BYTES = 128 * 1024
@@ -20,35 +26,24 @@ const contentSchema = z.object({
   content: z.string(),
 })
 
-export class GitHubProjectConfigRequestError extends Error {
-  constructor(
-    readonly status: number,
-    readonly reason: "request_failed" | "invalid_response" | "response_too_large" =
-      "request_failed"
-  ) {
-    super("GitHub project configuration request failed")
-    this.name = "GitHubProjectConfigRequestError"
-  }
-}
-
 async function readGitHubJson(
   response: Response,
   maxBytes = MAX_GITHUB_RESPONSE_BYTES
 ): Promise<unknown> {
   const contentLength = Number(response.headers.get("content-length"))
   if (Number.isFinite(contentLength) && contentLength > maxBytes) {
-    throw new GitHubProjectConfigRequestError(502, "response_too_large")
+    throw createGitHubProjectConfigInvalidError("response_too_large")
   }
 
   const body = await response.text()
   if (new TextEncoder().encode(body).byteLength > maxBytes) {
-    throw new GitHubProjectConfigRequestError(502, "response_too_large")
+    throw createGitHubProjectConfigInvalidError("response_too_large")
   }
 
   try {
     return JSON.parse(body) as unknown
   } catch {
-    throw new GitHubProjectConfigRequestError(502, "invalid_response")
+    throw createGitHubProjectConfigInvalidError()
   }
 }
 
@@ -68,7 +63,7 @@ async function requestGitHubJson(
   })
 
   if (!response.ok) {
-    throw new GitHubProjectConfigRequestError(response.status)
+    throw createGitHubRepositoryRequestFailedError(response.status)
   }
 
   return readGitHubJson(response)
@@ -81,18 +76,18 @@ function decodeProjectConfig(content: string, size: number): string {
       encoded
     )
   if (!isValidBase64) {
-    throw new GitHubProjectConfigRequestError(502, "invalid_response")
+    throw createGitHubProjectConfigInvalidError()
   }
 
   const bytes = Buffer.from(encoded, "base64")
   if (bytes.byteLength !== size) {
-    throw new GitHubProjectConfigRequestError(502, "invalid_response")
+    throw createGitHubProjectConfigInvalidError()
   }
 
   try {
     return new TextDecoder("utf-8", { fatal: true }).decode(bytes)
   } catch {
-    throw new GitHubProjectConfigRequestError(502, "invalid_response")
+    throw createGitHubProjectConfigInvalidError()
   }
 }
 
@@ -103,7 +98,7 @@ export async function inspectGitHubProjectConfig(input: {
 }) {
   const [owner, repository, ...extraParts] = input.fullName.split("/")
   if (!owner || !repository || extraParts.length > 0) {
-    throw new GitHubProjectConfigRequestError(502, "invalid_response")
+    throw createGitHubProjectConfigInvalidError()
   }
 
   const repositoryPath = `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repository)}`
@@ -119,7 +114,7 @@ export async function inspectGitHubProjectConfig(input: {
   )
   const branchResult = branchSchema.safeParse(branchPayload)
   if (!branchResult.success) {
-    throw new GitHubProjectConfigRequestError(502, "invalid_response")
+    throw createGitHubProjectConfigInvalidError()
   }
 
   const commitSha = branchResult.data.commit.sha
@@ -146,7 +141,7 @@ export async function inspectGitHubProjectConfig(input: {
     }
   }
   if (!response.ok) {
-    throw new GitHubProjectConfigRequestError(response.status)
+    throw createGitHubRepositoryRequestFailedError(response.status)
   }
 
   let payload: unknown
@@ -154,8 +149,8 @@ export async function inspectGitHubProjectConfig(input: {
     payload = await readGitHubJson(response)
   } catch (error) {
     if (
-      error instanceof GitHubProjectConfigRequestError &&
-      error.reason === "response_too_large"
+      is(error, GitHubProjectConfigInvalidError) &&
+      error.fields.reason === "response_too_large"
     ) {
       return {
         commitSha,
@@ -167,7 +162,7 @@ export async function inspectGitHubProjectConfig(input: {
 
   const contentResult = contentSchema.safeParse(payload)
   if (!contentResult.success) {
-    throw new GitHubProjectConfigRequestError(502, "invalid_response")
+    throw createGitHubProjectConfigInvalidError()
   }
   if (contentResult.data.size > MAX_PROJECT_CONFIG_BYTES) {
     return {

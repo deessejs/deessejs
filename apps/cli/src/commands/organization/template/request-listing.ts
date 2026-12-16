@@ -8,7 +8,7 @@ import {
   type Invocation,
 } from "@/output/lifecycle.js"
 import { organizationRejection } from "@/commands/organization/shared.js"
-import { CliError } from "@/errors/index.js"
+import { makeCliError } from "@/errors/index.js"
 import { organizationClient } from "@/commands/organization/template/shared.js"
 
 const output = commandOutput<
@@ -39,7 +39,7 @@ export const organizationTemplateRequestListingCommand = command({
     })
     const template = templates.find((item) => item.slug === slug)
     if (!template)
-      throw new CliError(
+      throw makeCliError(
         "organization_api_error",
         `Template "${slug}" not found in organization "${organizationSlug}".`
       )

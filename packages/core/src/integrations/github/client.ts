@@ -1,3 +1,4 @@
+import { CoreInternalError } from "../../errors/index.js"
 /**
  * Minimal GitHub REST client.
  *
@@ -93,13 +94,13 @@ export const fetchRepo = async (
     { headers: headers(token) }
   )
   if (!response.ok) {
-    throw new Error(
+    throw new CoreInternalError(
       `GitHub /repos/${owner}/${repo} returned ${response.status}`
     )
   }
   const payload: unknown = await response.json()
   if (!isGitHubRepo(payload)) {
-    throw new Error(
+    throw new CoreInternalError(
       `GitHub /repos/${owner}/${repo} returned an invalid response`
     )
   }
@@ -117,13 +118,13 @@ export const fetchCommit = async (
     { headers: headers(token) }
   )
   if (!response.ok) {
-    throw new Error(
+    throw new CoreInternalError(
       `GitHub /repos/${owner}/${repo}/commits/${ref} returned ${response.status}`
     )
   }
   const payload: unknown = await response.json()
   if (!isGitHubCommit(payload)) {
-    throw new Error(
+    throw new CoreInternalError(
       `GitHub /repos/${owner}/${repo}/commits/${ref} returned an invalid response`
     )
   }
@@ -143,13 +144,13 @@ export const fetchReadme = async (
   const response = await fetch(url, { headers: headers(token) })
   if (response.status === 404) return undefined
   if (!response.ok) {
-    throw new Error(
+    throw new CoreInternalError(
       `GitHub /repos/${owner}/${repo}/readme returned ${response.status}`
     )
   }
   const payload: unknown = await response.json()
   if (!isGitHubReadme(payload)) {
-    throw new Error(
+    throw new CoreInternalError(
       `GitHub /repos/${owner}/${repo}/readme returned an invalid response`
     )
   }

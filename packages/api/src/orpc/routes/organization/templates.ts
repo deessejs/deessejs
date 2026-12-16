@@ -1,4 +1,3 @@
-import { ORPCError } from "@orpc/server"
 import { z } from "zod"
 import {
   OrganizationTemplateCreateInputV1,
@@ -8,6 +7,13 @@ import {
   InvalidTemplateSourceError,
   TemplateSourceFetchError,
 } from "@workspace/core/templates"
+import {
+  createOrganizationAccessDeniedError,
+  createTemplateDescriptorInvalidError,
+  createTemplateNotFoundError,
+  createTemplateSlugInvalidError,
+  createTemplateSourceInvalidError,
+} from "@workspace/core/errors"
 import { authGuard } from "../../middleware/auth-middleware.js"
 import { base } from "../../base.js"
 import { API_BASE_PATH } from "../../../constants/base-path.js"
@@ -34,7 +40,7 @@ export const list = base
       userId: options.context.user.id,
       slug: input.organizationSlug,
     })
-    if (!org) throw options.errors.ORGANIZATION_ACCESS_DENIED()
+    if (!org) throw createOrganizationAccessDeniedError()
     return options.next({
       context: { ...options.context, organization: org },
     })
@@ -129,7 +135,7 @@ export const create = base
       userId: options.context.user.id,
       slug: input.organizationSlug,
     })
-    if (!org) throw options.errors.ORGANIZATION_ACCESS_DENIED()
+    if (!org) throw createOrganizationAccessDeniedError()
     return options.next({
       context: { ...options.context, organization: org },
     })
@@ -154,12 +160,15 @@ export const create = base
           licenseFallback: input.licenseFallback || null,
         },
       })
-      if (result.kind === "forbidden") throw errors.ORGANIZATION_ACCESS_DENIED()
+      if (result.kind === "forbidden") throw createOrganizationAccessDeniedError()
       if (result.kind === "duplicate") throw errors.TEMPLATE_SLUG_CONFLICT()
       return result.template
     } catch (error) {
       if (error instanceof InvalidTemplateSourceError) {
-        throw errors.TEMPLATE_GITHUB_SOURCE_INVALID()
+        throw createTemplateSourceInvalidError({
+          declaredCode: "TEMPLATE_GITHUB_SOURCE_INVALID",
+          safeMessage: "Use a URL to a public GitHub repository.",
+        })
       }
       if (error instanceof TemplateSourceFetchError) {
         throw errors.TEMPLATE_GITHUB_FETCH_FAILED()
@@ -221,7 +230,7 @@ export const submit = base
       userId: options.context.user.id,
       slug: input.organizationSlug,
     })
-    if (!org) throw options.errors.ORGANIZATION_ACCESS_DENIED()
+    if (!org) throw createOrganizationAccessDeniedError()
     return options.next({
       context: { ...options.context, organization: org },
     })
@@ -241,12 +250,27 @@ export const submit = base
         previewSource: createGitHubTemplateSourceAdapter(),
         previewStorage: () => getAvatarStorage(),
       })
-      if (result.kind === "forbidden" || result.kind === "not-found") throw errors.ORGANIZATION_ACCESS_DENIED()
+      if (result.kind === "forbidden" || result.kind === "not-found") throw createOrganizationAccessDeniedError()
       if (result.kind === "pending") throw errors.TEMPLATE_SUBMISSION_CONFLICT()
-      if (result.kind === "invalid-source") throw errors.TEMPLATE_GITHUB_SOURCE_INVALID()
-      if (result.kind === "invalid-slug") throw errors.TEMPLATE_SLUG_INVALID()
+      if (result.kind === "invalid-source") {
+        throw createTemplateSourceInvalidError({
+          declaredCode: "TEMPLATE_GITHUB_SOURCE_INVALID",
+          safeMessage: "The template must use a public GitHub repository.",
+        })
+      }
+      if (result.kind === "invalid-slug") {
+        throw createTemplateSlugInvalidError({
+          declaredCode: "TEMPLATE_SLUG_INVALID",
+          safeMessage: "Use a lowercase template slug with letters, numbers, and hyphens.",
+        })
+      }
       if (result.kind === "license-required") throw errors.TEMPLATE_LICENSE_REQUIRED()
-      if (result.kind === "invalid-descriptor") throw errors.TEMPLATE_DESCRIPTOR_INVALID()
+      if (result.kind === "invalid-descriptor") {
+        throw createTemplateDescriptorInvalidError({
+          declaredCode: "TEMPLATE_DESCRIPTOR_INVALID",
+          safeMessage: 'The selected commit must contain an installable "deesse-template.json" descriptor.',
+        })
+      }
       if (result.kind === "fetch-failed") throw errors.TEMPLATE_GITHUB_FETCH_FAILED()
       return result.publication
     } catch (error) {
@@ -277,7 +301,7 @@ export const withdraw = base
       userId: options.context.user.id,
       slug: input.organizationSlug,
     })
-    if (!org) throw options.errors.ORGANIZATION_ACCESS_DENIED()
+    if (!org) throw createOrganizationAccessDeniedError()
     return options.next({
       context: { ...options.context, organization: org },
     })
@@ -289,7 +313,7 @@ export const withdraw = base
       organizationId: context.organization.id,
       templateId: input.templateId,
     })
-    if (result.kind === "forbidden") throw errors.ORGANIZATION_ACCESS_DENIED()
+    if (result.kind === "forbidden") throw createOrganizationAccessDeniedError()
     if (result.kind === "not-pending") throw errors.TEMPLATE_SUBMISSION_NOT_PENDING()
     return { id: result.id }
   })
@@ -315,7 +339,7 @@ export const permanentlyDeleteDraft = base
       userId: options.context.user.id,
       slug: input.organizationSlug,
     })
-    if (!org) throw options.errors.ORGANIZATION_ACCESS_DENIED()
+    if (!org) throw createOrganizationAccessDeniedError()
     return options.next({
       context: { ...options.context, organization: org },
     })
@@ -328,8 +352,8 @@ export const permanentlyDeleteDraft = base
       templateId: input.templateId,
     })
     if (result.kind === "forbidden")
-      throw errors.ORGANIZATION_ACCESS_DENIED()
-    if (result.kind === "not-found") throw new ORPCError("NOT_FOUND")
+      throw createOrganizationAccessDeniedError()
+    if (result.kind === "not-found") throw createTemplateNotFoundError()
     if (result.kind === "unavailable")
       throw errors.TEMPLATE_DELETE_UNAVAILABLE()
     return { id: result.id }
@@ -349,21 +373,21 @@ export const archive = base
       userId: options.context.user.id,
       slug: input.organizationSlug,
     })
-    if (!org) throw options.errors.ORGANIZATION_ACCESS_DENIED()
+    if (!org) throw createOrganizationAccessDeniedError()
     return options.next({
       context: { ...options.context, organization: org },
     })
   })
   .output(z.object({ id: z.string().uuid() }))
-  .handler(async ({ context, input, errors }) => {
+  .handler(async ({ context, input }) => {
     const result = await context.core.templates.archiveOrganizationTemplate({
       userId: context.user.id,
       organizationId: context.organization.id,
       templateId: input.templateId,
     })
     if (result.kind === "forbidden")
-      throw errors.ORGANIZATION_ACCESS_DENIED()
-    if (result.kind === "not-found") throw new ORPCError("NOT_FOUND")
+      throw createOrganizationAccessDeniedError()
+    if (result.kind === "not-found") throw createTemplateNotFoundError()
     return { id: result.id }
   })
 
@@ -388,7 +412,7 @@ export const unpublish = base
       userId: options.context.user.id,
       slug: input.organizationSlug,
     })
-    if (!org) throw options.errors.ORGANIZATION_ACCESS_DENIED()
+    if (!org) throw createOrganizationAccessDeniedError()
     return options.next({
       context: { ...options.context, organization: org },
     })
@@ -404,7 +428,7 @@ export const unpublish = base
       publicationId: input.publicationId,
       removedAt: new Date(),
     })
-    if (result.kind === "forbidden" || result.kind === "not-found") throw errors.ORGANIZATION_ACCESS_DENIED()
+    if (result.kind === "forbidden" || result.kind === "not-found") throw createOrganizationAccessDeniedError()
     if (result.kind === "not-current") throw errors.TEMPLATE_PUBLICATION_NOT_CURRENT()
     return { id: result.id, publicationState: "removed" as const }
   })

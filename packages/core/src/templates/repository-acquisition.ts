@@ -1,3 +1,4 @@
+import { CoreInternalError } from "../errors/index.js"
 import {
   InvalidTemplateSourceError,
   parseGitHubRepositoryUrl,
@@ -74,7 +75,7 @@ function repositoryIdentity(repository: TemplateRepositoryObservation) {
 function repositoryUpdatedAt(pushedAt: string | null): Date | null {
   const updatedAt = pushedAt ? new Date(pushedAt) : null
   if (updatedAt && !Number.isFinite(updatedAt.getTime())) {
-    throw new Error("GitHub returned an invalid repository update time.")
+    throw new CoreInternalError("GitHub returned an invalid repository update time.")
   }
   return updatedAt
 }
@@ -136,7 +137,7 @@ export async function acquireTemplateRepositoryRevision(
       )
     }
     if (!repository.defaultBranch) {
-      throw new Error("GitHub did not return the repository's default branch.")
+      throw new CoreInternalError("GitHub did not return the repository's default branch.")
     }
 
     const commit = await provider.fetchCommit(

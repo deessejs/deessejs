@@ -52,8 +52,8 @@ catalogs:
       specifier: ^0.2.11
       version: 0.2.11
     '@deessejs/errors':
-      specifier: ^1.1.1
-      version: 1.1.1
+      specifier: 3.0.0
+      version: 3.0.0
     '@deessejs/fp':
       specifier: ^5.0.1
       version: 5.0.1
@@ -539,8 +539,8 @@ importers:
   apps/cli:
     dependencies:
       '@deessejs/errors':
-        specifier: ^1.1.1
-        version: 1.1.1
+        specifier: 'catalog:'
+        version: 3.0.0
       '@deessejs/fp':
         specifier: ^5.0.1
         version: 5.0.1
@@ -668,16 +668,16 @@ importers:
     dependencies:
       '@better-auth/cimd':
         specifier: 'catalog:'
-        version: 1.7.25(610f906433e8c7b47f98b99453ecb24d)
+        version: 1.7.25(f6a8fd49b11e431024cc0db1736171ba)
       '@better-auth/mcp':
         specifier: 'catalog:'
-        version: 1.7.25(@better-auth/core@1.7.25(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.5(zod@4.6.5))(jose@6.2.3)(kysely@0.29.2)(nanostores@1.4.0))(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-auth@1.7.25(drizzle-kit@0.31.10)(drizzle-orm@0.45.2(@upstash/redis@1.41.1)(kysely@0.29.2)(postgres@3.4.9))(next@16.4.6(@playwright/test@1.62.1)(@types/node@24.13.2)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(vitest@4.1.10))(better-call@1.4.5(zod@4.6.5))
+        version: 1.7.25(@better-auth/core@1.7.25(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.5(zod@4.4.3))(jose@6.2.3)(kysely@0.29.2)(nanostores@1.4.0))(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-auth@1.7.25(drizzle-kit@0.31.10)(drizzle-orm@0.45.2(@upstash/redis@1.41.1)(kysely@0.29.2)(postgres@3.4.9))(next@16.4.6(@playwright/test@1.62.1)(@types/node@24.13.2)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(vitest@4.1.10))(better-call@1.4.5(zod@4.4.3))
       '@better-auth/oauth-provider':
         specifier: 'catalog:'
         version: 1.7.25(@better-auth/core@1.7.25(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.5(zod@4.4.3))(jose@6.2.3)(kysely@0.29.2)(nanostores@1.4.0))(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-auth@1.7.25(drizzle-kit@0.31.10)(drizzle-orm@0.45.2(@upstash/redis@1.41.1)(kysely@0.29.2)(postgres@3.4.9))(next@16.4.6(@playwright/test@1.62.1)(@types/node@24.13.2)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(vitest@4.1.10))(better-call@1.4.5(zod@4.4.3))
       '@deessejs/errors':
         specifier: 'catalog:'
-        version: 1.1.1
+        version: 3.0.0
       '@deessejs/fp':
         specifier: 'catalog:'
         version: 5.0.1
@@ -738,7 +738,7 @@ importers:
         version: 1.7.25(@better-auth/core@1.7.25(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.5(zod@4.6.5))(jose@6.2.3)(kysely@0.29.2)(nanostores@1.4.0))(@better-auth/utils@0.5.1)(drizzle-orm@0.45.2(@upstash/redis@1.41.1)(kysely@0.29.2)(postgres@3.4.9))
       '@deessejs/errors':
         specifier: 'catalog:'
-        version: 1.1.1
+        version: 3.0.0
       '@deessejs/fp':
         specifier: 'catalog:'
         version: 5.0.1
@@ -1362,6 +1362,9 @@ importers:
       '@better-auth/mcp':
         specifier: 'catalog:'
         version: 1.7.25(@better-auth/core@1.7.25(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.5(zod@4.4.3))(jose@6.2.3)(kysely@0.29.2)(nanostores@1.4.0))(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-auth@1.7.25(drizzle-kit@0.31.10)(drizzle-orm@0.45.2(@upstash/redis@1.41.1)(kysely@0.29.2)(postgres@3.4.9))(next@16.4.6(@babel/core@7.29.7)(@playwright/test@1.62.1)(@types/node@24.13.2)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(vitest@4.1.10))(better-call@1.4.5(zod@4.4.3))
+      '@deessejs/errors':
+        specifier: 'catalog:'
+        version: 3.0.0
       '@orpc/client':
         specifier: 'catalog:'
         version: 1.14.7
@@ -1565,6 +1568,9 @@ importers:
 
   packages/core:
     dependencies:
+      '@deessejs/errors':
+        specifier: 'catalog:'
+        version: 3.0.0
       '@workspace/cache':
         specifier: workspace:*
         version: link:../cache
@@ -1699,12 +1705,12 @@ importers:
       better-auth:
         specifier: 'catalog:'
         version: 1.7.25(drizzle-kit@0.31.10)(drizzle-orm@0.45.2(@upstash/redis@1.41.1)(kysely@0.29.2)(postgres@3.4.9))(next@16.4.6(@playwright/test@1.62.1)(@types/node@24.13.2)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(vitest@4.1.10)
-      drizzle-orm:
-        specifier: 'catalog:'
-        version: 0.45.2(@upstash/redis@1.41.1)(kysely@0.29.2)(postgres@3.4.9)
       deesse:
         specifier: workspace:*
         version: link:../../apps/deesse
+      drizzle-orm:
+        specifier: 'catalog:'
+        version: 0.45.2(@upstash/redis@1.41.1)(kysely@0.29.2)(postgres@3.4.9)
       stripe:
         specifier: 'catalog:'
         version: 22.6.2(@types/node@24.13.2)
@@ -2700,8 +2706,9 @@ packages:
   '@date-fns/tz@1.5.0':
     resolution: {integrity: sha512-lwYN/vDPeNRULcepoE/LO2Pgx+7/RV+S9ARfbc9lr2DtGkOD7pAiruHvbR1RX3Qyf6ja47EWJDMsNK5vK08DJg==}
 
-  '@deessejs/errors@1.1.1':
-    resolution: {integrity: sha512-iq9ei2OgoGqpuO37c7Mp4EBIFOZsyueGQLgavSwUKtExu0oSElWCzTcF568XUWRVAjrjlxWD8vcDyLRFPYSIZQ==}
+  '@deessejs/errors@3.0.0':
+    resolution: {integrity: sha512-xRnb3H26zOlLXSnTnYqCwQKKgCeJsD5tfKm+2fvbC+kO8Szt5bRuBPBxxEXieSfT69SFE0SvLgc5pP6WSMVlCQ==}
+    engines: {node: '>=24.0.0'}
 
   '@deessejs/fp@5.0.1':
     resolution: {integrity: sha512-7/PTC5S40To1D0iJV22js0buI3aymO9lrLJN5GOkwQb8O0aSIQKNDik58KyhsYtKW5DdnSnUs4k91dxTuoFGFg==}
@@ -12382,6 +12389,13 @@ snapshots:
       better-auth: 1.7.25(drizzle-kit@0.31.10)(drizzle-orm@0.45.2(@upstash/redis@1.41.1)(kysely@0.29.2)(postgres@3.4.9))(next@16.4.6(@playwright/test@1.62.1)(@types/node@24.13.2)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(vitest@4.1.10)
       better-call: 1.4.5(zod@4.6.5)
 
+  '@better-auth/cimd@1.7.25(f6a8fd49b11e431024cc0db1736171ba)':
+    dependencies:
+      '@better-auth/core': 1.7.25(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.5(zod@4.4.3))(jose@6.2.3)(kysely@0.29.2)(nanostores@1.4.0)
+      '@better-auth/oauth-provider': 1.7.25(@better-auth/core@1.7.25(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.5(zod@4.4.3))(jose@6.2.3)(kysely@0.29.2)(nanostores@1.4.0))(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-auth@1.7.25(drizzle-kit@0.31.10)(drizzle-orm@0.45.2(@upstash/redis@1.41.1)(kysely@0.29.2)(postgres@3.4.9))(next@16.4.6(@playwright/test@1.62.1)(@types/node@24.13.2)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(vitest@4.1.10))(better-call@1.4.5(zod@4.4.3))
+      better-auth: 1.7.25(drizzle-kit@0.31.10)(drizzle-orm@0.45.2(@upstash/redis@1.41.1)(kysely@0.29.2)(postgres@3.4.9))(next@16.4.6(@playwright/test@1.62.1)(@types/node@24.13.2)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(vitest@4.1.10)
+      better-call: 1.4.5(zod@4.4.3)
+
   '@better-auth/core@1.7.25(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.5(zod@4.4.3))(jose@6.2.3)(kysely@0.29.2)(nanostores@1.4.0)':
     dependencies:
       '@better-auth/utils': 0.5.1
@@ -12463,6 +12477,17 @@ snapshots:
       '@better-auth/core': 1.7.25(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.5(zod@4.4.3))(jose@6.2.3)(kysely@0.29.2)(nanostores@1.4.0)
       '@better-auth/oauth-provider': 1.7.25(@better-auth/core@1.7.25(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.5(zod@4.4.3))(jose@6.2.3)(kysely@0.29.2)(nanostores@1.4.0))(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-auth@1.7.25(drizzle-kit@0.31.10)(drizzle-orm@0.45.2(@upstash/redis@1.41.1)(kysely@0.29.2)(postgres@3.4.9))(next@16.4.6(@babel/core@7.29.7)(@playwright/test@1.62.1)(@types/node@24.13.2)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(vitest@4.1.10))(better-call@1.4.5(zod@4.4.3))
       better-auth: 1.7.25(drizzle-kit@0.31.10)(drizzle-orm@0.45.2(@upstash/redis@1.41.1)(kysely@0.29.2)(postgres@3.4.9))(next@16.4.6(@babel/core@7.29.7)(@playwright/test@1.62.1)(@types/node@24.13.2)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(vitest@4.1.10)
+      better-call: 1.4.5(zod@4.4.3)
+      jose: 6.2.3
+    transitivePeerDependencies:
+      - '@better-auth/utils'
+      - '@better-fetch/fetch'
+
+  '@better-auth/mcp@1.7.25(@better-auth/core@1.7.25(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.5(zod@4.4.3))(jose@6.2.3)(kysely@0.29.2)(nanostores@1.4.0))(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-auth@1.7.25(drizzle-kit@0.31.10)(drizzle-orm@0.45.2(@upstash/redis@1.41.1)(kysely@0.29.2)(postgres@3.4.9))(next@16.4.6(@playwright/test@1.62.1)(@types/node@24.13.2)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(vitest@4.1.10))(better-call@1.4.5(zod@4.4.3))':
+    dependencies:
+      '@better-auth/core': 1.7.25(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.5(zod@4.4.3))(jose@6.2.3)(kysely@0.29.2)(nanostores@1.4.0)
+      '@better-auth/oauth-provider': 1.7.25(@better-auth/core@1.7.25(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.5(zod@4.4.3))(jose@6.2.3)(kysely@0.29.2)(nanostores@1.4.0))(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-auth@1.7.25(drizzle-kit@0.31.10)(drizzle-orm@0.45.2(@upstash/redis@1.41.1)(kysely@0.29.2)(postgres@3.4.9))(next@16.4.6(@playwright/test@1.62.1)(@types/node@24.13.2)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(vitest@4.1.10))(better-call@1.4.5(zod@4.4.3))
+      better-auth: 1.7.25(drizzle-kit@0.31.10)(drizzle-orm@0.45.2(@upstash/redis@1.41.1)(kysely@0.29.2)(postgres@3.4.9))(next@16.4.6(@playwright/test@1.62.1)(@types/node@24.13.2)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(vitest@4.1.10)
       better-call: 1.4.5(zod@4.4.3)
       jose: 6.2.3
     transitivePeerDependencies:
@@ -12885,7 +12910,7 @@ snapshots:
 
   '@date-fns/tz@1.5.0': {}
 
-  '@deessejs/errors@1.1.1':
+  '@deessejs/errors@3.0.0':
     dependencies:
       '@standard-schema/spec': 1.1.0
 

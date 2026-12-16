@@ -7,7 +7,7 @@ import {
   type Outcome,
   type Invocation,
 } from "@/output/lifecycle.js"
-import { CliError } from "@/errors/index.js"
+import { makeCliError } from "@/errors/index.js"
 import type { OrganizationTemplateV1Type } from "@workspace/contracts/v1"
 import { formatOrganizationTemplateInfo, organizationClient } from "@/commands/organization/template/shared.js"
 
@@ -38,7 +38,7 @@ export const organizationTemplateInfoCommand = command({
     })
     const template = templates.find((item) => item.slug === slug)
     if (!template)
-      throw new CliError(
+      throw makeCliError(
         "organization_api_error",
         `Template "${slug}" not found in organization "${organizationSlug}".`
       )

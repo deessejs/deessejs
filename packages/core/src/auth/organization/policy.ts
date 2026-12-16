@@ -1,7 +1,27 @@
 import { createHash } from "node:crypto"
 import { APIError } from "better-auth/api"
+import { is } from "@deessejs/errors"
 
+import {
+  createOrganizationSlugInvalidError,
+  createOrganizationSlugReservedError,
+  OrganizationProvisioningError,
+  OrganizationSlugReservedError,
+} from "../../errors/index.js"
 import { RESERVED_SLUGS } from "./reserved-slugs.js"
+
+const organizationSlugApiError = (failure: unknown): APIError => {
+  if (
+    is(failure, OrganizationProvisioningError) ||
+    is(failure, OrganizationSlugReservedError)
+  ) {
+    return new APIError("BAD_REQUEST", {
+      code: "invalid_slug",
+      message: failure.message,
+    })
+  }
+  throw failure
+}
 
 /**
  * Organization policy helpers.
@@ -33,17 +53,14 @@ export const ORGANIZATION_SLUG_CANDIDATE_LIMIT = 10
 
 export function assertOrganizationSlug(slug: string): void {
   if (typeof slug !== "string" || !SLUG_FORMAT.test(slug)) {
-    throw new APIError("BAD_REQUEST", {
-      code: "invalid_slug",
-      message:
-        "Organization slug must be 2–38 lowercase ASCII characters (letters, digits, hyphens), starting and ending with a letter or digit.",
-    })
+    const failure = createOrganizationSlugInvalidError(
+      "Organization slug must be 2–38 lowercase ASCII characters (letters, digits, hyphens), starting and ending with a letter or digit."
+    )
+    throw organizationSlugApiError(failure)
   }
   if (RESERVED_SLUGS.has(slug)) {
-    throw new APIError("BAD_REQUEST", {
-      code: "invalid_slug",
-      message: `Organization slug "${slug}" is reserved.`,
-    })
+    const failure = createOrganizationSlugReservedError(slug)
+    throw organizationSlugApiError(failure)
   }
 }
 

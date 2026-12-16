@@ -1,4 +1,4 @@
-import { CliError } from "@/errors/index.js"
+import { isCliError, makeCliError, type CliError } from "@/errors/index.js"
 import { formatError } from "@/output/index.js"
 import { diagnostic, errorFields, json } from "@/output/lifecycle.js"
 
@@ -6,10 +6,10 @@ const isRecordWithCode = (error: unknown): error is { code: unknown } =>
   typeof error === "object" && error !== null && "code" in error
 
 export const projectError = (error: unknown): CliError => {
-  if (error instanceof CliError) return error
+  if (isCliError(error)) return error
   if (isRecordWithCode(error)) {
     if (error.code === "PROJECT_NOT_FOUND") {
-      return new CliError(
+      return makeCliError(
         "not_found",
         "Project not found in this organization.",
         "Check the project ID and organization slug."
@@ -19,7 +19,7 @@ export const projectError = (error: unknown): CliError => {
       error.code === "ORGANIZATION_ACCESS_DENIED" ||
       error.code === "UNAUTHORIZED"
     ) {
-      return new CliError(
+      return makeCliError(
         "organization_not_found",
         "Organization not found or you are not a member.",
         "Run `deessejs organization list` to see your organizations."
@@ -27,13 +27,13 @@ export const projectError = (error: unknown): CliError => {
     }
   }
   if (error instanceof TypeError) {
-    return new CliError(
+    return makeCliError(
       "network_error",
       "Could not reach the DeesseJS API.",
       error.message
     )
   }
-  return new CliError(
+  return makeCliError(
     "organization_api_error",
     "The organization project request failed.",
     error instanceof Error ? error.message : "Retry the command."

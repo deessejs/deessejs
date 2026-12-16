@@ -8,7 +8,7 @@ import {
   type Invocation,
 } from "@/output/lifecycle.js"
 import type { OrganizationTemplateCategoryV1Type } from "@workspace/contracts/v1"
-import { CliError } from "@/errors/index.js"
+import { makeCliError } from "@/errors/index.js"
 import {
   collectLabel,
   isRecordWithCode,
@@ -78,7 +78,7 @@ export const organizationTemplateAddCommand = command({
         isRecordWithCode(error) &&
         error.code === "ORGANIZATION_ACCESS_DENIED"
       ) {
-        throw new CliError(
+        throw makeCliError(
           "organization_api_error",
           "Only organization owners and admins can add templates.",
           "Ask an organization owner or admin to run this command."

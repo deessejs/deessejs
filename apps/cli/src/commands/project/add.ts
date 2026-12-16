@@ -1,5 +1,5 @@
 import { command } from "@/lib/command.js"
-import { CliError } from "@/errors/index.js"
+import { isCliError, makeCliError, type CliError } from "@/errors/index.js"
 import type { ORPCClient } from "@/api/client.js"
 import {
   commandOutput,
@@ -37,61 +37,61 @@ type Inspection = Awaited<
 >
 
 const projectError = (error: unknown): CliError => {
-  if (error instanceof CliError) return error
+  if (isCliError(error)) return error
   const code =
     typeof error === "object" && error !== null && "code" in error
       ? error.code
       : undefined
   if (code === "UNAUTHORIZED")
-    return new CliError(
+    return makeCliError(
       "auth_required",
       "Your CLI session has expired.",
       "Run `deessejs auth login` to sign in again."
     )
   if (code === "ORGANIZATION_ACCESS_DENIED")
-    return new CliError(
+    return makeCliError(
       "organization_not_found",
       "Organization not found or you are not an owner or admin.",
       "Choose an organization where you have a managing role."
     )
   if (code === "GITHUB_INSTALLATION_NOT_CONNECTED")
-    return new CliError(
+    return makeCliError(
       "organization_api_error",
       "This organization has no connected GitHub App installation.",
       "Connect a GitHub App installation in organization settings, then retry."
     )
   if (code === "GITHUB_ACCOUNT_REQUIRED")
-    return new CliError(
+    return makeCliError(
       "organization_api_error",
       "Connect or reconnect your GitHub account before importing a project.",
       "Reconnect GitHub in your account settings, then retry."
     )
   if (code === "GITHUB_INSTALLATION_ACCESS_DENIED")
-    return new CliError(
+    return makeCliError(
       "organization_api_error",
       "Your GitHub account cannot access this organization's installation.",
       "Ask an organization owner to check the GitHub App installation."
     )
   if (code === "GITHUB_REPOSITORY_NOT_ACCESSIBLE")
-    return new CliError(
+    return makeCliError(
       "organization_api_error",
       "That repository is not available through this organization's GitHub App installation.",
       "Check the owner/name and installation repository access."
     )
   if (code === "GITHUB_PROJECT_CONFIG_NOT_VALID")
-    return new CliError(
+    return makeCliError(
       "organization_api_error",
       "The repository's deesse.json configuration is not valid.",
       "Fix deesse.json on the repository's default branch, then retry."
     )
   if (code === "GITHUB_PROJECT_CONFIG_CHANGED")
-    return new CliError(
+    return makeCliError(
       "organization_api_error",
       "The repository changed after inspection, so it was not imported.",
       "Review the updated configuration and run the command again."
     )
   if (code === "GITHUB_PROJECT_NO_DEFAULT_BRANCH")
-    return new CliError(
+    return makeCliError(
       "organization_api_error",
       "The repository does not have a default branch.",
       "Set a default branch on GitHub, then retry."
@@ -100,18 +100,18 @@ const projectError = (error: unknown): CliError => {
     code === "GITHUB_REPOSITORIES_UNAVAILABLE" ||
     code === "GITHUB_PROJECT_CONFIG_UNAVAILABLE"
   )
-    return new CliError(
+    return makeCliError(
       "network_error",
       "GitHub repository data could not be loaded.",
       "Check your GitHub connection and retry."
     )
   if (error instanceof TypeError)
-    return new CliError(
+    return makeCliError(
       "network_error",
       "Could not reach the DeesseJS API.",
       error.message
     )
-  return new CliError(
+  return makeCliError(
     "organization_api_error",
     "The project could not be imported.",
     "Retry the command. If the problem continues, contact support."
@@ -120,7 +120,7 @@ const projectError = (error: unknown): CliError => {
 
 function normalizeRepository(value: string): string {
   if (!/^[^/\s]+\/[^/\s]+$/.test(value)) {
-    throw new CliError(
+    throw makeCliError(
       "invalid_arguments",
       `Invalid repository "${value}". Expected owner/name.`,
       "For example: --repository acme/storefront."
@@ -131,7 +131,7 @@ function normalizeRepository(value: string): string {
 
 function confirmImport(): Promise<boolean> {
   if (!process.stdin.isTTY) {
-    throw new CliError(
+    throw makeCliError(
       "invalid_arguments",
       "Import confirmation requires a TTY.",
       "Pass --yes to confirm in scripts or JSON mode."
@@ -162,7 +162,7 @@ async function findRepository(
     if (repository) return { repository, page }
     if (page * result.perPage >= result.totalCount) break
   }
-  throw new CliError(
+  throw makeCliError(
     "organization_api_error",
     `Repository "${fullName}" was not found in the organization's GitHub App installation.`,
     "Check the exact owner/name and make sure the installation has access."
@@ -211,14 +211,14 @@ export const projectAddCommand = command({
           page,
         })
       if (!repository.defaultBranch) {
-        throw new CliError(
+        throw makeCliError(
           "organization_api_error",
           "The repository does not have a default branch.",
           "Set a default branch on GitHub, then retry."
         )
       }
       if (!inspection.commitSha || inspection.configuration.status !== "valid") {
-        throw new CliError(
+        throw makeCliError(
           "organization_api_error",
           inspection.configuration.status === "no_default_branch"
             ? "The repository does not have a default branch."
@@ -244,7 +244,7 @@ export const projectAddCommand = command({
         options.output === "json" ||
         (options.output === undefined && !options.verbose)
       if (!options.yes && (jsonMode || !process.stdin.isTTY)) {
-        throw new CliError(
+        throw makeCliError(
           "invalid_arguments",
           "Project import requires explicit confirmation in JSON or non-interactive mode.",
           "Review the preview and rerun with --yes."

@@ -1,6 +1,6 @@
 import type { OutputFormat } from "@/output/selection.js"
 import type { ORPCClient } from "@/api/client.js"
-import { CliError, internal } from "@/errors/index.js"
+import { internal, isCliError, type CliError } from "@/errors/index.js"
 import { formatError } from "@/output/index.js"
 
 export const success = <const T>(result: T) =>
@@ -73,12 +73,12 @@ export type Matrix<S, F, C, P> = {
 export const messageOf = (error: unknown) =>
   error instanceof Error ? error.message : String(error)
 export const cliError = (error: unknown) =>
-  error instanceof CliError ? error : internal(messageOf(error))
+  isCliError(error) ? error : internal(messageOf(error))
 export const errorFields = (error: CliError) => ({
   ok: false,
-  code: error.code,
+  code: error.fields.code,
   message: error.message,
-  hint: error.hint,
+  hint: error.fields.hint,
 })
 const rejected: Row<unknown> = {
   json: (error) => json(errorFields(cliError(error))),

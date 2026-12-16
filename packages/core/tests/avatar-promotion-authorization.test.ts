@@ -32,7 +32,7 @@ describe("avatar promotion authorization", () => {
         byteSize: 128,
         verifiedAt: new Date("2026-01-01T00:00:00.000Z"),
       })
-    ).rejects.toThrow("AVATAR_ACCESS_DENIED")
+    ).rejects.toMatchObject({ fields: { code: "AVATAR_ACCESS_DENIED" } })
 
     expect(transaction.lockPendingUpload).toHaveBeenCalledWith("upload-1")
     expect(transaction.lockOrganizationRole).toHaveBeenCalledWith("user-1", "org-1")

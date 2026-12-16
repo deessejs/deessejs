@@ -5,7 +5,7 @@ import { join, resolve } from "node:path"
 import { inc, parse } from "semver"
 import type { SemVer } from "semver"
 import { TemplateDescriptorV1Schema } from "@workspace/registry/v1"
-import { CliError } from "@/errors/index.js"
+import { makeCliError } from "@/errors/index.js"
 
 const DESCRIPTOR_FILENAME = "deesse-template.json"
 const CANONICAL_STABLE_VERSION = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/
@@ -18,7 +18,7 @@ type TemplateVersionBump = {
 }
 
 function descriptorError(detail: string, cause?: Error) {
-  return new CliError(
+  return makeCliError(
     "template_invalid",
     `local template descriptor "${DESCRIPTOR_FILENAME}" cannot be updated`,
     detail,

@@ -14,7 +14,6 @@ import { deleteManagedDatabase } from "./deletion.js"
 import { restoreManagedDatabase } from "./restoration.js"
 
 export {
-  NeonApiError,
   deleteNeonProject,
   grantMigrationPrivileges,
   listDatabaseSchemas,

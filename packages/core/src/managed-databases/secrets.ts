@@ -1,15 +1,16 @@
+import { CoreInternalError } from "../errors/index.js"
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto"
 import { serverEnv } from "@workspace/env/server"
 
 function key(): Buffer {
   const value = serverEnv.NEON_DATABASE_ENCRYPTION_KEY
   if (!value)
-    throw new Error("Database credential encryption is not configured")
+    throw new CoreInternalError("Database credential encryption is not configured")
   const decoded = /^[A-Fa-f0-9]{64}$/.test(value)
     ? Buffer.from(value, "hex")
     : Buffer.from(value, "base64")
   if (decoded.length !== 32)
-    throw new Error("Database credential key must contain 32 bytes")
+    throw new CoreInternalError("Database credential key must contain 32 bytes")
   return decoded
 }
 
@@ -28,10 +29,10 @@ export function encryptDatabaseUri(uri: string): string {
 export function decryptDatabaseUri(value: string): string {
   const [version, iv, tag, data, extra] = value.split(".")
   if (version !== "v1") {
-    throw new Error("Stored database credential has an unsupported format")
+    throw new CoreInternalError("Stored database credential has an unsupported format")
   }
   if (!iv || !tag || !data || extra !== undefined) {
-    throw new Error("Stored database credential has an unsupported format")
+    throw new CoreInternalError("Stored database credential has an unsupported format")
   }
   const decipher = createDecipheriv(
     "aes-256-gcm",

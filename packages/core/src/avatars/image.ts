@@ -1,4 +1,5 @@
 import sharp from "sharp"
+import { CoreInternalError } from "../errors/index.js"
 
 export const AVATAR_MAX_BYTES = 2 * 1024 * 1024
 export const AVATAR_MAX_EDGE = 4096
@@ -15,7 +16,7 @@ const inputFormats = new Map<string, (typeof AVATAR_INPUT_TYPES)[number]>([
   ["webp", "image/webp"],
 ])
 
-export class InvalidAvatarError extends Error {}
+export class InvalidAvatarError extends CoreInternalError {}
 
 /** Fully decodes untrusted input, then returns metadata-free WebP bytes. */
 export async function normalizeAvatar(

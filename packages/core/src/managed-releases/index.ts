@@ -21,7 +21,6 @@ export {
 } from "./template-previews.js"
 export {
   finalizeManagedReleaseUploadFromStaging,
-  ManagedReleaseArchiveValidationError,
 } from "./finalize-upload.js"
 export {
   beginManagedRelease,
@@ -59,8 +58,6 @@ export {
   findManagedBlockReleaseRequirement,
   findManagedTemplateReleaseRequirement,
   ManagedReleaseInsertFailedError,
-  ManagedReleaseUploadExpiredError,
-  ManagedReleaseVersionNotNewerError,
   type ManagedReleaseListRow,
   type ManagedReleaseRecord,
   type ManagedReleaseUpload,

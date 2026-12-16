@@ -1,4 +1,4 @@
-import { CliError } from "@/errors/index.js"
+import { makeCliError } from "@/errors/index.js"
 
 export type OutputFormat = "json" | "text"
 export const JSON_AND_TEXT = ["json", "text"] as const
@@ -19,7 +19,7 @@ export function resolveOutputSelection(
   supported: readonly OutputFormat[] = JSON_AND_TEXT
 ): OutputSelection {
   if (flags.json && flags.output !== undefined && flags.output !== "json") {
-    throw new CliError(
+    throw makeCliError(
       "invalid_arguments",
       `Conflicting output formats: --output ${flags.output} and --json.`
     )
@@ -28,7 +28,7 @@ export function resolveOutputSelection(
   const requested = flags.output ?? (verbose && !flags.json ? "text" : "json")
   const format = supported.find((candidate) => candidate === requested)
   if (!format) {
-    throw new CliError(
+    throw makeCliError(
       "invalid_arguments",
       `Unsupported output format "${requested}". Supported formats: ${supported.join(", ")}.`
     )

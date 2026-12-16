@@ -1,3 +1,4 @@
+import { CoreInternalError } from "../errors/index.js"
 import { randomUUID } from "node:crypto"
 import sharp from "sharp"
 import {
@@ -63,13 +64,13 @@ export async function createTemplateImageUpload(
     byteSize < 1 ||
     byteSize > MAX_BYTES
   )
-    throw new Error("TEMPLATE_IMAGE_INVALID")
+    throw new CoreInternalError("TEMPLATE_IMAGE_INVALID")
   const id = randomUUID()
   const stagedKey = `template-images/staging/${id}`
   const objectKey = `template-images/final/${id}.webp`
   const expiresAt = new Date(Date.now() + 300_000)
   const object = await createTemplateImageObjectRow({ objectKey, createdByUserId: userId })
-  if (!object) throw new Error("TEMPLATE_IMAGE_INVALID")
+  if (!object) throw new CoreInternalError("TEMPLATE_IMAGE_INVALID")
   const upload = await createTemplateImageUploadRowOperation({
       templateId,
       objectId: object.id,
@@ -80,7 +81,7 @@ export async function createTemplateImageUpload(
       expectedByteSize: byteSize,
       expiresAt,
     })
-  if (!upload) throw new Error("TEMPLATE_IMAGE_INVALID")
+  if (!upload) throw new CoreInternalError("TEMPLATE_IMAGE_INVALID")
   const resolvedStorage = resolveTemplateImageStorage(storage)
   const uploadUrl = await resolvedStorage.createUploadUrl({
     key: stagedKey,
@@ -107,15 +108,15 @@ async function validateAndNormalizeUpload(
     metadata.contentType !== expectedContentType ||
     metadata.contentLength > MAX_BYTES
   )
-    throw new Error("TEMPLATE_IMAGE_INVALID")
+    throw new CoreInternalError("TEMPLATE_IMAGE_INVALID")
   const source = await storage.getObject(stagedKey)
-  if (!source.body) throw new Error("TEMPLATE_IMAGE_INVALID")
+  if (!source.body) throw new CoreInternalError("TEMPLATE_IMAGE_INVALID")
   const chunks: Buffer[] = []
   let size = 0
   for await (const part of source.body) {
     const chunk = Buffer.isBuffer(part) ? part : Buffer.from(part)
     size += chunk.length
-    if (size > MAX_BYTES) throw new Error("TEMPLATE_IMAGE_INVALID")
+    if (size > MAX_BYTES) throw new CoreInternalError("TEMPLATE_IMAGE_INVALID")
     chunks.push(chunk)
   }
   const image = sharp(Buffer.concat(chunks), {
@@ -131,10 +132,10 @@ async function validateAndNormalizeUpload(
     (meta.pages ?? 1) !== 1 ||
     invalidDimensions
   )
-    throw new Error("TEMPLATE_IMAGE_INVALID")
+    throw new CoreInternalError("TEMPLATE_IMAGE_INVALID")
   const output = await image.autoOrient().webp().toBuffer()
   if (!output.length || output.length > MAX_BYTES)
-    throw new Error("TEMPLATE_IMAGE_INVALID")
+    throw new CoreInternalError("TEMPLATE_IMAGE_INVALID")
   return output
 }
 
@@ -147,7 +148,7 @@ export async function completeTemplateImageUpload(
   await authorize(templateId, userId)
   const upload = await getTemplateImageUpload({ uploadId, templateId, userId })
   if (!upload || upload.expiresAt.getTime() < Date.now())
-    throw new Error("TEMPLATE_IMAGE_NOT_FOUND")
+    throw new CoreInternalError("TEMPLATE_IMAGE_NOT_FOUND")
   const resolvedStorage = resolveTemplateImageStorage(storage)
   const output = await validateAndNormalizeUpload(
     resolvedStorage,
@@ -156,7 +157,7 @@ export async function completeTemplateImageUpload(
     upload.expectedContentType
   )
   const object = await getTemplateImageObjectKey(upload.objectId)
-  if (!object) throw new Error("TEMPLATE_IMAGE_NOT_FOUND")
+  if (!object) throw new CoreInternalError("TEMPLATE_IMAGE_NOT_FOUND")
   await resolvedStorage.putObject({
     key: object.key,
     body: output,

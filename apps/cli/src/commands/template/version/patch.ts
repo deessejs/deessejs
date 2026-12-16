@@ -7,7 +7,7 @@ import {
   textOnly,
   type Outcome,
 } from "@/output/lifecycle.js"
-import { CliError } from "@/errors/index.js"
+import { isCliError, makeCliError } from "@/errors/index.js"
 import { bumpLocalTemplateVersion } from "@/utils/template-version.js"
 
 const output = textOnly(
@@ -31,9 +31,9 @@ export const templateVersionPatchCommand = command({
       return success(result)
     } catch (error) {
       const cliError =
-        error instanceof CliError
+        isCliError(error)
           ? error
-          : new CliError(
+          : makeCliError(
               "template_invalid",
               "the local template version could not be updated",
               error instanceof Error ? error.message : String(error),

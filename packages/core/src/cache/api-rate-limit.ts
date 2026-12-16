@@ -1,3 +1,4 @@
+import { CoreInternalError } from "../errors/index.js"
 import {
   createCache,
   type CacheService,
@@ -18,7 +19,7 @@ function getCacheService(): CacheService | undefined {
   } = serverEnv
   if (!UPSTASH_REDIS_REST_URL || !UPSTASH_REDIS_REST_TOKEN || !BETTER_AUTH_SECRET) {
     if (serverEnv.NODE_ENV === "production") {
-      throw new Error(
+      throw new CoreInternalError(
         "The API requires UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN in production.",
       )
     }

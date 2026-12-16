@@ -1,5 +1,5 @@
 import type { Organization } from "@/api/organizations.js"
-import { CliError, internal } from "@/errors/index.js"
+import { internal, isCliError, makeCliError, type CliError } from "@/errors/index.js"
 import { formatError } from "@/output/index.js"
 import { errorFields, json, diagnostic } from "@/output/lifecycle.js"
 import { readAuth } from "@/lib/auth/store/store.js"
@@ -21,21 +21,21 @@ export const activeOrganizationState = (
 }
 
 export const cannotSelectOrganization = (): CliError =>
-  new CliError(
+  makeCliError(
     "organization_api_error",
     "The organization could not be selected.",
     "Retry the command, then run `deessejs organization current` to check the server session."
   )
 
 export const authRequired = (): CliError =>
-  new CliError(
+  makeCliError(
     "auth_required",
     "This command requires an active CLI session.",
     "Run `deessejs auth login` to sign in."
   )
 
 export const inaccessibleOrganization = (): CliError =>
-  new CliError(
+  makeCliError(
     "organization_not_found",
     "Organization not found or you are not a member.",
     "Run `deessejs organization list` to see your organizations."
@@ -56,25 +56,25 @@ export const organizationErrorFromCode = (
     return inaccessibleOrganization()
   }
   if (code === "TEMPLATE_SLUG_CONFLICT")
-    return new CliError(
+    return makeCliError(
       "organization_api_error",
       "This organization already has a template with that slug.",
       "Choose a different --slug value."
     )
   if (code === "TEMPLATE_GITHUB_SOURCE_INVALID")
-    return new CliError(
+    return makeCliError(
       "organization_api_error",
       "Use a URL to a public GitHub repository.",
       "Check --repository and try again."
     )
   if (code === "TEMPLATE_GITHUB_FETCH_FAILED")
-    return new CliError(
+    return makeCliError(
       "network_error",
       "GitHub data could not be fetched.",
       "Check the repository URL and retry."
     )
   if (code === "ORGANIZATION_EMAIL_VERIFICATION_REQUIRED") {
-    return new CliError(
+    return makeCliError(
       "organization_api_error",
       "Verify your email before creating an organization.",
       "Open the verification email for your account, then retry."
@@ -84,21 +84,21 @@ export const organizationErrorFromCode = (
     code === "ORGANIZATION_NAME_INVALID" ||
     code === "ORGANIZATION_SLUG_INVALID"
   ) {
-    return new CliError(
+    return makeCliError(
       "organization_api_error",
       "That organization name cannot be used.",
       "Choose a different name and try again."
     )
   }
   if (code === "ORGANIZATION_CREATE_IN_PROGRESS") {
-    return new CliError(
+    return makeCliError(
       "organization_api_error",
       "An organization is already being created for this account.",
       "Wait a moment, then retry."
     )
   }
   if (code === "ORGANIZATION_CREATE_FAILED") {
-    return new CliError(
+    return makeCliError(
       "organization_api_error",
       "The organization could not be created.",
       "Retry in a moment."
@@ -107,13 +107,13 @@ export const organizationErrorFromCode = (
 }
 
 const organizationError = (error: unknown): CliError => {
-  if (error instanceof CliError) return error
+  if (isCliError(error)) return error
   if (isRecordWithCode(error)) {
     const mapped = organizationErrorFromCode(error.code)
     if (mapped) return mapped
   }
   if (error instanceof TypeError) {
-    return new CliError(
+    return makeCliError(
       "network_error",
       "Could not reach the DeesseJS API.",
       error.message

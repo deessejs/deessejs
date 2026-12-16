@@ -13,7 +13,7 @@ import {
   TemplatesListResponseV1,
 } from "@workspace/contracts/v1"
 
-import { CliError, networkError } from "@/errors/index.js"
+import { makeCliError, networkError } from "@/errors/index.js"
 import { maybeWarnAboutOutdatedCli } from "@/version/check.js"
 import { createAuthenticatedORPCClient, orpc } from "@/api/client.js"
 import { readAuth } from "@/lib/auth/store/store.js"
@@ -147,7 +147,7 @@ export const normaliseError = (e: unknown): Error => {
     "code" in e &&
     e.code === "UNAUTHORIZED"
   ) {
-    return new CliError(
+    return makeCliError(
       "auth_required",
       "Your CLI session has expired.",
       "Run `deessejs auth login` to sign in again."

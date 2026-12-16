@@ -9,7 +9,7 @@ import {
   formatOrganizationTemplatesTable,
 } from "../../src/output/table.js"
 import type { Template } from "../../src/api/index.js"
-import { CliError } from "../../src/errors/index.js"
+import { makeCliError } from "../../src/errors/index.js"
 import type { NormalizedTemplateDescriptorV1 } from "@workspace/registry/v1"
 
 const sampleTemplate: Template = {
@@ -80,7 +80,7 @@ describe("output", () => {
   })
 
   it("printError includes code, message, and hint when present", () => {
-    const err = new CliError("internal", "boom", "try this")
+    const err = makeCliError("internal", "boom", "try this")
     printError(err)
     const joined = stderrWrites.join("")
     expect(joined).toContain("boom")
@@ -89,7 +89,7 @@ describe("output", () => {
   })
 
   it("printError skips hint line when hint is absent", () => {
-    const err = new CliError("internal", "boom")
+    const err = makeCliError("internal", "boom")
     printError(err)
     const joined = stderrWrites.join("")
     expect(joined).toContain("boom")

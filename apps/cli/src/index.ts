@@ -9,7 +9,7 @@ import { projectCommand } from "@/commands/project/index.js"
 import { updateCommand } from "@/commands/update.js"
 import { cacheCommand } from "@/commands/cache/index.js"
 import { printError } from "@/output/index.js"
-import { CliError } from "@/errors/index.js"
+import { isCliError, exitCode } from "@/errors/index.js"
 
 const program = new Command()
 program.configureHelp({
@@ -38,9 +38,9 @@ program.addCommand(updateCommand)
 program.addCommand(authCommand)
 
 program.parseAsync(process.argv).catch((err: unknown) => {
-  if (err instanceof CliError) {
+  if (isCliError(err)) {
     printError(err)
-    process.exit(err.exitCode())
+    process.exit(exitCode())
   }
   // Last-resort error handler. Per-command handlers catch CliError and exit
   // cleanly with the right code. Anything that lands here is an uncaught bug.

@@ -2,17 +2,17 @@ import { ORPCError } from "@orpc/server"
 import { z } from "zod"
 import type { CoreClient } from "@workspace/core/client"
 import { MyOrganizationsListResponseV1 } from "@workspace/contracts/v1"
-import {
-  OrganizationProvisioningError,
-  OrganizationProSeatAssignmentError,
-} from "@workspace/core/organization"
 import { hasManagingRole } from "@workspace/core/auth/organization/roles"
+import {
+  createOrganizationAccessDeniedError,
+  createOrganizationEmailVerificationRequiredError,
+} from "@workspace/core/errors"
 import {
   assertOrganizationName,
   slugifyOrganizationName,
 } from "@workspace/core/auth/organization/policy"
 
-import { base } from "../../base.js"
+import { base, baseContext } from "../../base.js"
 import { authGuard } from "../../middleware/auth-middleware.js"
 import { deesse } from "@workspace/deesse"
 const organizationSummary = z.object({
@@ -59,7 +59,7 @@ const invitationSummary = z.object({
 })
 
 /** OAuth identity is supplied only by the verified MCP request boundary. */
-const mcpOrganizationsGuard = base.middleware(async ({ context, next }) => {
+const mcpOrganizationsGuard = baseContext.middleware(async ({ context, next }) => {
   const identity = context.mcpIdentity
   if (!identity?.userId || !identity.scopes.includes("organizations:read")) {
     throw new ORPCError("FORBIDDEN")
@@ -113,7 +113,7 @@ const resolveForCaller = async (
     }
   },
   slug: string,
-  accessDenied: () => ORPCError<"ORGANIZATION_ACCESS_DENIED", unknown>
+  accessDenied: () => unknown
 ) => {
   const org = await options.context.core.organization.findForMember({
     userId: options.context.user.id,
@@ -138,7 +138,7 @@ export const bySlug = base
     const org = await resolveForCaller(
       options,
       input.slug,
-      options.errors.ORGANIZATION_ACCESS_DENIED
+      createOrganizationAccessDeniedError
     )
     return options.next({
       context: { ...options.context, organization: org },
@@ -165,10 +165,10 @@ export const settings = base
     const org = await resolveForCaller(
       options,
       input.slug,
-      options.errors.ORGANIZATION_ACCESS_DENIED
+      createOrganizationAccessDeniedError
     )
     if (!hasManagingRole(org.role)) {
-      throw options.errors.ORGANIZATION_ACCESS_DENIED()
+      throw createOrganizationAccessDeniedError()
     }
     return options.next({
       context: { ...options.context, organization: org },
@@ -186,7 +186,7 @@ export const proEntitlement = base
     const org = await resolveForCaller(
       options,
       input.slug,
-      options.errors.ORGANIZATION_ACCESS_DENIED
+      createOrganizationAccessDeniedError
     )
     return options.next({
       context: { ...options.context, organization: org },
@@ -209,10 +209,10 @@ export const proSeatAssignments = base
     const org = await resolveForCaller(
       options,
       input.slug,
-      options.errors.ORGANIZATION_ACCESS_DENIED
+      createOrganizationAccessDeniedError
     )
     if (!hasManagingRole(org.role)) {
-      throw options.errors.ORGANIZATION_ACCESS_DENIED()
+      throw createOrganizationAccessDeniedError()
     }
     return options.next({ context: { ...options.context, organization: org } })
   })
@@ -236,36 +236,20 @@ export const setProSeatAssignment = base
     const org = await resolveForCaller(
       options,
       input.slug,
-      options.errors.ORGANIZATION_ACCESS_DENIED
+      createOrganizationAccessDeniedError
     )
     if (!hasManagingRole(org.role)) {
-      throw options.errors.ORGANIZATION_ACCESS_DENIED()
+      throw createOrganizationAccessDeniedError()
     }
     return options.next({ context: { ...options.context, organization: org } })
   })
   .output(z.object({ assigned: z.boolean() }))
   .handler(async ({ context, input }) => {
-    try {
-      await context.core.organization.setOrganizationProSeatAssignment({
-        organizationId: context.organization.id,
-        memberId: input.memberId,
-        assigned: input.assigned,
-      })
-    } catch (error) {
-      if (error instanceof OrganizationProSeatAssignmentError) {
-        if (error.reason === "member_not_found") throw new ORPCError("NOT_FOUND")
-        if (error.reason === "subscription_required") {
-          throw new ORPCError("PRECONDITION_FAILED", {
-            message: "An active Pro subscription is required to assign seats.",
-          })
-        }
-        throw new ORPCError("PRECONDITION_FAILED", {
-          message:
-            "All purchased Pro seats are assigned. Add seat capacity in billing first.",
-        })
-      }
-      throw error
-    }
+    await context.core.organization.setOrganizationProSeatAssignment({
+      organizationId: context.organization.id,
+      memberId: input.memberId,
+      assigned: input.assigned,
+    })
     return { assigned: input.assigned }
   })
 
@@ -278,10 +262,10 @@ export const pendingInvitations = base
     const org = await resolveForCaller(
       options,
       input.slug,
-      options.errors.ORGANIZATION_ACCESS_DENIED
+      createOrganizationAccessDeniedError
     )
     if (!hasManagingRole(org.role)) {
-      throw options.errors.ORGANIZATION_ACCESS_DENIED()
+      throw createOrganizationAccessDeniedError()
     }
     return options.next({
       context: { ...options.context, organization: org },
@@ -453,7 +437,7 @@ export const create = base
     // carries no code of ours and would be reported as a server
     // failure, which is the wrong shape for a refusal.
     if (options.context.user.emailVerified !== true) {
-      throw options.errors.ORGANIZATION_EMAIL_VERIFICATION_REQUIRED()
+      throw createOrganizationEmailVerificationRequiredError()
     }
 
     // The name has to be one the policy accepts. The policy's own
@@ -465,30 +449,13 @@ export const create = base
       throw options.errors.ORGANIZATION_NAME_INVALID()
     }
 
-    let created
-    try {
-      created = await options.context.core.organization.provisionOrganization({
-        auth: deesse.auth,
-        userId: options.context.user.id,
-        name: input.name,
-        slug: input.slug ?? slugifyOrganizationName(input.name),
-        headers: options.context.headers,
-      })
-    } catch (error) {
-      if (error instanceof OrganizationProvisioningError) {
-        if (error.code === "ORGANIZATION_NAME_INVALID") {
-          throw options.errors.ORGANIZATION_NAME_INVALID()
-        }
-        if (error.code === "ORGANIZATION_SLUG_INVALID") {
-          throw options.errors.ORGANIZATION_SLUG_INVALID()
-        }
-        if (error.code === "ORGANIZATION_CREATE_IN_PROGRESS") {
-          throw options.errors.ORGANIZATION_CREATE_IN_PROGRESS()
-        }
-        throw options.errors.ORGANIZATION_CREATE_FAILED()
-      }
-      throw error
-    }
+    const created = await options.context.core.organization.provisionOrganization({
+      auth: deesse.auth,
+      userId: options.context.user.id,
+      name: input.name,
+      slug: input.slug ?? slugifyOrganizationName(input.name),
+      headers: options.context.headers,
+    })
 
     return options.next({
       context: { ...options.context, organization: created },

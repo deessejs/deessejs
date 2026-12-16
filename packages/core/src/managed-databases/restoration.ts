@@ -1,3 +1,12 @@
+import { is } from "@deessejs/errors"
+import {
+  createManagedDatabaseRecoveryRequiresReconciliationError,
+  createManagedDatabaseRestoreClaimLostError,
+  CoreInternalError,
+  ManagedDatabaseRecoveryRequiresReconciliationError,
+  ManagedDatabaseRestoreClaimLostError,
+  NeonProviderRequestFailedError,
+} from "../errors/index.js"
 import { randomUUID } from "node:crypto"
 import {
   abandonManagedDatabaseRestore,
@@ -16,7 +25,6 @@ import {
   type ManagedDatabaseResource,
 } from "./persistence.js"
 import {
-  NeonApiError,
   listDatabaseSchemas,
   listNeonBranchIds,
   neonProjectExists,
@@ -35,9 +43,9 @@ type RestoreFailureKind = "denied" | "expired" | "failed" | "management" | "miss
 class RestoreWorkflowError extends Error {
   constructor(readonly kind: RestoreFailureKind) { super(kind) }
 }
-class RestoreNeedsManualReconciliationError extends Error {}
-class RestoreExpiredUncertainError extends RestoreNeedsManualReconciliationError {}
-class RestoreClaimLostError extends Error {}
+class RestoreExpiredUncertainError extends Error {
+  readonly failure = createManagedDatabaseRecoveryRequiresReconciliationError()
+}
 
 const restoreLeaseMs = 5 * 60 * 1000
 const failRestore = (kind: RestoreFailureKind): never => { throw new RestoreWorkflowError(kind) }
@@ -152,12 +160,12 @@ async function startRestore(resource: ManagedDatabaseResource, userId: string, i
 }
 
 async function verifyRestore(resource: ManagedDatabaseResource, preparation: RestorePreparation) {
-  if (!resource.providerProjectId || !resource.providerBranchId) throw new Error("Stored Neon project metadata is incomplete")
+  if (!resource.providerProjectId || !resource.providerBranchId) throw new CoreInternalError("Stored Neon project metadata is incomplete")
   const exists = await neonProjectExists(resource.providerProjectId)
   let restoredBranches = exists ? await listNeonBranchIds(resource.providerProjectId, resource.providerBranchId) : null
   if (!exists && preparation.recoveryExpired) throw new RestoreExpiredUncertainError("Recovery expired and project activity is unconfirmed")
   if (!exists && preparation.operation && !["restore_claimed", "provider_retryable"].includes(preparation.operation.errorCode ?? "")) {
-    throw new RestoreNeedsManualReconciliationError("Project activity is unconfirmed after an uncertain recovery request")
+    throw createManagedDatabaseRecoveryRequiresReconciliationError()
   }
   if (!exists) {
     const postStarted = await updateManagedDatabaseOperationClaim({
@@ -165,15 +173,15 @@ async function verifyRestore(resource: ManagedDatabaseResource, preparation: Res
       expectedUpdatedAt: preparation.claimUpdatedAt,
       values: { errorCode: "restore_post_started", safeErrorSummary: null, updatedAt: new Date() },
     })
-    if (!postStarted) throw new RestoreClaimLostError("The restore claim changed before recovery could be submitted")
+    if (!postStarted) throw createManagedDatabaseRestoreClaimLostError()
     preparation.claimUpdatedAt = postStarted.updatedAt
     restoredBranches = await recoverNeonProject(resource.providerProjectId)
   }
-  if (!restoredBranches?.includes(resource.providerBranchId)) throw new Error("The stored Neon branch was not present after recovery")
+  if (!restoredBranches?.includes(resource.providerBranchId)) throw new CoreInternalError("The stored Neon branch was not present after recovery")
   const credentials = await listManagedDatabaseCredentials({ databaseId: resource.id, purposes: ["application", "application_unpooled"] })
   const runtimeCredential = credentials.find((credential) => credential.purpose === "application")
   const migrationCredential = credentials.find((credential) => credential.purpose === "application_unpooled")
-  if (!runtimeCredential || !migrationCredential) throw new Error("Stored Neon connections are incomplete")
+  if (!runtimeCredential || !migrationCredential) throw new CoreInternalError("Stored Neon connections are incomplete")
   await Promise.all([
     listDatabaseSchemas(decryptDatabaseUri(runtimeCredential.encryptedUri)),
     listDatabaseSchemas(decryptDatabaseUri(migrationCredential.encryptedUri)),
@@ -181,9 +189,11 @@ async function verifyRestore(resource: ManagedDatabaseResource, preparation: Res
 }
 
 async function recordRestoreFailure(resource: ManagedDatabaseResource, preparation: RestorePreparation, error: unknown) {
-  const retryable = error instanceof NeonApiError && (error.status === 423 || error.status === 503)
+  const retryable = is(error, NeonProviderRequestFailedError) &&
+    (error.fields.status === 423 || error.fields.status === 503)
   const expiredUncertain = error instanceof RestoreExpiredUncertainError
-  const manualReconciliation = error instanceof RestoreNeedsManualReconciliationError
+  const manualReconciliation = is(error, ManagedDatabaseRecoveryRequiresReconciliationError) ||
+    (error instanceof RestoreExpiredUncertainError && is(error.failure, ManagedDatabaseRecoveryRequiresReconciliationError))
   const errorCode = retryable ? "provider_retryable" : expiredUncertain ? "recovery_expired_uncertain" : manualReconciliation ? "manual_reconciliation" : "restore_needs_reconciliation"
   const safeErrorSummary = retryable
     ? "Neon is temporarily busy. Retry to continue recovery."
@@ -229,13 +239,13 @@ async function runRestore(input: {
         completedAt: new Date(),
       })
     } catch (error) {
-      if (error instanceof ManagedDatabaseRestoreCompletionConflictError) throw new RestoreClaimLostError(error.message)
+      if (error instanceof ManagedDatabaseRestoreCompletionConflictError) throw createManagedDatabaseRestoreClaimLostError()
       throw error
     }
-    if (!completed) throw new RestoreClaimLostError("The restore claim is no longer current")
+    if (!completed) throw createManagedDatabaseRestoreClaimLostError()
     return { kind: "restored", resource: completed.resource, operation: completed.operation }
   } catch (error) {
-    if (error instanceof RestoreClaimLostError) return { kind: "pending" }
+    if (is(error, ManagedDatabaseRestoreClaimLostError)) return { kind: "pending" }
     const recorded = await recordRestoreFailure(currentResource, preparation, error)
     return recorded ? { kind: "failed" } : { kind: "pending" }
   }

@@ -1,7 +1,7 @@
-import { CliError } from "@/errors/index.js"
+import { makeCliError, type CliError } from "@/errors/index.js"
 
 export const notFound = (slug: string, available: string[]): CliError =>
-  new CliError(
+  makeCliError(
     "not_found",
     `template "${slug}" not found`,
     `available templates: ${available.join(", ")}`

@@ -1,3 +1,4 @@
+import { CoreInternalError } from "../errors/index.js"
 import { randomUUID } from "node:crypto"
 import {
   createManagedDatabaseIntent,
@@ -305,7 +306,7 @@ export async function inspectManagedDatabaseSchemas(input: {
 }): Promise<{ kind: "not-ready" } | { kind: "ready"; schemas: Awaited<ReturnType<typeof listDatabaseSchemas>> }> {
   if (input.resource.status !== "ready") return { kind: "not-ready" }
   const uri = await getManagedDatabaseViewerUri(input.resource.id)
-  if (!uri) throw new Error("Viewer connection unavailable")
+  if (!uri) throw new CoreInternalError("Viewer connection unavailable")
   return { kind: "ready", schemas: await listDatabaseSchemas(uri) }
 }
 
@@ -315,7 +316,7 @@ export async function inspectManagedDatabaseTables(input: {
 }): Promise<{ kind: "not-ready" } | { kind: "ready"; tables: Awaited<ReturnType<typeof listDatabaseTables>> }> {
   if (input.resource.status !== "ready") return { kind: "not-ready" }
   const uri = await getManagedDatabaseViewerUri(input.resource.id)
-  if (!uri) throw new Error("Viewer connection unavailable")
+  if (!uri) throw new CoreInternalError("Viewer connection unavailable")
   return { kind: "ready", tables: await listDatabaseTables(uri, input.schema) }
 }
 
@@ -328,7 +329,7 @@ export async function inspectManagedDatabaseRows(input: {
 }): Promise<{ kind: "not-ready" } | { kind: "ready"; result: Awaited<ReturnType<typeof selectDatabaseRows>> }> {
   if (input.resource.status !== "ready") return { kind: "not-ready" }
   const uri = await getManagedDatabaseViewerUri(input.resource.id)
-  if (!uri) throw new Error("Viewer connection unavailable")
+  if (!uri) throw new CoreInternalError("Viewer connection unavailable")
   return {
     kind: "ready",
     result: await selectDatabaseRows(uri, input.schema, input.table, input.page, input.pageSize),
