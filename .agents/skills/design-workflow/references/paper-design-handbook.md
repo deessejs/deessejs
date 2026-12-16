@@ -229,13 +229,19 @@ places template identity and summary with actions and metadata before the
 description, feature list, stack, and setup content. Inspect its current page
 as an example, not a layout specification to copy.
 
-For small-screen filtering, consider a compact filter control that opens a
-focused panel or drawer. If changes require confirmation, make Apply clear and
-show useful result-count feedback. If changes apply immediately, show the
-updated results without a redundant Apply step. Distinguish the count of active
-filters from the count of matching results, and show each result total once in
-its context. Show facet counts or selection visuals only when they help the
-visitor choose and the data is real. Baymard's
+When filtering is part of the task, consider a compact small-screen control
+that opens a focused panel or drawer. If changes require confirmation, make
+Apply clear and show useful result-count feedback. If changes apply
+immediately, show the updated results without a redundant Apply step. When
+filters are applied, show their actual selected values so visitors can review
+and remove them individually; offer a clear-all action when it helps. An active
+filter count alone does not reveal what is selected. If the journey opens a
+result and returns to the catalogue, preserve its applied filters and search
+context on return. Reset them only through an intentional clear, reset, or new
+context, and make that change clear. Distinguish the count of active filters
+from the count of matching results, and show each result total once in its
+context. Show facet counts or selection visuals only when they help the visitor
+choose and the data is real. Baymard's
 [filtering research](https://baymard.com/blog/ecommerce-filter-ui) discusses
 visible selections and compact mobile filter interfaces; use it to inspect the
 problem and alternatives, not as a universal rule for DeesseJS.
