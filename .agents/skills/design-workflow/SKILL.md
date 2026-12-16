@@ -80,7 +80,38 @@ Useful repository examples:
 Do not make these examples templates to copy mechanically. Use them to see how
 the two contexts affect hierarchy, navigation, and information density.
 
-## 4. Inventory and select components
+## 4. Design in Paper
+
+Paper is the visual design authority for proposed or approved palettes, layout
+hierarchy, and visual specifications. Existing product code can show the
+current baseline and help assess feasibility, but it does not decide visual
+intent. The repository and Storybook remain the authority for implemented
+behavior and component APIs. Design decisions flow from the design into the
+implementation handoff.
+
+Before editing a Paper file, inspect its pages, relevant foundation boards,
+tokens, and components, and review a screenshot when available. Reuse existing
+components and linked instances when they fit. Keep distinct foundation areas
+on separate Paper pages, for example Colors, Spacing, Typography, and Radii.
+Show light and dark palettes together on the Colors page when both apply. Keep
+component designs and page compositions on their own relevant pages. Do not
+put every foundation and composition on one page or use multiple artboards on a
+catchall page in place of separate pages.
+
+Use plain, factual page, artboard, and section titles without em dashes,
+marketing claims, or defensive qualifiers. Keep visual labels audience
+friendly. For example, label a spacing scale “Spacing” and show its values.
+Paper canvases are for design decisions: do not put code, branch names, file
+paths, commit details, CSS or utility-class terminology, or engineering
+provenance and translation notes in titles, labels, or other canvas content.
+Put implementation provenance and translation notes in the PR or technical
+handoff instead.
+
+After editing, review the affected pages and a screenshot when available.
+Check that the page breakdown uses actual pages, titles and labels follow these
+rules, and existing linked instances remain in use where appropriate.
+
+## 5. Inventory and select components
 
 Consult Storybook before deciding how to compose a screen. Inventory existing
 primitives and relevant section stories, then verify their actual behavior in
@@ -112,7 +143,7 @@ relevant. Paper is not a source of component behavior and must not replace the
 repository or Storybook. Do not edit Paper as part of this workflow unless the
 user separately asks for it.
 
-## 5. Specify an effective composition
+## 6. Specify an effective composition
 
 Describe the screen in terms of user content, hierarchy, actions, and states,
 not decoration. Use realistic content and values so line length, density,
@@ -126,7 +157,7 @@ long labels or content and confirm that controls remain understandable and
 usable. Consider light and dark as alternate modes of the same composition,
 where the changed surface or state makes that check relevant.
 
-## 6. Keep Storybook and the application honest
+## 7. Keep Storybook and the application honest
 
 When implementing the approved composition, consult the existing Storybook
 stories and record meaningful variants and states there when the change adds or
@@ -144,7 +175,7 @@ and browser access are in scope. Report separately what was inspected in source,
 Storybook, the app, and CI. Do not claim a visual or interaction check that was
 not performed.
 
-## 7. Hand off a reviewable design
+## 8. Hand off a reviewable design
 
 Keep the handoff concise and include:
 
