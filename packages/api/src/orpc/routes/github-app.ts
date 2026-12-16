@@ -20,13 +20,14 @@ type ManagedVercelProvisioningResult = Awaited<
 
 function logHostingFailure(requestId: string, hosting: ManagedVercelProvisioningResult) {
   if (hosting.state === "ready" || !hosting.diagnostic) return
+  const providerStatus = "providerStatus" in hosting.diagnostic
+    ? hosting.diagnostic.providerStatus
+    : undefined
   logger.error("managed_vercel_provisioning_failed", undefined, {
     requestId,
     stage: hosting.diagnostic.stage,
     category: hosting.diagnostic.category,
-    ...(hosting.diagnostic.providerStatus !== undefined
-      ? { providerStatus: hosting.diagnostic.providerStatus }
-      : {}),
+    ...(providerStatus !== undefined ? { providerStatus } : {}),
   })
 }
 
