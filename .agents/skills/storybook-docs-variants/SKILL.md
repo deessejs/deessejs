@@ -31,3 +31,9 @@ Use this skill when adding or auditing requested component variants in `apps/sto
 - For interactive stories, exercise the interaction: activate loading and wait for recovery; open tooltips with pointer and keyboard focus. Include dark-mode evidence for the changed pages when visual review is requested.
 - Link screenshots or captures of the rendered Docs page for requested high-salience examples, including Button and Avatar where applicable. If a ready preview or browser is unavailable, state that rendered visual evidence is unverified. Do not treat source inspection or CI as a substitute for browser evidence.
 - Report the exact commit SHA, CI state for that SHA, changed Docs pages, rule location, and checks not run. Never claim a visual or interaction check that was not performed.
+
+## Keep stories off the product API
+
+- Storybook previews and stories must never send real API or auth traffic. Shared rendering components (footer, header, template grid and similar) receive data and callbacks through props or slots. Only the product wrapper or page calls the real API.
+- Give each story fixture data and a local fake callback that resolves without a request.
+- The guard scope is the Storybook-rendered graph only: `apps/storybook/.storybook/` and `apps/storybook/stories/`. It is not a whole-repo lint. Run `pnpm --filter @workspace/storybook test:guard` after changing a story, a preview or a shared component it renders. The full rules, the forbidden list and the coverage limits are in `apps/storybook/AGENTS.md`.

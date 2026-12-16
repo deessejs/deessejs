@@ -1,0 +1,12 @@
+{
+  "v": 5,
+  "entries": {
+    "fixture--real-request": {
+      "id": "fixture--real-request",
+      "title": "Fixture",
+      "name": "Real request",
+      "importPath": "./fixture.stories.tsx",
+      "type": "story"
+    }
+  }
+}
