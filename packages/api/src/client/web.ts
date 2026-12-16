@@ -30,16 +30,17 @@ export type BlogPostsPage<TPost> = {
 }
 
 /**
- * Load one page of blog posts. The request goes to the web origin's
- * `/api/blog/posts`, which `apps/web` rewrites to the API blog route, so the
- * call stays same-origin. The caller names the post type it renders.
+ * Load one page of blog posts from the API blog route at `origin`. The caller
+ * names the post type it renders.
  */
 export async function getBlogPostsPage<TPost>(
+  origin: URL | string,
   query: BlogPostsPageQuery,
 ): Promise<BlogPostsPage<TPost>> {
-  const params = new URLSearchParams({ page: String(query.page) })
-  if (query.tag) params.set("tag", query.tag)
-  const response = await globalThis.fetch(`/api/blog/posts?${params.toString()}`)
+  const url = new URL(`${API_BASE_PATH}/blog/posts`, origin)
+  url.searchParams.set("page", String(query.page))
+  if (query.tag) url.searchParams.set("tag", query.tag)
+  const response = await globalThis.fetch(url)
   if (!response.ok) throw new Error("Could not load posts")
   const payload: unknown = await response.json()
   return BlogPostsPageV1(z.custom<TPost>()).parse(payload)
@@ -60,6 +61,19 @@ export async function uploadAvatarImage(
     body: file,
   })
   if (!response.ok) throw new Error("Could not upload this image.")
+}
+
+/** Fetch one published design-system item from the API registry route. */
+export function fetchPublishedDesignSystemItem(
+  origin: URL | string,
+  kind: "component" | "section",
+  slug: string,
+): Promise<Response> {
+  const path = kind === "component" ? "components" : "sections"
+  return globalThis.fetch(
+    new URL(`${API_BASE_PATH}/r/${path}/${slug}.json`, origin),
+    { cache: "no-store" },
+  )
 }
 
 /** Fetch the published design-system catalogue from the API registry route. */

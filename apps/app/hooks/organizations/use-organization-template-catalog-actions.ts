@@ -2,15 +2,23 @@
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
-import { ORPCError } from "@orpc/client"
 import { toast } from "sonner"
-import { client } from "@/lib/client"
-import { useOrganization } from "@/hooks/workspace/use-organization"
 import type { OrganizationTemplate } from "@/components/organizations/templates/template-table-model"
 import { isManagedDraftDeletionCandidate } from "@/components/templates/template-deletion-policy"
 
-export function useOrganizationTemplateCatalogActions() {
-  const { slug } = useOrganization()
+export type OrganizationTemplateCatalogServices = {
+  withdrawPublication: (templateId: string) => Promise<void>
+  unpublish: (input: {
+    templateId: string
+    publicationId: string
+  }) => Promise<void>
+  deleteDraft: (templateId: string) => Promise<void>
+  archive: (templateId: string) => Promise<void>
+}
+
+export function useOrganizationTemplateCatalogActions(
+  services: OrganizationTemplateCatalogServices
+) {
   const router = useRouter()
   const [selectedTemplate, setSelectedTemplate] =
     useState<OrganizationTemplate | null>(null)
@@ -33,17 +41,10 @@ export function useOrganizationTemplateCatalogActions() {
   async function withdrawPublication(templateId: string) {
     setActionError(null)
     try {
-      await client.rpc.organization.templates.withdraw({
-        organizationSlug: slug,
-        templateId,
-      })
+      await services.withdrawPublication(templateId)
       router.refresh()
     } catch (error) {
-      setActionError(
-        error instanceof ORPCError
-          ? "The request is no longer pending. Refresh and try again."
-          : "The request could not be withdrawn. Try again."
-      )
+      setActionError(messageOf(error))
     }
   }
 
@@ -52,8 +53,7 @@ export function useOrganizationTemplateCatalogActions() {
     setActionError(null)
     setUnpublishSubmitting(true)
     try {
-      await client.rpc.organization.templates.unpublish({
-        organizationSlug: slug,
+      await services.unpublish({
         templateId: unpublishTemplate.id,
         publicationId: unpublishTemplate.currentPublicationId,
       })
@@ -61,12 +61,7 @@ export function useOrganizationTemplateCatalogActions() {
       toast.success("Template unpublished")
       router.refresh()
     } catch (error) {
-      setActionError(
-        error instanceof ORPCError &&
-          error.code === "TEMPLATE_PUBLICATION_NOT_CURRENT"
-          ? "This publication has changed. Refresh and try again."
-          : "The template could not be unpublished. Try again."
-      )
+      setActionError(messageOf(error))
     } finally {
       setUnpublishSubmitting(false)
     }
@@ -85,17 +80,9 @@ export function useOrganizationTemplateCatalogActions() {
     setDeleteError(null)
     setDeleteSubmitting(true)
     try {
-      if (deleteMode === "draft") {
-        await client.rpc.organization.templates.permanentlyDeleteDraft({
-          organizationSlug: slug,
-          templateId: draftToDelete.id,
-        })
-      } else {
-        await client.rpc.organization.templates.archive({
-          organizationSlug: slug,
-          templateId: draftToDelete.id,
-        })
-      }
+      const remove =
+        deleteMode === "draft" ? services.deleteDraft : services.archive
+      await remove(draftToDelete.id)
       setDraftToDelete(null)
       toast.success(
         deleteMode === "draft"
@@ -103,13 +90,8 @@ export function useOrganizationTemplateCatalogActions() {
           : "Template deleted"
       )
       router.refresh()
-    } catch (cause) {
-      setDeleteError(
-        cause instanceof ORPCError &&
-          cause.code === "TEMPLATE_DELETE_UNAVAILABLE"
-          ? "This draft has publication history or stored dependencies, so it cannot be deleted."
-          : "The draft could not be deleted. Refresh and try again."
-      )
+    } catch (error) {
+      setDeleteError(messageOf(error))
     } finally {
       setDeleteSubmitting(false)
     }
@@ -133,6 +115,15 @@ export function useOrganizationTemplateCatalogActions() {
     deleteError,
     deleteMode,
     permanentlyDeleteDraft,
-    slug,
   }
+}
+
+export type OrganizationTemplateCatalogActions = ReturnType<
+  typeof useOrganizationTemplateCatalogActions
+>
+
+function messageOf(error: unknown) {
+  return error instanceof Error
+    ? error.message
+    : "The template action could not be completed. Try again."
 }

@@ -1,10 +1,18 @@
 import assert from "node:assert/strict"
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises"
-import { tmpdir } from "node:os"
 import { basename, dirname, join, relative } from "node:path"
 import { spawnSync } from "node:child_process"
 import { describe, it } from "node:test"
 import plugin from "./project-type-rules.mjs"
+
+function lint(file) {
+  const oxlint = join(process.cwd(), "node_modules/.bin/oxlint")
+  return spawnSync(
+    oxlint,
+    ["--config", ".oxlintrc.json", "--format", "json", file],
+    { cwd: process.cwd(), encoding: "utf8" }
+  )
+}
 
 function effectRule(filename, scope) {
   const reports = []
@@ -37,14 +45,7 @@ function lintFiles(files) {
   const oxlint = join(process.cwd(), "node_modules/.bin/oxlint")
   return spawnSync(
     oxlint,
-    [
-      "--config",
-      ".oxlintrc.json",
-      "--format",
-      "json",
-      "--threads=1",
-      ...files,
-    ],
+    ["--config", ".oxlintrc.json", "--format", "json", "--threads=1", ...files],
     { cwd: process.cwd(), encoding: "utf8" }
   )
 }
@@ -337,7 +338,7 @@ describe("project React effect rules", () => {
       node: { type: "ImportSpecifier", imported: { name: "useEffect" } },
       parent: { source: { value: "react" } },
     })
-    const { visitor, reports } = effectRule(
+    const { visitor } = effectRule(
       "/repo/apps/web/src/hooks/search/use-search.ts",
       scope
     )
@@ -383,6 +384,183 @@ describe("project React effect rules", () => {
   })
 })
 
+describe("Next App Router render component placement", () => {
+  it("allows native conventions and non-rendering route helpers in both apps", async () => {
+    const appRoot = await mkdtemp(
+      join(process.cwd(), "apps/app/app/.route-render-rule-")
+    )
+    const webRoot = await mkdtemp(
+      join(process.cwd(), "apps/web/src/app/.route-render-rule-")
+    )
+    const nativeFiles = [
+      "page.tsx",
+      "layout.tsx",
+      "template.tsx",
+      "default.tsx",
+      "loading.tsx",
+      "error.tsx",
+      "global-error.tsx",
+      "not-found.tsx",
+      "forbidden.tsx",
+      "unauthorized.tsx",
+      "route.tsx",
+      "robots.tsx",
+      "manifest.tsx",
+      "sitemap.tsx",
+      "icon12.tsx",
+      "apple-icon2.tsx",
+      "opengraph-image12.tsx",
+      "twitter-image14.tsx",
+    ]
+    const nativeDirectories = [
+      join(appRoot, "(protected)", "@analytics"),
+      join(webRoot, "(content)", "@results", "[[...terms]]"),
+    ]
+
+    try {
+      for (const directory of nativeDirectories) {
+        await mkdir(directory, { recursive: true })
+        for (const file of nativeFiles) {
+          const target = join(directory, file)
+          await writeFile(
+            target,
+            "export default function NativeFile() { return <main /> }\n"
+          )
+          const result = lint(target)
+          assert.equal(result.error, undefined, result.error?.message)
+          const diagnostics = JSON.parse(result.stdout).diagnostics ?? []
+          assert.equal(
+            diagnostics.filter(
+              (diagnostic) =>
+                diagnostic.code ===
+                "project(no-render-components-in-route-tree)"
+            ).length,
+            0,
+            `${target}: ${result.stderr || result.stdout}`
+          )
+        }
+      }
+
+      const helpers = [
+        join(appRoot, "(protected)", "search-params.ts"),
+        join(webRoot, "(content)", "blog", "blog-query.ts"),
+        join(webRoot, "(content)", "blog", "types.ts"),
+      ]
+      const helperSources = [
+        "export async function readSearchParams() { return new URLSearchParams() }\n",
+        "export const pageSize = 10\nexport function loadPosts(page: number) { return { page } }\n",
+        "export type BlogSearchPage = { posts: string[] }\n",
+      ]
+      for (const [index, target] of helpers.entries()) {
+        await mkdir(dirname(target), { recursive: true })
+        await writeFile(target, helperSources[index])
+        const result = lint(target)
+        assert.equal(result.error, undefined, result.error?.message)
+        assert.equal(result.status, 0, result.stderr || result.stdout)
+      }
+    } finally {
+      await Promise.all([
+        rm(appRoot, { recursive: true, force: true }),
+        rm(webRoot, { recursive: true, force: true }),
+      ])
+    }
+  })
+
+  it("rejects non-native render modules, JSX aliases, and React element factories", async () => {
+    const appDirectory = await mkdtemp(
+      join(process.cwd(), "apps/app/app/.route-render-rule-")
+    )
+    const webDirectory = await mkdtemp(
+      join(process.cwd(), "apps/web/src/app/.route-render-rule-")
+    )
+    const fixtures = [
+      {
+        file: join(appDirectory, "(protected)", "blog-search.tsx"),
+        source: "export function BlogSearch() { return <main /> }\n",
+      },
+      {
+        file: join(appDirectory, "(protected)", "global-not-found.tsx"),
+        source: "export default function GlobalNotFound() { return <main /> }\n",
+      },
+      {
+        file: join(webDirectory, "(content)", "blog-search.tsx"),
+        source:
+          "const SearchView = () => <main />\nexport { SearchView as BlogSearch }\n",
+      },
+      {
+        file: join(webDirectory, "(content)", "search-alias.tsx"),
+        source:
+          'import { createElement as makeElement } from "react"\nconst renderElement = makeElement\nexport const SearchView = () => renderElement("main")\n',
+      },
+      {
+        file: join(appDirectory, "(protected)", "route-export.ts"),
+        source:
+          'import { SearchView as ImportedView } from "@/components/search-view"\nexport { ImportedView as BlogSearch }\n',
+      },
+      {
+        file: join(webDirectory, "(content)", "route-export-all.ts"),
+        source: 'export * from "@/components/search-view"\n',
+      },
+      {
+        file: join(appDirectory, "(protected)", "search-runtime.tsx"),
+        source:
+          'import { jsx as render } from "react/jsx-runtime"\nexport const SearchView = () => render("main", {})\n',
+      },
+      {
+        file: join(appDirectory, "(protected)", "client.tsx"),
+        source:
+          '"use client"\nimport { SearchView } from "@/components/search-view"\nexport function ClientBoundary() { return <SearchView /> }\n',
+        allowed: true,
+      },
+      {
+        file: join(webDirectory, "(content)", "client.tsx"),
+        source:
+          '"use client"\nimport SearchView from "@/components/search-view"\nexport default function ClientBoundary() { return <SearchView /> }\n',
+        allowed: true,
+      },
+      {
+        file: join(appDirectory, "(protected)", "client.tsx"),
+        source:
+          '"use client"\nexport function ClientBoundary() { return <main /> }\n',
+      },
+      {
+        file: join(appDirectory, "providers.tsx"),
+        source:
+          '"use client"\nimport { QueryClientProvider } from "@tanstack/react-query"\nimport { ThemeProvider } from "@/components/providers/theme-provider"\nexport function RootProviders({ children }) { return <QueryClientProvider><ThemeProvider>{children}</ThemeProvider></QueryClientProvider> }\n',
+        allowed: true,
+      },
+      {
+        file: join(webDirectory, "providers.tsx"),
+        source:
+          '"use client"\nexport function RootProviders() { return <main /> }\n',
+      },
+    ]
+
+    try {
+      for (const fixture of fixtures) {
+        await mkdir(dirname(fixture.file), { recursive: true })
+        await writeFile(fixture.file, fixture.source)
+        const result = lint(fixture.file)
+        assert.equal(result.error, undefined, result.error?.message)
+        const diagnostics = JSON.parse(result.stdout).diagnostics ?? []
+        assert.equal(
+          diagnostics.filter(
+            (diagnostic) =>
+              diagnostic.code === "project(no-render-components-in-route-tree)"
+          ).length,
+          fixture.allowed ? 0 : 1,
+          `${fixture.file}: ${result.stderr || result.stdout}`
+        )
+      }
+    } finally {
+      await Promise.all([
+        rm(appDirectory, { recursive: true, force: true }),
+        rm(webDirectory, { recursive: true, force: true }),
+      ])
+    }
+  })
+})
+
 describe("oRPC middleware location rule", () => {
   it("rejects reusable middleware outside its folder and permits route composition", async () => {
     const orpcRoot = join(process.cwd(), "packages/api/src/orpc")
@@ -409,7 +587,10 @@ describe("oRPC middleware location rule", () => {
       `.lint-${fixtureId}`
     )
     const internalModule = join(internalDirectory, "authorization.ts")
-    const namespaceModule = join(internalDirectory, "namespace-authorization.ts")
+    const namespaceModule = join(
+      internalDirectory,
+      "namespace-authorization.ts"
+    )
     const routeMiddleware = join(routeDirectory, "session-middleware.ts")
     const routeProcedure = join(routeDirectory, "local-procedure.ts")
     const canonicalMiddleware = join(middlewareDirectory, "authorization.ts")

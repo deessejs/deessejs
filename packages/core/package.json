@@ -109,11 +109,6 @@
       "import": "./dist/blocks/index.js",
       "default": "./dist/blocks/index.js"
     },
-    "./design-system": {
-      "types": "./dist/design-system/index.d.ts",
-      "import": "./dist/design-system/index.js",
-      "default": "./dist/design-system/index.js"
-    },
     "./avatars": {
       "types": "./dist/avatars/index.d.ts",
       "import": "./dist/avatars/index.js",

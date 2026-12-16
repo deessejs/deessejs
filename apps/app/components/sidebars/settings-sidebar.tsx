@@ -1,6 +1,7 @@
 "use client"
 
 import Link from "next/link"
+import type { ReactNode } from "react"
 import { usePathname } from "next/navigation"
 import {
   BadgeCheckIcon,
@@ -27,8 +28,6 @@ import {
   useSidebar,
 } from "@workspace/ui/components/sidebar"
 
-import { NavUser } from "@/components/sidebars/nav-user"
-import { OrganizationSwitcher } from "@/components/sidebars/organization-switcher"
 import { APP_CONFIG } from "@/lib/app-config"
 import {
   ACCOUNT_PATHS,
@@ -50,14 +49,20 @@ const SETTINGS_NAV = [
   { label: "Support", href: ACCOUNT_PATHS.support, icon: LifeBuoyIcon },
 ]
 
-export function SettingsSidebar() {
+export function SettingsSidebar({
+  account,
+  organizationSwitcher,
+}: {
+  account: ReactNode
+  organizationSwitcher: ReactNode
+}) {
   const pathname = usePathname()
   const { setOpenMobile } = useSidebar()
 
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader className="h-14 justify-center border-b bg-background px-2 py-1">
-        <OrganizationSwitcher activeOrganization />
+        {organizationSwitcher}
       </SidebarHeader>
       <SidebarContent className="bg-background">
         <SidebarGroup>
@@ -116,7 +121,7 @@ export function SettingsSidebar() {
         </SidebarGroup>
       </SidebarContent>
       <SidebarFooter className="border-t bg-background">
-        <NavUser />
+        {account}
       </SidebarFooter>
       <SidebarRail />
     </Sidebar>

@@ -6,7 +6,7 @@ import {
   projectTypeLabels,
   statusLabels,
   formatInquiryDate,
-} from "./admin-project-inquiry-labels"
+} from "@/components/admin/project-inquiries/admin-project-inquiry-labels"
 import type {
   InquiryStatus,
   useProjectInquiries,

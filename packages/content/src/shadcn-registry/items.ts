@@ -15,6 +15,7 @@
 import { badge } from "./items/badge.js"
 import { button } from "./items/button.js"
 import { input } from "./items/input.js"
+import { gtgg } from "./items/gtgg.js"
 import type { RegistryCatalogueItem } from "./item-helper.js"
 
 const blocks: Record<string, RegistryCatalogueItem> = {}
@@ -24,6 +25,7 @@ export const ITEMS = {
     button,
     input,
     badge,
+    gtgg,
   },
   blocks,
 } as const

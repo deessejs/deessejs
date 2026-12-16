@@ -1,11 +1,11 @@
 import Link from "next/link"
-import { DangerZone, SettingsCard, SettingsPage } from "@/components/settings"
+import { DangerZone, SettingsCard, SettingsShell } from "@/components/settings"
 
 import { SETTINGS_PATHS } from "@/lib/settings-paths"
 
 export default function AccountPage() {
   return (
-    <SettingsPage
+    <SettingsShell
       title="Account"
       description="Manage your email and account data."
     >
@@ -43,6 +43,6 @@ export default function AccountPage() {
           </Link>
         </div>
       </DangerZone>
-    </SettingsPage>
+    </SettingsShell>
   )
 }

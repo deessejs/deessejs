@@ -12,12 +12,13 @@ import {
 
 import { CatalogCode } from "@/components/catalog/catalog-code"
 import { GitHubIcon } from "@/components/catalog/shared/github-icon"
-import { isShipped } from "@/registry/is-shipped"
 import type { ReactNode } from "react"
 
 type Props = {
-  /** Slug used to look up `isShipped()` and build the install command. */
+  /** Slug used to build the install command. */
   slug: string
+  /** Whether the slug is in the published registry, resolved by the caller with `isShipped()`. */
+  shipped: boolean
   /**
    * Either the component name or the block name — folded into the
    * `aria-label` of the Source link so screen readers announce
@@ -67,13 +68,13 @@ type Props = {
  */
 export function CatalogPreviewTabs({
   slug,
+  shipped,
   itemName,
   itemKind,
   sourceRepoUrl,
   snippet,
   preview,
 }: Props) {
-  const shipped = isShipped(slug)
   // shadcn CLI command against the DeesseJS registry. Consumer
   // must declare the registry once in their `components.json`:
   //   "registries": { "@deessejs": "https://deessejs.com/r/{name}.json" }

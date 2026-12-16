@@ -1,5 +1,5 @@
-import { ManagedDatabasesPage } from "@/components/organizations/projects/managed-databases-page"
+import { ManagedDatabasesClient } from "./client"
 
 export default function ProjectDatabasesPage() {
-  return <ManagedDatabasesPage />
+  return <ManagedDatabasesClient />
 }

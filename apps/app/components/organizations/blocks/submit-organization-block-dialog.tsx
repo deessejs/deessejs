@@ -1,8 +1,6 @@
 "use client"
 
-import { client } from "@/lib/client"
 import { useState } from "react"
-import { ORPCError } from "@orpc/client"
 import { Button } from "@workspace/ui/components/button"
 import {
   Dialog,
@@ -14,18 +12,19 @@ import {
 } from "@workspace/ui/components/dialog"
 import { Input } from "@workspace/ui/components/input"
 import { Label } from "@workspace/ui/components/label"
+import type { OrganizationBlockCallResult } from "./organization-block-types"
 
 export function SubmitOrganizationBlockDialog({
   open,
   onOpenChange,
-  organizationSlug,
   block,
+  onSubmit,
   onSubmitted,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
-  organizationSlug: string
   block: { id: string; name: string; sourceCommit: string }
+  onSubmit: (ref: string) => Promise<OrganizationBlockCallResult>
   onSubmitted: () => void
 }) {
   const [ref, setRef] = useState("HEAD")
@@ -44,19 +43,19 @@ export function SubmitOrganizationBlockDialog({
     setFailure(null)
     setSubmitting(true)
     try {
-      await client.rpc.organization.blocks.submit({
-        organizationSlug,
-        blockId: block.id,
-        ref: ref.trim() || "HEAD",
-      })
+      const result = await onSubmit(ref.trim() || "HEAD")
+      if (!result.ok) {
+        setFailure(
+          result.code !== null
+            ? "The revision could not be submitted. Check that the repository contains a valid descriptor and try again."
+            : "The revision could not be submitted. Try again."
+        )
+        return
+      }
       onOpenChange(false)
       onSubmitted()
-    } catch (error) {
-      setFailure(
-        error instanceof ORPCError
-          ? "The revision could not be submitted. Check that the repository contains a valid descriptor and try again."
-          : "The revision could not be submitted. Try again."
-      )
+    } catch {
+      setFailure("The revision could not be submitted. Try again.")
     } finally {
       setSubmitting(false)
     }

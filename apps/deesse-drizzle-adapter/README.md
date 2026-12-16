@@ -19,6 +19,11 @@ export const app = createDeesse({
 })
 ```
 
+When the database connection is itself lazy, pass the static Drizzle schema as
+the second argument: `drizzleAdapter(database, { schema })`. This avoids reading
+`database._.fullSchema` during adapter construction. Omitting the option keeps
+the existing schema discovery behavior.
+
 The adapter implements the bounded `findById`, `findMany`, `insert`, `updateById`, `deleteById`, and transaction service. It supports PostgreSQL only through postgres-js and the compatibility baseline verified by this repository's lockfile. `drizzle-orm` and `postgres` are peer dependencies.
 
 ## Schema and migrations

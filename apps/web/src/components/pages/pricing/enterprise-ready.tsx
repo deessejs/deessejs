@@ -1,6 +1,6 @@
 import { Briefcase, FileCheck, ShieldCheck } from "lucide-react"
 
-import { ProjectInquiryForm } from "../project-inquiry-form"
+import type { ReactNode } from "react"
 
 import { Cell } from "./_shared/cell"
 
@@ -38,7 +38,7 @@ const PILLARS = [
  * Wrapped in `border-b border-border` so the section divider matches
  * every other pricing section.
  */
-export function EnterpriseReady() {
+export function EnterpriseReady({ inquiryForm }: { inquiryForm: ReactNode }) {
   return (
     <div className="border-b border-border">
       <div className="grid grid-cols-1 divide-y divide-border lg:grid-cols-2 lg:divide-x lg:divide-y-0">
@@ -73,9 +73,7 @@ export function EnterpriseReady() {
             ))}
           </ul>
         </Cell>
-        <Cell className="lg:!p-10">
-          <ProjectInquiryForm idPrefix="pricing-project-inquiry" />
-        </Cell>
+        <Cell className="lg:!p-10">{inquiryForm}</Cell>
       </div>
     </div>
   )

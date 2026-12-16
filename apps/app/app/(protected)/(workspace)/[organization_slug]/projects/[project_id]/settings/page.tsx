@@ -1,5 +1,5 @@
-import { ProjectGeneralSettings } from "@/components/organizations/projects/project-general-settings"
 import { readWorkspaceProject } from "@/lib/workspace-project"
+import { ProjectGeneralSettingsClient } from "./client"
 
 export default async function Page({
   params,
@@ -10,7 +10,7 @@ export default async function Page({
   const { project } = await readWorkspaceProject(organization_slug, project_id)
 
   return (
-    <ProjectGeneralSettings
+    <ProjectGeneralSettingsClient
       repositoryFullName={project.repositoryFullName}
       configurationPath={project.configurationPath}
     />
