@@ -42,6 +42,11 @@ and verify the rendered result.
   rendered interface establishes visual quality.
 - Keep one entry point. Invoke this skill; it routes internally to
   DESIGN.md, packages/ui/AGENTS.md, apps/*/AGENTS.md.
+- For a design artifact or composition proposal before implementation, follow
+  [Design Workflow](../design-workflow/SKILL.md) to map the journey, routes,
+  shell ownership, component reuse, and completion states. This skill remains
+  the product-design entry point; Design Workflow supplies the practical
+  composition sequence.
 
 ## Request Modes
 
