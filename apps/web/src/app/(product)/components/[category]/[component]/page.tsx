@@ -10,6 +10,7 @@ import {
 } from "@/components/catalog/components/catalogue"
 import { getCategory } from "@/components/catalog/components/categories"
 import { getComponentSnippet } from "@/components/catalog/components/snippets"
+import { isShipped } from "@/registry/is-shipped"
 import {
   getPublishedDesignSystemItem,
   getDesignSystemCategory,
@@ -113,6 +114,7 @@ export default async function ComponentRoute({
       >
         <CatalogPreviewTabs
           slug={match.slug}
+          shipped={isShipped(match.slug)}
           itemName={match.name}
           itemKind="component"
           sourceRepoUrl={COMPONENTS_REPO_URL}

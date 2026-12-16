@@ -1,6 +1,5 @@
-
-import { OrganizationProjectsPage } from "@/components/organizations/projects/organization-projects-page"
 import { orpc } from "@/lib/orpc"
+import { OrganizationProjectsClient } from "./client"
 
 export default async function Page({
   params,
@@ -13,9 +12,5 @@ export default async function Page({
     .then((result) => result.projects)
     .catch(() => null)
 
-  return (
-    <OrganizationProjectsPage
-      projects={projects}
-    />
-  )
+  return <OrganizationProjectsClient initialProjects={projects} />
 }

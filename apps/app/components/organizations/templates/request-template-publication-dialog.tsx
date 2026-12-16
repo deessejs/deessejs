@@ -1,8 +1,6 @@
 "use client"
 
-import { client } from "@/lib/client"
 import { useState } from "react"
-import { ORPCError } from "@orpc/client"
 import { Button } from "@workspace/ui/components/button"
 import {
   Dialog,
@@ -15,32 +13,20 @@ import {
 import { Label } from "@workspace/ui/components/label"
 import { Checkbox } from "@workspace/ui/components/checkbox"
 
-const ERROR_MESSAGES: Record<string, string> = {
-  TEMPLATE_SUBMISSION_CONFLICT:
-    "This template already has a request waiting for review.",
-  TEMPLATE_SLUG_INVALID:
-    "The template slug must use lowercase letters, numbers, and hyphens.",
-  TEMPLATE_LICENSE_REQUIRED:
-    "Add a repository license before requesting publication.",
-  TEMPLATE_GITHUB_SOURCE_INVALID:
-    "The source must be a public GitHub repository.",
-  TEMPLATE_GITHUB_FETCH_FAILED:
-    "GitHub could not provide a fixed revision. Try again shortly.",
-  TEMPLATE_DESCRIPTOR_INVALID:
-    'The selected revision needs an installable "deesse-template.json" descriptor.',
-}
+const PUBLICATION_SUBMIT_FAILURE =
+  "The publication request could not be submitted. Try again."
 
 export function RequestTemplatePublicationDialog({
   open,
   onOpenChange,
-  organizationSlug,
   template,
+  onSubmit,
   onSubmitted,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
-  organizationSlug: string
   template: { id: string; name: string; license: string } | null
+  onSubmit: (templateId: string) => Promise<void>
   onSubmitted: () => void
 }) {
   const [confirmed, setConfirmed] = useState(false)
@@ -60,21 +46,14 @@ export function RequestTemplatePublicationDialog({
     setFailure(null)
     setSubmitting(true)
     try {
-      await client.rpc.organization.templates.submit({
-        organizationSlug,
-        templateId: template.id,
-        distributionRightsConfirmed: true,
-      })
+      await onSubmit(template.id)
       setConfirmed(false)
       setFailure(null)
       onOpenChange(false)
       onSubmitted()
     } catch (error) {
       setFailure(
-        error instanceof ORPCError
-          ? (ERROR_MESSAGES[error.code] ??
-              "The publication request could not be submitted. Try again.")
-          : "The publication request could not be submitted. Try again."
+        error instanceof Error ? error.message : PUBLICATION_SUBMIT_FAILURE
       )
     } finally {
       setSubmitting(false)

@@ -1,4 +1,4 @@
-import { ReferencePage } from "@/components/design-system/reference-page"
+import { ReferenceScreen } from "@/components/design-system/reference-screen"
 import { getReferenceMetadata } from "@/components/design-system/data"
 
 export const metadata = getReferenceMetadata(
@@ -6,5 +6,5 @@ export const metadata = getReferenceMetadata(
 )
 
 export default function Page() {
-  return <ReferencePage id="patterns.application-type-multiselect" />
+  return <ReferenceScreen id="patterns.application-type-multiselect" />
 }

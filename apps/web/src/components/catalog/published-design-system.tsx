@@ -1,10 +1,6 @@
 import Image from "next/image"
 import type { ReactNode } from "react"
 import Link from "next/link"
-import {
-  getDesignSystemCategory,
-  registryItemUrl,
-} from "@/lib/published-design-system"
 import type { getPublishedDesignSystemItems } from "@/lib/published-design-system"
 
 export type PublishedDesignSystemItem = Awaited<
@@ -64,7 +60,7 @@ export function PublishedDesignSystemIndexCards({
   return (
     <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {items.map((item) => {
-        const category = getDesignSystemCategory(item)
+        const category = item.category
         const path = item.kind === "component" ? "components" : "sections"
         return (
           <li className="rounded-lg border p-5" key={item.name}>
@@ -87,7 +83,7 @@ export function PublishedDesignSystemIndexCards({
             </p>
             <Link
               className="mt-4 inline-block text-sm underline"
-              href={registryItemUrl(item)}
+              href={item.installUrl}
             >
               View install payload
             </Link>
@@ -124,7 +120,7 @@ export function PublishedDesignSystemCards({
   return (
     <ul className="mx-auto grid max-w-7xl gap-4 px-6 py-10 sm:grid-cols-2 lg:grid-cols-3">
       {items.map((item) => {
-        const category = getDesignSystemCategory(item)
+        const category = item.category
         const path = item.kind === "component" ? "components" : "sections"
         return (
           <li className="rounded-lg border p-5" key={item.name}>
@@ -139,7 +135,7 @@ export function PublishedDesignSystemCards({
             </p>
             <Link
               className="mt-4 inline-block text-sm underline"
-              href={registryItemUrl(item)}
+              href={item.installUrl}
             >
               View install payload
             </Link>
@@ -157,7 +153,6 @@ export function PublishedDesignSystemDetail({
   item: PublishedDesignSystemItem
   preview?: ReactNode
 }) {
-  const installUrl = registryItemUrl(item)
   const tree = buildFileTree(item.files)
   return (
     <section className="mx-auto max-w-7xl px-6 py-10">
@@ -176,9 +171,9 @@ export function PublishedDesignSystemDetail({
         Install this published registry item in a shadcn project:
       </p>
       <pre className="overflow-x-auto rounded-lg border bg-muted p-4 text-sm">
-        <code>{`pnpm dlx shadcn@latest add ${installUrl}`}</code>
+        <code>{`pnpm dlx shadcn@latest add ${item.installUrl}`}</code>
       </pre>
-      <Link className="mt-3 inline-block text-sm underline" href={installUrl}>
+      <Link className="mt-3 inline-block text-sm underline" href={item.installUrl}>
         Open registry JSON payload
       </Link>
       <p className="mt-5 text-sm text-muted-foreground">Published version {item.version} · {item.type}</p>

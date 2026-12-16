@@ -1,0 +1,10 @@
+<!doctype html>
+<html>
+  <body>
+    <script>
+      // Deliberate real requests: the runtime guard must report every one of them.
+      fetch("http://guard.invalid/api/v1/templates").catch(() => {})
+      fetch("/api/v1/auth/get-session").catch(() => {})
+    </script>
+  </body>
+</html>

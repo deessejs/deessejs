@@ -1,8 +1,10 @@
 import { hasManagingRole } from "@workspace/core/auth/organization/roles"
 
-import { OrganizationProjectImportPage } from "@/components/organizations/projects/organization-project-import-page"
+import { OrganizationProjectImportScreen } from "@/components/organizations/projects/import/organization-project-import-screen"
 import { orpc } from "@/lib/orpc"
+import { workspaceOrganizationSettingsPath } from "@/lib/workspace-paths"
 import { readWorkspaceOrganization } from "@/lib/workspace-organization"
+import { GitHubRepositoryBrowserClient } from "./client"
 
 export default async function Page({
   params,
@@ -19,17 +21,30 @@ export default async function Page({
         .catch(() => ({ status: null, unavailable: true }))
     : { status: null, unavailable: false }
 
+  const status = githubStatusResult.status
+  const installation = status?.installation ?? null
+  const showBrowser =
+    canManage &&
+    !githubStatusResult.unavailable &&
+    installation !== null &&
+    status?.githubAccountLinked === true
+  const browser = showBrowser ? (
+    <GitHubRepositoryBrowserClient
+      installationAccount={installation.accountLogin}
+      settingsPath={workspaceOrganizationSettingsPath(organization_slug)}
+      hostingConfigured={status.hostingConfigured ?? false}
+    />
+  ) : null
+
   return (
-    <OrganizationProjectImportPage
+    <OrganizationProjectImportScreen
       organizationSlug={organization_slug}
       organizationName={organization.name}
       canManage={canManage}
-      installation={githubStatusResult.status?.installation ?? null}
-      githubAccountLinked={
-        githubStatusResult.status?.githubAccountLinked ?? false
-      }
+      installation={installation}
+      githubAccountLinked={status?.githubAccountLinked ?? false}
       githubStatusUnavailable={githubStatusResult.unavailable}
-      hostingConfigured={githubStatusResult.status?.hostingConfigured ?? false}
+      browser={browser}
     />
   )
 }
