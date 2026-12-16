@@ -8,8 +8,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
  * the request with an absolute URL, and the only origin that is right
  * on every deployment is the page's own.
  *
- * The module is imported dynamically, after the stub is in place,
- * because the link binds `globalThis.fetch` when it is constructed.
+ * The module is imported dynamically, after the stub is in place. The link
+ * resolves `globalThis.fetch` on each request, so the stub only has to be
+ * installed before the request is made.
  */
 const ORIGIN = "https://app.example.com"
 

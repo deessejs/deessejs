@@ -2,6 +2,7 @@
 
 import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query"
 import { client } from "@/lib/client"
+import { uploadAvatarImage } from "@workspace/api/client/web"
 import { safeRedirect } from "@workspace/utils/safe-redirect"
 import { ProfileHeaderCard } from "@/components/settings/profile-header-card"
 import { EmailForm } from "@/components/settings/email-form"
@@ -31,12 +32,7 @@ export function ProfileHeaderClient() {
       contentType,
       byteSize: file.size,
     })
-    const response = await fetch(upload.uploadUrl, {
-      method: "PUT",
-      headers: upload.requiredHeaders,
-      body: file,
-    })
-    if (!response.ok) throw new Error("Could not upload this image.")
+    await uploadAvatarImage(upload, file)
     await client.rpc.profile.avatar.complete({ uploadId: upload.uploadId })
     await queryClient.invalidateQueries({
       queryKey: profileAvatarQueryOptions().queryKey,

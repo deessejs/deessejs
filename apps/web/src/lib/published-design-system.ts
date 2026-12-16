@@ -1,4 +1,5 @@
 import { API_BASE_PATH } from "@workspace/api/base-path"
+import { fetchPublishedDesignSystemItem } from "@workspace/api/client/web"
 import { GIT_DESIGN_SYSTEM_ENTRIES, type GitDesignSystemEntry } from "@workspace/content/registry"
 import { apiBaseUrl } from "@/lib/preview-urls"
 
@@ -56,10 +57,7 @@ export async function getPublishedDesignSystemItem(
 
   // Keep old published item URLs reachable while the public published-history
   // export is unavailable. This reads only the existing public item endpoint.
-  const path = kind === "component" ? "components" : "sections"
-  const response = await fetch(new URL(`${API_BASE_PATH}/r/${path}/${slug}.json`, apiBaseUrl), {
-    cache: "no-store",
-  })
+  const response = await fetchPublishedDesignSystemItem(apiBaseUrl, kind, slug)
   if (!response.ok) return undefined
   const registryItem = await response.json()
   if (typeof registryItem !== "object" || registryItem === null || !("files" in registryItem))

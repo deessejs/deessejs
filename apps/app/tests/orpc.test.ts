@@ -13,8 +13,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
  * builds. `fetch` is stubbed, and the request the link hands to it
  * carries the headers.
  *
- * The module is imported dynamically, after the stub is in place,
- * because the link binds `globalThis.fetch` when it is constructed.
+ * The module is imported dynamically, after the stub is in place, so the
+ * server link is built with the stubbed global in effect.
  */
 
 const { headersMock } = vi.hoisted(() => ({ headersMock: vi.fn() }))

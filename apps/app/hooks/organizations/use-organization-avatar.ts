@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { client } from "@/lib/client"
+import { uploadAvatarImage } from "@workspace/api/client/web"
 import { organizationAvatarQueryOptions } from "@/lib/organization-avatar-query"
 
 export type OrganizationAvatarContentType =
@@ -21,12 +22,7 @@ export function useOrganizationAvatar(slug: string) {
       contentType,
       byteSize: file.size,
     })
-    const response = await fetch(upload.uploadUrl, {
-      method: "PUT",
-      headers: upload.requiredHeaders,
-      body: file,
-    })
-    if (!response.ok) throw new Error("Could not upload this image.")
+    await uploadAvatarImage(upload, file)
     await client.rpc.organization.avatar.complete({
       slug,
       uploadId: upload.uploadId,
