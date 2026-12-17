@@ -104,14 +104,13 @@ deessejs template init https://github.com/owner/repository
 | Argument               | Description                                                            |
 | ---------------------- | ---------------------------------------------------------------------- |
 | `<slug-or-github-url>` | Catalog template identifier, or a GitHub URL that uses HTTPS and points to the repository root. |
-| `[destination]` | Target directory, such as `my-app` or `.`. Resolves relative to the current working directory. Default: `./<slug>`. Preferred over `--dir`. |
+| `[destination]` | Target directory, such as `my-app` or `.`. Resolves relative to the current working directory. Default: `./<slug>`. |
 
 ### Flags
 
 | Flag             | Effect                                                                                                                                                                                                                      |
 | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `--pm <name>`    | Override detected package manager. One of `pnpm`, `npm`, `yarn`, `bun`. |
-| `--dir <path>`   | Legacy form of the `[destination]` argument, kept for existing scripts. Passing both with different paths returns `invalid_target` before any write. Default: `./<slug>`. |
 | `--ref <branch>` | Git ref to use. Default: the repository's default branch. |
 | `--no-install`   | Skip the install step. Useful for CI or pre-baked Docker images. |
 | `--force`        | Use an existing empty target directory. Existing files stay intact. |
@@ -133,7 +132,7 @@ If neither source identifies a package manager, the CLI creates the project with
 1. Resolve a catalog slug through the registry, or parse a GitHub repository URL directly. Published community templates use their approved revision and reject `--ref`.
 2. Resolve the requested ref to an immutable GitHub commit, then download its source archive.
 3. Require `deesse-template.json` and check its contents. Use its include and exclude patterns to select project files. Both input forms follow this path, with no clone fallback.
-4. Choose the target directory (`./<slug>` for catalog entries or `./<repository>` for direct URLs), unless you pass a `[destination]` argument or `--dir`.
+4. Choose the target directory (`./<slug>` for catalog entries or `./<repository>` for direct URLs), unless you pass a `[destination]` argument.
 5. Materialize the selected files. If the directory exists and you didn't pass `--force`, the CLI returns `target_exists`. With `--force`, the CLI expects an existing empty target directory.
 6. Detect the package manager and run its install command (`pnpm install`, `npm install`, `yarn install`, or `bun install`). The CLI hides install output by default. Pass `--verbose` to show it. If the CLI finds no manager, project creation still succeeds and installation stops. Verbose output also reports the resolved source, ref, target directory, commit, and number of selected files, even when `--no-install` skips installation.
 
@@ -149,14 +148,15 @@ If neither source identifies a package manager, the CLI creates the project with
 # Default: scaffold into ./next-app-starter
 deessejs template init next-app-starter
 
-# Custom directory (preferred positional form)
+# Custom directory
 deessejs template init next-app-starter ./apps/web
 
 # Initialize into the current directory (it must be empty, with --force)
 deessejs template init next-app-starter . --force
 
-# Legacy form, still supported
-deessejs template init next-app-starter --dir ./apps/web
+# Migrating from the removed --dir flag
+# Before: deessejs template init next-app-starter --dir ./apps/web
+# After:  deessejs template init next-app-starter ./apps/web
 
 # Force pnpm even if the template ships yarn.lock
 deessejs template init next-app-starter --pm pnpm

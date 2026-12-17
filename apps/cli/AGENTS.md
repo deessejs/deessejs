@@ -27,8 +27,8 @@ The [root guide](../../AGENTS.md) holds the rules that cut across every workspac
 
 `list` may use validated local catalog responses for five minutes. `list --refresh` bypasses and replaces those entries. `info` and `init` use targeted detail reads and do not use the catalog cache. `deessejs cache clear` removes response cache files and preserves authentication state.
 
-`init` takes an optional `[destination]` positional, which is the preferred form. `--dir` remains a legacy alias. Passing both with different paths fails with `invalid_target` before any write. Without either, the target is `./<template-name>`.
-`init` options: `--pm`, `--dir`, `--ref`, `--no-install`, `--force`, `--json`, `--verbose`.
+`init` takes an optional `[destination]` positional, such as `my-app` or `.`. Without it, the target is `./<template-name>`. The former `--dir` flag is removed and is rejected as an unknown option.
+`init` options: `--pm`, `--ref`, `--no-install`, `--force`, `--json`, `--verbose`.
 `info` options: `--ref`, `--json`.
 `version` reads and atomically updates only the current directory's `deesse-template.json` version field. It rejects noncanonical or non-stable SemVer and unsafe integer overflow.
 `block info` and `block check` options: `--ref`, `--json`.

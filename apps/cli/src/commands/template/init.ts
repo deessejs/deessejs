@@ -12,7 +12,6 @@ import pc from "picocolors"
 import {
   installFailed,
   invalidPackageManager,
-  invalidTarget,
   templateInvalid,
 } from "@/errors/index.js"
 import {
@@ -84,24 +83,12 @@ export const initCommand = command({
     destination: string | undefined,
     options: {
       pm?: string
-      dir?: string
       ref?: string
       organization?: string
       install: boolean
       force?: boolean
     }
   ) => {
-    if (
-      destination !== undefined &&
-      options.dir !== undefined &&
-      resolve(process.cwd(), destination) !==
-        resolve(process.cwd(), options.dir)
-    ) {
-      throw invalidTarget(
-        destination,
-        `conflicts with --dir "${options.dir}": pass one destination`
-      )
-    }
     const VALID_PACKAGE_MANAGERS: readonly PackageManager[] = [
       "pnpm",
       "npm",
@@ -256,9 +243,9 @@ export const initCommand = command({
     const loadTemplateState = async (
       invocation: Invocation,
       templateInput: string,
+      destination: string | undefined,
       commandOptions: {
         pm?: string
-        dir?: string
         ref?: string
         organization?: string
         install: boolean
@@ -295,10 +282,7 @@ export const initCommand = command({
       }
       const projectName =
         directRepository?.repo ?? template.templateSlug ?? template.slug
-      const dir = resolve(
-        process.cwd(),
-        commandOptions.dir ?? `./${projectName}`
-      )
+      const dir = resolve(process.cwd(), destination ?? `./${projectName}`)
       invocation.progress({ message: `Initializing ${projectName}` })
       invocation.progress({
         detail: true,
@@ -320,7 +304,8 @@ export const initCommand = command({
     const { template, dir, revision } = await loadTemplateState(
       ctx,
       slugOrUrl,
-      { ...options, dir: destination ?? options.dir }
+      destination,
+      options
     )
     const pm = resolvePackageManager(options.pm, dir)
     if (options.install && pm) await installDependencies(ctx, pm, dir)
@@ -356,7 +341,6 @@ export const initCommand = command({
     "--pm <name>",
     "override detected package manager (pnpm|npm|yarn|bun)"
   )
-  .option("--dir <path>", "target directory; prefer the destination argument")
   .option(
     "--ref <branch>",
     "git ref to use (default: the repository's default branch)"

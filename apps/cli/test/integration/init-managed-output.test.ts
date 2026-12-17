@@ -86,7 +86,6 @@ describe("organization template init output", () => {
     initCommand.setOptionValue("organization", undefined)
     initCommand.setOptionValue("install", undefined)
     initCommand.setOptionValue("pm", undefined)
-    initCommand.setOptionValue("dir", undefined)
     initCommand.setOptionValue("ref", undefined)
     initCommand.setOptionValue("force", undefined)
     process.exitCode = undefined
@@ -436,32 +435,15 @@ describe("organization template init output", () => {
       )
     })
 
-    it("keeps --dir working as the legacy destination", async () => {
-      await runCatalog(["--dir", "legacy-app"])
+    it("rejects the obsolete --dir option before resolving or writing", async () => {
+      initCommand.exitOverride()
+      await expect(
+        initCommand.parseAsync(["starter", "--dir", "legacy-app", "--no-install"], {
+          from: "user",
+        })
+      ).rejects.toThrow("unknown option '--dir'")
 
-      expect(materializeTemplatePlan).toHaveBeenCalledWith(
-        expect.anything(),
-        resolve(process.cwd(), "legacy-app"),
-        { force: false }
-      )
-    })
-
-    it("accepts an identical positional destination and --dir", async () => {
-      await runCatalog(["same-app", "--dir", "./same-app"])
-
-      expect(materializeTemplatePlan).toHaveBeenCalledWith(
-        expect.anything(),
-        resolve(process.cwd(), "same-app"),
-        { force: false }
-      )
-    })
-
-    it("rejects conflicting destinations before resolving or writing", async () => {
-      await runCatalog(["first-app", "--dir", "second-app"])
-
-      expect(process.exitCode).toBeGreaterThan(0)
       expect(resolveTemplateSource).not.toHaveBeenCalled()
-      expect(resolveTemplateInstallationPlan).not.toHaveBeenCalled()
       expect(materializeTemplatePlan).not.toHaveBeenCalled()
     })
 
