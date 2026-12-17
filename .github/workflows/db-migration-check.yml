@@ -2,22 +2,44 @@ name: DB migration check
 
 # PR gate for the Drizzle migration chain.
 #
-# Spins up a disposable PostgreSQL 18 service (the same major
-# version as the Neon targets), applies the committed migration
-# chain via `drizzle-kit migrate`, and asserts the resulting
-# schema matches the canonical table set + key constraints.
+# Builds two disposable PostgreSQL 18 databases in one service
+# container and compares what they contain:
+#
+#   A. Replays the committed SQL migrations in packages/database/drizzle
+#      with `drizzle-kit migrate`. This is what production applies.
+#   B. Pushes the TypeScript schema in packages/database/src/schema into
+#      an empty database with `drizzle-kit push`. This is what the code
+#      says the schema should be.
+#
+# The job then compares a semantic catalog of both databases (see
+# .github/db/schema-catalog.sql). Any table, column, type, nullability,
+# default, identity, enum label, index, constraint or referential action
+# that exists on one side only fails the job. The expected schema is the
+# TypeScript source, so a schema change needs no edit to this workflow.
+#
+# Scope of the comparison:
+#   - Compared: everything drizzle-kit models for PostgreSQL in the
+#     public schema (tables, columns, enums, indexes, primary keys,
+#     unique and check constraints, foreign keys with their ON DELETE and
+#     ON UPDATE actions, identity sequences).
+#   - Not compared: functions, triggers, views, RLS policies and
+#     extensions. drizzle-kit does not model them, so the TypeScript
+#     side cannot express them. The job prints an inventory of them from
+#     database A so the log shows what the migrations add outside the
+#     schema. The organization_provisioning_guard trigger from migration
+#     0003 is one of them.
 #
 # Companion to drizzle-check.yml:
 #   - drizzle-check.yml/squawk lints the SQL for unsafe patterns.
 #   - drizzle-check.yml/drift ensures no uncommitted migrations.
-#   - this job ensures the committed chain actually applies to a
-#     real PostgreSQL, not just parses (pg-mem tests are
-#     permissive in ways Postgres is not).
+#   - this job ensures the committed chain applies to a real PostgreSQL
+#     and produces the schema the TypeScript source declares.
 #
-# This job only validates local artifacts. It does NOT touch any
-# shared staging or production database. Applying the baseline to
-# a persistent Neon target is a separate post-merge action that
-# requires an explicit empty-DB preflight.
+# This job only validates local artifacts in a throwaway service
+# container. It does NOT touch any shared staging or production
+# database. Applying the baseline to a persistent Neon target is a
+# separate post-merge action that requires an explicit empty-DB
+# preflight.
 
 on:
   pull_request:
@@ -46,6 +68,7 @@ jobs:
           --health-retries 10
     env:
       DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+      TS_SCHEMA_DATABASE_URL: postgres://postgres:postgres@localhost:5432/schema_from_typescript
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
@@ -61,108 +84,76 @@ jobs:
       - name: Build dependencies
         run: pnpm turbo build --filter=@workspace/database --force
 
-      # Apply every committed migration in the chain. Drizzle Kit
-      # tracks applied migrations in `drizzle.__drizzle_migrations`
-      # and refuses to re-apply; this is a clean DB so all
-      # migrations run.
+      # Database A. Apply every committed migration in the chain.
+      # Drizzle Kit tracks applied migrations in
+      # `drizzle.__drizzle_migrations` and refuses to re-apply; this is
+      # a clean database so all migrations run.
       - name: Apply migrations
         run: pnpm --filter @workspace/database db:migrate
 
-      # Canonical table check: count must be 48 and the names must
-      # match the Better Auth and organization plugin output, the
-      # organization provisioning and avatar tables, generic storage
-      # tables, Stripe subscription table, template catalog and
-      # publication tables, project inquiry and Playbook signup storage, and GitHub App connection and project tables
-      # plus the DS-managed database resource, credential, operation,
-      # and audit tables, global design-system draft, item, version, and
-      # publication-event tables, plus environment-scoped feature flag state.
-      # (device_code is snake_case in the regenerated schema: see PR #239
-      # for the rationale).
+      # Database B. An empty database that receives the TypeScript
+      # schema. The name must differ from the migrated database.
+      - name: Create the database built from TypeScript
+        run: psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -c "CREATE DATABASE schema_from_typescript"
+
+      # `drizzle-kit push` diffs the TypeScript schema against the
+      # database and executes the result. The config reads DATABASE_URL,
+      # so the variable is pointed at database B for this step only.
+      # --force auto-approves data-loss statements. The database is
+      # empty, so none can occur, and without a TTY drizzle-kit would
+      # otherwise stop at a prompt it cannot answer. Verified against
+      # drizzle-kit 0.31.10 (the version in the lockfile): the push
+      # command defines --force, --strict and --verbose, and the
+      # interactive prompt requires a TTY.
+      - name: Push the TypeScript schema into an empty database
+        timeout-minutes: 5
+        env:
+          DATABASE_URL: ${{ env.TS_SCHEMA_DATABASE_URL }}
+        run: pnpm --filter @workspace/database exec drizzle-kit push --force
+
+      # Printed for review, not compared. These are the SQL-only objects
+      # that the TypeScript side cannot express. A change here is not a
+      # failure, but the log shows it.
+      - name: Inventory SQL-only objects in the migrated database
+        run: |
+          psql "$DATABASE_URL" -X -A -t -v ON_ERROR_STOP=1 <<'SQL'
+          SELECT line FROM (
+            SELECT 'function ' || p.proname AS line
+            FROM pg_proc p
+            JOIN pg_namespace n ON n.oid = p.pronamespace
+            WHERE n.nspname = 'public'
+            UNION ALL
+            SELECT 'trigger ' || t.tgname || ' on ' || t.tgrelid::regclass::text
+            FROM pg_trigger t
+            JOIN pg_class c ON c.oid = t.tgrelid
+            JOIN pg_namespace n ON n.oid = c.relnamespace
+            WHERE n.nspname = 'public' AND NOT t.tgisinternal
+            UNION ALL
+            SELECT 'view ' || viewname FROM pg_views WHERE schemaname = 'public'
+            UNION ALL
+            SELECT 'policy ' || policyname || ' on ' || tablename FROM pg_policies WHERE schemaname = 'public'
+            UNION ALL
+            SELECT 'extension ' || extname FROM pg_extension
+          ) AS inventory
+          ORDER BY line COLLATE "C";
+          SQL
+
+      # Compare the semantic catalogs of A and B. The catalog query is
+      # the same file for both databases, so the only difference the
+      # diff can report is a difference in the schema itself.
       #
-      # The ORDER BY pins COLLATE "C" so the expected string is byte
-      # order and does not depend on the collation the server was
-      # initialised with. Under "C", '_' (0x5F) sorts before 's'
-      # (0x73), so all template_* tables precede templates.
-      - name: Verify table set
+      # diff -u prints "-" for a line that exists only in the TypeScript
+      # schema (the migrations are missing it) and "+" for a line that
+      # exists only in the migrations (the TypeScript schema lacks it).
+      - name: Compare the migrated schema with the TypeScript schema
         run: |
-          set -euo pipefail
-          EXPECTED='account|block_publications|design_system_drafts|design_system_image_uploads|design_system_items|design_system_publication_events|design_system_reviews|design_system_versions|device_code|feature_flag_state|github_app_installation|github_project|github_project_check|github_user_connection|invitation|jwks|managed_database_audit|managed_database_credential|managed_database_operation|managed_database_resource|managed_release_uploads|managed_releases|managed_vercel_project|member|oauth_access_token|oauth_client|oauth_client_assertion|oauth_client_resource|oauth_consent|oauth_refresh_token|oauth_resource|organization|organization_avatars|organization_pro_seat|organization_provisioning|playbook_signups|project_inquiries|session|storage_objects|storage_uploads|subscription|template_image_uploads|template_publications|template_repository_snapshots|templates|user|user_avatars|verification'
-          ACTUAL=$(psql "$DATABASE_URL" -tA -c "SELECT string_agg(table_name, '|' ORDER BY table_name COLLATE \"C\") FROM information_schema.tables WHERE table_schema = 'public'")
-          if [ "$ACTUAL" != "$EXPECTED" ]; then
-            echo "Expected: $EXPECTED"
-            echo "Actual:   $ACTUAL"
-            exit 1
-          fi
-          echo "Table set matches: $ACTUAL"
+          bash .github/db/compare-catalogs.sh "$TS_SCHEMA_DATABASE_URL" "$DATABASE_URL" "$RUNNER_TEMP/compare"
 
-      - name: Verify GitHub project import tables
-        run: |
-          set -euo pipefail
-          PROJECT_COLS=$(psql "$DATABASE_URL" -tA -c "SELECT string_agg(column_name, ',' ORDER BY column_name) FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'github_project'")
-          for required in id organization_id repository_id repository_full_name repository_url is_private default_branch configuration_path imported_by_user_id imported_at; do
-            if ! echo ",$PROJECT_COLS," | grep -q ",$required,"; then
-              echo "Missing github_project column: $required"
-              exit 1
-            fi
-          done
-          CHECK_COLS=$(psql "$DATABASE_URL" -tA -c "SELECT string_agg(column_name, ',' ORDER BY column_name) FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'github_project_check'")
-          for required in id project_id status commit_sha format_version path_count alias_count checked_at; do
-            if ! echo ",$CHECK_COLS," | grep -q ",$required,"; then
-              echo "Missing github_project_check column: $required"
-              exit 1
-            fi
-          done
-
-      # Schema spot-checks: every table the regeneration pins must
-      # exist with its canonical column shape. Drift here means the
-      # schema and the migration are out of sync and a follow-up
-      # `db:generate` would have written more SQL.
-      - name: Verify device_code shape
-        run: |
-          set -euo pipefail
-          COLS=$(psql "$DATABASE_URL" -tA -c "SELECT string_agg(column_name, ',' ORDER BY column_name) FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'device_code'")
-          echo "device_code columns: $COLS"
-          for required in id device_code user_code user_id expires_at status polling_interval; do
-            if ! echo "$COLS" | grep -q "$required"; then
-              echo "Missing column: $required"
-              exit 1
-            fi
-          done
-
-      - name: Verify FK cascade from session.user_id
-        run: |
-          set -euo pipefail
-          FK=$(psql "$DATABASE_URL" -tA -c "SELECT delete_rule FROM information_schema.referential_constraints WHERE constraint_name = 'session_user_id_user_id_fk'")
-          if [ "$FK" != "CASCADE" ]; then
-            echo "Expected CASCADE delete on session_user_id_user_id_fk, got: $FK"
-            exit 1
-          fi
-          echo "session.user_id -> user.id: ON DELETE CASCADE"
-
-      # The template catalog: the snapshot's primary key is also its
-      # foreign key, so there is at most one current snapshot per
-      # template, and ON DELETE restrict keeps a snapshot from
-      # outliving the editorial row it describes.
-      - name: Verify template_repository_snapshots shape
-        run: |
-          set -euo pipefail
-          COLS=$(psql "$DATABASE_URL" -tA -c "SELECT string_agg(column_name, ',' ORDER BY column_name) FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'template_repository_snapshots'")
-          echo "template_repository_snapshots columns: $COLS"
-          # Pad with commas so a column is matched whole and not as a
-          # substring of a longer name.
-          for required in template_id repository_name repository_description canonical_url license topics readme repository_updated_at stars fetched_at; do
-            if ! echo ",$COLS," | grep -q ",$required,"; then
-              echo "Missing column: $required"
-              exit 1
-            fi
-          done
-
-      - name: Verify FK restrict from template_repository_snapshots.template_id
-        run: |
-          set -euo pipefail
-          FK=$(psql "$DATABASE_URL" -tA -c "SELECT delete_rule FROM information_schema.referential_constraints WHERE constraint_name = 'template_repository_snapshots_template_id_templates_id_fk'")
-          if [ "$FK" != "RESTRICT" ]; then
-            echo "Expected RESTRICT delete on template_repository_snapshots_template_id_templates_id_fk, got: $FK"
-            exit 1
-          fi
-          echo "template_repository_snapshots.template_id -> templates.id: ON DELETE RESTRICT"
+      # Behaviour cases for the comparator. The positive case adds a
+      # throwaway table to copies of the schema and the migrations and
+      # must pass. Each negative case mutates a copy of the migrated
+      # database and must fail with the expected kind and object. Every
+      # case runs in its own database and nothing is committed. The job
+      # fails if any case does not behave as expected.
+      - name: Check the comparator against positive and negative cases
+        run: bash .github/db/schema-cases.sh
