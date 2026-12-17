@@ -59,4 +59,5 @@ export {
 } from "@/v1/avatar.js"
 export * from "@/v1/project-inquiry.js"
 export * from "@/v1/feature-flags.js"
+export * from "@/v1/vercel-project-environment-variable.js"
 export * from "@/v1/design-system.js"

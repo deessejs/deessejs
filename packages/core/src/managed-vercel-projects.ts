@@ -1,17 +1,158 @@
-import { createManagedVercelProjectIntent, findManagedVercelProjectForProject, recordManagedVercelProject, setManagedVercelProjectState } from "@workspace/database/queries/managed-vercel-projects"
+import {
+  createManagedVercelProjectIntent,
+  findManagedVercelProjectForProject,
+  recordManagedVercelProject,
+  setManagedVercelProjectState,
+} from "@workspace/database/queries/managed-vercel-projects"
 import { serverEnv } from "@workspace/env/server"
-import { createVercelProjectAdapter, VercelProjectError, type VercelProjectDiagnostic } from "@/integrations/vercel/projects.js"
+import {
+  createVercelProjectAdapter,
+  VercelProjectError,
+  type VercelProjectDiagnostic,
+} from "@/integrations/vercel/projects.js"
+import {
+  createVercelEnvironmentVariablesAdapter,
+  VercelEnvironmentError,
+  type VercelEnvironmentScope,
+  type VercelEnvironmentVariableType,
+} from "@/integrations/vercel/environment-variables.js"
 
-export type ManagedVercelDiagnostic = VercelProjectDiagnostic | {
-  stage: "intent" | "provider" | "persistence"
-  category: "internal"
-}
+export type ManagedVercelDiagnostic =
+  | VercelProjectDiagnostic
+  | {
+      stage: "intent" | "provider" | "persistence"
+      category: "internal"
+    }
 
 export function readManagedVercelProject(input: {
   organizationId: string
   projectId: string
 }) {
   return findManagedVercelProjectForProject(input)
+}
+
+export type ManagedVercelEnvironmentFailure =
+  | "unavailable"
+  | "not_ready"
+  | "scope_conflict"
+  | "unsafe_public_secret"
+  | "not_found"
+
+export class ManagedVercelEnvironmentError extends Error {
+  constructor(readonly failure: ManagedVercelEnvironmentFailure) {
+    super("Managed project environment variable operation failed")
+    this.name = "ManagedVercelEnvironmentError"
+  }
+}
+
+type ManagedVercelEnvironmentProvider = ReturnType<
+  typeof createVercelEnvironmentVariablesAdapter
+>
+
+async function resolveManagedVercelEnvironmentProvider(input: {
+  organizationId: string
+  projectId: string
+}): Promise<{ provider: ManagedVercelEnvironmentProvider; projectId: string }> {
+  const teamId = serverEnv.VERCEL_TEAM_ID
+  if (!teamId || !serverEnv.VERCEL_API_TOKEN) {
+    throw new ManagedVercelEnvironmentError("unavailable")
+  }
+  const managed = await findManagedVercelProjectForProject({
+    organizationId: input.organizationId,
+    projectId: input.projectId,
+  })
+  if (!managed || managed.state !== "ready" || !managed.vercelProjectId) {
+    throw new ManagedVercelEnvironmentError("not_ready")
+  }
+  if (managed.vercelTeamId !== teamId) {
+    throw new ManagedVercelEnvironmentError("unavailable")
+  }
+  return {
+    provider: createVercelEnvironmentVariablesAdapter({
+      token: serverEnv.VERCEL_API_TOKEN,
+      teamId,
+    }),
+    projectId: managed.vercelProjectId,
+  }
+}
+
+function mapVercelEnvironmentError(error: VercelEnvironmentError) {
+  switch (error.diagnostic.category) {
+    case "scope_conflict":
+      return new ManagedVercelEnvironmentError("scope_conflict")
+    case "not_found":
+      return error.diagnostic.stage === "list"
+        ? new ManagedVercelEnvironmentError("unavailable")
+        : new ManagedVercelEnvironmentError("not_found")
+    case "invalid_input":
+      return new ManagedVercelEnvironmentError("unsafe_public_secret")
+    default:
+      return new ManagedVercelEnvironmentError("unavailable")
+  }
+}
+
+async function withManagedVercelEnvironment<T>(
+  input: { organizationId: string; projectId: string },
+  operation: (
+    provider: ManagedVercelEnvironmentProvider,
+    vercelProjectId: string
+  ) => Promise<T>
+): Promise<T> {
+  const { provider, projectId } =
+    await resolveManagedVercelEnvironmentProvider(input)
+  try {
+    return await operation(provider, projectId)
+  } catch (error) {
+    throw error instanceof VercelEnvironmentError
+      ? mapVercelEnvironmentError(error)
+      : new ManagedVercelEnvironmentError("unavailable")
+  }
+}
+
+export function listManagedVercelEnvironmentVariables(input: {
+  organizationId: string
+  projectId: string
+  scope: VercelEnvironmentScope
+}) {
+  return withManagedVercelEnvironment(input, (provider, vercelProjectId) =>
+    provider.list(vercelProjectId, input.scope)
+  )
+}
+
+export function createManagedVercelEnvironmentVariable(input: {
+  organizationId: string
+  projectId: string
+  scope: VercelEnvironmentScope
+  key: string
+  value: string
+  type: VercelEnvironmentVariableType
+}) {
+  return withManagedVercelEnvironment(input, (provider, vercelProjectId) =>
+    provider.create({ ...input, projectId: vercelProjectId })
+  )
+}
+
+export function replaceManagedVercelEnvironmentVariable(input: {
+  organizationId: string
+  projectId: string
+  scope: VercelEnvironmentScope
+  id: string
+  value: string
+}) {
+  return withManagedVercelEnvironment(input, (provider, vercelProjectId) =>
+    provider.replace({ ...input, projectId: vercelProjectId })
+  )
+}
+
+export function deleteManagedVercelEnvironmentVariable(input: {
+  organizationId: string
+  projectId: string
+  scope: VercelEnvironmentScope
+  id: string
+}) {
+  return withManagedVercelEnvironment(input, (provider, vercelProjectId) =>
+    provider.remove({ ...input, projectId: vercelProjectId })
+  )
 }
 
 export type ManagedVercelProvisioningResult =
@@ -122,7 +263,11 @@ export async function provisionManagedVercelProject(input: {
       projectId: project.id,
       updatedAt: new Date(),
     })
-    return { state: "ready", vercelTeamId: project.teamId, vercelProjectId: project.id }
+    return {
+      state: "ready",
+      vercelTeamId: project.teamId,
+      vercelProjectId: project.id,
+    }
   } catch (error) {
     const diagnostic = getFailureDiagnostic(error, operationStage)
     await persistFailureState(operationKey, error)
