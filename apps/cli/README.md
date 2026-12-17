@@ -21,7 +21,7 @@ Other release channels:
 
 | Command                                           | Role                                                            |
 | ------------------------------------------------- | --------------------------------------------------------------- |
-| `deessejs template init <slug-or-github-url>`     | Create a project from a catalog template or a GitHub repository |
+| `deessejs template init <slug-or-github-url> [destination]` | Create a project from a catalog template or a GitHub repository |
 | `deessejs template version <patch\|minor\|major>` | Bump the local template descriptor version                      |
 | `deessejs template list`                          | List available templates                                        |
 | `deessejs template info <slug-or-github-url>`     | Show validated descriptor details for a template                |
@@ -57,6 +57,8 @@ deessejs block add upstash-redis --target web --dry-run
 deessejs block add ./blocks/upstash-redis --target web
 deessejs block add https://github.com/acme/blocks/tree/main/cache --target web --ref main
 deessejs template init saas-starter
+deessejs template init saas-starter my-app
+deessejs template init saas-starter . --no-install
 deessejs template init saas-starter --ref develop --no-install
 deessejs template init https://github.com/owner/repository
 deessejs template init saas-starter --verbose

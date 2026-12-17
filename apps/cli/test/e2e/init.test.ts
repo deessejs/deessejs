@@ -646,6 +646,115 @@ describe.skipIf(process.platform !== "linux")(
         expect(noInstallJsonResult.stdout.trim()).toMatch(/^\{[\s\S]*\}$/)
         expect(noInstallJsonResult.stderr).toBe("")
 
+        const positionalResult = await runCommand(
+          cliExecutable,
+          [
+            "templates",
+            "init",
+            "init-regression-fixture",
+            "positional-project",
+            "--no-install",
+            "--json",
+          ],
+          { cwd: consumerDirectory, env, timeout: 2 * 60_000 }
+        )
+        expect(
+          positionalResult.exitCode,
+          `${positionalResult.stdout}\n${positionalResult.stderr}`
+        ).toBe(0)
+        expect(JSON.parse(positionalResult.stdout)).toMatchObject({
+          ok: true,
+          slug: "init-regression-fixture",
+          dir: join(consumerDirectory, "positional-project"),
+          installed: false,
+        })
+
+        const defaultDestinationCwd = join(consumerDirectory, "default-cwd")
+        mkdirSync(defaultDestinationCwd)
+        const defaultDestinationResult = await runCommand(
+          cliExecutable,
+          [
+            "templates",
+            "init",
+            "init-regression-fixture",
+            "--no-install",
+            "--json",
+          ],
+          { cwd: defaultDestinationCwd, env, timeout: 2 * 60_000 }
+        )
+        expect(
+          defaultDestinationResult.exitCode,
+          `${defaultDestinationResult.stdout}\n${defaultDestinationResult.stderr}`
+        ).toBe(0)
+        expect(JSON.parse(defaultDestinationResult.stdout)).toMatchObject({
+          dir: join(defaultDestinationCwd, "init-regression-fixture"),
+        })
+
+        const dotDestinationCwd = join(consumerDirectory, "dot-project")
+        mkdirSync(dotDestinationCwd)
+        const dotDestinationResult = await runCommand(
+          cliExecutable,
+          [
+            "templates",
+            "init",
+            "init-regression-fixture",
+            ".",
+            "--no-install",
+            "--force",
+            "--json",
+          ],
+          { cwd: dotDestinationCwd, env, timeout: 2 * 60_000 }
+        )
+        expect(
+          dotDestinationResult.exitCode,
+          `${dotDestinationResult.stdout}\n${dotDestinationResult.stderr}`
+        ).toBe(0)
+        expect(JSON.parse(dotDestinationResult.stdout)).toMatchObject({
+          dir: dotDestinationCwd,
+        })
+
+        const conflictResult = await runCommand(
+          cliExecutable,
+          [
+            "templates",
+            "init",
+            "init-regression-fixture",
+            "conflict-project",
+            "--dir",
+            "other-project",
+            "--no-install",
+            "--json",
+          ],
+          { cwd: consumerDirectory, env, timeout: 2 * 60_000 }
+        )
+        expect(conflictResult.exitCode).not.toBe(0)
+        expect(existsSync(join(consumerDirectory, "conflict-project"))).toBe(
+          false
+        )
+        expect(existsSync(join(consumerDirectory, "other-project"))).toBe(false)
+
+        const identicalResult = await runCommand(
+          cliExecutable,
+          [
+            "templates",
+            "init",
+            "init-regression-fixture",
+            "same-project",
+            "--dir",
+            "./same-project",
+            "--no-install",
+            "--json",
+          ],
+          { cwd: consumerDirectory, env, timeout: 2 * 60_000 }
+        )
+        expect(
+          identicalResult.exitCode,
+          `${identicalResult.stdout}\n${identicalResult.stderr}`
+        ).toBe(0)
+        expect(JSON.parse(identicalResult.stdout)).toMatchObject({
+          dir: join(consumerDirectory, "same-project"),
+        })
+
         const verboseProjectDirectory = join(
           consumerDirectory,
           "verbose-output-project"

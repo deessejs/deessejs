@@ -1,3 +1,4 @@
+import { resolve } from "node:path"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 const {
@@ -85,6 +86,9 @@ describe("organization template init output", () => {
     initCommand.setOptionValue("organization", undefined)
     initCommand.setOptionValue("install", undefined)
     initCommand.setOptionValue("pm", undefined)
+    initCommand.setOptionValue("dir", undefined)
+    initCommand.setOptionValue("ref", undefined)
+    initCommand.setOptionValue("force", undefined)
     process.exitCode = undefined
     const plan = { source: { revision: "abc123" }, files: [] }
     resolveManagedTemplateInstallationPlan
@@ -372,5 +376,102 @@ describe("organization template init output", () => {
       ["install"],
       expect.objectContaining({ reject: false })
     )
+  })
+
+  describe("destination argument", () => {
+    function mockCatalogTemplate() {
+      resolveTemplateSource.mockResolvedValue({
+        template: {
+          slug: "starter",
+          owner: "acme",
+          repo: "starter",
+          sourceType: "github",
+          requiresManaged: false,
+          community: false,
+        },
+        directRepository: null,
+      })
+    }
+
+    async function runCatalog(args: string[]) {
+      mockCatalogTemplate()
+      await initCommand.parseAsync(
+        ["starter", ...args, "--no-install", "--json"],
+        {
+          from: "user",
+        }
+      )
+    }
+
+    it("creates the project at the positional destination", async () => {
+      await runCatalog(["my-app"])
+
+      expect(materializeTemplatePlan).toHaveBeenCalledWith(
+        expect.anything(),
+        resolve(process.cwd(), "my-app"),
+        { force: false }
+      )
+      expect(JSON.parse(stdout.join("")).dir).toBe(
+        resolve(process.cwd(), "my-app")
+      )
+    })
+
+    it("accepts . as the positional destination", async () => {
+      await runCatalog(["."])
+
+      expect(materializeTemplatePlan).toHaveBeenCalledWith(
+        expect.anything(),
+        process.cwd(),
+        { force: false }
+      )
+    })
+
+    it("keeps the template-slug folder when no destination is given", async () => {
+      await runCatalog([])
+
+      expect(materializeTemplatePlan).toHaveBeenCalledWith(
+        expect.anything(),
+        resolve(process.cwd(), "./starter"),
+        { force: false }
+      )
+    })
+
+    it("keeps --dir working as the legacy destination", async () => {
+      await runCatalog(["--dir", "legacy-app"])
+
+      expect(materializeTemplatePlan).toHaveBeenCalledWith(
+        expect.anything(),
+        resolve(process.cwd(), "legacy-app"),
+        { force: false }
+      )
+    })
+
+    it("accepts an identical positional destination and --dir", async () => {
+      await runCatalog(["same-app", "--dir", "./same-app"])
+
+      expect(materializeTemplatePlan).toHaveBeenCalledWith(
+        expect.anything(),
+        resolve(process.cwd(), "same-app"),
+        { force: false }
+      )
+    })
+
+    it("rejects conflicting destinations before resolving or writing", async () => {
+      await runCatalog(["first-app", "--dir", "second-app"])
+
+      expect(process.exitCode).toBeGreaterThan(0)
+      expect(resolveTemplateSource).not.toHaveBeenCalled()
+      expect(resolveTemplateInstallationPlan).not.toHaveBeenCalled()
+      expect(materializeTemplatePlan).not.toHaveBeenCalled()
+    })
+
+    it("keeps --ref independent of the positional destination", async () => {
+      await runCatalog(["my-app", "--ref", "v2"])
+
+      expect(resolveTemplateInstallationPlan).toHaveBeenCalledWith(
+        "acme/starter",
+        "v2"
+      )
+    })
   })
 })

@@ -13,7 +13,7 @@ The [root guide](../../AGENTS.md) holds the rules that cut across every workspac
 | `deessejs template version <patch\|minor\|major>` | Bumps the local descriptor's stable SemVer version.                  |
 | `deessejs block info <source>`                | Read-only summary for a local or GitHub block.                      |
 | `deessejs block check [source]`               | Validates a block descriptor and its source assets.                 |
-| `deessejs template init <slug-or-github-url>` | Creates a project from a catalog template or a GitHub repository.   |
+| `deessejs template init <slug-or-github-url> [destination]` | Creates a project from a catalog template or a GitHub repository. |
 | `deessejs auth login`                         | Runs the device-authorization flow against the server.              |
 | `deessejs auth status`                        | Prints the identity stored on this machine.                         |
 | `deessejs auth logout`                        | Signs out and clears the stored token.                              |
@@ -27,6 +27,7 @@ The [root guide](../../AGENTS.md) holds the rules that cut across every workspac
 
 `list` may use validated local catalog responses for five minutes. `list --refresh` bypasses and replaces those entries. `info` and `init` use targeted detail reads and do not use the catalog cache. `deessejs cache clear` removes response cache files and preserves authentication state.
 
+`init` takes an optional `[destination]` positional, which is the preferred form. `--dir` remains a legacy alias. Passing both with different paths fails with `invalid_target` before any write. Without either, the target is `./<template-name>`.
 `init` options: `--pm`, `--dir`, `--ref`, `--no-install`, `--force`, `--json`, `--verbose`.
 `info` options: `--ref`, `--json`.
 `version` reads and atomically updates only the current directory's `deesse-template.json` version field. It rejects noncanonical or non-stable SemVer and unsafe integer overflow.
