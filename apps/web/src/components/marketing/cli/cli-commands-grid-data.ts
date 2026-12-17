@@ -3,7 +3,7 @@
  *
  * Three commands in the order a developer actually uses them
  * (`list`, `info`, `init`) and three useful `init` flags
- * (`--dir`, `--pm`, `--no-install`) laid out in a single 2-col
+ * (`[destination]`, `--pm`, `--no-install`) laid out in a single 2-col
  * bento grid. Commands on the left (the flow), flags on the
  * right (the customisation).
  *
@@ -25,7 +25,7 @@ export type CliCommandCell =
       kind: "flag"
       /** Short human-readable title for the flag (e.g. "Override directory"). */
       title: string
-      /** The flag invocation (e.g. `--dir <path>`). */
+      /** The flag invocation (e.g. `[destination]`). */
       flag: string
       body: string
       /** Canonical example the visitor copies. */
@@ -57,9 +57,9 @@ export const CLI_COMMANDS_GRID: ReadonlyArray<CliCommandCell> = [
   {
     kind: "flag",
     title: "Choose the project directory",
-    body: "Pick a directory for the cloned repo. The default is a folder named after the slug in the current working directory; the flag replaces that path when you need a non-default location.",
-    flag: "--dir <path>",
-    example: "deessejs init saas-starter --dir ./my-app",
+    body: "Pass the target folder as the second argument. The default is a folder named after the slug in the current working directory; the argument replaces that path when you need a non-default location, or `.` to use the current folder.",
+    flag: "[destination]",
+    example: "deessejs template init saas-starter ./my-app",
   },
   {
     kind: "flag",

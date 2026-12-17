@@ -304,7 +304,6 @@ describe.skipIf(process.platform !== "linux")(
             "templates",
             "init",
             "init-regression-fixture",
-            "--dir",
             projectDirectory,
             "--no-install",
             "--json",
@@ -506,7 +505,6 @@ describe.skipIf(process.platform !== "linux")(
               "templates",
               "init",
               "init-regression-fixture",
-              "--dir",
               target,
               "--no-install",
               "--json",
@@ -541,7 +539,6 @@ describe.skipIf(process.platform !== "linux")(
             "templates",
             "init",
             "init-regression-fixture",
-            "--dir",
             installedProjectDirectory,
             "--verbose",
           ],
@@ -570,7 +567,6 @@ describe.skipIf(process.platform !== "linux")(
             "templates",
             "init",
             "init-regression-fixture",
-            "--dir",
             quietProjectDirectory,
             "--pm",
             "npm",
@@ -592,7 +588,6 @@ describe.skipIf(process.platform !== "linux")(
             "templates",
             "init",
             "init-regression-fixture",
-            "--dir",
             noInstallVerboseDirectory,
             "--no-install",
             "--verbose",
@@ -631,7 +626,6 @@ describe.skipIf(process.platform !== "linux")(
             "templates",
             "init",
             "init-regression-fixture",
-            "--dir",
             noInstallJsonDirectory,
             "--no-install",
           ],
@@ -656,7 +650,6 @@ describe.skipIf(process.platform !== "linux")(
             "templates",
             "init",
             "init-regression-fixture",
-            "--dir",
             verboseProjectDirectory,
             "--pm",
             "npm",
@@ -680,7 +673,6 @@ describe.skipIf(process.platform !== "linux")(
             "templates",
             "init",
             "init-regression-fixture",
-            "--dir",
             verboseJsonProjectDirectory,
             "--pm",
             "npm",
@@ -704,7 +696,6 @@ describe.skipIf(process.platform !== "linux")(
             "templates",
             "init",
             "https://github.com/deessejs/init-regression-fixture",
-            "--dir",
             directProjectDirectory,
             "--no-install",
             "--json",
@@ -732,7 +723,6 @@ describe.skipIf(process.platform !== "linux")(
             "templates",
             "init",
             "legacy-starter",
-            "--dir",
             join(consumerDirectory, "unsupported-catalog-project"),
             "--no-install",
             "--json",
@@ -783,7 +773,6 @@ describe.skipIf(process.platform !== "linux")(
             "templates",
             "init",
             "https://github.com/deessejs/legacy-template",
-            "--dir",
             join(consumerDirectory, "unsupported-url-project"),
             "--no-install",
             "--json",
@@ -861,6 +850,115 @@ describe.skipIf(process.platform !== "linux")(
         ).toHaveLength(4)
         expect(allRequests).toContain(
           "GET https://api.github.com/repos/deessejs/legacy-template/contents/deesse-template.json"
+        )
+
+        const positionalResult = await runCommand(
+          cliExecutable,
+          [
+            "templates",
+            "init",
+            "init-regression-fixture",
+            "positional-project",
+            "--no-install",
+            "--json",
+          ],
+          { cwd: consumerDirectory, env, timeout: 2 * 60_000 }
+        )
+        expect(
+          positionalResult.exitCode,
+          `${positionalResult.stdout}\n${positionalResult.stderr}`
+        ).toBe(0)
+        expect(JSON.parse(positionalResult.stdout)).toMatchObject({
+          ok: true,
+          slug: "init-regression-fixture",
+          dir: join(consumerDirectory, "positional-project"),
+          installed: false,
+        })
+
+        const defaultDestinationCwd = join(consumerDirectory, "default-cwd")
+        mkdirSync(defaultDestinationCwd)
+        const defaultDestinationResult = await runCommand(
+          cliExecutable,
+          [
+            "templates",
+            "init",
+            "init-regression-fixture",
+            "--no-install",
+            "--json",
+          ],
+          { cwd: defaultDestinationCwd, env, timeout: 2 * 60_000 }
+        )
+        expect(
+          defaultDestinationResult.exitCode,
+          `${defaultDestinationResult.stdout}\n${defaultDestinationResult.stderr}`
+        ).toBe(0)
+        expect(JSON.parse(defaultDestinationResult.stdout)).toMatchObject({
+          dir: join(defaultDestinationCwd, "init-regression-fixture"),
+        })
+
+        const dotDestinationCwd = join(consumerDirectory, "dot-project")
+        mkdirSync(dotDestinationCwd)
+        const dotDestinationResult = await runCommand(
+          cliExecutable,
+          [
+            "templates",
+            "init",
+            "init-regression-fixture",
+            ".",
+            "--no-install",
+            "--force",
+            "--json",
+          ],
+          { cwd: dotDestinationCwd, env, timeout: 2 * 60_000 }
+        )
+        expect(
+          dotDestinationResult.exitCode,
+          `${dotDestinationResult.stdout}\n${dotDestinationResult.stderr}`
+        ).toBe(0)
+        expect(JSON.parse(dotDestinationResult.stdout)).toMatchObject({
+          dir: dotDestinationCwd,
+        })
+
+        const obsoleteDirResult = await runCommand(
+          cliExecutable,
+          [
+            "templates",
+            "init",
+            "init-regression-fixture",
+            "--dir",
+            "obsolete-project",
+            "--no-install",
+            "--json",
+          ],
+          { cwd: consumerDirectory, env, timeout: 2 * 60_000 }
+        )
+        expect(obsoleteDirResult.exitCode).not.toBe(0)
+        expect(
+          `${obsoleteDirResult.stdout}\n${obsoleteDirResult.stderr}`
+        ).toContain("unknown option '--dir'")
+        expect(existsSync(join(consumerDirectory, "obsolete-project"))).toBe(
+          false
+        )
+
+        const occupiedDirectory = join(consumerDirectory, "occupied-project")
+        mkdirSync(occupiedDirectory)
+        writeFileSync(join(occupiedDirectory, "keep.txt"), "original")
+        const occupiedResult = await runCommand(
+          cliExecutable,
+          [
+            "templates",
+            "init",
+            "init-regression-fixture",
+            "occupied-project",
+            "--no-install",
+            "--json",
+          ],
+          { cwd: consumerDirectory, env, timeout: 2 * 60_000 }
+        )
+        expect(occupiedResult.exitCode).not.toBe(0)
+        expect(readdirSync(occupiedDirectory)).toEqual(["keep.txt"])
+        expect(readFileSync(join(occupiedDirectory, "keep.txt"), "utf8")).toBe(
+          "original"
         )
       },
       3 * 60_000
