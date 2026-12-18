@@ -1,5 +1,13 @@
+import { useState } from "react"
 import { useForm } from "@tanstack/react-form"
 import { Button } from "@workspace/ui/components/button"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@workspace/ui/components/dialog"
 import { Input } from "@workspace/ui/components/input"
 import {
   Select,
@@ -26,23 +34,35 @@ export function ProjectEnvironmentVariableCreateForm({
   pending: boolean
   onCreate: (input: NewVariable) => Promise<void>
 }) {
+  const [open, setOpen] = useState(false)
   const form = useForm({
     defaultValues,
     onSubmit: async ({ value }) => {
       await onCreate(value)
       form.reset()
+      setOpen(false)
     },
   })
 
   return (
-    <form
+    <Dialog open={open} onOpenChange={setOpen}>
+      <Button type="button" onClick={() => setOpen(true)} disabled={pending}>
+        Add variable
+      </Button>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Add {scope} variable</DialogTitle>
+          <DialogDescription>
+            Values are sent to Vercel and cannot be viewed here after saving.
+          </DialogDescription>
+        </DialogHeader>
+        <form
       onSubmit={(event) => {
         event.preventDefault()
         void form.handleSubmit()
       }}
-      className="grid gap-3 rounded-md border p-4"
+      className="grid gap-4"
     >
-      <h3 className="text-sm font-medium">Add a {scope} variable</h3>
       <label className="grid gap-1 text-sm">
         Key
         <form.Field name="key">
@@ -141,6 +161,8 @@ export function ProjectEnvironmentVariableCreateForm({
           )}
         </form.Subscribe>
       </div>
-    </form>
+        </form>
+      </DialogContent>
+    </Dialog>
   )
 }

@@ -3,7 +3,6 @@ import {
   ProjectGeneralSettingsClient,
   ProjectHostingSection,
 } from "@/app/(protected)/(workspace)/[organization_slug]/projects/[project_id]/settings/client"
-import { ProjectEnvironmentVariablesSection } from "@/app/(protected)/(workspace)/[organization_slug]/projects/[project_id]/settings/environment-variables/client"
 
 export default async function Page({
   params,
@@ -23,9 +22,6 @@ export default async function Page({
         hosting={project.hosting}
         hostingConfigured={project.hostingConfigured}
         eligible={project.status === "valid"}
-      />
-      <ProjectEnvironmentVariablesSection
-        ready={project.hosting?.state === "ready"}
       />
     </div>
   )

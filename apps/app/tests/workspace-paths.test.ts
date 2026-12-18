@@ -12,6 +12,7 @@ import {
   workspaceBillingSettingsPath,
   workspaceOrganizationSettingsPath,
   workspaceProjectSettingsPath,
+  workspaceProjectEnvironmentVariablesPath,
   workspaceProjectSettingsFromPathname,
   workspacePath,
   workspaceSettingsPath,
@@ -77,6 +78,12 @@ describe("the workspace paths", () => {
   it("builds project settings without changing project identity", () => {
     expect(workspaceProjectSettingsPath("acme", "project-id")).toBe(
       "/acme/projects/project-id/settings"
+    )
+  })
+
+  it("builds the project environment variables route", () => {
+    expect(workspaceProjectEnvironmentVariablesPath("acme", "project-id")).toBe(
+      "/acme/projects/project-id/environment-variables"
     )
   })
 

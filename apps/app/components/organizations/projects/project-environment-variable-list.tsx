@@ -1,9 +1,16 @@
 import { Button } from "@workspace/ui/components/button"
+import { Badge } from "@workspace/ui/components/badge"
 import type { VercelProjectEnvironmentVariableV1 } from "@workspace/contracts/v1"
+
+const updatedAtFormatter = new Intl.DateTimeFormat("en-US", {
+  dateStyle: "medium",
+  timeZone: "UTC",
+})
 
 export function ProjectEnvironmentVariableList({
   scope,
   variables,
+  totalCount,
   canManage,
   pending,
   onEdit,
@@ -11,6 +18,7 @@ export function ProjectEnvironmentVariableList({
 }: {
   scope: "preview" | "production"
   variables: VercelProjectEnvironmentVariableV1[]
+  totalCount: number
   canManage: boolean
   pending: boolean
   onEdit: (variable: VercelProjectEnvironmentVariableV1) => void
@@ -18,9 +26,18 @@ export function ProjectEnvironmentVariableList({
 }) {
   if (variables.length === 0) {
     return (
-      <p className="text-sm text-muted-foreground">
-        No variables are configured for {scope}.
-      </p>
+      <div className="rounded-md border border-dashed px-4 py-8 text-center">
+        <p className="text-sm font-medium">
+          {totalCount === 0
+            ? `No ${scope} variables yet`
+            : "No matching variables"}
+        </p>
+        <p className="mt-1 text-sm text-muted-foreground">
+          {totalCount === 0
+            ? "Add a variable to make it available to the next deployment."
+            : "Try another key or clear the filter."}
+        </p>
+      </div>
     )
   }
 
@@ -29,23 +46,26 @@ export function ProjectEnvironmentVariableList({
       {variables.map((variable) => (
         <li
           key={`${variable.id}-${scope}`}
-          className="flex flex-wrap items-center justify-between gap-3 p-3"
+          className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"
         >
-          <div className="min-w-0">
-            <p className="font-mono text-sm break-all">{variable.key}</p>
+          <div className="min-w-0 flex-1 space-y-2">
+            <p className="break-all font-mono text-sm font-medium">{variable.key}</p>
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge variant="secondary">
+                {variable.type === "system"
+                  ? "System"
+                  : variable.type === "secret"
+                    ? "Secret · write only"
+                    : "Config"}
+              </Badge>
+              {variable.branch ? <Badge variant="outline">Preview · {variable.branch}</Badge> : null}
+              {variable.sharedWithOtherTargets ? <Badge variant="outline">Shared target</Badge> : null}
+              {variable.customEnvironment ? <Badge variant="outline">Custom environment</Badge> : null}
+              {variable.managedExternally ? <Badge variant="outline">Linked resource</Badge> : null}
+              {!variable.editable ? <Badge variant="outline">Read only</Badge> : null}
+            </div>
             <p className="text-xs text-muted-foreground">
-              {variable.type === "system"
-                ? "System"
-                : variable.type === "secret"
-                  ? "Secret"
-                  : "Config"}
-              {variable.branch ? ` · Preview branch: ${variable.branch}` : ""}
-              {variable.sharedWithOtherTargets
-                ? " · Shared with another environment"
-                : ""}
-              {variable.customEnvironment ? " · Custom environment" : ""}
-              {variable.managedExternally ? " · Linked resource" : ""}
-              {!variable.editable ? " · Read only" : ""}
+              Updated {updatedAtFormatter.format(new Date(variable.updatedAt))}
             </p>
           </div>
           {canManage && variable.editable ? (

@@ -3,7 +3,7 @@
 import Link from "next/link"
 import type { ReactNode } from "react"
 import { usePathname } from "next/navigation"
-import { DatabaseIcon } from "lucide-react"
+import { BracesIcon, DatabaseIcon } from "lucide-react"
 import {
   Sidebar,
   SidebarContent,
@@ -26,6 +26,7 @@ import {
   workspaceProjectHomePath,
   workspaceProjectDatabasesPath,
   workspaceProjectSettingsPath,
+  workspaceProjectEnvironmentVariablesPath,
 } from "@/lib/workspace-paths"
 
 export function ProjectSidebar({
@@ -47,6 +48,10 @@ export function ProjectSidebar({
     projectId
   )
   const settingsHref = workspaceProjectSettingsPath(organizationSlug, projectId)
+  const environmentVariablesHref = workspaceProjectEnvironmentVariablesPath(
+    organizationSlug,
+    projectId
+  )
   const isHomeActive =
     pathname === homeHref || pathname.startsWith(`${homeHref}/`)
 
@@ -72,6 +77,27 @@ export function ProjectSidebar({
                 <Link href={databasesHref} onClick={() => setOpenMobile(false)}>
                   <DatabaseIcon className="size-4" aria-hidden />
                   <span>Databases</span>
+                </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          </SidebarMenu>
+        </SidebarGroup>
+        <SidebarGroup>
+          <SidebarGroupLabel>Deployment</SidebarGroupLabel>
+          <SidebarMenu>
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                asChild
+                isActive={pathname === environmentVariablesHref}
+                tooltip="Environment variables"
+              >
+                <Link
+                  href={environmentVariablesHref}
+                  aria-current={pathname === environmentVariablesHref ? "page" : undefined}
+                  onClick={() => setOpenMobile(false)}
+                >
+                  <BracesIcon className="size-4" aria-hidden />
+                  <span>Environment variables</span>
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>

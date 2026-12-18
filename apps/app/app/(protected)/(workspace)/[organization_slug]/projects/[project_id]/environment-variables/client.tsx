@@ -87,7 +87,7 @@ export function ProjectEnvironmentVariablesSection({
       })
     },
     onSuccess: async () => {
-      toast.success("Environment variable updated")
+      toast.success("Environment variable saved")
       await refresh()
     },
   })

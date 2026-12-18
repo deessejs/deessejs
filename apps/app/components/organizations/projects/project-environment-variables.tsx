@@ -1,7 +1,8 @@
 "use client"
 
-import { useState } from "react"
+import { useMemo, useState } from "react"
 import { Button } from "@workspace/ui/components/button"
+import { Input } from "@workspace/ui/components/input"
 import {
   Card,
   CardContent,
@@ -46,18 +47,34 @@ export function ProjectEnvironmentVariables({
     useState<VercelProjectEnvironmentVariableV1 | null>(null)
   const [deleting, setDeleting] =
     useState<VercelProjectEnvironmentVariableV1 | null>(null)
+  const [filter, setFilter] = useState("")
+  const visibleVariables = useMemo(() => {
+    const query = filter.trim().toLowerCase()
+    return query
+      ? variables.filter((variable) => variable.key.toLowerCase().includes(query))
+      : variables
+  }, [filter, variables])
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>Environment variables</CardTitle>
-        <CardDescription>
-          Values are stored by Vercel and are never shown here. Changes apply to
-          the next deployment.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-5">
-        <div className="flex gap-2" aria-label="Environment scope">
+      <CardHeader className="gap-4">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="flex flex-col gap-1">
+            <CardTitle>Variables</CardTitle>
+            <CardDescription>
+              {variables.length} {variables.length === 1 ? "variable" : "variables"} · Changes apply to the next deployment
+            </CardDescription>
+          </div>
+          {canManage ? (
+            <ProjectEnvironmentVariableCreateForm
+              scope={scope}
+              pending={pending}
+              onCreate={onCreate}
+            />
+          ) : null}
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex gap-2" aria-label="Environment scope">
           {(["preview", "production"] as const).map((target) => (
             <Button
               key={target}
@@ -70,8 +87,18 @@ export function ProjectEnvironmentVariables({
               {target === "preview" ? "Preview" : "Production"}
             </Button>
           ))}
+          </div>
+          <Input
+            type="search"
+            value={filter}
+            onChange={(event) => setFilter(event.currentTarget.value)}
+            placeholder="Filter by key"
+            aria-label="Filter environment variables by key"
+            className="w-full sm:max-w-xs"
+          />
         </div>
-
+      </CardHeader>
+      <CardContent className="flex flex-col gap-5">
         {loading ? (
           <p className="text-sm text-muted-foreground" role="status">
             Loading {scope} variables…
@@ -85,24 +112,19 @@ export function ProjectEnvironmentVariables({
         {!loading && !error ? (
           <ProjectEnvironmentVariableList
             scope={scope}
-            variables={variables}
+            variables={visibleVariables}
+            totalCount={variables.length}
             canManage={canManage}
             pending={pending}
             onEdit={setEditing}
             onDelete={setDeleting}
           />
         ) : null}
-        {canManage ? (
-          <ProjectEnvironmentVariableCreateForm
-            scope={scope}
-            pending={pending}
-            onCreate={onCreate}
-          />
-        ) : (
+        {!canManage ? (
           <p className="text-sm text-muted-foreground">
             Only organization owners and admins can change project variables.
           </p>
-        )}
+        ) : null}
       </CardContent>
       <ProjectEnvironmentVariableDialogs
         scope={scope}
