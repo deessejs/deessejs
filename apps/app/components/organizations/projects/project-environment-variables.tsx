@@ -51,7 +51,9 @@ export function ProjectEnvironmentVariables({
   const visibleVariables = useMemo(() => {
     const query = filter.trim().toLowerCase()
     return query
-      ? variables.filter((variable) => variable.key.toLowerCase().includes(query))
+      ? variables.filter((variable) =>
+          variable.key.toLowerCase().includes(query)
+        )
       : variables
   }, [filter, variables])
 
@@ -62,7 +64,9 @@ export function ProjectEnvironmentVariables({
           <div className="flex flex-col gap-1">
             <CardTitle>Variables</CardTitle>
             <CardDescription>
-              {variables.length} {variables.length === 1 ? "variable" : "variables"} · Changes apply to the next deployment
+              {variables.length}{" "}
+              {variables.length === 1 ? "variable" : "variables"} · Changes
+              apply to the next deployment
             </CardDescription>
           </div>
           {canManage ? (
@@ -75,18 +79,18 @@ export function ProjectEnvironmentVariables({
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex gap-2" aria-label="Environment scope">
-          {(["preview", "production"] as const).map((target) => (
-            <Button
-              key={target}
-              type="button"
-              size="sm"
-              variant={scope === target ? "default" : "outline"}
-              aria-pressed={scope === target}
-              onClick={() => onScopeChange(target)}
-            >
-              {target === "preview" ? "Preview" : "Production"}
-            </Button>
-          ))}
+            {(["preview", "production"] as const).map((target) => (
+              <Button
+                key={target}
+                type="button"
+                size="sm"
+                variant={scope === target ? "default" : "outline"}
+                aria-pressed={scope === target}
+                onClick={() => onScopeChange(target)}
+              >
+                {target === "preview" ? "Preview" : "Production"}
+              </Button>
+            ))}
           </div>
           <Input
             type="search"

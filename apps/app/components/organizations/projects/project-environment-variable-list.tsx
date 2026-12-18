@@ -49,7 +49,9 @@ export function ProjectEnvironmentVariableList({
           className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"
         >
           <div className="min-w-0 flex-1 space-y-2">
-            <p className="break-all font-mono text-sm font-medium">{variable.key}</p>
+            <p className="font-mono text-sm font-medium break-all">
+              {variable.key}
+            </p>
             <div className="flex flex-wrap items-center gap-2">
               <Badge variant="secondary">
                 {variable.type === "system"
@@ -58,11 +60,21 @@ export function ProjectEnvironmentVariableList({
                     ? "Secret · write only"
                     : "Config"}
               </Badge>
-              {variable.branch ? <Badge variant="outline">Preview · {variable.branch}</Badge> : null}
-              {variable.sharedWithOtherTargets ? <Badge variant="outline">Shared target</Badge> : null}
-              {variable.customEnvironment ? <Badge variant="outline">Custom environment</Badge> : null}
-              {variable.managedExternally ? <Badge variant="outline">Linked resource</Badge> : null}
-              {!variable.editable ? <Badge variant="outline">Read only</Badge> : null}
+              {variable.branch ? (
+                <Badge variant="outline">Preview · {variable.branch}</Badge>
+              ) : null}
+              {variable.sharedWithOtherTargets ? (
+                <Badge variant="outline">Shared target</Badge>
+              ) : null}
+              {variable.customEnvironment ? (
+                <Badge variant="outline">Custom environment</Badge>
+              ) : null}
+              {variable.managedExternally ? (
+                <Badge variant="outline">Linked resource</Badge>
+              ) : null}
+              {!variable.editable ? (
+                <Badge variant="outline">Read only</Badge>
+              ) : null}
             </div>
             <p className="text-xs text-muted-foreground">
               Updated {updatedAtFormatter.format(new Date(variable.updatedAt))}

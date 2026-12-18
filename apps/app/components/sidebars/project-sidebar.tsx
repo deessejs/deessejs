@@ -93,7 +93,9 @@ export function ProjectSidebar({
               >
                 <Link
                   href={environmentVariablesHref}
-                  aria-current={pathname === environmentVariablesHref ? "page" : undefined}
+                  aria-current={
+                    pathname === environmentVariablesHref ? "page" : undefined
+                  }
                   onClick={() => setOpenMobile(false)}
                 >
                   <BracesIcon className="size-4" aria-hidden />

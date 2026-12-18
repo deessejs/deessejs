@@ -11,7 +11,7 @@ import {
 import { ProjectEnvironmentVariablesSection } from "@/app/(protected)/(workspace)/[organization_slug]/projects/[project_id]/environment-variables/client"
 import { workspaceProjectSettingsPath } from "@/lib/workspace-paths"
 
-export default async function ProjectEnvironmentVariablesPage({
+export default async function Page({
   params,
 }: {
   params: Promise<{ organization_slug: string; project_id: string }>
