@@ -36,6 +36,8 @@ jobs:
         run: pnpm --filter @workspace/registry schema:check
       - name: Verify generated project configuration schema
         run: pnpm --filter @workspace/registry project-schema:check
+      - name: Verify generated block descriptor schema
+        run: pnpm --filter @workspace/registry block-schema:check
       - name: Test Core/API application database boundary fixtures
         run: pnpm test:core-api-database-boundary
       - name: Enforce Core/API application database boundary

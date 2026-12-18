@@ -1,0 +1,9 @@
+{
+  "name": "starter",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "node --check app.mjs",
+    "build": "node app.mjs"
+  }
+}

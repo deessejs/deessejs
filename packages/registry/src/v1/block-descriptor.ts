@@ -12,9 +12,19 @@ const PackageOutputV1Schema = z.strictObject({
   path: z.string().min(1),
 })
 
+const WorkspaceAppOutputV1Schema = z.strictObject({
+  id: z.string().regex(IDENTIFIER_PATTERN),
+  root: z.string().min(1),
+  defaultName: z.string().regex(IDENTIFIER_PATTERN),
+})
+
 const BlockFileTargetV1Schema = z.union([
   z.strictObject({
     package: z.string().regex(IDENTIFIER_PATTERN),
+    path: z.string().min(1),
+  }),
+  z.strictObject({
+    workspaceApp: z.string().regex(IDENTIFIER_PATTERN),
     path: z.string().min(1),
   }),
   z.strictObject({ packagePath: z.string().min(1), path: z.string().min(1) }),
@@ -81,6 +91,7 @@ export const BlockDescriptorV1Schema = z.strictObject({
   provides: z.array(BlockCapabilityV1Schema).default([]),
   install: z.strictObject({
     packages: z.array(PackageOutputV1Schema),
+    workspaceApp: WorkspaceAppOutputV1Schema.optional(),
     files: z.array(BlockFileV1Schema),
     integrations: z.array(BlockIntegrationV1Schema).optional(),
     environment: z.array(EnvironmentVariableV1Schema).optional(),
@@ -257,7 +268,14 @@ function validateFiles(
   for (const [index, file] of descriptor.install.files.entries()) {
     validateSourceFile(file.from, index, sourceFiles, diagnostics)
     sourceFiles.add(file.from)
-    validateFileTarget(file.to, index, packageIds, destinations, diagnostics)
+    validateFileTarget(
+      file.to,
+      index,
+      packageIds,
+      descriptor.install.workspaceApp?.id,
+      destinations,
+      diagnostics
+    )
   }
 }
 
@@ -285,6 +303,7 @@ function validateFileTarget(
   target: BlockDescriptorV1["install"]["files"][number]["to"],
   index: number,
   packageIds: Set<string>,
+  workspaceAppId: string | undefined,
   destinations: Set<string>,
   diagnostics: BlockDescriptorDiagnostic[]
 ): void {
@@ -293,6 +312,12 @@ function validateFileTarget(
       code: "descriptor.unresolved_package",
       message: `File target references undeclared package "${target.package}".`,
       path: ["install", "files", String(index), "to", "package"],
+    })
+  if ("workspaceApp" in target && target.workspaceApp !== workspaceAppId)
+    diagnostics.push({
+      code: "descriptor.unresolved_package",
+      message: `File target references undeclared workspace app "${target.workspaceApp}".`,
+      path: ["install", "files", String(index), "to", "workspaceApp"],
     })
   if (!isSafeRelativePath(target.path))
     diagnostics.push({
@@ -309,7 +334,9 @@ function validateFileTarget(
   const destination =
     ("package" in target
       ? `package:${target.package}`
-      : `path:${target.packagePath}`) +
+      : "workspaceApp" in target
+        ? `workspaceApp:${target.workspaceApp}`
+        : `path:${target.packagePath}`) +
     "/" +
     target.path
   if (destinations.has(destination))
@@ -319,6 +346,49 @@ function validateFileTarget(
       path: ["install", "files", String(index), "to"],
     })
   destinations.add(destination)
+}
+
+function validateWorkspaceApp(
+  descriptor: BlockDescriptorV1,
+  packageIds: Set<string>,
+  diagnostics: BlockDescriptorDiagnostic[]
+): void {
+  const app = descriptor.install.workspaceApp
+  if (!app) return
+  if (packageIds.size > 0 || descriptor.install.integrations?.length) {
+    diagnostics.push({
+      code: "descriptor.invalid_field",
+      message: "A workspace app block cannot also declare package outputs or integrations.",
+      path: ["install", "workspaceApp"],
+    })
+  }
+  if (packageIds.has(app.id))
+    diagnostics.push({
+      code: "descriptor.duplicate_package_id",
+      message: `Workspace app id "${app.id}" duplicates a package id.`,
+      path: ["install", "workspaceApp", "id"],
+    })
+  if (!isSafeRelativePath(app.root))
+    diagnostics.push({
+      code: "descriptor.invalid_path",
+      message: `Workspace app root "${app.root}" must be a safe relative path.`,
+      path: ["install", "workspaceApp", "root"],
+    })
+  for (const [index, file] of descriptor.install.files.entries()) {
+    if (!isWorkspaceAppTarget(file.to) || file.to.workspaceApp !== app.id) {
+      diagnostics.push({
+        code: "descriptor.invalid_field",
+        message: "All files in a workspace app block must target its declared app.",
+        path: ["install", "files", String(index), "to"],
+      })
+    }
+  }
+}
+
+function isWorkspaceAppTarget(
+  target: BlockDescriptorV1["install"]["files"][number]["to"]
+): target is { workspaceApp: string; path: string } {
+  return "workspaceApp" in target
 }
 
 function validateIntegrations(
@@ -360,6 +430,27 @@ function validatePackageManifests(
         path: ["install", "packages", String(index)],
       })
     }
+  }
+}
+
+function validateWorkspaceAppManifests(
+  descriptor: BlockDescriptorV1,
+  diagnostics: BlockDescriptorDiagnostic[]
+): void {
+  const app = descriptor.install.workspaceApp
+  if (app) {
+    const hasManifest = descriptor.install.files.some(
+      (file) =>
+        "workspaceApp" in file.to &&
+        file.to.workspaceApp === app.id &&
+        file.to.path === "package.json"
+    )
+    if (!hasManifest)
+      diagnostics.push({
+        code: "descriptor.missing_package_manifest",
+        message: `Workspace app "${app.id}" must copy a package.json file.`,
+        path: ["install", "workspaceApp"],
+      })
   }
 }
 
@@ -444,9 +535,11 @@ export function parseBlockDescriptor(
   }
 
   const packageIds = validatePackages(descriptor, diagnostics)
+  validateWorkspaceApp(descriptor, packageIds, diagnostics)
   if (
     !descriptor.install.files.length &&
-    !descriptor.install.integrations?.length
+    !descriptor.install.integrations?.length &&
+    !descriptor.install.workspaceApp
   ) {
     diagnostics.push({
       code: "descriptor.invalid_field",
@@ -457,6 +550,7 @@ export function parseBlockDescriptor(
   validateFiles(descriptor, packageIds, diagnostics)
   validateIntegrations(descriptor, diagnostics)
   validatePackageManifests(descriptor, diagnostics)
+  validateWorkspaceAppManifests(descriptor, diagnostics)
   validateCapabilities(descriptor, packageIds, diagnostics)
   validateEnvironment(descriptor, diagnostics)
 
