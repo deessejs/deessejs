@@ -28,7 +28,9 @@ async function testAppCreation() {
   expect(rerun.plan.writes).toEqual([])
   expect(await appName(root, "starter")).toBe("starter")
   expect(await appName(root, "handbook")).toBe("handbook")
-  expect(await readFile(join(root, "apps/cli/package.json"), "utf8")).toContain('"keep": "unchanged"')
+  expect(
+    JSON.parse(await readFile(join(root, "apps/cli/package.json"), "utf8"))
+  ).toMatchObject({ keep: "unchanged" })
 }
 
 async function testCollision() {
