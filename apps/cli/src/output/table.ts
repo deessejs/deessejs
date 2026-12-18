@@ -178,10 +178,11 @@ function blockFileDestination(
   file: BlockDescriptorInfo["descriptor"]["install"]["files"][number]
 ): string {
   if ("package" in file.to) {
+    const packageId = file.to.package
     const target = info.descriptor.install.packages.find(
-      (output) => output.id === file.to.package
+      (output) => output.id === packageId
     )
-    return `${target?.path ?? file.to.package}/${file.to.path}`
+    return `${target?.path ?? packageId}/${file.to.path}`
   }
   if ("workspaceApp" in file.to) {
     const app = info.descriptor.install.workspaceApp
