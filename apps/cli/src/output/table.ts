@@ -139,19 +139,9 @@ export const formatBlockInfo = (info: BlockDescriptorInfo): string => {
       formatKeyValueSection(
         "Files",
         info.descriptor.install.files.map((file, index) => {
-          const target = info.descriptor.install.packages.find(
-            (output) =>
-              "package" in file.to && output.id === file.to.package
-          )
-          const destination =
-            "package" in file.to
-              ? `${target?.path ?? file.to.package}/${file.to.path}`
-              : "workspaceApp" in file.to
-                ? `${info.descriptor.install.workspaceApp?.root ?? file.to.workspaceApp}/${info.descriptor.install.workspaceApp?.defaultName ?? file.to.workspaceApp}/${file.to.path}`
-                : `${file.to.packagePath}/${file.to.path}`
           return [
             index === 0 ? "copy" : "",
-            `${file.from} -> ${destination}`,
+            `${file.from} -> ${blockFileDestination(info, file)}`,
           ]
         })
       )
@@ -181,6 +171,23 @@ export const formatBlockInfo = (info: BlockDescriptorInfo): string => {
     )
   }
   return sections.join("\n")
+}
+
+function blockFileDestination(
+  info: BlockDescriptorInfo,
+  file: BlockDescriptorInfo["descriptor"]["install"]["files"][number]
+): string {
+  if ("package" in file.to) {
+    const target = info.descriptor.install.packages.find(
+      (output) => output.id === file.to.package
+    )
+    return `${target?.path ?? file.to.package}/${file.to.path}`
+  }
+  if ("workspaceApp" in file.to) {
+    const app = info.descriptor.install.workspaceApp
+    return `${app?.root ?? file.to.workspaceApp}/${app?.defaultName ?? file.to.workspaceApp}/${file.to.path}`
+  }
+  return `${file.to.packagePath}/${file.to.path}`
 }
 
 export const formatBlockCheck = (result: BlockCheckResult): string => {

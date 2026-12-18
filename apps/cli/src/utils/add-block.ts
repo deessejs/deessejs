@@ -225,11 +225,7 @@ async function resolveWorkspaceAppInputs(
   workspaceRoot: string | null,
   packageManager: PackageManagerInfo
 ): Promise<AddInputs> {
-  const app = source.descriptor.install.workspaceApp
-  if (!app) throw new Error("The selected block does not declare a workspace app.")
-  if (options.target) throw new Error("Workspace app blocks do not accept --target.")
-  if (packageManager.pm !== "pnpm" || !workspaceRoot)
-    throw new Error("Workspace app blocks require a pnpm workspace root.")
+  const app = requireWorkspaceAppSource(source, options, packageManager, workspaceRoot)
   const workspace = await readPnpmWorkspace(root)
   const name = options.name ?? app.defaultName
   return {
@@ -239,6 +235,20 @@ async function resolveWorkspaceAppInputs(
     displayTarget: `workspace app ${name}`,
     packageManager,
   }
+}
+
+function requireWorkspaceAppSource(
+  source: AddInputs["source"],
+  options: AddOptions,
+  packageManager: PackageManagerInfo,
+  workspaceRoot: string | null
+) {
+  const app = source.descriptor.install.workspaceApp
+  if (!app) throw new Error("The selected block does not declare a workspace app.")
+  if (options.target) throw new Error("Workspace app blocks do not accept --target.")
+  if (packageManager.pm !== "pnpm" || !workspaceRoot)
+    throw new Error("Workspace app blocks require a pnpm workspace root.")
+  return app
 }
 
 async function resolvePackageBlockInputs(

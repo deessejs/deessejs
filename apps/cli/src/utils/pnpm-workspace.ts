@@ -52,15 +52,15 @@ export function isWorkspacePackagePath(
 
 export function parsePnpmWorkspacePatterns(source: string): string[] {
   const lines = source.split(/\r?\n/)
-  let packagesLine = -1
-  for (const [index, line] of lines.entries()) {
-    if (line.startsWith("packages:")) {
-      packagesLine = index
-      break
-    }
-  }
+  const packagesLine = lines.findIndex((line) => line.startsWith("packages:"))
   if (packagesLine < 0) throw new Error("pnpm-workspace.yaml has no packages field.")
+  return parseWorkspacePatternsSection(lines, packagesLine)
+}
 
+function parseWorkspacePatternsSection(
+  lines: string[],
+  packagesLine: number
+): string[] {
   const header = stripYamlComment(lines[packagesLine] ?? "").trim()
   const value = header.slice("packages:".length).trim()
   const inline = value.startsWith("[") && value.endsWith("]") ? value : undefined
@@ -70,18 +70,24 @@ export function parsePnpmWorkspacePatterns(source: string): string[] {
 
   const patterns: string[] = []
   for (let index = packagesLine + 1; index < lines.length; index += 1) {
-    const line = lines[index] ?? ""
-    if (!line.trim() || line.trimStart().startsWith("#")) continue
-    const trimmed = line.trimStart()
-    if (!trimmed.startsWith("-")) break
-    const item = trimmed.slice(1).trim()
-    if (item.length === 0)
-      throw new Error("pnpm-workspace.yaml contains an empty package pattern.")
-    patterns.push(parsePatternScalar(stripYamlComment(item)))
+    const pattern = parseWorkspacePattern(lines[index] ?? "")
+    if (pattern === null) break
+    if (pattern === undefined) continue
+    patterns.push(pattern)
   }
   if (patterns.length === 0)
     throw new Error("pnpm-workspace.yaml packages must contain path patterns.")
   return patterns
+}
+
+function parseWorkspacePattern(line: string): string | null | undefined {
+  const trimmed = line.trimStart()
+  if (!trimmed || trimmed.startsWith("#")) return undefined
+  if (!trimmed.startsWith("-")) return null
+  const item = trimmed.slice(1).trim()
+  if (item.length === 0)
+    throw new Error("pnpm-workspace.yaml contains an empty package pattern.")
+  return parsePatternScalar(stripYamlComment(item))
 }
 
 function parseInlinePatterns(value: string): string[] {
