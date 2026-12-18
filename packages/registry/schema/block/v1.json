@@ -73,6 +73,29 @@
             "additionalProperties": false
           }
         },
+        "workspaceApp": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]*$"
+            },
+            "root": {
+              "type": "string",
+              "minLength": 1
+            },
+            "defaultName": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]*$"
+            }
+          },
+          "required": [
+            "id",
+            "root",
+            "defaultName"
+          ],
+          "additionalProperties": false
+        },
         "files": {
           "type": "array",
           "items": {
@@ -84,6 +107,24 @@
               },
               "to": {
                 "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "workspaceApp": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9-]*$"
+                      },
+                      "path": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    },
+                    "required": [
+                      "workspaceApp",
+                      "path"
+                    ],
+                    "additionalProperties": false
+                  },
                   {
                     "type": "object",
                     "properties": {

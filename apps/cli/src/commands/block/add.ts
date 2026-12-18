@@ -73,11 +73,11 @@ const output = commandOutput<
     json,
     text: (r) => {
       if ("alreadyInstalled" in r)
-        return text("Already installed for this target and source revision.")
+        return text("Already installed for this destination and source revision.")
       if ("dryRun" in r) return text("Dry run complete. No files were changed.")
       return text(
         (r.dependenciesInstalled ? "Dependencies installed.\n" : "") +
-          `Added ${r.block.name} to target ${r.target}.`
+          `Added ${r.block.name} to ${r.target}.`
       )
     },
   },
@@ -96,6 +96,8 @@ const output = commandOutput<
 
 export const blockAddCommand = command({
   name: "add",
+  description:
+    "Add a published, GitHub, or local block to a package or as a workspace app",
   output,
   handler: async (
     ctx: Invocation<AddProgress>,
@@ -108,9 +110,9 @@ export const blockAddCommand = command({
       return success({
         ...base,
         alreadyInstalled: true,
-        target: options.target,
+        target: prepared.displayTarget,
       })
-    const plan = previewPlan(ctx, prepared, options.target)
+    const plan = previewPlan(ctx, prepared, prepared.displayTarget)
     if (options.dryRun) return success({ ...base, dryRun: true, plan })
     if (!options.yes && !(await confirmChanges(ctx, plan)))
       return cancelled({ ...base, cancelled: true })
@@ -119,14 +121,12 @@ export const blockAddCommand = command({
     return success(addSuccessPayload(prepared, options))
   },
 })
-  .description(
-    "Add a published, GitHub, or local block to a selected project package"
-  )
   .argument(
     "<source>",
     "published block slug, GitHub repository/directory URL, or local block directory"
   )
-  .requiredOption("--target <id>", "package target id declared in deesse.json")
+  .option("--target <id>", "package target id declared in deesse.json")
+  .option("--name <name>", "name the new workspace app (defaults to the block's app name)")
   .option("--ref <ref>", "Git ref for a GitHub source")
   .option(
     "--organization <slug>",

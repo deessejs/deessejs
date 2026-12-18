@@ -1,0 +1,134 @@
+name: CLI workspace app smoke
+
+on:
+  pull_request:
+    paths:
+      - "apps/cli/**"
+      - "packages/registry/**"
+      - ".github/workflows/cli-workspace-app-smoke.yml"
+  push:
+    branches: [main, staging]
+    paths:
+      - "apps/cli/**"
+      - "packages/registry/**"
+      - ".github/workflows/cli-workspace-app-smoke.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  install-build-routes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 11.0.0
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @deessejs/cli build
+
+      - name: Create a pnpm app workspace
+        shell: bash
+        run: |
+          set -euo pipefail
+          project="$RUNNER_TEMP/workspace-app-smoke"
+          mkdir -p "$project/apps/cli"
+          cat > "$project/package.json" <<'EOF'
+          {"name":"workspace-app-smoke","private":true,"packageManager":"pnpm@11.0.0"}
+          EOF
+          cat > "$project/pnpm-workspace.yaml" <<'EOF'
+          packages:
+            - 'apps/*'
+            - '!apps/excluded-*'
+          allowBuilds:
+            esbuild: true
+            sharp: true
+            unrs-resolver: true
+          EOF
+          cat > "$project/apps/cli/package.json" <<'EOF'
+          {"name":"cli","private":true}
+          EOF
+          echo "WORKSPACE_APP_SMOKE=$project" >> "$GITHUB_ENV"
+
+      - name: Install default and custom app names
+        shell: bash
+        run: |
+          set -euo pipefail
+          cli="$GITHUB_WORKSPACE/apps/cli/dist/index.js"
+          fixture="$GITHUB_WORKSPACE/apps/cli/test/fixtures/fumadocs-block"
+          cd "$WORKSPACE_APP_SMOKE"
+          node "$cli" block add "$fixture" --yes --install
+          node "$cli" block add "$fixture" --name handbook --yes --install
+          node "$cli" block add "$fixture" --name handbook --yes --json > rerun.json
+          node -e "
+            const fs = require('node:fs');
+            const state = JSON.parse(fs.readFileSync('.deesse/blocks.json', 'utf8'));
+            const docs = JSON.parse(fs.readFileSync('apps/docs/package.json', 'utf8'));
+            const handbook = JSON.parse(fs.readFileSync('apps/handbook/package.json', 'utf8'));
+            const cliPackage = JSON.parse(fs.readFileSync('apps/cli/package.json', 'utf8'));
+            const result = JSON.parse(fs.readFileSync('rerun.json', 'utf8'));
+            if (docs.name !== 'docs' || handbook.name !== 'handbook') throw new Error('app names were not applied');
+            if (cliPackage.dependencies) throw new Error('workspace app was linked into the CLI package');
+            if (state.installations.filter((row) => row.name === 'fumadocs').length !== 2) throw new Error('both app installations were not recorded');
+            if (result.alreadyInstalled !== true) throw new Error('same-revision rerun was not a no-op');
+            if (!fs.existsSync('pnpm-lock.yaml')) throw new Error('pnpm did not create the workspace lockfile');
+          "
+
+      - name: Reject excluded and colliding app names without writes
+        shell: bash
+        run: |
+          set -euo pipefail
+          cli="$GITHUB_WORKSPACE/apps/cli/dist/index.js"
+          fixture="$GITHUB_WORKSPACE/apps/cli/test/fixtures/fumadocs-block"
+          cd "$WORKSPACE_APP_SMOKE"
+          before=$(sha256sum .deesse/blocks.json | cut -d' ' -f1)
+          if node "$cli" block add "$fixture" --name excluded-docs --dry-run; then
+            echo 'excluded workspace app unexpectedly planned'
+            exit 1
+          fi
+          mkdir -p apps/collision
+          printf '{"name":"collision","private":true}\n' > apps/collision/package.json
+          if node "$cli" block add "$fixture" --name collision --dry-run; then
+            echo 'duplicate workspace package name unexpectedly planned'
+            exit 1
+          fi
+          after=$(sha256sum .deesse/blocks.json | cut -d' ' -f1)
+          test "$before" = "$after"
+          test ! -e apps/excluded-docs/package.json
+
+      - name: Type-check and build the app
+        shell: bash
+        run: |
+          set -euo pipefail
+          pnpm --dir "$WORKSPACE_APP_SMOKE/apps/handbook" run type-check
+          pnpm --dir "$WORKSPACE_APP_SMOKE/apps/handbook" run build
+
+      - name: Verify docs, search, and LLM routes
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$WORKSPACE_APP_SMOKE/apps/handbook"
+          pnpm exec next start --port 4173 > "$RUNNER_TEMP/fumadocs-next.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:4173/docs > /dev/null; then break; fi
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:4173/docs | grep -q 'Hello World'
+          curl -fsS 'http://127.0.0.1:4173/api/search?query=docs' > /dev/null
+          curl -fsS http://127.0.0.1:4173/llms.txt | grep -q 'Hello World'
+          curl -fsS http://127.0.0.1:4173/llms-full.txt | grep -q 'Hello World'

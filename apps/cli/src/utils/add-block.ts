@@ -15,11 +15,18 @@ import {
 } from "@/utils/add-types.js"
 import { getInstallCommand } from "@/utils/detect-pm.js"
 import { spawn } from "@/utils/spawn.js"
+import {
+  findPnpmWorkspace,
+  readPnpmWorkspace,
+  type PnpmWorkspace,
+} from "@/utils/pnpm-workspace.js"
 
 type AddInputs = {
   cwd: string
   source: Awaited<ReturnType<typeof resolveAddSource>>
-  target: Awaited<ReturnType<typeof resolveAddTarget>>
+  target?: Awaited<ReturnType<typeof resolveAddTarget>>
+  workspaceApp?: { id: string; name: string; root: string; workspace: PnpmWorkspace }
+  displayTarget: string
   packageManager: PackageManagerInfo
 }
 
@@ -87,7 +94,7 @@ export function previewPlan(
   ctx.progress({
     kind: "plan",
     plan,
-    packageName: prepared.target.manifest.name,
+    packageName: prepared.target?.manifest.name ?? prepared.workspaceApp?.name ?? target,
   })
   return plan
 }
@@ -107,12 +114,20 @@ export function addSuccessPayload(prepared: PreparedAdd, options: AddOptions) {
     ok: true,
     command: "add",
     applied: true,
-    target: options.target,
+    target: prepared.displayTarget,
+    ...(prepared.workspaceApp
+      ? {
+          app: {
+            name: prepared.workspaceApp.name,
+            path: `${prepared.workspaceApp.root}/${prepared.workspaceApp.name}`,
+          },
+        }
+      : {}),
     block: {
       name: prepared.source.descriptor.name,
       version: prepared.source.descriptor.version,
     },
-    writes: summarizePlan(prepared, options.target).writes,
+    writes: summarizePlan(prepared, prepared.displayTarget).writes,
     dependenciesInstalled: !!options.install,
   }
 }
@@ -139,25 +154,21 @@ export async function resolveAddPlan(
 ): Promise<PreparedAdd> {
   const cwd = process.cwd()
   const inputs = await resolveAddInputs(cwd, input, options)
-  const statePath = join(cwd, ".deesse", "blocks.json")
+  const statePath = join(inputs.cwd, ".deesse", "blocks.json")
   const state = await readState(statePath)
   const plan = await createAddPlan(
-    buildPlanArguments(inputs, options.target, statePath, state)
+    buildPlanArguments(inputs, statePath, state)
   )
   return { ...inputs, statePath, plan }
 }
 
 function buildPlanArguments(
   inputs: AddInputs,
-  targetId: string,
   statePath: string,
   state: BlockState
 ): CreateAddPlanArgs {
-  return {
+  const shared = {
     cwd: inputs.cwd,
-    targetId,
-    targetPath: inputs.target.path,
-    targetManifest: inputs.target.manifest,
     descriptor: inputs.source.descriptor,
     files: inputs.source.files,
     identity: inputs.source.identity,
@@ -166,6 +177,19 @@ function buildPlanArguments(
     statePath,
     packageManager: inputs.packageManager,
   }
+  if (inputs.workspaceApp) {
+    return {
+      ...shared,
+      workspaceApp: inputs.workspaceApp,
+    }
+  }
+  if (!inputs.target) throw new Error("A package target is required for this block.")
+  return {
+    ...shared,
+    targetId: inputs.displayTarget,
+    targetPath: inputs.target.path,
+    targetManifest: inputs.target.manifest,
+  }
 }
 
 async function resolveAddInputs(
@@ -173,13 +197,38 @@ async function resolveAddInputs(
   input: string,
   options: AddOptions
 ): Promise<AddInputs> {
-  const [source, target, packageManager] = await Promise.all([
-    resolveAddSource(input, options.ref, options.organization),
-    resolveAddTarget(cwd, options.target),
-    Promise.resolve(detectPackageManager(cwd)),
-  ])
+  const source = await resolveAddSource(input, options.ref, options.organization)
+  const workspaceRoot = await findPnpmWorkspace(cwd)
+  const root = workspaceRoot ?? cwd
+  const packageManager = detectPackageManager(root)
   if (!packageManager) throw new Error("No supported package manager detected.")
-  return { cwd, source, target, packageManager }
+  const app = source.descriptor.install.workspaceApp
+  if (app) {
+    if (options.target)
+      throw new Error("Workspace app blocks do not accept --target.")
+    if (packageManager.pm !== "pnpm" || !workspaceRoot)
+      throw new Error("Workspace app blocks require a pnpm workspace root.")
+    const workspace = await readPnpmWorkspace(root)
+    const name = options.name ?? app.defaultName
+    return {
+      cwd: root,
+      source,
+      workspaceApp: { id: app.id, name, root: app.root, workspace },
+      displayTarget: `workspace app ${name}`,
+      packageManager,
+    }
+  }
+  if (options.name)
+    throw new Error("--name is only supported by blocks that add a workspace app.")
+  if (!options.target) throw new Error("Option --target is required for this block.")
+  const target = await resolveAddTarget(root, options.target)
+  return {
+    cwd: root,
+    source,
+    target,
+    displayTarget: options.target,
+    packageManager,
+  }
 }
 
 export async function installDependencies(
@@ -191,8 +240,16 @@ export async function installDependencies(
     " "
   )
   if (!command) throw new Error("Package manager install command is empty.")
-  await spawn(command, args, {
-    cwd: prepared.cwd,
-    stdio: "pipe",
-  })
+  try {
+    const exitCode = await spawn(command, args, {
+      cwd: prepared.cwd,
+      stdio: "pipe",
+    })
+    if (exitCode !== 0) throw new Error(`exited with code ${exitCode}`)
+  } catch (error) {
+    const detail = error instanceof Error ? ` ${error.message}` : ""
+    throw new Error(
+      `Block files were applied, but dependency installation failed.${detail} Run "${command} ${args.join(" ")}" from ${prepared.cwd} to finish installation.`
+    )
+  }
 }

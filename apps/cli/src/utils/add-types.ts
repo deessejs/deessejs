@@ -1,9 +1,11 @@
 import { z } from "zod"
 import type { BlockDescriptorV1 } from "@workspace/registry/v1"
 import type { PackageManagerInfo } from "@/utils/detect-pm.js"
+import type { PnpmWorkspace } from "@/utils/pnpm-workspace.js"
 
 type AddSourceOptions = {
-  target: string
+  target?: string
+  name?: string
   ref?: string
   organization?: string
   dryRun?: boolean
@@ -34,7 +36,10 @@ export type StagedAddWrite = {
 export type AddBlockFile = {
   from: string
   contents: string
-  to: { package: string; path: string } | { packagePath: string; path: string }
+  to:
+    | { package: string; path: string }
+    | { packagePath: string; path: string }
+    | { workspaceApp: string; path: string }
 }
 export type BlockOutputPackage = {
   id: string
@@ -42,6 +47,11 @@ export type BlockOutputPackage = {
 }
 export type BlockOutputReference = Pick<BlockOutputPackage, "id">
 export type BlockOutputPath = Pick<BlockOutputPackage, "path">
+export type WorkspaceAppOutput = {
+  id: string
+  root: string
+  defaultName: string
+}
 export type PlannedBlockFile = Pick<AddBlockFile, "contents" | "to">
 export type EnvironmentDeclaration = { name: string }
 export type BlockState = {
@@ -73,9 +83,22 @@ export type AddPlanIdentityContext = {
   state: BlockState
 }
 export type CreateAddPlanArgs = AddPlanWorkspaceContext &
-  AddPlanTargetContext &
   AddPlanBlockContext &
-  AddPlanIdentityContext
+  AddPlanIdentityContext &
+  (
+    | (AddPlanTargetContext & { workspaceApp?: never })
+    | {
+        workspaceApp: {
+          id: string
+          name: string
+          root: string
+          workspace: PnpmWorkspace
+        }
+        targetId?: never
+        targetPath?: never
+        targetManifest?: never
+      }
+  )
 export type CreateAddPlanResult = {
   writes: AddWrite[]
   manualSteps: string[]
