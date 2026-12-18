@@ -242,7 +242,7 @@ export async function createAddPlan(
 async function planWorkspaceApp(
   args: WorkspaceAppPlanArgs
 ): Promise<CreateAddPlanResult> {
-  const { cwd, descriptor, files, workspaceApp } = args
+  const { cwd, descriptor, files } = args
   const app = requireWorkspaceApp(args)
   const destination = resolveWorkspaceAppDestination(args, app.root)
   if (await exists(destination))
