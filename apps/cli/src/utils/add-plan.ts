@@ -16,7 +16,8 @@ import {
   type EnvironmentDeclaration,
   type PlannedBlockFile,
   type PackageManifest,
-  type WorkspaceAppOutput,
+  type PackageTargetPlanArgs,
+  type WorkspaceAppPlanArgs,
 } from "@/utils/add-types.js"
 import { validateWorkspaceAppDestination } from "@/utils/pnpm-workspace.js"
 const exists = async (path: string) => {
@@ -233,33 +234,38 @@ async function workspaceDirectoryHasPackage(
 export async function createAddPlan(
   args: CreateAddPlanArgs
 ): Promise<CreateAddPlanResult> {
-  const { cwd, descriptor, files } = args
   if (isAlreadyInstalled(args)) return emptyAddPlan()
-  if (args.workspaceApp) {
-    const app = descriptor.install.workspaceApp
-    if (!app || app.id !== args.workspaceApp.id)
-      throw new Error("The selected block does not declare this workspace app.")
-    if (descriptor.install.packages.length || descriptor.install.integrations?.length)
-      throw new Error("Workspace app blocks cannot also declare package outputs or integrations.")
-    const destination = validateWorkspaceAppDestination(
-      args.workspaceApp.workspace,
-      app.root,
-      args.workspaceApp.name
+  if ("workspaceApp" in args) return planWorkspaceApp(args)
+  return planPackageBlock(args)
+}
+
+async function planWorkspaceApp(
+  args: WorkspaceAppPlanArgs
+): Promise<CreateAddPlanResult> {
+  const { cwd, descriptor, files, workspaceApp } = args
+  const app = descriptor.install.workspaceApp
+  if (!app || app.id !== workspaceApp.id)
+    throw new Error("The selected block does not declare this workspace app.")
+  if (descriptor.install.packages.length || descriptor.install.integrations?.length)
+    throw new Error("Workspace app blocks cannot also declare package outputs or integrations.")
+  const destination = validateWorkspaceAppDestination(
+    workspaceApp.workspace,
+    app.root,
+    workspaceApp.name
+  )
+  if (await exists(destination))
+    throw new Error(
+      `Workspace app destination ${relative(cwd, destination)} already exists. Existing files are preserved.`
     )
-    if (await exists(destination))
-      throw new Error(
-        `Workspace app destination ${relative(cwd, destination)} already exists. Existing files are preserved.`
-      )
-    const writes = await planWorkspaceAppFiles(
-      cwd,
-      app,
-      args.workspaceApp.name,
-      destination,
-      files
-    )
-    await planInstallationState(args, writes)
-    return { writes, manualSteps: descriptor.install.manualSteps ?? [] }
-  }
+  const writes = await planWorkspaceAppFiles(args, app.id, destination, files)
+  await planInstallationState(args, writes)
+  return { writes, manualSteps: descriptor.install.manualSteps ?? [] }
+}
+
+async function planPackageBlock(
+  args: PackageTargetPlanArgs
+): Promise<CreateAddPlanResult> {
+  const { cwd, descriptor, files } = args
   const manifests = parseOutputManifests(descriptor.install.packages, files)
   await validatePrerequisites(cwd, args.packageManager, manifests)
   validateUpstashProfile(
@@ -278,7 +284,7 @@ function emptyAddPlan(): CreateAddPlanResult {
 }
 
 async function planBlockOutputs(
-  args: CreateAddPlanArgs,
+  args: PackageTargetPlanArgs,
   manifests: PackageManifest[]
 ): Promise<AddWrite[]> {
   const { cwd, descriptor, files } = args
@@ -316,15 +322,16 @@ async function readDeclaredPackagePaths(cwd: string): Promise<Set<string>> {
 }
 
 async function planTargetManifest(
-  args: CreateAddPlanArgs,
+  args: PackageTargetPlanArgs,
   nextTarget: PackageManifest,
   writes: AddWrite[]
 ): Promise<void> {
-  if (JSON.stringify(args.targetManifest) !== JSON.stringify(nextTarget))
+  const { targetManifest, targetPath } = args
+  if (JSON.stringify(targetManifest) !== JSON.stringify(nextTarget))
     writes.push({
-      path: args.targetPath,
+      path: targetPath,
       previous: new TextEncoder().encode(
-        await readFile(args.targetPath, "utf8")
+        await readFile(targetPath, "utf8")
       ),
       contents: new TextEncoder().encode(
         `${JSON.stringify(nextTarget, null, 2)}\n`
@@ -359,9 +366,10 @@ async function planInstallationState(
 }
 
 function buildNextState(args: CreateAddPlanArgs) {
-  const target = args.workspaceApp
-    ? `workspace-app:${args.workspaceApp.name}`
-    : args.targetId
+  const target =
+    "workspaceApp" in args
+      ? `workspace-app:${args.workspaceApp.name}`
+      : args.targetId
   return {
     version: 1 as const,
     installations: [
@@ -400,9 +408,10 @@ function validateUpstashProfile(
 }
 
 function isAlreadyInstalled(args: CreateAddPlanArgs): boolean {
-  const target = args.workspaceApp
-    ? `workspace-app:${args.workspaceApp.name}`
-    : args.targetId
+  const target =
+    "workspaceApp" in args
+      ? `workspace-app:${args.workspaceApp.name}`
+      : args.targetId
   const installed = args.state.installations.find(
     (row) =>
       row.name === args.descriptor.name &&
@@ -417,35 +426,48 @@ function isAlreadyInstalled(args: CreateAddPlanArgs): boolean {
 }
 
 async function planWorkspaceAppFiles(
-  cwd: string,
-  app: WorkspaceAppOutput,
-  appName: string,
+  args: WorkspaceAppPlanArgs,
+  appId: string,
   destination: string,
   files: PlannedBlockFile[]
 ): Promise<AddWrite[]> {
-  const appFiles = files.filter((file) => "workspaceApp" in file.to)
-  if (appFiles.length !== files.length)
+  if (files.some((file) => !isWorkspaceAppFile(file, appId)))
     throw new Error("Workspace app blocks must map all files to their declared app.")
-  if (!appFiles.some((file) => file.to.path === "package.json"))
+  if (!files.some((file) => "workspaceApp" in file.to && file.to.path === "package.json"))
     throw new Error("Workspace app block has no package.json file.")
-  const writes: AddWrite[] = []
-  for (const file of appFiles) {
-    if (!("workspaceApp" in file.to) || file.to.workspaceApp !== app.id)
-      throw new Error("Workspace app block references an unknown app output.")
-    const path = resolve(destination, file.to.path)
-    if (!isPathInside(destination, path))
-      throw new Error(`Unsafe workspace app path ${file.to.path}.`)
-    if (await exists(path))
-      throw new Error(
-        `File conflict at ${relative(cwd, path)}. Existing files are preserved.`
-      )
-    const contents =
-      file.to.path === "package.json"
-        ? renameWorkspaceAppManifest(file.contents, app.defaultName, appName)
-        : new TextEncoder().encode(file.contents)
-    writes.push({ path, contents })
-  }
-  return writes
+  return Promise.all(files.map((file) => planWorkspaceAppFile(args, file, destination)))
+}
+
+function isWorkspaceAppFile(
+  file: PlannedBlockFile,
+  appId: string
+): boolean {
+  return "workspaceApp" in file.to && file.to.workspaceApp === appId
+}
+
+async function planWorkspaceAppFile(
+  args: WorkspaceAppPlanArgs,
+  file: PlannedBlockFile,
+  destination: string
+): Promise<AddWrite> {
+  if (!("workspaceApp" in file.to))
+    throw new Error("Workspace app file target is invalid.")
+  const path = resolve(destination, file.to.path)
+  if (!isPathInside(destination, path))
+    throw new Error(`Unsafe workspace app path ${file.to.path}.`)
+  if (await exists(path))
+    throw new Error(
+      `File conflict at ${relative(args.cwd, path)}. Existing files are preserved.`
+    )
+  const contents =
+    file.to.path === "package.json"
+      ? renameWorkspaceAppManifest(
+          file.contents,
+          args.descriptor.install.workspaceApp?.defaultName ?? "",
+          args.workspaceApp.name
+        )
+      : new TextEncoder().encode(file.contents)
+  return { path, contents }
 }
 
 function renameWorkspaceAppManifest(

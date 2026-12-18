@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises"
-import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path"
+import { dirname, join, relative, resolve, sep } from "node:path"
 import { lstat } from "node:fs/promises"
 import picomatch from "picomatch"
 import * as crossSpawn from "cross-spawn"
@@ -54,26 +54,28 @@ export function parsePnpmWorkspacePatterns(source: string): string[] {
   const lines = source.split(/\r?\n/)
   let packagesLine = -1
   for (const [index, line] of lines.entries()) {
-    if (/^packages\s*:/.test(line)) {
+    if (line.startsWith("packages:")) {
       packagesLine = index
       break
     }
   }
   if (packagesLine < 0) throw new Error("pnpm-workspace.yaml has no packages field.")
 
-  const header = lines[packagesLine]?.replace(/\s+#.*$/, "").trim() ?? ""
-  const inline = /^packages\s*:\s*(\[.*\])\s*$/.exec(header)?.[1]
+  const header = stripYamlComment(lines[packagesLine] ?? "").trim()
+  const value = header.slice("packages:".length).trim()
+  const inline = value.startsWith("[") && value.endsWith("]") ? value : undefined
   if (inline) return parseInlinePatterns(inline)
-  if (!/^packages\s*:\s*(?:#.*)?$/.test(header))
+  if (value.length > 0)
     throw new Error("pnpm-workspace.yaml packages must be a list of path patterns.")
 
   const patterns: string[] = []
   for (let index = packagesLine + 1; index < lines.length; index += 1) {
     const line = lines[index] ?? ""
     if (!line.trim() || line.trimStart().startsWith("#")) continue
-    if (!/^\s+-/.test(line)) break
-    const item = /^\s+-\s*(.*?)\s*$/.exec(line)?.[1]
-    if (item === undefined || item.length === 0)
+    const trimmed = line.trimStart()
+    if (!trimmed.startsWith("-")) break
+    const item = trimmed.slice(1).trim()
+    if (item.length === 0)
       throw new Error("pnpm-workspace.yaml contains an empty package pattern.")
     patterns.push(parsePatternScalar(stripYamlComment(item)))
   }
@@ -116,7 +118,7 @@ function parsePatternScalar(value: string): string {
   }
   if (trimmed.startsWith("'") && trimmed.endsWith("'"))
     return trimmed.slice(1, -1).replaceAll("''", "'")
-  if (/[:\[\]{}&,*!|>'"%@`]/.test(trimmed))
+  if (/[:\x5B\]{}&,*!|>'"%@`]/.test(trimmed))
     throw new Error(`Unsupported unquoted workspace pattern: ${trimmed}`)
   return trimmed
 }
@@ -146,18 +148,22 @@ async function listWorkspacePackages(root: string): Promise<WorkspacePackage[]> 
   const parsed: unknown = JSON.parse(output)
   if (!Array.isArray(parsed))
     throw new Error("pnpm returned an invalid workspace package list.")
-  return parsed.flatMap((item): WorkspacePackage[] => {
-    if (
-      typeof item !== "object" ||
-      item === null ||
-      !("name" in item) ||
-      typeof item.name !== "string" ||
-      !("path" in item) ||
-      typeof item.path !== "string"
-    )
-      return []
-    return [{ name: item.name, path: item.path }]
+  return parsed.flatMap((item) => {
+    const pkg = parseWorkspacePackage(item)
+    return pkg ? [pkg] : []
   })
+}
+
+function parseWorkspacePackage(item: unknown): WorkspacePackage | null {
+  if (typeof item !== "object" || item === null) return null
+  if (!("name" in item) || typeof item.name !== "string") return null
+  if (!("path" in item) || typeof item.path !== "string") return null
+  return { name: item.name, path: item.path }
+}
+
+function isOutsideWorkspaceRoot(root: string, candidate: string): boolean {
+  const path = relative(root, candidate)
+  return path === ".." || path.startsWith(`..${sep}`)
 }
 
 export function validateWorkspaceAppDestination(
@@ -173,12 +179,7 @@ export function validateWorkspaceAppDestination(
   if (!isWorkspacePackagePath(workspace, relativePath))
     throw new Error(`Workspace patterns do not include ${relativePath}.`)
   const absolutePath = resolve(workspace.root, relativePath)
-  const relativePathFromRoot = relative(workspace.root, absolutePath)
-  if (
-    relativePathFromRoot === ".." ||
-    relativePathFromRoot.startsWith(`..${sep}`) ||
-    isAbsolute(relativePathFromRoot)
-  )
+  if (isOutsideWorkspaceRoot(workspace.root, absolutePath))
     throw new Error("Workspace app destination must stay inside the workspace root.")
   const duplicate = workspace.packages.find((pkg) => pkg.name === appName)
   if (duplicate)

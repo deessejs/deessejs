@@ -82,23 +82,19 @@ export type AddPlanIdentityContext = {
   revision: string
   state: BlockState
 }
-export type CreateAddPlanArgs = AddPlanWorkspaceContext &
+type AddPlanCommonContext = AddPlanWorkspaceContext &
   AddPlanBlockContext &
-  AddPlanIdentityContext &
-  (
-    | (AddPlanTargetContext & { workspaceApp?: never })
-    | {
-        workspaceApp: {
-          id: string
-          name: string
-          root: string
-          workspace: PnpmWorkspace
-        }
-        targetId?: never
-        targetPath?: never
-        targetManifest?: never
-      }
-  )
+  AddPlanIdentityContext
+export type PackageTargetPlanArgs = AddPlanCommonContext & AddPlanTargetContext
+export type WorkspaceAppPlanArgs = AddPlanCommonContext & {
+  workspaceApp: {
+    id: string
+    name: string
+    root: string
+    workspace: PnpmWorkspace
+  }
+}
+export type CreateAddPlanArgs = PackageTargetPlanArgs | WorkspaceAppPlanArgs
 export type CreateAddPlanResult = {
   writes: AddWrite[]
   manualSteps: string[]

@@ -146,7 +146,9 @@ export const formatBlockInfo = (info: BlockDescriptorInfo): string => {
           const destination =
             "package" in file.to
               ? `${target?.path ?? file.to.package}/${file.to.path}`
-              : `${file.to.packagePath}/${file.to.path}`
+              : "workspaceApp" in file.to
+                ? `${info.descriptor.install.workspaceApp?.root ?? file.to.workspaceApp}/${info.descriptor.install.workspaceApp?.defaultName ?? file.to.workspaceApp}/${file.to.path}`
+                : `${file.to.packagePath}/${file.to.path}`
           return [
             index === 0 ? "copy" : "",
             `${file.from} -> ${destination}`,

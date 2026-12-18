@@ -96,8 +96,6 @@ const output = commandOutput<
 
 export const blockAddCommand = command({
   name: "add",
-  description:
-    "Add a published, GitHub, or local block to a package or as a workspace app",
   output,
   handler: async (
     ctx: Invocation<AddProgress>,
@@ -121,6 +119,9 @@ export const blockAddCommand = command({
     return success(addSuccessPayload(prepared, options))
   },
 })
+  .description(
+    "Add a published, GitHub, or local block to a package or as a workspace app"
+  )
   .argument(
     "<source>",
     "published block slug, GitHub repository/directory URL, or local block directory"
