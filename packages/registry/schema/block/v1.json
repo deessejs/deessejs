@@ -110,24 +110,6 @@
                   {
                     "type": "object",
                     "properties": {
-                      "workspaceApp": {
-                        "type": "string",
-                        "pattern": "^[a-z][a-z0-9-]*$"
-                      },
-                      "path": {
-                        "type": "string",
-                        "minLength": 1
-                      }
-                    },
-                    "required": [
-                      "workspaceApp",
-                      "path"
-                    ],
-                    "additionalProperties": false
-                  },
-                  {
-                    "type": "object",
-                    "properties": {
                       "package": {
                         "type": "string",
                         "pattern": "^[a-z][a-z0-9-]*$"
@@ -139,6 +121,24 @@
                     },
                     "required": [
                       "package",
+                      "path"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "workspaceApp": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9-]*$"
+                      },
+                      "path": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    },
+                    "required": [
+                      "workspaceApp",
                       "path"
                     ],
                     "additionalProperties": false

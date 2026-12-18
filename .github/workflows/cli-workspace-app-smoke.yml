@@ -38,7 +38,7 @@ jobs:
           cache: pnpm
 
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @deessejs/cli build
+      - run: pnpm exec turbo build --filter=@deessejs/cli
 
       - name: Create a pnpm app workspace
         shell: bash
