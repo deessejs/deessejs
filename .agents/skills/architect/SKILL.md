@@ -16,6 +16,19 @@ Establish a maintainable design before implementation commits to an interface or
 
 For nontrivial design work, read the [DeesseJS document policy](references/design-documents.md) before choosing the deliverable. Use its tracked construction references. Task-provided or currently accessible external context may inform a decision, but repository guidance must remain usable without it. Inspect related records only when they are provided or accessible and materially affect the decision.
 
+When the work changes user-facing behavior, start from its product specification
+in the Nuclino Product Specs collection. Link the product spec in the Technical
+Design and translate its agreed requirements into implementation boundaries
+and verification criteria without repeating the product proposal. If a
+technical constraint would change placement, flow, scope, or observable
+acceptance, flag it as an open product decision and resolve it in the product
+spec before treating it as a design constraint. Use the [GitHub spec template](https://github.com/github/spec-kit/blob/main/templates/spec-template.md)
+for product specs and the [GitHub plan template](https://github.com/github/spec-kit/blob/main/templates/plan-template.md)
+as optional planning guidance where useful. Do not install Spec Kit. If the
+Nuclino destination is unavailable or unverified, report the limitation and
+provide the draft; do not guess a link. Behavior-preserving fixes and refactors
+do not require a product spec.
+
 Choose the artifact that fits the decision: no durable document for a small local change with defined behavior; a Technical Design for bounded, investigated implementation; an RFC for substantial scope, public contracts, migrations, authentication or authorization, or multi-package and consumer decisions; an ADR for one significant durable architecture decision. Use linked documents only when each adds a distinct purpose. Do not repeat a parent proposal or copy the same specification across documents. Arena candidates inform the selected document; they are not a document type.
 
 Use the local template as the working reference. Do not require retrieval or synchronization of hosted documents. If a specific external policy or fact is necessary but unavailable, state the precise limitation rather than inventing it.
