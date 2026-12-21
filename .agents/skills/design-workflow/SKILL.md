@@ -125,12 +125,11 @@ implementation handoff.
 
 Before editing a Paper file, inspect its pages, relevant foundation boards,
 tokens, and components, and review a screenshot when available. Reuse existing
-components and linked instances when they fit. Keep distinct foundation areas
-on separate Paper pages, for example Colors, Spacing, Typography, and Radii.
-Show light and dark palettes together on the Colors page when both apply. Keep
-component designs and page compositions on their own relevant pages. Do not
-put every foundation and composition on one page or use multiple artboards on a
-catchall page in place of separate pages.
+components and linked instances when they fit. Follow the approved page
+placement and reuse policy in the [Paper design handbook](references/paper-design-handbook.md):
+foundations, shared UI, shared shell, product families, complete screens, then
+test and reference pages. Show light and dark palettes together on the Colors
+page when both apply.
 
 Use plain, factual page, artboard, and section titles without em dashes,
 marketing claims, or defensive qualifiers. Keep visual labels audience
@@ -165,9 +164,10 @@ a route section, or local content based on its real reuse and behavior. Do not
 make a lookalike that implies unsupported behavior or turn every repeated shape
 into a primitive.
 
-When primitive components are part of the deliverable, give each primitive
-its own actual Paper page. Use the handbook taxonomy to separate those pages
-from composed components, shared shells, and route sections.
+When component designs are part of the deliverable, place them according to
+product ownership and reuse scope in the Paper handbook. Components in one
+product family may share a page with their grid or composition; atomic size
+alone does not make a component shared UI.
 
 Apply the smallest suitable reuse choice:
 

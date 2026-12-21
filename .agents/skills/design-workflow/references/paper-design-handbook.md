@@ -38,9 +38,9 @@ the change.
    heading hierarchy works with realistic content. Mark a change as a proposal
    or an existing rule in the engineering handoff. If the design conflicts
    with current policy, describe the conflict there.
-3. **Choose the smallest useful evidence.** Keep Colors, Spacing, Typography,
-   and Radii on their own actual Paper pages when those foundations are in
-   scope. Put each screen or component composition on a relevant page too.
+3. **Choose the smallest useful evidence.** Follow the placement policy below.
+   Keep foundation areas on their own actual Paper pages when those foundations
+   are in scope. Put screens and component compositions in their product family.
    Show light and dark as values for the same semantic roles, not separate
    design systems. Reuse linked instances where they help demonstrate use.
 4. **Use references to answer a question.** Select one or two relevant primary
@@ -177,39 +177,36 @@ lookalikes and overgeneralized components. Before assembly, decide what is a
 shared primitive, a composed section, or local content. Describe limitations
 and unverified behavior honestly in the handoff.
 
-#### Keep the component levels distinct
+#### Approved page placement
 
-For a primitive inventory, create a separate actual Paper page for each
-primitive, such as Button, Badge, Checkbox, Input, and Label. Do not put these
-unrelated building blocks together as artboards on a single “public journey
-components” page. On each page, show the component's purpose and the variants
-or states that matter to its real use. Derive those from the linked component
-and source API; do not invent a `variant` prop for a component that has none.
-For example, the current Button API has `variant` and `size`, while Input has
-no variant API. Show states such as focus, disabled, checked, or invalid only
-where the component supports them and the state helps a design decision.
+Organize the Paper sidebar by product ownership and reuse scope, not by how
+small or atomic an item looks. Use these groups and order:
 
-Keep the design handoff clear about which source and linked Paper component
-were used, and which props or variants the specimen represents. Put file
-provenance and technical notes in that handoff, not in visual canvas labels.
-The checked DeesseJS sources include the shared building blocks in
-`packages/ui/src/components/` and component stories in `apps/storybook/stories/`.
+1. **Foundations:** Colors, Spacing, Typography, Radii, Tailwind Colors. Keep
+   each foundation on its own page.
+2. **Shared UI:** Button, Input, Checkbox, Label, Badge. Add generic Search,
+   Pagination, or code block pages only when the component is reused across
+   product families. Keep component purpose and supported states grounded in
+   the linked instance and source API.
+3. **Shared shell:** Header and Footer.
+4. **Blog family:** Blog card with Blog grid.
+5. **Templates family:** Template card with Template grid, plus catalogue
+   specific Filter drawer, Technology badges, and Copy and init. A generic copy
+   control may live in Shared UI when it is genuinely cross domain.
+6. **Complete screens:** Template catalogue and Template detail each get their
+   own page.
+7. **Test and reference:** Put test and reference pages last.
 
-Use the taxonomy below to assemble full page examples from actual linked
-instances rather than drawing components that only look alike:
+Keep family components together even when one is visually atomic. Start local
+to the family that owns the component. Move it to Shared UI only after it has
+real reuse in another family and its behavior remains the same. A similar
+appearance alone does not establish reuse. Inspect existing pages and reuse
+them before adding pages. Preserve linked references and theme variants. Do
+not invent fake headings or empty pages to make the groups look complete.
 
-| Level | Examples | Design guidance |
-| --- | --- | --- |
-| Primitive | Button, Badge, Checkbox, Input, Label | Give each an independent Paper page when primitive design is in scope. Show the real semantic purpose, supported props, and relevant states. A Label names a form control; a Badge presents compact metadata such as a category or status. They are not interchangeable. |
-| Reusable product component | Template Card, search or filter controls, copy or initialization command | Reuse a linked component when its actual API and behavior fit. Show real differences such as image present or absent, selected filters, and copy feedback. Do not imply that a control works when the source has no such behavior. |
-| Shared shell | Public SiteHeader and AppFooter, authenticated workspace navigation and AppHeader | Start from the shell assembled by the app. Preserve its responsive, account, and navigation variations unless the request is to redesign them. Keep public and dashboard shells separate. |
-| Page section | Catalogue heading, filter area, results grid, README content, detail sidebar | Compose linked primitives and product components into the section. A grid is usually a section layout, not automatically a reusable primitive. |
-
-Only add a Steps page when a real, reusable step component exists or the task
-explicitly proposes one. Otherwise, describe the sequence as a local page
-composition and mark the component as proposed in the handoff. Do not say that
-an arbitrary pattern ships in DeesseJS without checking its source and Storybook
-entry.
+Paper uses unlabeled dividers. A short, meaningful Start Here index may explain
+the groups and how they relate. Do not add decorative empty pages. Keep source
+provenance and technical notes in the handoff, not in visual canvas labels.
 
 **Do:** A catalogue section uses the existing search, filter, and card
 components, then lays out linked card instances in the section grid. **Do not:**
