@@ -1,4 +1,4 @@
-import { logger } from "../constants/logger.js"
+import { logger } from "@/constants/logger.js"
 
 const START_AT_ENV = "DEESSE_COMMUNITY_LIST_DIAGNOSTIC_START_AT"
 const WINDOW_MS = 30 * 60 * 1_000
