@@ -7,7 +7,7 @@
  */
 import { randomUUID } from "node:crypto"
 import { eq } from "drizzle-orm"
-import { describe, expect, inject, it } from "vitest"
+import { describe, expect, inject, it, vi } from "vitest"
 import { db } from "@workspace/database"
 import {
   organization,
@@ -16,6 +16,7 @@ import {
   user,
 } from "@workspace/database/schema"
 import { apiHost as api } from "../../../src/host.js"
+import { logger } from "../../../src/constants/logger.js"
 
 const POSTGRES_READY = inject("postgres:ready") === true
 
@@ -87,6 +88,13 @@ describe("public community template reads", () => {
           }))
         )
 
+        vi.stubEnv(
+          "DEESSE_COMMUNITY_LIST_DIAGNOSTIC_START_AT",
+          new Date(Date.now() - 1_000).toISOString()
+        )
+        const diagnosticLog = vi
+          .spyOn(logger, "info")
+          .mockImplementation(() => undefined)
         const listResponse = await api.request(
           "/api/v1/rpc/templates/community/list",
           {
@@ -99,6 +107,10 @@ describe("public community template reads", () => {
           }
         )
         expect(listResponse.status).toBe(200)
+        expect(diagnosticLog).toHaveBeenCalledWith(
+          "community_list_database_read_succeeded",
+          { callerContext: "unknown" }
+        )
         const list = await listResponse.json()
         const listSlugs = list.json.templates.map(
           (template: { slug: string }) => template.slug
@@ -138,6 +150,8 @@ describe("public community template reads", () => {
         expect(detailResponse.status).toBe(200)
         expect((await detailResponse.json()).json.readme).toBe("# visible")
       } finally {
+        vi.restoreAllMocks()
+        vi.unstubAllEnvs()
         await db
           .delete(templatePublications)
           .where(eq(templatePublications.organizationId, organizationId))
