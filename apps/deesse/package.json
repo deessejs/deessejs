@@ -57,6 +57,11 @@
       "import": "./dist/plugins/admin/index.js",
       "default": "./dist/plugins/admin/index.js"
     },
+    "./plugins/organization": {
+      "types": "./dist/plugins/organization/index.d.ts",
+      "import": "./dist/plugins/organization/index.js",
+      "default": "./dist/plugins/organization/index.js"
+    },
     "./plugins/admin/next": {
       "types": "./dist/plugins/admin/next.d.ts",
       "import": "./dist/plugins/admin/next.js",
@@ -68,12 +73,15 @@
   },
   "types": "./dist/index.d.ts",
   "scripts": {
-    "build": "tsc -p tsconfig.build.json && tsc --noEmit -p tsconfig.consumer.json",
+    "build": "tsc -p tsconfig.build.json && node ../../scripts/rewrite-source-alias-output.mjs apps/deesse && tsc --noEmit -p tsconfig.consumer.json",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "lint": "pnpm --dir ../.. exec oxlint --config .oxlintrc.json apps/deesse --deny-warnings",
     "test": "vitest run"
   },
   "dependencies": {
+    "@better-auth/cimd": "catalog:",
+    "@better-auth/mcp": "catalog:",
+    "@better-auth/oauth-provider": "catalog:",
     "@deessejs/errors": "catalog:",
     "@deessejs/fp": "catalog:",
     "@orpc/client": "catalog:",
@@ -85,8 +93,8 @@
   "peerDependencies": {
     "@deessejs/ui": "catalog:",
     "next": "catalog:next-peer",
-    "react": "catalog:",
-    "react-dom": "catalog:"
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0"
   },
   "peerDependenciesMeta": {
     "@deessejs/ui": {
@@ -104,6 +112,7 @@
   },
   "devDependencies": {
     "@better-auth/memory-adapter": "catalog:",
+    "@workspace/vitest-config": "workspace:*",
     "@workspace/typescript-config": "workspace:*",
     "@types/node": "catalog:",
     "@types/react": "catalog:",

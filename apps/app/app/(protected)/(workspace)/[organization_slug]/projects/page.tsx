@@ -1,29 +1,16 @@
-import { hasManagingRole } from "@workspace/auth/organization/roles"
-
-import { OrganizationProjectsPage } from "@/components/organizations/projects/organization-projects-page"
 import { orpc } from "@/lib/orpc"
-import { readWorkspaceOrganization } from "@/lib/workspace-organization"
+import { OrganizationProjectsClient } from "@/app/(protected)/(workspace)/[organization_slug]/projects/client"
 
-export default async function OrganizationProjectsRoute({
+export default async function Page({
   params,
 }: {
   params: Promise<{ organization_slug: string }>
 }) {
   const { organization_slug } = await params
-  const [organization, projects] = await Promise.all([
-    readWorkspaceOrganization(organization_slug),
-    orpc.githubApp.projects
-      .list({ slug: organization_slug })
-      .then((result) => result.projects)
-      .catch(() => null),
-  ])
+  const projects = await orpc.githubApp.projects
+    .list({ slug: organization_slug })
+    .then((result) => result.projects)
+    .catch(() => null)
 
-  return (
-    <OrganizationProjectsPage
-      organizationSlug={organization_slug}
-      organizationName={organization.name}
-      canManage={hasManagingRole(organization.role)}
-      projects={projects}
-    />
-  )
+  return <OrganizationProjectsClient initialProjects={projects} />
 }

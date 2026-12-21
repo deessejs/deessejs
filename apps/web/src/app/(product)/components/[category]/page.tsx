@@ -5,8 +5,13 @@ import {
   CATEGORY_ORDER,
   getCategory,
 } from "@/components/catalog/components/categories"
-import { CATALOGUE_COMPONENTS } from "@/components/catalog/components/catalogue"
-import { ComponentCategoryBrowserClient } from "@/components/catalog/components/category-browser"
+import { PublishedDesignSystemCards } from "@/components/catalog/published-design-system"
+import {
+  getPublishedDesignSystemItems,
+  getDesignSystemCategory,
+} from "@/lib/published-design-system"
+
+export const dynamic = "force-dynamic"
 
 type Params = { category: string }
 
@@ -32,18 +37,9 @@ export function generateMetadata({
 }
 
 /**
- * /components/[category]
- *
- * Dynamic route — single file catches every category slug. Static
- * params are pre-rendered at build time from `CATEGORY_ORDER`.
- *
- * Unknown slugs hit `notFound()` so a typo'd URL returns 404
- * instead of a placeholder page.
- *
- * Pre-refactor: the body was split across `ComponentPage`,
- * `ComponentCategoryBrowser`, and `ComponentListGrid`. The hero
- * is inlined here; the search-bearing browser lives in
- * `<ComponentCategoryBrowserClient>`.
+ * Known legacy category URLs remain routable. Published registry entries are
+ * the only items shown in category lists; old item detail URLs are handled by
+ * the compatibility branch in the sibling detail route.
  */
 export default async function CategoryRoute({
   params,
@@ -52,10 +48,31 @@ export default async function CategoryRoute({
 }) {
   const { category } = await params
   const match = getCategory(category)
-  if (!match) notFound()
+  if (!match) {
+    const items = (await getPublishedDesignSystemItems()).filter(
+      (item) =>
+        item.kind === "component" &&
+        getDesignSystemCategory(item) === category
+    )
+    if (items.length === 0) notFound()
+    return (
+      <>
+        <header className="border-b border-border px-6 py-16 lg:px-10">
+          <h1 className="text-heading-40 font-medium">
+            {category.replaceAll("-", " ")}
+          </h1>
+          <p className="mt-3 text-muted-foreground">
+            Published Components in this category.
+          </p>
+        </header>
+        <PublishedDesignSystemCards items={items} />
+      </>
+    )
+  }
 
-  const components = CATALOGUE_COMPONENTS.filter(
-    (component) => component.category === match.id
+  const publishedItems = (await getPublishedDesignSystemItems()).filter(
+    (item) =>
+      item.kind === "component" && getDesignSystemCategory(item) === category
   )
 
   return (
@@ -75,10 +92,19 @@ export default async function CategoryRoute({
         </div>
       </header>
 
-      <ComponentCategoryBrowserClient
-        category={match}
-        components={components}
-      />
+      <section
+        className="mx-auto w-full max-w-7xl px-6 py-10 lg:px-10"
+        aria-label={`Published Components in ${match.name}`}
+      >
+        {publishedItems.length > 0 ? (
+          <PublishedDesignSystemCards items={publishedItems} />
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            No Components are currently published in this category. Existing
+            Component detail URLs remain available.
+          </p>
+        )}
+      </section>
     </>
   )
 }

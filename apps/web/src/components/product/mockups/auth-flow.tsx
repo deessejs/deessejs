@@ -18,7 +18,7 @@ import * as m from "motion/react-m"
 import { AnimatePresence } from "motion/react"
 import { Check, Loader } from "lucide-react"
 
-import { MockupMotionBoundary } from "./motion-boundary"
+import { MockupMotionBoundary } from "@/components/product/mockups/motion-boundary"
 
 /** Per-character typing speed for the Auth fields (ms / char). */
 const TYPING_SPEED_MS = 100

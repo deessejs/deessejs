@@ -1,12 +1,13 @@
-import { DeleteAccountDialog, SettingsPage } from "@/components/settings"
+import { SettingsShell } from "@/components/settings"
+import { DeleteAccountClient } from "@/app/(protected)/account/settings/account/delete/client"
 
 export default function DeleteAccountPage() {
   return (
-    <SettingsPage
+    <SettingsShell
       title="Delete account"
       description="Permanently remove your account and all associated data."
     >
-      <DeleteAccountDialog />
-    </SettingsPage>
+      <DeleteAccountClient />
+    </SettingsShell>
   )
 }

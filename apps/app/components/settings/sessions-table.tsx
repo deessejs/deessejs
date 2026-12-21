@@ -1,15 +1,9 @@
 "use client"
 
-import { client } from "@/lib/client"
 import { useState } from "react"
 import { toast } from "sonner"
 import { Button } from "@workspace/ui/components/button"
 import { RowsSkeleton } from "@/components/loading/page-skeleton"
-import {
-  useRevokeOtherSessions,
-  useRevokeSession,
-  useSessions,
-} from "@/hooks/use-sessions"
 import {
   Dialog,
   DialogContent,
@@ -19,10 +13,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@workspace/ui/components/dialog"
-
-type AccountSession = NonNullable<
-  ReturnType<typeof useSessions>["data"]
->[number]
+import { SessionsList, type AccountSession } from "@/components/settings/sessions-list"
 
 function RevokeOtherSessionsDialog({
   open,
@@ -110,110 +101,69 @@ function SessionsStatus({
   return null
 }
 
-function SessionRow({
-  session,
-  disabled,
-  signingOut,
-  onRevoke,
-}: {
-  session: AccountSession
-  disabled: boolean
-  signingOut: boolean
-  onRevoke: (token: AccountSession["token"]) => void
-}) {
-  return (
-    <div className="flex items-center justify-between rounded-lg border p-3">
-      <div className="flex flex-col gap-0.5">
-        <div className="flex items-center gap-2">
-          <p className="text-sm font-medium">{session.userAgent}</p>
-          {session.isCurrent && (
-            <span className="rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-800 dark:bg-green-900 dark:text-green-200">
-              Current
-            </span>
-          )}
-        </div>
-        <p className="text-xs text-muted-foreground">
-          {session.ipAddress} · Expires{" "}
-          {new Date(session.expiresAt).toLocaleDateString()}
-        </p>
-      </div>
-      {!session.isCurrent && (
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => onRevoke(session.token)}
-          disabled={disabled}
-        >
-          {signingOut ? "Signing out…" : "Sign out"}
-        </Button>
-      )}
-    </div>
-  )
-}
-
-function SessionsList({
+export function SessionsTable({
+  sessionPending,
+  hasSessionUser,
+  userIdKnown,
   sessions,
-  disabled,
+  sessionsPending,
+  sessionsError,
+  sessionsFailed,
+  onRetry,
+  revokePending,
   revokingToken,
-  onRevoke,
+  revokeOtherPending,
+  onRevokeSession,
+  onRevokeOthers,
 }: {
+  sessionPending: boolean
+  hasSessionUser: boolean
+  userIdKnown: boolean
   sessions: AccountSession[]
-  disabled: boolean
+  sessionsPending: boolean
+  sessionsError: string | undefined
+  sessionsFailed: boolean
+  onRetry: () => void
+  revokePending: boolean
   revokingToken: AccountSession["token"] | undefined
-  onRevoke: (token: AccountSession["token"]) => void
+  revokeOtherPending: boolean
+  onRevokeSession: (
+    token: AccountSession["token"],
+    callbacks: { onError: (error: Error) => void }
+  ) => void
+  onRevokeOthers: (callbacks: {
+    onSuccess: () => void
+    onError: (error: Error) => void
+  }) => void
 }) {
-  return (
-    <div className="flex flex-col gap-2">
-      {sessions.map((session) => (
-        <SessionRow
-          key={session.id}
-          session={session}
-          disabled={disabled}
-          signingOut={revokingToken === session.token}
-          onRevoke={onRevoke}
-        />
-      ))}
-    </div>
-  )
-}
-
-export function SessionsTable() {
-  const { data: currentUserSession, isPending: sessionPending } =
-    client.auth.useSession()
-  const userId = currentUserSession?.user.id
-  const sessionsQuery = useSessions(userId)
-  const revokeSession = useRevokeSession(userId)
-  const revokeOtherSessions = useRevokeOtherSessions(userId)
-  const sessions = sessionsQuery.data ?? []
-  const loading =
-    sessionPending || (userId !== undefined && sessionsQuery.isPending)
+  const loading = sessionPending || (userIdKnown && sessionsPending)
   const loadError =
-    !sessionPending && !currentUserSession?.user
+    !sessionPending && !hasSessionUser
       ? "Your session is unavailable. Sign in again to view active sessions."
-      : sessionsQuery.error?.message
+      : sessionsError
   const [revokeAllOpen, setRevokeAllOpen] = useState(false)
 
   function revokeSessionToken(token: AccountSession["token"]) {
-    revokeSession.mutate(token, {
+    onRevokeSession(token, {
       onError: (error) => toast.error(error.message),
     })
   }
 
   function revokeOtherActiveSessions() {
-    revokeOtherSessions.mutate(undefined, {
+    onRevokeOthers({
       onSuccess: () => setRevokeAllOpen(false),
       onError: (error) => toast.error(error.message),
     })
   }
 
   const actionsDisabled =
-    loading || loadError !== undefined || revokeOtherSessions.isPending
+    loading || loadError !== undefined || revokeOtherPending
 
   return (
     <div className="flex flex-col gap-4">
       <RevokeOtherSessionsDialog
         open={revokeAllOpen}
-        pending={revokeOtherSessions.isPending}
+        pending={revokeOtherPending}
         disabled={actionsDisabled}
         onOpenChange={setRevokeAllOpen}
         onConfirm={revokeOtherActiveSessions}
@@ -223,20 +173,14 @@ export function SessionsTable() {
           loading={loading}
           error={loadError}
           hasSessions={sessions.length > 0}
-          canRetry={sessionsQuery.isError}
-          onRetry={() => void sessionsQuery.refetch()}
+          canRetry={sessionsFailed}
+          onRetry={onRetry}
         />
         {sessions.length > 0 && (
           <SessionsList
             sessions={sessions}
-            disabled={
-              actionsDisabled ||
-              revokeSession.isPending ||
-              revokeOtherSessions.isPending
-            }
-            revokingToken={
-              revokeSession.isPending ? revokeSession.variables : undefined
-            }
+            disabled={actionsDisabled || revokePending}
+            revokingToken={revokingToken}
             onRevoke={revokeSessionToken}
           />
         )}

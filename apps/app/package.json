@@ -14,6 +14,7 @@
   "dependencies": {
     "@better-auth/oauth-provider": "catalog:",
     "@better-auth/stripe": "catalog:",
+    "@deessejs/ui": "workspace:*",
     "@hookform/resolvers": "catalog:",
     "@nanostores/react": "^1.0.0",
     "@orpc/client": "catalog:",
@@ -23,13 +24,14 @@
     "@tanstack/react-table": "catalog:",
     "@workspace/analytics": "workspace:*",
     "@workspace/api": "workspace:*",
-    "@workspace/auth": "workspace:*",
+    "@workspace/core": "workspace:*",
     "@workspace/contracts": "workspace:*",
     "@workspace/cookies": "workspace:*",
     "@workspace/env": "workspace:*",
     "@workspace/ui": "workspace:*",
     "@workspace/utils": "workspace:*",
     "better-auth": "catalog:",
+    "deesse": "workspace:*",
     "hono": "catalog:",
     "lucide-react": "catalog:",
     "motion": "catalog:",
@@ -39,7 +41,9 @@
     "react-dom": "catalog:",
     "react-hook-form": "catalog:",
     "sonner": "catalog:",
-    "zod": "catalog:"
+    "typescript": "catalog:",
+    "zod": "catalog:",
+    "@workspace/deesse": "workspace:*"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "catalog:",
@@ -50,7 +54,6 @@
     "@workspace/vitest-config": "workspace:*",
     "oxlint": "catalog:",
     "tailwindcss": "^4",
-    "typescript": "catalog:",
     "vitest": "catalog:"
   }
 }

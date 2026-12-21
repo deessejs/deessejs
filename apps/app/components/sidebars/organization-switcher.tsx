@@ -1,15 +1,9 @@
 "use client"
 
-import { client } from "@/lib/client"
 import { useState } from "react"
-import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import {
   DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@workspace/ui/components/dropdown-menu"
 import {
@@ -18,23 +12,15 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@workspace/ui/components/sidebar"
-import { Skeleton } from "@workspace/ui/components/skeleton"
-import {
-  BoxesIcon,
-  CheckIcon,
-  ChevronsUpDownIcon,
-  PlusIcon,
-} from "lucide-react"
-import { Avatar, AvatarFallback, AvatarImage } from "@workspace/ui/components/avatar"
-import { getInitials } from "@/lib/initials"
+import { ChevronsUpDownIcon } from "lucide-react"
 
+import { workspaceHomePath, workspaceSettingsPath } from "@/lib/workspace-paths"
 import {
-  ORGANIZATIONS_PATH,
-  organizationSlugFromPathname,
-  workspaceHomePath,
-  workspaceSettingsPath,
-} from "@/lib/workspace-paths"
-import { CreateOrganizationDialog } from "@/components/organizations/create-organization-dialog"
+  CreateOrganizationDialog,
+  type CreateOrganizationResult,
+} from "@/components/organizations/create-organization-dialog"
+import { OrganizationSwitcherIdentity } from "@/components/sidebars/organization-switcher-avatar"
+import { OrganizationSwitcherMenu } from "@/components/sidebars/organization-switcher-menu"
 
 /**
  * The words the rail shows when a switch did not happen.
@@ -45,6 +31,18 @@ import { CreateOrganizationDialog } from "@/components/organizations/create-orga
  * the caller for the server's absence would be lying.
  */
 const SWITCH_FAILED_MESSAGE = "The organization could not be selected."
+
+export type SwitcherOrganization = {
+  id: string
+  slug: string
+  name: string
+  logo?: string | null | undefined
+}
+
+/** The outcome of a switch, as the container reports it. */
+export type SwitchOrganizationResult =
+  | { ok: true }
+  | { ok: false; message?: string | undefined }
 
 /**
  * The organization the page belongs to, and the way to another one.
@@ -57,8 +55,9 @@ const SWITCH_FAILED_MESSAGE = "The organization could not be selected."
  * switches explicitly through the rail. Nothing in a page view writes
  * the session's selection, so the selection stays the caller's choice.
  *
- * The list comes from the plugin's own endpoint, which answers the
- * caller's own memberships and carries no authorization decision.
+ * The list, the session and the calls that change them come from
+ * `app/(protected)/organization-switcher`. This component
+ * owns the navigation, the failure message and the dialog state.
  *
  * The write comes before the navigation, because the write is what
  * `/home` reads. A refused write leaves the caller where they are and
@@ -67,26 +66,40 @@ const SWITCH_FAILED_MESSAGE = "The organization could not be selected."
 export function OrganizationSwitcher({
   activeOrganization = false,
   preserveSettingsPath = false,
+  organizations,
+  current,
+  slug,
+  avatarUrl,
+  isPending,
+  hasError,
+  activeOrganizationId,
+  onSwitch,
+  onCreate,
+  onCreated,
 }: {
   activeOrganization?: boolean
   preserveSettingsPath?: boolean
+  organizations: SwitcherOrganization[]
+  current: SwitcherOrganization | undefined
+  slug: string | null
+  avatarUrl: string | null | undefined
+  isPending: boolean
+  hasError: boolean
+  activeOrganizationId: string | null | undefined
+  onSwitch: (organization: {
+    id: string
+    slug: string
+  }) => Promise<SwitchOrganizationResult>
+  onCreate: (name: string) => Promise<CreateOrganizationResult>
+  onCreated: () => void
 }) {
   const pathname = usePathname()
   const router = useRouter()
   const { setOpenMobile } = useSidebar()
-  const { data: session } = client.auth.useSession()
-  const slug = activeOrganization
-    ? null
-    : organizationSlugFromPathname(pathname)
-  const organizations = client.auth.useListOrganizations()
   const [failure, setFailure] = useState<string | null>(null)
   const [dialogOpen, setDialogOpen] = useState(false)
 
-  const list = organizations.data ?? []
-  const activeOrganizationId = session?.session?.activeOrganizationId
-  const current = activeOrganization
-    ? list.find((organization) => organization.id === activeOrganizationId)
-    : list.find((organization) => organization.slug === slug)
+  const list = organizations
   const currentLabel =
     current?.name ??
     (activeOrganization ? "Select an organization" : (slug ?? "Organization"))
@@ -94,19 +107,9 @@ export function OrganizationSwitcher({
 
   async function switchTo(organization: { id: string; slug: string }) {
     setFailure(null)
-    try {
-      const { error: refusal } = await client.auth.organization.setActive({
-        organizationId: organization.id,
-      })
-      if (refusal) {
-        setFailure(refusal.message ?? SWITCH_FAILED_MESSAGE)
-        return
-      }
-    } catch {
-      // The call never came back: the network is down, or the server
-      // answered nothing. The browser cannot tell that apart from a
-      // refusal, and neither can the caller.
-      setFailure(SWITCH_FAILED_MESSAGE)
+    const result = await onSwitch(organization)
+    if (!result.ok) {
+      setFailure(result.message ?? SWITCH_FAILED_MESSAGE)
       return
     }
     setOpenMobile(false)
@@ -131,85 +134,33 @@ export function OrganizationSwitcher({
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <SidebarMenuButton size="lg" tooltip={currentLabel}>
-                <Avatar className="size-8 shrink-0 rounded-md">
-                  {current?.logo && <AvatarImage src={current.logo} alt="" />}
-                  <AvatarFallback className="rounded-md bg-primary/10 text-xs font-semibold text-primary">
-                    {getInitials(currentLabel)}
-                  </AvatarFallback>
-                </Avatar>
-                <span className="flex min-w-0 flex-1 flex-col text-left leading-tight">
-                  <span className="truncate font-medium">{currentLabel}</span>
-                  <span className="truncate text-xs text-sidebar-foreground/70">
-                    {currentSlug ? `/${currentSlug}` : "Choose a workspace"}
-                  </span>
-                </span>
+                <OrganizationSwitcherIdentity
+                  avatarUrl={avatarUrl}
+                  logo={current?.logo}
+                  label={currentLabel}
+                  slugLabel={
+                    currentSlug ? `/${currentSlug}` : "Choose a workspace"
+                  }
+                />
                 <ChevronsUpDownIcon
                   className="ml-auto size-4 shrink-0 opacity-60"
                   aria-hidden
                 />
               </SidebarMenuButton>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="min-w-56">
-              <DropdownMenuLabel>Organizations</DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              {organizations.isPending && (
-                <DropdownMenuItem disabled aria-busy="true">
-                  <Skeleton className="h-4 w-32" />
-                  <span className="sr-only">Loading organizations</span>
-                </DropdownMenuItem>
-              )}
-              {organizations.error && (
-                <DropdownMenuItem disabled>
-                  Your organizations could not be loaded.
-                </DropdownMenuItem>
-              )}
-              {!organizations.isPending &&
-                !organizations.error &&
-                list.map((organization) => {
-                  const isCurrent = activeOrganization
-                    ? organization.id === activeOrganizationId
-                    : organization.slug === slug
-                  return (
-                    <DropdownMenuItem
-                      key={organization.id}
-                      aria-current={isCurrent ? "page" : undefined}
-                      onSelect={async () => {
-                        await switchTo(organization)
-                      }}
-                    >
-                      <CheckIcon
-                        className={isCurrent ? "opacity-100" : "opacity-0"}
-                        aria-hidden
-                      />
-                      <span className="flex-1 truncate">
-                        {organization.name}
-                      </span>
-                      <span className="text-xs text-muted-foreground">
-                        /{organization.slug}
-                      </span>
-                    </DropdownMenuItem>
-                  )
-                })}
-              <DropdownMenuSeparator />
-              <DropdownMenuItem asChild>
-                <Link href={ORGANIZATIONS_PATH}>
-                  <BoxesIcon aria-hidden />
-                  All organizations
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                onSelect={() => {
-                  // The sheet closes first: on a narrow viewport the
-                  // dialog would otherwise open inside the sheet's
-                  // modal.
-                  setOpenMobile(false)
-                  setDialogOpen(true)
-                }}
-              >
-                <PlusIcon aria-hidden />
-                Create an organization
-              </DropdownMenuItem>
-            </DropdownMenuContent>
+            <OrganizationSwitcherMenu
+              organizations={list}
+              isPending={isPending}
+              hasError={hasError}
+              activeOrganization={activeOrganization}
+              activeOrganizationId={activeOrganizationId}
+              slug={slug}
+              onSwitch={switchTo}
+              onCreate={() => {
+                setOpenMobile(false)
+                setDialogOpen(true)
+              }}
+            />
           </DropdownMenu>
         </SidebarMenuItem>
       </SidebarMenu>
@@ -223,12 +174,8 @@ export function OrganizationSwitcher({
       <CreateOrganizationDialog
         open={dialogOpen}
         onOpenChange={setDialogOpen}
-        onCreated={() => {
-          // The creation goes through the API and not through the
-          // plugin's own endpoint, so the plugin's listener never
-          // fires and the list has to be refreshed by hand.
-          void organizations.refetch()
-        }}
+        onCreate={onCreate}
+        onCreated={onCreated}
       />
     </>
   )

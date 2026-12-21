@@ -1,0 +1,46 @@
+---
+title: Organizations
+description: List, select, and create organizations with the DeesseJS CLI.
+---
+
+Organization commands require an authenticated CLI session. Sign in with `deessejs auth login` first.
+
+## Organization commands
+
+```bash
+deessejs organization list
+deessejs organization use acme
+deessejs organization current
+deessejs organization info acme
+deessejs organization create "Acme Studio"
+```
+
+| Command | Effect |
+| --- | --- |
+| `organization list` | List organizations you belong to and show the active selection state. |
+| `organization use <slug>` | Select an organization for the current server session. |
+| `organization current` | Show the active organization, or report an unset or stale selection. |
+| `organization info <slug>` | Show details for one of your organizations. |
+| `organization create <name>` | Create an organization through the authenticated API. |
+
+The CLI keeps the active organization on the server session. It doesn't store a second selection in its local authentication file. Creating an organization requires a verified email address. See [Organizations](/docs/organizations) for workspace and member-management details.
+
+These commands return JSON by default. Use `--verbose` for human-readable output. `--json` keeps JSON output when combined with `--verbose`.
+
+## Organization template commands
+
+The nested `organization template` group manages templates owned by an organization:
+
+```bash
+deessejs organization template list acme
+deessejs organization template info acme starter
+deessejs organization template add acme --slug starter --name "Starter" --category saas
+deessejs organization template request-listing acme starter --confirm-distribution-rights
+```
+
+- `list <organization-slug>` lists organization-owned templates.
+- `info <organization-slug> <template-slug>` shows one organization-owned template.
+- `add <organization-slug>` adds a template. The command requires `--slug`, `--name`, and `--category`. It also accepts `--repository <url>`, `--source <github|managed>` (default: `github`), `--description <text>`, repeatable `--label <label>`, and `--license <license>`.
+- `request-listing <organization-slug> <template-slug>` submits a public-catalog review request. Pass `--confirm-distribution-rights` to confirm that the organization may distribute the template. This request doesn't publish a managed release or approve the catalog entry.
+
+Use the [Managed releases guide](./managed-releases) for organization-owned template and block publishing, release listing, and version commands. Run `deessejs organization template --help` for options supported by your installed CLI version.

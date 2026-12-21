@@ -43,6 +43,10 @@ test.describe("P1 /templates navigation", () => {
       primaryNav.getByRole("link", { name: "Browse templates" })
     ).toBeVisible()
     await expect(primaryNav.getByRole("link", { name: "Errors" })).toBeVisible()
+    await expect(primaryNav.getByRole("link", { name: "FP" })).toBeVisible()
+    await expect(primaryNav.getByRole("link", { name: "DRPC" })).toHaveCount(0)
+    await expect(primaryNav.getByRole("link", { name: "Collections" })).toHaveCount(0)
+    await expect(primaryNav.getByText("Coming soon").first()).toBeVisible()
     await expect(primaryNav.getByRole("link", { name: "UI" })).toHaveCount(0)
     await expect(primaryNav.getByRole("link", { name: "Admin" })).toHaveCount(0)
 
@@ -80,7 +84,10 @@ test.describe("P1 /templates navigation", () => {
       .getByRole("button", { name: "Ecosystem", exact: true })
       .click()
     await expect(mobileNav.getByRole("link", { name: "Errors" })).toBeVisible()
-    await expect(mobileNav.getByRole("link", { name: "DRPC" })).toBeVisible()
+    await expect(mobileNav.getByRole("link", { name: "FP" })).toBeVisible()
+    await expect(mobileNav.getByRole("link", { name: "DRPC" })).toHaveCount(0)
+    await expect(mobileNav.getByRole("link", { name: "Collections" })).toHaveCount(0)
+    await expect(mobileNav.getByText("Coming soon")).toHaveCount(2)
     await expect(mobileNav.getByRole("link", { name: "UI" })).toHaveCount(0)
     await expect(mobileNav.getByRole("link", { name: "Admin" })).toHaveCount(0)
 

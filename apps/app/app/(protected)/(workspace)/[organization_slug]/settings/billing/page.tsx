@@ -1,7 +1,7 @@
-import { OrganizationBilling } from "@/components/settings/organization-billing"
 import { readWorkspaceOrganization } from "@/lib/workspace-organization"
+import { OrganizationBillingClient } from "@/app/(protected)/(workspace)/[organization_slug]/settings/billing/client"
 
-export default async function OrganizationBillingPage({
+export default async function Page({
   params,
   searchParams,
 }: {
@@ -15,7 +15,7 @@ export default async function OrganizationBillingPage({
   const organization = await readWorkspaceOrganization(organization_slug)
 
   return (
-    <OrganizationBilling
+    <OrganizationBillingClient
       organization={organization}
       billingReturn={query.billing}
     />

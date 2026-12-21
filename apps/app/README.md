@@ -27,16 +27,17 @@ The authenticated product supports organization workspaces, organization creatio
 
 ## Architecture
 
-- `app/api/[[...route]]/route.ts` exposes the shared Hono API from `@workspace/api`.
+- `app/api/[[...route]]/route.ts` exposes the first-party Hono host from `@workspace/api/host` through Deesse's Next bridge.
 - `lib/client.ts` exposes the browser clients under `client.auth` and `client.rpc`.
 - `lib/auth-client.ts` configures the Better Auth browser client and its plugins.
 - `lib/orpc.ts` creates the typed server client for API procedures and forwards the request cookie.
 - `lib/orpc-browser.ts` creates the typed browser client for API procedures.
 - `lib/fetch-auth-interceptor.ts` handles auth requests on Vercel preview deployments.
 - `lib/settings-paths.ts` owns the account settings route constants.
-- `lib/admin-auth.ts` owns the role check used by the administration area.
+- `lib/admin-auth.ts` reads the current session over the auth HTTP endpoint for server-side app flows.
+- `lib/admin-pages.ts` registers every administration page with Deesse's Admin page model. The optional catch-all page renders the registered page through the existing product sidebar shell.
 
-Browser components and hooks must import the wrapper from `lib/client.ts`: use `client.auth.*` for Better Auth and `client.rpc.*` for oRPC. Do not import the underlying `lib/auth-client.ts` or `lib/orpc-browser.ts` in product call sites; those are implementation details for the wrapper. The namespaces preserve two independent clients and transports. Transport tests may import the underlying clients directly. Server components use `lib/orpc.ts`, which forwards the request cookie, and must not import the browser wrapper. The target boundary is that app code does not import the auth singleton or database package. `lib/admin-auth.ts` and the device page still contain legacy direct session reads, and the sessions table imports branded token helpers from `@workspace/auth/types`; these are migration targets, not patterns to extend. New server-side auth reads should go through an app-owned HTTP client that forwards request headers to the exposed auth endpoint. Database access and server-side domain rules stay behind the server packages.
+Browser components and hooks must import the wrapper from `lib/client.ts`: use `client.auth.*` for Better Auth and `client.rpc.*` for oRPC. Do not import the underlying `lib/auth-client.ts` or `lib/orpc-browser.ts` in product call sites; those are implementation details for the wrapper. The namespaces preserve two independent clients and transports. Transport tests may import the underlying clients directly. Server components use `lib/orpc.ts`, which forwards the request cookie, and must not import the browser wrapper. The app does not import the auth singleton or Database runtime. Server-side session reads use an app-owned HTTP client that forwards request headers to the exposed auth endpoint. Database access and server-side domain rules stay behind the server packages.
 
 ## Commands
 
@@ -53,4 +54,4 @@ The tests live in `tests/`; they cover the route guard and settings path constan
 ## Related
 
 - **Uses**: [`@workspace/api`](../../packages/api/README.md), [`@workspace/contracts`](../../packages/contracts/README.md), [`@workspace/env`](../../packages/env/README.md), [`@workspace/ui`](../../packages/ui/README.md), [`@workspace/utils`](../../packages/utils/README.md)
-- **Authentication**: the app-side client calls the endpoints served by [`@workspace/auth`](../../packages/auth/README.md) through `@workspace/api`.
+- **Authentication**: the app-side client calls the Better Auth endpoints composed by Deesse from the Core product auth configuration through [`@workspace/api`](../../packages/api/README.md).

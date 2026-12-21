@@ -16,10 +16,10 @@
  * `page.tsx` (the button is page-specific to /templates and has
  * no other consumer).
  */
-import { Beliefs } from "./beliefs"
-import { FinalCta } from "./final-cta"
-import { Hero } from "./hero"
-import { Intro } from "./intro"
+import { Beliefs } from "@/components/pages/manifesto/beliefs"
+import { FinalCta } from "@/components/pages/manifesto/final-cta"
+import { Hero } from "@/components/pages/manifesto/hero"
+import { Intro } from "@/components/pages/manifesto/intro"
 
 export const Manifesto = {
   Hero,

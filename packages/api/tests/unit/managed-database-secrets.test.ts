@@ -15,7 +15,7 @@ vi.mock("@workspace/env/server", () => ({
 import {
   decryptDatabaseUri,
   encryptDatabaseUri,
-} from "../../src/core/managed-databases/secrets.js"
+} from "@workspace/core/managed-databases"
 
 afterEach(() => {
   config.encryptionKey = Buffer.alloc(32, 7).toString("base64")

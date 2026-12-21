@@ -85,6 +85,18 @@ describe("inter-app URL fields", () => {
       })
       expect(result.success).toBe(false)
     })
+
+    it("requires NEXT_PUBLIC_API_BASE_URL to be a bare origin", () => {
+      for (const value of [
+        "https://app.deessejs.com/api",
+        "https://app.deessejs.com?region=eu",
+        "https://app.deessejs.com#api",
+      ]) {
+        expect(
+          clientSchema.safeParse({ NEXT_PUBLIC_API_BASE_URL: value }).success
+        ).toBe(false)
+      }
+    })
   })
 
   describe("serverSchema URL fields", () => {
@@ -114,6 +126,18 @@ describe("inter-app URL fields", () => {
         WEB_URL: "not-a-url",
       })
       expect(result.success).toBe(false)
+    })
+
+    it("requires API_BASE_URL to be a bare origin", () => {
+      for (const value of [
+        "https://app.deessejs.com/api",
+        "https://app.deessejs.com?region=eu",
+        "https://app.deessejs.com#api",
+      ]) {
+        expect(serverSchema.safeParse({ API_BASE_URL: value }).success).toBe(
+          false
+        )
+      }
     })
   })
 })

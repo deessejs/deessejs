@@ -23,6 +23,12 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": fileURLToPath(new URL("./src", import.meta.url)),
+      "@workspace/core/templates/labels": fileURLToPath(
+        new URL("../../packages/core/src/templates/catalog-labels.ts", import.meta.url),
+      ),
+      "@workspace/core/templates/image-names": fileURLToPath(
+        new URL("../../packages/core/src/templates/catalog-image-names.ts", import.meta.url),
+      ),
     },
   },
   test: {

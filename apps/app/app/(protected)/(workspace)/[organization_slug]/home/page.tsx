@@ -22,7 +22,7 @@ import {
  * was, because a workspace with no content of its own is not a
  * workspace.
  */
-export default async function WorkspaceHomePage({
+export default async function Page({
   params,
 }: {
   params: Promise<{ organization_slug: string }>

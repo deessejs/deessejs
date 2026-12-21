@@ -29,7 +29,7 @@
   },
   "scripts": {
     "lint": "pnpm --dir ../../ exec oxlint --config .oxlintrc.json packages/env",
-    "build": "tsc",
+    "build": "tsc && node ../../scripts/rewrite-source-alias-output.mjs packages/env",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --config tests/vitest.config.ts"
   },

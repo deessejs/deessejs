@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto"
 import { Parser } from "tar"
-import { parseBlockDescriptor } from "./block-descriptor.js"
-import { parseTemplateDescriptor } from "./template-descriptor.js"
+import { parseBlockDescriptor } from "@/v1/block-descriptor.js"
+import { parseTemplateDescriptor } from "@/v1/template-descriptor.js"
 
 export const MAX_MANAGED_ARCHIVE_BYTES = 100 * 1024 * 1024
 const MAX_EXPANDED_BYTES = 200 * 1024 * 1024

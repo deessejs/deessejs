@@ -36,8 +36,8 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core"
-import { organization, user } from "./auth.js"
-import { storageObjects } from "./avatars.js"
+import { organization, user } from "@/schema/auth.js"
+import { storageObjects } from "@/schema/avatars.js"
 
 /**
  * Access classification for an official template.
@@ -81,6 +81,10 @@ export const templates = pgTable(
     /** Private working image for organization templates, current image for platform templates. */
     imageObjectId: uuid("image_object_id").references(() => storageObjects.id, {
       onDelete: "restrict",
+    }),
+    archivedAt: timestamp("archived_at", { withTimezone: true, mode: "date" }),
+    archivedBy: text("archived_by").references(() => user.id, {
+      onDelete: "set null",
     }),
     sortOrder: integer("sort_order").notNull().default(0),
   },

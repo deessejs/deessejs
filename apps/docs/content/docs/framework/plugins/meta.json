@@ -1,0 +1,14 @@
+{
+  "title": "Plugins",
+  "icon": "Puzzle",
+  "collapsible": true,
+  "pagesIndex": "index",
+  "pages": [
+    "index",
+    "quickstart",
+    "catalog",
+    "database",
+    "routes-and-clients",
+    "admin"
+  ]
+}

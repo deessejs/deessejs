@@ -1,7 +1,7 @@
 import { COMPARISON_GROUPS, COMPARISON_LAYERS } from "@/lib/pricing"
 
-import { Cell } from "./_shared/cell"
-import { ComparisonGroup } from "./comparison-group"
+import { Cell } from "@/components/pages/pricing/_shared/cell"
+import { ComparisonGroup } from "@/components/pages/pricing/comparison-group"
 
 /**
  * Side-by-side comparison — table grouped by intent (what you ship,

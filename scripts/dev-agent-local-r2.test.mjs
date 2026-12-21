@@ -75,8 +75,14 @@ test("local S3 endpoint validation accepts only loopback Wrangler endpoints", ()
 test("credentials and Wrangler config are generated under private worktree state", () => {
   const { root, localDir } = makeLocalRoot()
   try {
-    const first = loadOrCreateLocalR2State({ localDir, worktreeId: WORKTREE_ID })
-    const second = loadOrCreateLocalR2State({ localDir, worktreeId: WORKTREE_ID })
+    const first = loadOrCreateLocalR2State({
+      localDir,
+      worktreeId: WORKTREE_ID,
+    })
+    const second = loadOrCreateLocalR2State({
+      localDir,
+      worktreeId: WORKTREE_ID,
+    })
     assert.deepEqual(first, second)
     assert.equal(first.accountId, `djs-local-${WORKTREE_ID}`)
     assert.equal(first.buckets.staging, `djs-staging-${WORKTREE_ID}`)
@@ -96,7 +102,7 @@ test("credentials and Wrangler config are generated under private worktree state
     })
     assert.equal(lstatSync(generated.configPath).mode & 0o777, 0o600)
     const config = JSON.parse(readFileSync(generated.configPath, "utf8"))
-    assert.equal(config.r2_buckets.length, 2)
+    assert.equal(config.r2_buckets.length, 3)
     assert.ok(
       config.r2_buckets.every(
         (bucket) => bucket.local_dev.experimental_s3_credentials
@@ -113,16 +119,24 @@ test("credentials and Wrangler config are generated under private worktree state
 test("local R2 runtime overlay requires persisted dummy credentials and isolated DB", () => {
   const { root, localDir } = makeLocalRoot()
   try {
-    const state = loadOrCreateLocalR2State({ localDir, worktreeId: WORKTREE_ID })
+    const state = loadOrCreateLocalR2State({
+      localDir,
+      worktreeId: WORKTREE_ID,
+    })
     const base = safeRuntime(root, localDir)
-    const overlay = localR2RuntimeEnvironment(base, state, WORKTREE_ID, localDir)
+    const overlay = localR2RuntimeEnvironment(
+      base,
+      state,
+      WORKTREE_ID,
+      localDir
+    )
     assert.equal(overlay.R2_ACCOUNT_ID, `djs-local-${WORKTREE_ID}`)
+    assert.equal(overlay.R2_AVATARS_BUCKET, `djs-avatars-${WORKTREE_ID}`)
     assert.equal(overlay.R2_TEMPLATE_RELEASES_BUCKET, state.buckets.sealed)
     assert.equal(
       overlay.R2_TEMPLATE_RELEASES_STAGING_BUCKET,
       state.buckets.staging
     )
-    assert.equal(overlay.R2_AVATARS_BUCKET, "")
     assert.equal(overlay.DEV_AGENT_LOCAL_R2, "true")
     assert.equal(base.R2_ACCOUNT_ID, "")
     assert.equal(base.R2_TEMPLATE_RELEASES_BUCKET, "")
@@ -142,7 +156,10 @@ test("local R2 runtime overlay requires persisted dummy credentials and isolated
     )
     assert.throws(() =>
       validateLocalR2State(
-        { ...state, buckets: { staging: "remote", sealed: state.buckets.sealed } },
+        {
+          ...state,
+          buckets: { staging: "remote", sealed: state.buckets.sealed },
+        },
         WORKTREE_ID
       )
     )

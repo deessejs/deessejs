@@ -1,7 +1,7 @@
 "use client"
 
-import { authClient } from "./auth-client"
-import { orpcBrowser } from "./orpc-browser"
+import { authClient } from "@/lib/auth-client"
+import { orpcBrowser } from "@/lib/orpc-browser"
 
 /**
  * Browser client facade. Auth operations retain Better Auth's client,

@@ -1,0 +1,19 @@
+---
+title: Command map
+description: Find the guide for each shipped DeesseJS CLI command group.
+---
+
+Run `deessejs --help` to see the installed command tree. It lists `auth`, `block`, `cache`, `organization`, `template`, and `update`. Run `templates` as an alternative to `template`. Run `upgrade` as an alternative to `update`.
+
+| Root command | Shipped subcommands | Guide |
+| --- | --- | --- |
+| `auth` | `login`, `logout`, `status` | [CLI authentication](./cli-auth) |
+| `block` | `add`, `check`, `info`, `publish` | [CLI blocks](./cli-blocks) |
+| `cache` | `clear` | [CLI cache](./cli-cache) |
+| `organization` | `create`, `current`, `info`, `list`, `template`, `use` | [CLI organizations](./cli-organizations) |
+| `template` (`templates`) | `info`, `init`, `list`, `publish`, `releases`, `version` | [CLI templates](./cli-templates) |
+| `update` (`upgrade`) | root command | [CLI updates](./cli-update) |
+
+Find the `add`, `info`, `list`, and `request-listing` subcommands under `organization template`. The [organization guide](./cli-organizations) covers them. [Managed releases](./managed-releases) covers template and block publishing, release listing, and version bumps.
+
+Use the [CLI reference](./cli-reference) for output behavior and global help/version options.

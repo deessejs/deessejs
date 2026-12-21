@@ -3,7 +3,7 @@
  *
  * Provides test helpers for Hono routes and oRPC procedures.
  */
-import { auth } from "@workspace/auth/tests/setup.js"
+import { auth } from "../../../../core/tests/auth/setup.js"
 import { appRouter } from "../src/router/index.js"
 import { RPCHandler } from "@orpc/server/fetch"
 

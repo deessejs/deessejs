@@ -1,8 +1,7 @@
 "use client"
 
-import { ORPCError } from "@orpc/client"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { useId, useRef, type FormEvent } from "react"
+import { useId, type FormEvent } from "react"
 import { Controller, useForm } from "react-hook-form"
 import { toast } from "sonner"
 import { z } from "zod"
@@ -17,7 +16,12 @@ import {
 } from "@workspace/ui/components/field"
 import { Input } from "@workspace/ui/components/input"
 import Link from "next/link"
-import { orpc } from "@/lib/orpc"
+import { handlePlaybookSignupError } from "@/components/pages/playbook/form-actions"
+
+/** The outcome of a signup, as the container reports it. */
+export type PlaybookSignupResult =
+  | { ok: true; accepted: boolean }
+  | { ok: false; code: string | null }
 
 /**
  * /playbook signup form.
@@ -58,7 +62,14 @@ const playbookSchema = z.object({
 
 type PlaybookInput = z.infer<typeof playbookSchema>
 
-export function Form() {
+export function Form({
+  onSignup,
+}: {
+  onSignup: (input: {
+    email: string
+    consentMarketing: boolean
+  }) => Promise<PlaybookSignupResult>
+}) {
   // The form is rendered once on the page today. The ids stay
   // derived from `useId` rather than hardcoded: the form was
   // mounted twice until the closing FinalCta was removed, and two
@@ -88,26 +99,19 @@ export function Form() {
   // that is already narrower than that.
   const formClassName = "flex w-full max-w-md flex-col gap-5"
 
-  // Tracks an already-shown "duplicate" so we don't fire the same
-  // success toast twice if the user clicks Submit again within the
-  // 60s dedup window. Server returns 409 either way; we treat
-  // both occurrences as success because the first one already
-  // delivered the email. Used only inside the submit handlers
-  // (set + read both happen there), so useRef rather than
-  // useState. There is no UI that needs to re-render when it
-  // flips. Triggers the `rerender-state-only-in-handlers`
-  // React Doctor lint if it stays as state.
-  const deliveredRef = useRef(false)
-
   const onSubmit = async (data: PlaybookInput) => {
-    try {
-      const { ok } = await orpc.playbook.signup({
-        email: data.email,
-        consentMarketing: data.consentMarketing,
-      })
-      if (ok) markPlaybookDelivered(deliveredRef)
-    } catch (err) {
-      handlePlaybookSignupError(err, deliveredRef)
+    const result = await onSignup({
+      email: data.email,
+      consentMarketing: data.consentMarketing,
+    })
+    if (!result.ok) {
+      handlePlaybookSignupError(result.code)
+      return
+    }
+    if (result.accepted) {
+      toast.success(
+        "The email service accepted your playbook request. Check your inbox soon."
+      )
     }
   }
 
@@ -184,45 +188,4 @@ export function Form() {
       </Field>
     </form>
   )
-}
-
-function markPlaybookDelivered(delivered: { current: boolean }): void {
-  delivered.current = true
-  toast.success("Check your inbox. The PDF is on the way.")
-}
-
-function handlePlaybookSignupError(
-  error: unknown,
-  delivered: { current: boolean }
-): void {
-  if (!(error instanceof ORPCError)) {
-    toast.error(
-      "Something went wrong. Try again, or email support@deessejs.com."
-    )
-    return
-  }
-
-  switch (error.code) {
-    case "DUPLICATE_SIGNUP":
-      if (!delivered.current) markPlaybookDelivered(delivered)
-      return
-    case "RATE_LIMITED":
-      toast.error(
-        "You've sent a few signups recently. Please wait a minute and try again."
-      )
-      return
-    case "EMAIL_SEND_FAILED":
-      toast.error(
-        "Couldn't send the email right now. Try again in a few minutes or email support@deessejs.com."
-      )
-      return
-    case "BAD_REQUEST":
-    case "INVALID_EMAIL":
-      toast.error("That email looks off. Please double-check it.")
-      return
-    default:
-      toast.error(
-        "Something went wrong. Try again, or email support@deessejs.com."
-      )
-  }
 }

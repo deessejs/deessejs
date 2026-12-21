@@ -7,6 +7,10 @@
       "specifier": "./scripts/oxlint/project-type-rules.mjs"
     },
     {
+      "name": "source-alias",
+      "specifier": "./scripts/oxlint/source-alias-rules.mjs"
+    },
+    {
       "name": "eslint-js",
       "specifier": "oxlint-plugin-eslint"
     },
@@ -36,6 +40,7 @@
     "**/.content-collections/**"
   ],
   "rules": {
+    "source-alias/no-relative-source-import": "error",
     "constructor-super": "error",
     "for-direction": "error",
     "getter-return": "error",
@@ -368,6 +373,12 @@
   },
   "overrides": [
     {
+      "files": ["packages/api/src/orpc/**/*.{js,jsx,ts,tsx,mjs,cjs,mts,cts}"],
+      "rules": {
+        "project/orpc-middleware-location": "error"
+      }
+    },
+    {
       "files": ["apps/cli/src/commands/**/*.ts"],
       "rules": {
         "project/cli-command-structure": "error"
@@ -377,6 +388,30 @@
       "files": ["apps/app/**/*.{jsx,tsx}"],
       "rules": {
         "project/tanstack-form-required": "error"
+      }
+    },
+    {
+      "files": ["apps/app/app/**/page.{js,jsx,ts,tsx}"],
+      "rules": {
+        "project/next-page-component-name": "error"
+      }
+    },
+    {
+      "files": [
+        "apps/app/app/**/*.{js,jsx,ts,tsx,mjs,cjs,mts,cts}",
+        "apps/web/src/app/**/*.{js,jsx,ts,tsx,mjs,cjs,mts,cts}"
+      ],
+      "rules": {
+        "project/no-render-components-in-route-tree": "error"
+      }
+    },
+    {
+      "files": [
+        "apps/app/components/**/*.{js,jsx,ts,tsx,mjs,cjs,mts,cts}",
+        "apps/web/src/components/**/*.{js,jsx,ts,tsx,mjs,cjs,mts,cts}"
+      ],
+      "rules": {
+        "project/no-page-named-component": "error"
       }
     },
     {
@@ -600,6 +635,15 @@
       }
     },
     {
+      "files": [
+        "apps/app/**/*.{js,jsx,ts,tsx,mjs,cjs,mts,cts}",
+        "apps/web/**/*.{js,jsx,ts,tsx,mjs,cjs,mts,cts}"
+      ],
+      "rules": {
+        "project/no-ambient-fetch": "error"
+      }
+    },
+    {
       "files": ["apps/app/**/*.{js,jsx,ts,tsx,mjs,cjs,mts,cts}"],
       "rules": {
         "@tanstack/query/exhaustive-deps": "error",
@@ -624,6 +668,76 @@
         "node": true,
         "browser": true,
         "es2025": true
+      }
+    },
+    {
+      "files": [
+        "apps/*/src/**/*.{js,jsx,ts,tsx,mjs,cjs,mts,cts}",
+        "apps/*/app/**/*.{js,jsx,ts,tsx,mjs,cjs,mts,cts}",
+        "apps/*/lib/**/*.{js,jsx,ts,tsx,mjs,cjs,mts,cts}",
+        "packages/*/src/**/*.{js,jsx,ts,tsx,mjs,cjs,mts,cts}"
+      ],
+      "excludeFiles": [
+        "**/tests/**",
+        "**/test/**",
+        "**/scripts/**",
+        "**/consumer-tests/**",
+        "**/source-tests/**",
+        "**/*.test.*",
+        "**/*.spec.*",
+        "**/dist/**",
+        "**/.next/**",
+        "**/node_modules/**"
+      ],
+      "rules": {
+        "eslint-js/no-restricted-syntax": [
+          "error",
+          {
+            "selector": "CallExpression[callee.property.name='push'] > CallExpression[callee.object.name='searchParams'][callee.property.name='get']",
+            "message": "router.push(searchParams.get(...)) is an open-redirect vector. Use safeRedirect() from @workspace/utils/safe-redirect first."
+          },
+          {
+            "selector": "CallExpression[callee.property.name='assign'][arguments.0.callee.property.name='get']",
+            "message": "window.location.assign(searchParams.get(...)) is an open-redirect vector. Use safeRedirect() first."
+          },
+          {
+            "selector": "ExpressionStatement > UnaryExpression[operator='void'] > CallExpression[callee.type='Identifier']",
+            "message": "bare `void` on a top-level function call drops error handling. Use `.then(result => ...)` / `.catch(...)` or a named helper that inspects the result. (Method chains like `void obj.method()` are valid; the void there only applies to the outer expression.)"
+          },
+          {
+            "selector": ":matches(ArrowFunctionExpression[async=true], FunctionExpression[async=true], FunctionDeclaration[async=true]) CallExpression[callee.object.name='authClient'][callee.property.name='useSession']",
+            "message": "authClient.useSession() is a React hook (returns a cached signal value). Calling it inside an async callback is a Rules of Hooks violation and returns a stale value. For one-shot reads, use authClient.getSession() instead."
+          },
+          {
+            "selector": "FunctionDeclaration[id.name=/^prepare/i]",
+            "message": "Function names must not start with 'prepare'."
+          },
+          {
+            "selector": "FunctionExpression[id.name=/^prepare/i]",
+            "message": "Function names must not start with 'prepare'."
+          },
+          {
+            "selector": "VariableDeclarator[id.name=/^prepare/i][init.type=/^(ArrowFunctionExpression|FunctionExpression)$/]",
+            "message": "Function names must not start with 'prepare'."
+          },
+          {
+            "selector": "MethodDefinition[key.name=/^prepare/i]",
+            "message": "Function names must not start with 'prepare'."
+          },
+          {
+            "selector": "Property[method=true][key.name=/^prepare/i]",
+            "message": "Function names must not start with 'prepare'."
+          },
+          {
+            "selector": "Property[key.name=/^prepare/i][value.type=/^(ArrowFunctionExpression|FunctionExpression)$/]",
+            "message": "Function names must not start with 'prepare'."
+          },
+          {
+            "selector": "PropertyDefinition[key.name=/^prepare/i][value.type=/^(ArrowFunctionExpression|FunctionExpression)$/]",
+            "message": "Function names must not start with 'prepare'."
+          }
+        ],
+        "project/no-runtime-dynamic-import": "error"
       }
     }
   ]

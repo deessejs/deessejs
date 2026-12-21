@@ -16,6 +16,8 @@ import {
 } from "@/output/lifecycle.js"
 import { printJson } from "@/output/index.js"
 import { CliError } from "@/errors/index.js"
+import { createAuthenticatedORPCClient, orpc } from "@/api/client.js"
+import { signedInToken } from "@/commands/organization/shared.js"
 
 function terminal() {
   let active: ReturnType<typeof ora> | undefined
@@ -55,6 +57,7 @@ type TextMatrix<S, F, C, P> = {
 type CommandDefinition<A extends unknown[], S, F, C, P> = {
   name: string
   output: Matrix<S, F, C, P> | TextMatrix<S, F, C, P>
+  authRequired?: boolean
   handler: (
     invocation: Invocation<P>,
     ...args: A
@@ -65,7 +68,7 @@ type CommandDefinition<A extends unknown[], S, F, C, P> = {
 export function command<A extends unknown[], S, F, C, P>(
   definition: CommandDefinition<A, S, F, C, P>
 ) {
-  const { name, output, handler } = definition
+  const { name, output, handler, authRequired = false } = definition
   const formats: OutputFormat[] = JSON_AND_TEXT.filter((format) =>
     Object.hasOwn(output.success, format)
   )
@@ -103,9 +106,15 @@ export function command<A extends unknown[], S, F, C, P>(
       render(output.start, undefined)
       let outcome: Outcome<S, F, C>
       try {
+        let client: ReturnType<typeof createAuthenticatedORPCClient> | undefined
         outcome = await handler(
           {
             verbose,
+            get orpc() {
+              if (!authRequired) return orpc
+              client ??= createAuthenticatedORPCClient(signedInToken())
+              return client
+            },
             progress(data) {
               advance("progress")
               render(output.progress, data)

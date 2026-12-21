@@ -3,7 +3,7 @@ import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { describe, expect, it } from "vitest"
 
-import { RESERVED_SLUGS } from "@workspace/auth/organization/reserved-slugs"
+import { RESERVED_SLUGS } from "@workspace/core/auth/organization/reserved-slugs"
 
 import {
   ORGANIZATIONS_PATH,
@@ -11,9 +11,11 @@ import {
   workspaceHomePath,
   workspaceBillingSettingsPath,
   workspaceOrganizationSettingsPath,
+  workspaceProjectSettingsPath,
+  workspaceProjectSettingsFromPathname,
   workspacePath,
   workspaceSettingsPath,
-} from "../lib/workspace-paths"
+} from "@/lib/workspace-paths"
 
 /**
  * The application's own top-level URL segments.
@@ -70,6 +72,24 @@ describe("the workspace paths", () => {
       "/acme/settings/organization"
     )
     expect(workspaceBillingSettingsPath("acme")).toBe("/acme/settings/billing")
+  })
+
+  it("builds project settings without changing project identity", () => {
+    expect(workspaceProjectSettingsPath("acme", "project-id")).toBe(
+      "/acme/projects/project-id/settings"
+    )
+  })
+
+  it("recognizes the existing project settings section route", () => {
+    expect(
+      workspaceProjectSettingsFromPathname("/acme/projects/project-id/settings")
+    ).toEqual({ organizationSlug: "acme", projectId: "project-id" })
+    expect(
+      workspaceProjectSettingsFromPathname("/acme/projects/project-id/home")
+    ).toBeNull()
+    expect(
+      workspaceProjectSettingsFromPathname("/acme/projects/import/settings")
+    ).toBeNull()
   })
 })
 

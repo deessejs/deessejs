@@ -16,7 +16,7 @@ Managed template downloads, paid-template access, and descriptor version updates
 
 ## Follow a block workflow
 
-`add-block.ts` coordinates `deessejs add`. The related helpers split the task into smaller responsibilities:
+`add-block.ts` coordinates `deessejs block add`. The related helpers split the task into smaller responsibilities:
 
 - `add-source.ts` resolves and loads a local, GitHub, or published block.
 - `add-target.ts` resolves the receiving package from the project's `deesse.json`.

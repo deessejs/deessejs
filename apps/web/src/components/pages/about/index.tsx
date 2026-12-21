@@ -15,11 +15,11 @@
  * The closing "Read next" block lives outside this namespace and is
  * rendered directly by `page.tsx` via the shared `_shared/RelatedLinks`.
  */
-import { Contact } from "./contact"
-import { Editor } from "./editor"
-import { FinalCta } from "./final-cta"
-import { Hero } from "./hero"
-import { MainApp } from "./main-app"
+import { Contact } from "@/components/pages/about/contact"
+import { Editor } from "@/components/pages/about/editor"
+import { FinalCta } from "@/components/pages/about/final-cta"
+import { Hero } from "@/components/pages/about/hero"
+import { MainApp } from "@/components/pages/about/main-app"
 
 export const About = {
   Hero,

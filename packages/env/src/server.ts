@@ -1,7 +1,7 @@
 import { createEnv } from "@t3-oss/env-core"
 
-import { loadDotenvSnapshot, loadRepoEnv, type EnvSnapshot } from "./loader.js"
-import { clientSchema, serverInputShape, type ServerEnv } from "./schema.js"
+import { loadDotenvSnapshot, loadRepoEnv, type EnvSnapshot } from "@/loader.js"
+import { clientSchema, serverInputShape, type ServerEnv } from "@/schema.js"
 
 /**
  * Mirror the snapshot into `process.env` so legacy consumers
@@ -83,6 +83,7 @@ function getServerEnv(): Readonly<ServerEnv> {
     PROJECT_INQUIRY_SUPPORT_EMAIL: env.PROJECT_INQUIRY_SUPPORT_EMAIL,
     MAIL_TRANSPORT: env.MAIL_TRANSPORT,
     RESEND_PLAYBOOK_TOPIC_ID: env.RESEND_PLAYBOOK_TOPIC_ID,
+    RESEND_NEWSLETTER_TOPIC_ID: env.RESEND_NEWSLETTER_TOPIC_ID,
     RATE_LIMIT_PER_MINUTE: env.RATE_LIMIT_PER_MINUTE,
     GITHUB_TOKEN: env.GITHUB_TOKEN,
     GITHUB_CLIENT_ID: env.GITHUB_CLIENT_ID,
@@ -94,6 +95,8 @@ function getServerEnv(): Readonly<ServerEnv> {
     NEON_API_KEY: env.NEON_API_KEY,
     NEON_DEFAULT_REGION: env.NEON_DEFAULT_REGION,
     NEON_DATABASE_ENCRYPTION_KEY: env.NEON_DATABASE_ENCRYPTION_KEY,
+    VERCEL_API_TOKEN: env.VERCEL_API_TOKEN,
+    VERCEL_TEAM_ID: env.VERCEL_TEAM_ID,
     STRIPE_SECRET_KEY: env.STRIPE_SECRET_KEY,
     STRIPE_WEBHOOK_SECRET: env.STRIPE_WEBHOOK_SECRET,
     STRIPE_PRO_MONTHLY_PRICE_ID: env.STRIPE_PRO_MONTHLY_PRICE_ID,

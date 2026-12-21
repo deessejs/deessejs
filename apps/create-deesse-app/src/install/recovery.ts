@@ -1,5 +1,5 @@
-import { quoteForPowerShell, quoteForShell } from "./quote.js"
-import type { InstallCommand } from "../pm/manager.js"
+import { quoteForPowerShell, quoteForShell } from "@/install/quote.js"
+import type { InstallCommand } from "@/pm/manager.js"
 
 const isWindows = (): boolean => process.platform === "win32"
 

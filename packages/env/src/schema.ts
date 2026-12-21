@@ -44,6 +44,13 @@ export const canonicalUrl = z
       "Call sites use new URL(path, base) which already normalises.",
   })
 
+/** API endpoints are composed from this value, so it must be a bare origin. */
+const apiOrigin = canonicalUrl.refine((value) => new URL(value).origin === value, {
+  message: "API base URL must be a bare origin without a path, query, or fragment.",
+})
+
+export const apiBaseUrlSchema = apiOrigin.default("http://localhost:3001")
+
 const csv = z.string().transform((s) =>
   s
     .split(",")
@@ -70,6 +77,22 @@ const csv = z.string().transform((s) =>
  * `ServerEnv` consumers depend on. Avoiding the transform keeps the
  * inferred type matching what consumers expect.
  */
+export const mcpResourceUrlSchema = z
+  .string()
+  .url()
+  .default("http://localhost:3001/api/v1/mcp")
+  .refine(
+    (value) => !value.endsWith("/"),
+    "MCP_RESOURCE_URL must not end with a slash"
+  )
+
+// Schema is strict: `z.enum(["true", "false"])` (NOT
+// `z.coerce.boolean()`, which would coerce the string "false" to
+// `true` because any non-empty string is truthy in JS).
+export const requireEmailVerificationOnInvitationSchema = z
+  .enum(["true", "false"])
+  .default("true")
+
 export const serverInputShape = {
   NODE_ENV: z
     .enum(["development", "test", "production"])
@@ -80,14 +103,7 @@ export const serverInputShape = {
   DATABASE_URL: z.string().url().optional(),
   TEST_DATABASE_URL: z.string().url().optional(),
   BETTER_AUTH_URL: z.string().url().default("http://localhost:3000"),
-  MCP_RESOURCE_URL: z
-    .string()
-    .url()
-    .default("http://localhost:3001/api/v1/mcp")
-    .refine(
-      (value) => !value.endsWith("/"),
-      "MCP_RESOURCE_URL must not end with a slash"
-    ),
+  MCP_RESOURCE_URL: mcpResourceUrlSchema,
   // Optional. In production, better-auth throws if unset.
   // In dev/test, better-auth uses a built-in default secret.
   // We only validate length when the value is present (prevents crash in test).
@@ -134,6 +150,7 @@ export const serverInputShape = {
   // the Resend call as best-effort: a Resend failure does NOT
   // block the PDF email, only the topic subscription.
   RESEND_PLAYBOOK_TOPIC_ID: z.string().min(1).optional(),
+  RESEND_NEWSLETTER_TOPIC_ID: z.string().min(1).optional(),
 
   // Per-IP fixed-window limit on /api/v1/templates and /api/v1/version.
   // The API shares counters through Upstash across runtime instances.
@@ -141,13 +158,12 @@ export const serverInputShape = {
   // marketing site that revalidates every 10 minutes.
   RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(100),
 
-  // GitHub API token (optional). When unset, the templates enricher
-  // hits GitHub anonymously (60 req/h). Set in production to lift
-  // the rate limit to 5000 req/h. See packages/api/src/core/templates/enrich.ts.
+  // Optional token used by the API's credentialed GitHub REST adapter.
+  // When unset, requests use GitHub's anonymous rate limit.
   GITHUB_TOKEN: z.string().optional(),
 
   // GitHub OAuth credentials (optional). Used by better-auth's
-  // `socialProviders.github` block in packages/auth/src/auth.ts to
+  // `socialProviders.github` block in packages/core/src/auth/index.ts to
   // light up "Continue with GitHub". CI / Vitest run without these
   // (mirrors BETTER_AUTH_SECRET's optional treatment). The required
   // `user:email` scope is configured on the OAuth App side
@@ -185,6 +201,10 @@ export const serverInputShape = {
     .regex(/^(?:[A-Fa-f0-9]{64}|[A-Za-z0-9+/]{43}=)$/)
     .optional(),
 
+  // Operator-owned Vercel team for explicitly hosted project imports.
+  VERCEL_API_TOKEN: z.string().min(1).optional(),
+  VERCEL_TEAM_ID: z.string().min(1).optional(),
+
   // Stripe subscriptions are optional until the operator provisions the
   // Stripe account, webhook endpoint, and Pro prices. The server schema
   // below accepts either no Stripe values or the complete configuration.
@@ -200,7 +220,7 @@ export const serverInputShape = {
   WEB_URL: canonicalUrl.default("http://localhost:3000"),
   APP_URL: canonicalUrl.default("http://localhost:3001"),
   DOCS_URL: canonicalUrl.default("http://localhost:3002"),
-  API_BASE_URL: canonicalUrl.default("http://localhost:3001"),
+  API_BASE_URL: apiBaseUrlSchema,
 
   PARENT_DOMAIN: z.string().min(1).optional(),
 
@@ -218,20 +238,15 @@ export const serverInputShape = {
 
   // Test-only override for the email-verification-on-invitation
   // contract. The default is "true"; the production startup guard in
-  // `packages/auth/src/organization/plugin.ts` refuses to start the
+  // `packages/core/src/auth/organization/plugin.ts` refuses to start the
   // process when this is "false" AND `NODE_ENV === "production"`.
   // There is no opt-in variable: the contract is "production is true",
-  // full stop. The probe (see `packages/auth/scripts/run-invitation-probe.ts`)
+  // full stop. The probe (see `packages/core/scripts/run-invitation-probe.ts`)
   // uses this var to measure the Better Auth 1.7.7 invitation
   // contract on the locked version; it is not part of the runtime
   // contract. No Vercel production environment entry.
   //
-  // Schema is strict: `z.enum(["true", "false"])` (NOT
-  // `z.coerce.boolean()`, which would coerce the string "false" to
-  // `true` because any non-empty string is truthy in JS).
-  REQUIRE_EMAIL_VERIFICATION_ON_INVITATION: z
-    .enum(["true", "false"])
-    .default("true"),
+  REQUIRE_EMAIL_VERIFICATION_ON_INVITATION: requireEmailVerificationOnInvitationSchema,
 }
 
 function validateR2AvatarConfiguration(
@@ -462,7 +477,7 @@ export const clientSchema = z.object({
   NEXT_PUBLIC_WEB_URL: canonicalUrl.default("http://localhost:3000"),
   NEXT_PUBLIC_APP_URL: canonicalUrl.default("http://localhost:3001"),
   NEXT_PUBLIC_DOCS_URL: canonicalUrl.default("http://localhost:3002"),
-  NEXT_PUBLIC_API_BASE_URL: canonicalUrl.default("http://localhost:3001"),
+  NEXT_PUBLIC_API_BASE_URL: apiOrigin.default("http://localhost:3001"),
   NEXT_PUBLIC_ANALYTICS_PROVIDER: z.enum(["none", "vercel"]).default("none"),
   NEXT_PUBLIC_VERCEL_ANALYTICS_DSN: z.string().optional(),
 })

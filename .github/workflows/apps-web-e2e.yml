@@ -53,6 +53,13 @@ jobs:
           VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
           CI: 1
         run: pnpm --filter web exec playwright test --config playwright.config.ts
+      - if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: design-skill-pilot-screenshots
+          path: apps/web/tests/e2e/test-results/**/screenshots/*.png
+          if-no-files-found: warn
+          retention-days: 7
       - if: failure()
         uses: actions/upload-artifact@v4
         with:

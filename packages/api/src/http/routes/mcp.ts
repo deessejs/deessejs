@@ -5,9 +5,9 @@ import {
   createInsufficientScopeError,
 } from "better-auth/oauth2"
 import { HTTPException } from "hono/http-exception"
-import { and, eq } from "drizzle-orm"
-import { auth } from "@workspace/auth"
-import { db, user } from "@workspace/database"
+import { deesse } from "@workspace/deesse"
+import { isCurrentGlobalAdmin as isCurrentGlobalAdminUser } from "@workspace/core/admin"
+import type { CoreClient } from "@workspace/core/client"
 import {
   createProductMcpHandler,
   PRODUCT_MCP_ADMIN_TOOL_POLICIES,
@@ -15,17 +15,17 @@ import {
 } from "@workspace/mcp"
 import { serverEnv } from "@workspace/env/server"
 import type { Hono } from "hono"
-import { API_BASE_PATH, API_AUTH_PATH } from "../../constants/base-path.js"
-import { appRouter } from "../../orpc/index.js"
+import { API_BASE_PATH } from "@/constants/base-path.js"
+import { appRouter } from "@/orpc/index.js"
 import {
   createTemplateInput,
   updateTemplateInput,
-} from "../../orpc/routes/admin-templates.js"
+} from "@/orpc/routes/admin/templates.js"
 import {
   approveTemplatePublicationInput,
   rejectTemplatePublicationInput,
-} from "../../orpc/routes/admin-template-publications.js"
-import type { ApiEnv } from "../env.js"
+} from "@/orpc/routes/admin/template-publications.js"
+import type { ApiEnv } from "@/http/env.js"
 
 interface VerifiedMcpClaims {
   sub?: unknown
@@ -37,12 +37,13 @@ interface McpIdentity {
   scopes: string[]
 }
 
-const createMcpContext = (mcpIdentity: McpIdentity) => ({
+const createMcpContext = (core: CoreClient, mcpIdentity: McpIdentity) => ({
   headers: new Headers(),
   user: null,
   session: null,
   requestId: crypto.randomUUID(),
   mcpIdentity,
+  core,
 })
 
 type JsonObject = Record<string, unknown>
@@ -129,8 +130,8 @@ async function assertMcpToolAuthorization(
   }
 }
 
-const resource = serverEnv.MCP_RESOURCE_URL
 const createHandler = (
+  core: CoreClient,
   identity: { userId: string | null; scopes: string[] },
   includeAdminTools: boolean
 ) =>
@@ -143,11 +144,12 @@ const createHandler = (
             user: null,
             session: null,
             requestId: crypto.randomUUID(),
+            core,
           },
         }),
       listMyOrganizations: () =>
         call(appRouter.organization.listMine, undefined, {
-          context: createMcpContext(identity),
+          context: createMcpContext(core, identity),
         }),
       admin: {
         createTemplateInputSchema: createTemplateInput,
@@ -156,35 +158,35 @@ const createHandler = (
         rejectPublicationInputSchema: rejectTemplatePublicationInput,
         listTemplates: () =>
           call(appRouter.admin.templates.list, undefined, {
-            context: createMcpContext(identity),
+            context: createMcpContext(core, identity),
           }),
         createTemplate: (input) =>
           call(
             appRouter.admin.templates.create,
             createTemplateInput.parse(input),
-            { context: createMcpContext(identity) }
+            { context: createMcpContext(core, identity) }
           ),
         updateTemplate: (input) =>
           call(
             appRouter.admin.templates.update,
             updateTemplateInput.parse(input),
-            { context: createMcpContext(identity) }
+            { context: createMcpContext(core, identity) }
           ),
         listSubmissions: () =>
           call(appRouter.admin.templates.publications.list, undefined, {
-            context: createMcpContext(identity),
+            context: createMcpContext(core, identity),
           }),
         approveSubmission: (input) =>
           call(
             appRouter.admin.templates.publications.approve,
             approveTemplatePublicationInput.parse(input),
-            { context: createMcpContext(identity) }
+            { context: createMcpContext(core, identity) }
           ),
         rejectSubmission: (input) =>
           call(
             appRouter.admin.templates.publications.reject,
             rejectTemplatePublicationInput.parse(input),
-            { context: createMcpContext(identity) }
+            { context: createMcpContext(core, identity) }
           ),
       },
     },
@@ -192,42 +194,37 @@ const createHandler = (
   )
 
 async function isCurrentGlobalAdmin(userId: string | null): Promise<boolean> {
-  if (!userId) return false
-  const [actor] = await db
-    .select({ id: user.id })
-    .from(user)
-    .where(and(eq(user.id, userId), eq(user.role, "admin")))
-    .limit(1)
-  return actor !== undefined
+  return userId ? isCurrentGlobalAdminUser(userId) : false
 }
 
-const authIssuer = `${serverEnv.API_BASE_URL}${API_AUTH_PATH}`
-const protectedHandler = auth.$context.then((authContext) =>
-  createMcpProtectedRequestHandler(
-    {
-      issuer: authIssuer,
-      audience: resource,
-      jwksUrl: `${authIssuer}/jwks`,
-      jwtVerifyOptions: { typ: "at+jwt", requiredClaims: ["azp"] },
-      challengeScopes: ["templates:read", "organizations:read"],
-      dpop: { replayStore: createDpopReplayStore(authContext) },
-    },
-    async (request, accessTokenClaims) => {
-      const identity = mapVerifiedMcpClaimsToIdentity(accessTokenClaims)
-      const payload = await readMcpPayload(request)
-      const isGlobalAdmin = hasAdminToolRequest(payload)
-        ? await isCurrentGlobalAdmin(identity.userId)
-        : false
-      await assertMcpToolAuthorization(payload, identity, isGlobalAdmin)
-      return createHandler(identity, isGlobalAdmin).fetch(request)
-    }
-  )
-)
-
-export const mountMcpRoutes = (api: Hono<ApiEnv>): void => {
+export const mountMcpRoutes = (api: Hono<ApiEnv>, core: CoreClient): void => {
+  const resource = serverEnv.MCP_RESOURCE_URL
+  const issuer = deesse.issuer
+  if (!issuer) throw new Error("MCP routes require a configured Deesse public origin")
   const resourceUrl = new URL(resource)
   const path = resourceUrl.pathname.slice(API_BASE_PATH.length)
   const metadataPrefix = "/.well-known/oauth-protected-resource"
+  const protectedHandler = deesse.auth.$context.then((authContext) =>
+    createMcpProtectedRequestHandler(
+      {
+        issuer,
+        audience: resource,
+        jwksUrl: `${issuer}/jwks`,
+        jwtVerifyOptions: { typ: "at+jwt", requiredClaims: ["azp"] },
+        challengeScopes: ["templates:read", "organizations:read"],
+        dpop: { replayStore: createDpopReplayStore(authContext) },
+      },
+      async (request, accessTokenClaims) => {
+        const identity = mapVerifiedMcpClaimsToIdentity(accessTokenClaims)
+        const payload = await readMcpPayload(request)
+        const isGlobalAdmin = hasAdminToolRequest(payload)
+          ? await isCurrentGlobalAdmin(identity.userId)
+          : false
+        await assertMcpToolAuthorization(payload, identity, isGlobalAdmin)
+        return createHandler(core, identity, isGlobalAdmin).fetch(request)
+      }
+    )
+  )
 
   api.get(`${metadataPrefix}/*`, (c) => {
     if (
@@ -237,7 +234,7 @@ export const mountMcpRoutes = (api: Hono<ApiEnv>): void => {
 
     return c.json({
       resource,
-      authorization_servers: [authIssuer],
+      authorization_servers: [issuer],
       bearer_methods_supported: ["header"],
       scopes_supported: ["templates:read", "organizations:read"],
     })

@@ -1,34 +1,15 @@
 "use client"
 
-import { client } from "@/lib/client"
-import { useRef, useState } from "react"
-import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useState } from "react"
 import { toast } from "sonner"
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from "@workspace/ui/components/avatar"
 import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
 
 import { getInitials } from "@/lib/initials"
 import { useForm } from "@tanstack/react-form"
+import { ProfileAvatarControls } from "@/components/settings/profile-avatar-controls"
 
-const profileAvatarQueryOptions = () =>
-  queryOptions({
-    queryKey: ["profile", "avatar"],
-    queryFn: () => client.rpc.profile.avatar.get(),
-    retry: false,
-  })
 const avatarContentTypes = ["image/jpeg", "image/png", "image/webp"] as const
-
-const VERCEL_AVATAR_BASE = "https://vercel.com/api/www/avatar"
-
-function getAvatarUrl(email: string, image?: string | null): string {
-  if (image) return image
-  return `${VERCEL_AVATAR_BASE}?s=160&u=${encodeURIComponent(email)}&dpl=dpl_AS99V7XmtTzE4xdb72tYFtNTVV48`
-}
 
 /**
  * Combined "Public profile" card on /account/settings/profile: avatar
@@ -36,15 +17,25 @@ function getAvatarUrl(email: string, image?: string | null): string {
  * form. The email is read-only here; the Email card below handles
  * changes.
  */
-export function ProfileHeaderCard() {
-  const queryClient = useQueryClient()
-  const avatarInputRef = useRef<HTMLInputElement>(null)
-  const { data: session } = client.auth.useSession()
-  const avatar = useQuery({
-    ...profileAvatarQueryOptions(),
-    enabled: Boolean(session?.user),
-  })
-  const user = session?.user
+export function ProfileHeaderCard({
+  user,
+  avatarUrl,
+  uploadedAvatar,
+  onUpdateName,
+  onChangeAvatar,
+  onRemoveAvatar,
+}: {
+  user: {
+    name?: string | null | undefined
+    email: string
+    image?: string | null | undefined
+  } | null
+  avatarUrl: string
+  uploadedAvatar: boolean
+  onUpdateName: (name: string) => Promise<string | null>
+  onChangeAvatar: (file: File) => Promise<void>
+  onRemoveAvatar: () => Promise<void>
+}) {
   const [displayName, setDisplayName] = useState(user?.name ?? "")
   const [submitting, setSubmitting] = useState(false)
   const [saved, setSaved] = useState(false)
@@ -55,10 +46,10 @@ export function ProfileHeaderCard() {
       const nextName = value.name
       if (!nextName.trim()) return
       setSubmitting(true)
-      const { error } = await client.auth.updateUser({ name: nextName.trim() })
+      const error = await onUpdateName(nextName.trim())
       setSubmitting(false)
       if (error) {
-        toast.error(error.message ?? "Failed to update profile")
+        toast.error(error)
         return
       }
       setSaved(true)
@@ -76,20 +67,7 @@ export function ProfileHeaderCard() {
     }
     setAvatarBusy(true)
     try {
-      const upload = await client.rpc.profile.avatar.createUpload({
-        contentType,
-        byteSize: file.size,
-      })
-      const response = await fetch(upload.uploadUrl, {
-        method: "PUT",
-        headers: upload.requiredHeaders,
-        body: file,
-      })
-      if (!response.ok) throw new Error("Could not upload this image.")
-      await client.rpc.profile.avatar.complete({ uploadId: upload.uploadId })
-      await queryClient.invalidateQueries({
-        queryKey: profileAvatarQueryOptions().queryKey,
-      })
+      await onChangeAvatar(file)
       toast.success("Avatar updated")
     } catch (error) {
       toast.error(
@@ -103,10 +81,7 @@ export function ProfileHeaderCard() {
   async function handleAvatarRemove() {
     setAvatarBusy(true)
     try {
-      await client.rpc.profile.avatar.remove()
-      await queryClient.invalidateQueries({
-        queryKey: profileAvatarQueryOptions().queryKey,
-      })
+      await onRemoveAvatar()
       toast.success("Uploaded avatar removed")
     } catch (error) {
       toast.error(
@@ -120,56 +95,20 @@ export function ProfileHeaderCard() {
   const name = user?.name ?? ""
   const email = user?.email ?? ""
   const initials = getInitials(name, email)
-  const avatarUrl = avatar.data?.imageUrl ?? getAvatarUrl(email, user?.image)
 
   return (
     <div className="flex flex-col gap-6 sm:flex-row sm:items-start">
-      <div className="flex flex-col items-center gap-3 sm:w-48">
-        <Avatar className="size-24 rounded-lg">
-          {(avatar.data?.imageUrl || user?.image) && (
-            <AvatarImage src={avatarUrl} alt={name || email} />
-          )}
-          <AvatarFallback className="rounded-lg text-2xl">
-            {initials}
-          </AvatarFallback>
-        </Avatar>
-        <Input
-          ref={avatarInputRef}
-          className="sr-only"
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          disabled={avatarBusy}
-          aria-label="Choose an avatar image"
-          onChange={(event) => {
-            void handleAvatarChange(event.currentTarget.files?.[0]).then(
-              () => undefined
-            )
-            event.currentTarget.value = ""
-          }}
-        />
-        <div className="flex flex-wrap justify-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            type="button"
-            disabled={avatarBusy}
-            onClick={() => avatarInputRef.current?.click()}
-          >
-            {avatarBusy ? "Saving..." : "Change avatar"}
-          </Button>
-          {avatar.data?.imageUrl && (
-            <Button
-              variant="ghost"
-              size="sm"
-              type="button"
-              disabled={avatarBusy}
-              onClick={() => void handleAvatarRemove().then(() => undefined)}
-            >
-              Remove upload
-            </Button>
-          )}
-        </div>
-      </div>
+      <ProfileAvatarControls
+        avatarUrl={avatarUrl || user?.image || ""}
+        showAvatarImage={Boolean(avatarUrl || user?.image)}
+        uploadedAvatar={uploadedAvatar}
+        name={name}
+        email={email}
+        initials={initials}
+        busy={avatarBusy}
+        onChange={(file) => void handleAvatarChange(file)}
+        onRemove={() => void handleAvatarRemove()}
+      />
       <form
         onSubmit={(e) => {
           e.preventDefault()

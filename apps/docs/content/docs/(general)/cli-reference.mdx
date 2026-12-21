@@ -1,0 +1,10 @@
+---
+title: CLI reference
+description: Global help, version, output, and error behavior for the DeesseJS CLI.
+---
+
+Run `deessejs --help` to list root commands. Run `deessejs <command> --help` to see the subcommands and options supported by your installed version. `deessejs --version` prints the installed version.
+
+Commands that support both `--json` and `--verbose` return JSON when you pass both flags. JSON results go to standard output. Interactive prompts and progress details go to standard error where applicable. Check each command guide for its result shape and errors.
+
+The CLI uses `https://app.deessejs.com` by default. Set `DEESSEJS_API_URL` to select another API host for local development or integration work.

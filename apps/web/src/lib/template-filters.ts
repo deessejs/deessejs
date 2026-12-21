@@ -10,13 +10,13 @@
  * The known slugs come from the canonical label maps, so the two axes
  * cannot drift apart from what the sidebar renders.
  */
-import type { CatalogTemplate } from "./templates/catalog"
+import type { CatalogTemplate } from "@/lib/templates/catalog"
 import {
   CATEGORY_SLUGS,
   FRAMEWORK_SLUGS,
   type CategorySlug,
   type FrameworkSlug,
-} from "@workspace/api/templates-labels"
+} from "@workspace/core/templates/labels"
 
 const KNOWN_TYPES = CATEGORY_SLUGS
 const KNOWN_FRAMEWORKS = FRAMEWORK_SLUGS

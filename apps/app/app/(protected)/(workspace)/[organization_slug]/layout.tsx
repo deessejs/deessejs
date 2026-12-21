@@ -3,15 +3,20 @@ import { notFound } from "next/navigation"
 import { ORPCError } from "@orpc/client"
 
 import { readWorkspaceOrganization } from "@/lib/workspace-organization"
-import { hasManagingRole } from "@workspace/auth/organization/roles"
-import { Suspense } from "react"
+import { hasManagingRole } from "@workspace/core/auth/organization/roles"
 import { cookies } from "next/headers"
-import { SidebarInset, SidebarProvider, SidebarTrigger } from "@workspace/ui/components/sidebar"
+import {
+  SidebarInset,
+  SidebarProvider,
+  SidebarTrigger,
+} from "@workspace/ui/components/sidebar"
 import { SIDEBAR_COOKIE_NAME } from "@workspace/ui/lib/sidebar"
 import { AppHeader } from "@/components/headers/app-header"
 import { WorkspaceCreateMenu } from "@/components/headers/workspace-create-menu"
-import { WorkspaceSidebar } from "@/components/sidebars/workspace-sidebar"
-import { PageSkeleton } from "@/components/loading/page-skeleton"
+import { WorkspaceSidebarClient } from "@/app/(protected)/(workspace)/[organization_slug]/client"
+import { AccountNavUserClient } from "@/app/(protected)/client"
+import { OrganizationProvider } from "@/components/providers/organization-provider"
+import { organizationContextKey } from "@/lib/dashboard-context-keys"
 
 /**
  * Resolves the organization the page belongs to.
@@ -53,11 +58,10 @@ export default async function OrganizationLayout({
 
   return (
     <SidebarProvider defaultOpen={defaultOpen}>
-      <WorkspaceSidebar />
+      <WorkspaceSidebarClient account={<AccountNavUserClient />} />
       <SidebarInset>
         <AppHeader
           leading={<SidebarTrigger />}
-          user={false}
           trailing={
             <WorkspaceCreateMenu
               organizationSlug={organization_slug}
@@ -66,11 +70,17 @@ export default async function OrganizationLayout({
           }
         />
         <div className="flex-1 px-4 py-6 sm:px-6 lg:px-8">
-          <Suspense
-            fallback={<PageSkeleton label="Loading workspace page" variant="cards" />}
+          <OrganizationProvider
+            key={organizationContextKey(organization)}
+            organization={{
+              id: organization.id,
+              slug: organization.slug,
+              name: organization.name,
+              role: organization.role,
+            }}
           >
             {children}
-          </Suspense>
+          </OrganizationProvider>
         </div>
       </SidebarInset>
     </SidebarProvider>

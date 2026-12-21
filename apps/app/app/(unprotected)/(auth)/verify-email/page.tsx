@@ -1,11 +1,12 @@
-import { AuthContainer, VerifyEmailPage as VerifyEmailPageComponent } from "@/components/auth"
+import { AuthContainer } from "@/components/auth"
+import { VerifyEmailViewContainer } from "@/app/(unprotected)/(auth)/client"
 
-export default function VerifyEmailPage() {
-	return (
-		<AuthContainer.Root>
-			<AuthContainer.Content>
-				<VerifyEmailPageComponent />
-			</AuthContainer.Content>
-		</AuthContainer.Root>
-	)
+export default function Page() {
+  return (
+    <AuthContainer.Root>
+      <AuthContainer.Content>
+        <VerifyEmailViewContainer />
+      </AuthContainer.Content>
+    </AuthContainer.Root>
+  )
 }

@@ -2,10 +2,7 @@
 
 import Link from "next/link"
 import { Button } from "@workspace/ui/components/button"
-import {
-  useAuthorizedOAuthClients,
-  useRevokeOAuthConsent,
-} from "@/hooks/use-authorized-oauth-clients"
+import type { useAuthorizedOAuthClients } from "@/hooks/use-authorized-oauth-clients"
 
 const SCOPE_DESCRIPTIONS: Record<string, string> = {
   "templates:read": "Read the public template catalog",
@@ -32,9 +29,19 @@ function formatDate(value: Date | string): string {
   return Number.isNaN(date.getTime()) ? "" : date.toISOString().slice(0, 10)
 }
 
-export function AuthorizedOAuthClients() {
-  const { query, isSessionPending } = useAuthorizedOAuthClients()
-  const revoke = useRevokeOAuthConsent()
+export function AuthorizedOAuthClients({
+  query,
+  isSessionPending,
+  removePending,
+  removingId,
+  onRemove,
+}: {
+  query: ReturnType<typeof useAuthorizedOAuthClients>["query"]
+  isSessionPending: boolean
+  removePending: boolean
+  removingId: string | undefined
+  onRemove: (id: string) => void
+}) {
   const items = query.data ?? []
 
   if (isSessionPending || query.isLoading)
@@ -99,12 +106,12 @@ export function AuthorizedOAuthClients() {
               <Button
                 variant="outline"
                 size="sm"
-                disabled={revoke.isPending}
-                onClick={() => revoke.mutate(consent.id)}
+                disabled={removePending}
+                onClick={() => onRemove(consent.id)}
               >
-                {revoke.isPending && revoke.variables === consent.id
-                  ? "Revoking…"
-                  : "Revoke access"}
+                {removePending && removingId === consent.id
+                  ? "Removing…"
+                  : "Remove consent"}
               </Button>
             </div>
             <div className="mt-3 flex flex-col gap-2 text-sm">

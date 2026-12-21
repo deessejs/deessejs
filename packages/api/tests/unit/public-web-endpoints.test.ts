@@ -1,30 +1,67 @@
 import { describe, expect, it } from "vitest"
-import { api } from "../../src/index.js"
+
 import { API_BASE_PATH } from "../../src/constants/base-path.js"
+import { Hono } from "hono"
+import type { ApiEnv } from "../../src/http/env.js"
+import { mountRegistryRoutes } from "../../src/http/routes/registry.js"
+import { apiHost as api } from "../../src/host.js"
 import { serverEnv } from "@workspace/env/server"
+
+const registryApi = new Hono<ApiEnv>().basePath(API_BASE_PATH)
+mountRegistryRoutes(registryApi)
 
 describe("public web HTTP endpoints", () => {
   it("serves the shadcn registry index as JSON", async () => {
-    const response = await api.request(`${API_BASE_PATH}/r/registry.json`)
+    const response = await registryApi.request(`${API_BASE_PATH}/r/registry.json`)
     expect(response.status).toBe(200)
     expect(response.headers.get("content-type")).toContain("application/json")
     const body = await response.json()
     expect(body.name).toBe("deessejs")
-    expect(body.items.map((item: { name: string }) => item.name)).toEqual(["button", "input", "badge"])
+    expect(body.items.map((item: { name: string }) => item.name)).toEqual(["button", "input", "badge", "gtgg"])
   })
 
   it("serves registry items and returns 404 for unknown items", async () => {
-    const response = await api.request(`${API_BASE_PATH}/r/button.json`)
+    const response = await registryApi.request(`${API_BASE_PATH}/r/button.json`)
     expect(response.status).toBe(200)
     expect((await response.json()).name).toBe("button")
-    const namespaced = await api.request(`${API_BASE_PATH}/r/components/button.json`)
+    const namespaced = await registryApi.request(`${API_BASE_PATH}/r/components/button.json`)
     expect(namespaced.status).toBe(200)
     expect((await namespaced.json()).name).toBe("button")
-    const missing = await api.request(`${API_BASE_PATH}/r/does-not-exist.json`)
+    const missing = await registryApi.request(`${API_BASE_PATH}/r/does-not-exist.json`)
     expect(missing.status).toBe(404)
     expect(await missing.text()).toBe("Not found")
-    expect((await api.request(`${API_BASE_PATH}/r/button/extra.json`)).status).toBe(404)
-    expect((await api.request(`${API_BASE_PATH}/r/button`)).status).toBe(404)
+    expect((await registryApi.request(`${API_BASE_PATH}/r/button/extra.json`)).status).toBe(404)
+    expect((await registryApi.request(`${API_BASE_PATH}/r/button`)).status).toBe(404)
+    expect((await registryApi.request(`${API_BASE_PATH}/r/sections/button.json`)).status).toBe(404)
+    const published = await registryApi.request(`${API_BASE_PATH}/r/components/gtgg.json`)
+    expect(published.status).toBe(200)
+    expect((await published.json()).files[0].path).toBe("components/ui/gtgg.tsx")
+    const versioned = await registryApi.request(`${API_BASE_PATH}/r/versions/components/gtgg/1.json`)
+    expect(versioned.status).toBe(200)
+    expect(versioned.headers.get("cache-control")).toContain("immutable")
+  })
+
+  it("serves the Git-published registry entry through stable discovery and version URLs", async () => {
+    const catalogue = await registryApi.request(`${API_BASE_PATH}/r/design-system.json`)
+    expect(await catalogue.json()).toMatchObject({
+      items: [{ kind: "component", slug: "gtgg", version: 1 }],
+    })
+
+    const current = await registryApi.request(`${API_BASE_PATH}/r/components/gtgg.json`)
+    expect(current.status).toBe(200)
+    expect((await current.json()).name).toBe("gtgg")
+
+    const immutable = await registryApi.request(
+      `${API_BASE_PATH}/r/versions/components/gtgg/1.json`
+    )
+    expect(immutable.status).toBe(200)
+    expect(immutable.headers.get("cache-control")).toContain("immutable")
+    expect((await immutable.json()).name).toBe("gtgg")
+
+    const unpublished = await registryApi.request(
+      `${API_BASE_PATH}/r/versions/components/gtgg/2.json`
+    )
+    expect(unpublished.status).toBe(404)
   })
 
   it("serves the blog RSS with canonical links and cache headers", async () => {

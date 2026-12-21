@@ -1,0 +1,127 @@
+---
+title: Create and register a plugin
+description: Add a typed API plugin and connect it to Next.js and the React client.
+---
+
+This guide adds a small `reports.summary` procedure, registers it with the framework runtime, exposes the runtime through a Next.js App Router handler, and calls the procedure from a typed client.
+
+The examples follow the repository's `staging` source. Check the installed `deesse` package exports before copying staging-only features into an application using the stable npm release. You need a configured `DatabaseAdapter`, a Better Auth secret, and an application with the optional React and Next.js peer dependencies installed.
+
+## Define a plugin
+
+Create `apps/web/plugins/reports.ts`:
+
+```ts
+import { os } from "@orpc/server"
+import { plugin } from "deesse"
+
+const reportsRouter = os.router({
+  summary: os.handler(() => ({ month: "2026-12", publishedPosts: 8 })),
+})
+
+export const reportsPlugin = plugin({
+  id: "reports",
+  handler: () => ({ api: { router: reportsRouter } }),
+})
+```
+
+This plugin has no arguments or database models. `plugin()` returns its registration factory, so add `reportsPlugin()` to the root runtime plugin list.
+
+## Configure the runtime
+
+Create one root list for framework server plugins. The quick start opts into Organization support. Add the separate Admin plugin only when the application needs Admin roles and behavior. `createDeesse()` builds Better Auth from `auth` plus the server plugins contributed by this list:
+
+```ts
+// apps/web/plugins.ts
+import { organization } from "deesse/plugins/organization"
+import { reportsPlugin } from "./plugins/reports.js"
+
+export const plugins = [
+  reportsPlugin(),
+  organization(),
+] as const
+```
+
+Use the configured database adapter from your application's database module. For an example that creates a PostgreSQL connection and drizzle adapter, see the [Next.js example configuration](https://github.com/deessejs/deessejs/blob/staging/examples/next-shadcn-admin/apps/web/deesse.config.ts).
+
+```ts
+// apps/web/deesse.config.ts
+import { createDeesse } from "deesse"
+import { database } from "./database.js"
+import { plugins } from "./plugins.js"
+
+export const deesse = createDeesse({
+  database,
+  auth: {
+    baseURL: process.env.BETTER_AUTH_URL ?? "http://localhost:3000",
+    secret: process.env.BETTER_AUTH_SECRET!,
+    emailAndPassword: { enabled: true },
+  },
+  paths: { apiPrefix: "/api/v1" },
+  plugins,
+})
+```
+
+Set `DEESSE_PUBLIC_ORIGIN=https://api.example.com` in the server environment when enabling the JSON Web Token or Model Context Protocol plugins. Use an HTTP or HTTPS origin with no credentials, path, query, or fragment. When this variable is set, omit `publicOrigin` and the runtime reads it during construction. To override the environment value in code, add `publicOrigin: "https://api.example.com"` to `createDeesse()`. This explicit option takes precedence. Supply the origin as trusted construction-time configuration. The runtime never infers it from request headers. Without an origin, the JSON Web Token plugin requires an explicit `auth.jwt.issuer`. The Model Context Protocol plugin requires both `auth.jwt` and a canonical issuer. This generic quick start enables neither plugin.
+
+`paths.apiPrefix` defaults to `/api`. This example changes it to `/api/v1`, which resolves the auth endpoint to `/api/v1/auth` and the procedure endpoint to `/api/v1/rpc`. The client must use the same path configuration.
+
+The framework adds no native Better Auth plugins by default. Set auth options to enable the JSON Web Token plugin, device authorization, bearer, API key, or Next.js cookies. To enable the Model Context Protocol plugin, set `auth.mcp` and `auth.jwt`. The runtime also enables its paired Client ID Metadata Documents plugin. The Model Context Protocol plugin requires a canonical issuer. This example opts into `organization()`, which contributes the Organization plugin from Better Auth. To enable Admin, import `admin` from `deesse/plugins/admin` and add `admin()` to this same root `plugins` list. Organization and Admin use framework registrations, not native auth defaults.
+
+## Expose the runtime in Next.js
+
+Create `apps/web/app/api/[[...route]]/route.ts`:
+
+```ts
+import { toNextJsHandler } from "deesse/next"
+import { deesse } from "@/deesse.config"
+
+const handler = toNextJsHandler(deesse)
+
+export const GET = handler
+export const POST = handler
+export const PUT = handler
+export const PATCH = handler
+export const DELETE = handler
+export const HEAD = handler
+export const OPTIONS = handler
+```
+
+The same handler serves Better Auth at the resolved auth path and oRPC at the resolved procedure path. Export `OPTIONS` to send preflight requests through middleware that handles cross-origin requests. Without it, Next.js returns an empty response.
+
+## Create and use a typed client
+
+Create the client in an application-owned module:
+
+```ts
+// apps/web/lib/deesse-client.ts
+import { createClient, deesseServer } from "deesse/react"
+import type { deesse } from "@/deesse.config"
+
+export const client = createClient({
+  server: deesseServer<typeof deesse>(),
+  paths: { apiPrefix: "/api/v1" },
+})
+```
+
+The same `paths.apiPrefix` keeps both client endpoints aligned with the runtime. The client can call the inferred procedure:
+
+```ts
+const summary = await client.api.reports.summary()
+```
+
+Configure Better Auth client plugins in browser-side `createClient()` options. Add `auth.plugins` only when browser code needs methods or inferred session fields from a corresponding client plugin. For example, to type organization client methods, configure the matching Organization client plugin:
+
+```ts
+import { organizationClient } from "better-auth/client/plugins"
+
+export const client = createClient({
+  server: deesseServer<typeof deesse>(),
+  paths: { apiPrefix: "/api/v1" },
+  auth: { plugins: [organizationClient()] },
+})
+```
+
+This client-only `auth.plugins` option doesn't configure server auth. Server plugins such as `organization()` and `admin()` belong in the root framework `plugins` list.
+
+For a protected procedure, make the authorization decision inside its server handler and pass request headers for direct server calls. See [Routes, contracts, and clients](./routes-and-clients). For database models and migrations, see [Database additions and migrations](./database).

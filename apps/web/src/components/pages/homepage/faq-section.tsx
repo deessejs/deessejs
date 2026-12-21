@@ -1,5 +1,5 @@
 import { Section } from "@/components/marketing/section"
-import { FAQ } from "./faq"
+import { FAQ } from "@/components/pages/homepage/faq"
 
 /**
  * FAQ section — 2/4 split with the title on the left and the

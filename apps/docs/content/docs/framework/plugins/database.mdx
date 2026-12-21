@@ -1,0 +1,45 @@
+---
+title: Database additions and migrations
+description: Add a plugin-owned model and deliver its schema through the application migration workflow.
+---
+
+Plugins can contribute declarative models to the application's database adapter. A plugin describes model fields and indexes. The application generates its drizzle schema, reviews the SQL migration, and applies it through its own database workflow. Runtime startup doesn't create tables or run migrations.
+
+## Example: The Blog posts model
+
+The shipped `blogPlugin()` contributes one model named `posts`. Its schema in `apps/deesse/src/plugins/blog/schema.ts` declares:
+
+| Name | Type and constraints |
+| --- | --- |
+| `id` | Generated string identifier supplied by the adapter schema generator. |
+| `title` | Required string. |
+| `slug` | Required string, unique. |
+| `excerpt` | Text, with null allowed. |
+| `content` | Required text. |
+| `status` | Required string, default `draft`. |
+| `publishedAt` | Timestamp, with null allowed. |
+| `createdAt`, `updatedAt` | Required timestamps. |
+
+It also declares `posts_status_published_at_idx` over `status` and `publishedAt`. The first-party Next.js Admin example generates a drizzle `posts` table with a generated 128-bit identifier as its primary key. The table has text and timestamp columns, a unique slug constraint, and the declared index. The generated source shows the adapter mapping. It doesn't serve as a migration.
+
+The Blog plugin defines the meaning and operations of `posts`. The consuming application owns the generated drizzle schema files and migrations. It also controls migration execution, the database connection, and pool lifecycle. The adapter package's integration-test fixtures run in isolation. They don't affect the product database.
+
+When you enable the built-in Admin plugin, it adds the Better Auth Admin plugin to the auth configuration. The Better Auth CLI generates the auth schema. In the first-party example, it adds `user.role`, `user.banned`, `user.banReason`, `user.banExpires`, and `session.impersonatedBy`. The example's drizzle migrations add columns named `role`, `banned`, `ban_reason`, `ban_expires`, and `impersonated_by`. Better Auth owns these fields. They don't belong to the Blog model or framework database service. Keep `auth.ts` generated from the auth configuration. Deliver its schema through the host application's migrations.
+
+## Generate and review schema
+
+The first-party `examples/next-shadcn-admin/apps/web` example defines these scripts in its package manifest:
+
+```sh
+pnpm run schema:generate
+pnpm run db:generate
+pnpm run db:migrate
+```
+
+`schema:generate` runs the framework schema generator for the configured plugins. It also runs the Better Auth CLI to generate the auth schema. `db:generate` runs drizzle Kit with the example's `drizzle.config.ts`. `db:migrate` applies reviewed migrations. Adapt paths and scripts to the consuming application's setup. The generators emit source files. They don't apply database changes.
+
+For plugin schema generation, use the `deesse-drizzle-schema` command from `@deessejs/drizzle-adapter`. It accepts `--plugins` and required `--output` options, plus optional auth-config generation flags. When runtime config or page modules use `.tsx` files, the example runs the command with `tsx`.
+
+## Limits
+
+The current schema contract supports named models, typed fields, static defaults, fields that accept null, uniqueness, and indexes. It doesn't support general relationships or automatic runtime SQL generation. Keep schema generation, migration review, and migration execution in the host application's database workflow.

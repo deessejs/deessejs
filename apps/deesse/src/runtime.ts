@@ -1,10 +1,16 @@
-import { betterAuth } from "better-auth"
+import { betterAuth, type BetterAuthPlugin } from "better-auth"
+import { cimd } from "@better-auth/cimd"
+import { mcp } from "@better-auth/mcp"
 import { createRouterClient } from "@orpc/server"
 import { RPCHandler } from "@orpc/server/fetch"
-import { Hono } from "hono"
-import { DEESSE_AUTH_PATH, DEESSE_RPC_PATH } from "./paths.js"
-import type { AnyRouter, DeesseDatabaseSchema, DeesseFetchHandler, DeesseFieldDefinition, DeesseModelDefinition, DeesseServerApi, PluginContribution } from "./types.js"
-import type { RuntimeOptions, RuntimePlugin } from "./runtime-types.js"
+import { bearer, deviceAuthorization, jwt, type JwtOptions } from "better-auth/plugins"
+import { nextCookies } from "better-auth/next-js"
+import { Hono, type Context, type Env, type Handler } from "hono"
+import { z } from "zod"
+import { DEESSE_AUTH_PATH, pathFromBaseURL as baseURLPathname, resolveDeesseIssuer, resolveDeessePaths } from "@/paths.js"
+import type { AnyPlugin, AnyRouter, ApiRouter, BetterAuthInstance, BetterAuthOptions, ComposedBetterAuthOptions, DeesseApiOptions, DeesseAuthPluginOptions, DeesseBetterAuthOptions, DeesseDatabaseAdapterContract, DeesseDatabaseSchema, DeesseFieldDefinition, DeesseInstance, DeesseModelDefinition, DeesseServerApi, PluginContribution, PluginOutputRegistry } from "@/types.js"
+import type { DeesseMountOptions, RuntimeOptions, RuntimePlugin } from "@/runtime-types.js"
+import type { DeesseJwtOptions } from "@/types.js"
 
 function orderedPlugins(plugins: readonly RuntimePlugin[]): readonly RuntimePlugin[] {
   const byId = new Map<string, RuntimePlugin>()
@@ -132,17 +138,187 @@ function directApiClient(client: object): object {
   })
 }
 
-export function createRuntime(options: RuntimeOptions): {
-  database: RuntimeOptions["database"]["database"]
-  auth: unknown
-  api: DeesseServerApi<AnyRouter>
-  plugins: {
-    get(id: string): unknown
-    entries(): readonly (readonly [string, unknown])[]
+function pathFromBaseURL(baseURL: BetterAuthOptions["baseURL"]): string | undefined {
+  const configuredURL = typeof baseURL === "string"
+    ? baseURL
+    : baseURL && "fallback" in baseURL ? baseURL.fallback : undefined
+  if (!configuredURL) return undefined
+  return baseURLPathname(configuredURL)
+}
+
+const PUBLIC_ORIGIN_ENVIRONMENT_VARIABLE = "DEESSE_PUBLIC_ORIGIN"
+
+/** Reads the server-side public origin. Explicit options win, followed by the product API origin and the framework environment value. */
+function publicOriginFromEnvironment(): string | undefined {
+  return process.env.API_BASE_URL || process.env[PUBLIC_ORIGIN_ENVIRONMENT_VARIABLE] || undefined
+}
+
+/**
+ * A configuration failure that depends on the environment is raised by Better
+ * Auth's async context initialization, as Better Auth reports its own secret
+ * and base URL failures, instead of while the runtime is composed.
+ */
+function initializationFailure(id: string, message: string): BetterAuthPlugin {
+  return {
+    id,
+    init() {
+      throw new Error(message)
+    },
   }
-  handler: DeesseFetchHandler
+}
+
+function mcpAuthPlugins(
+  configuration: RuntimeOptions["auth"]["mcp"],
+  hasJwtIssuer: boolean,
+): BetterAuthPlugin[] {
+  if (!configuration) return []
+
+  const { options, cimd: cimdOptions } = configuration
+  if (!options.loginPage || !options.consentPage) {
+    throw new Error("MCP auth requires a resource, loginPage, and consentPage")
+  }
+  if (!options.resource) {
+    // The resource is commonly read from the environment, so its absence is
+    // reported by Better Auth initialization like the other environment checks.
+    return [initializationFailure("deesse-mcp-resource", "MCP auth requires a resource, loginPage, and consentPage")]
+  }
+  if (typeof cimdOptions.fetchClientMetadataResource !== "function") {
+    throw new Error("MCP auth requires a CIMD metadata resource fetcher")
+  }
+  if (!hasJwtIssuer) {
+    return [initializationFailure(
+      "deesse-mcp-issuer",
+      `MCP auth requires auth.jwt and either publicOrigin, API_BASE_URL, ${PUBLIC_ORIGIN_ENVIRONMENT_VARIABLE}, or an explicit jwt.issuer`,
+    )]
+  }
+
+  return [mcp(options), cimd(cimdOptions)]
+}
+
+const sessionResult = z.object({ session: z.object({}).loose(), user: z.object({}).loose() }).nullable()
+type SessionResult = z.infer<typeof sessionResult>
+type GetSession = (input: { headers: Headers }) => Promise<SessionResult>
+const getSessionFunction = z.function({
+  input: [z.object({ headers: z.instanceof(Headers) })],
+  output: sessionResult,
+})
+
+function nativeJwtOptions(
+  { sessionCookieCache, jwks, disableSettingJwtHeader, schema, adapter, ...claims }: DeesseJwtOptions,
+  issuer: string | undefined,
+): JwtOptions {
+  return {
+    sessionCookieCache,
+    ...(jwks === undefined ? {} : { jwks }),
+    disableSettingJwtHeader,
+    schema,
+    ...(adapter === undefined ? {} : { adapter }),
+    jwt: { ...claims, issuer: issuer ?? claims.issuer },
+  }
+}
+
+function authOptionPlugins<TAuth extends DeesseBetterAuthOptions>(auth: TAuth, issuer: string | undefined): {
+  plugins: BetterAuthPlugin[]
+  options: Omit<TAuth, keyof DeesseAuthPluginOptions>
 } {
-  const plugins = orderedPlugins(options.plugins ?? [])
+  const {
+    jwt: jwtOptions,
+    mcp: mcpConfiguration,
+    deviceAuthorization: deviceAuthorizationOptions,
+    bearer: bearerOptions,
+    apiKey: apiKeyPlugin,
+    nextCookies: nextCookiesEnabled,
+    ...options
+  } = auth
+
+  if (jwtOptions?.issuer !== undefined && issuer !== undefined && jwtOptions.issuer !== issuer) {
+    throw new Error(`Better Auth JWT issuer must match the configured Deesse issuer ${issuer}`)
+  }
+  const resolvedJwtOptions = jwtOptions && nativeJwtOptions(jwtOptions, issuer)
+
+  const plugins: BetterAuthPlugin[] = [
+    ...(resolvedJwtOptions ? [jwt(resolvedJwtOptions)] : []),
+    ...mcpAuthPlugins(mcpConfiguration, Boolean(resolvedJwtOptions && issuer)),
+    ...(deviceAuthorizationOptions ? [deviceAuthorization(deviceAuthorizationOptions)] : []),
+    ...(bearerOptions ? [bearer(bearerOptions)] : []),
+  ]
+  if (apiKeyPlugin) {
+    if (apiKeyPlugin.id !== "api-key") throw new Error("auth.apiKey must be a native Better Auth api-key plugin")
+    plugins.push(apiKeyPlugin)
+  }
+
+  if (nextCookiesEnabled) plugins.push(nextCookies())
+  return { plugins, options }
+}
+
+function issuerProtocol(issuer: string): "http" | "https" {
+  const protocol = new URL(issuer).protocol
+  if (protocol === "http:") return "http"
+  if (protocol === "https:") return "https"
+  throw new Error(`Unsupported Deesse issuer protocol: ${protocol}`)
+}
+
+function validateExplicitIssuer(issuer: string): string {
+  const url = new URL(issuer)
+  const isHttpIssuer = url.protocol === "http:" || url.protocol === "https:"
+  if (!isHttpIssuer) {
+    throw new Error("Better Auth JWT issuer must be an HTTP or HTTPS URL without credentials, query, or fragment")
+  }
+  if (url.username || url.password) {
+    throw new Error("Better Auth JWT issuer must be an HTTP or HTTPS URL without credentials, query, or fragment")
+  }
+  if (url.search || url.hash) {
+    throw new Error("Better Auth JWT issuer must be an HTTP or HTTPS URL without credentials, query, or fragment")
+  }
+  return issuer
+}
+
+function withIssuerProtocol<TOptions extends BetterAuthOptions>(options: TOptions, issuer: string | undefined): TOptions {
+  const baseURL = options.baseURL
+  if (!issuer || !baseURL || typeof baseURL !== "object") return options
+  return { ...options, baseURL: { ...baseURL, protocol: issuerProtocol(issuer) } } as TOptions
+}
+
+function assertUniqueAuthPluginIds(plugins: readonly BetterAuthPlugin[]): void {
+  const pluginIds = new Set<string>()
+  for (const authPlugin of plugins) {
+    if (pluginIds.has(authPlugin.id)) throw new Error(`Duplicate Better Auth plugin id: ${authPlugin.id}`)
+    pluginIds.add(authPlugin.id)
+  }
+}
+
+function assertAuthPath(options: BetterAuthOptions, authPath: string): void {
+  const baseURLPath = pathFromBaseURL(options.baseURL)
+  if (options.basePath !== undefined && options.basePath !== authPath) {
+    throw new Error(`Better Auth basePath must match Deesse auth path ${authPath}`)
+  }
+  if (baseURLPath !== undefined && baseURLPath !== authPath) {
+    throw new Error(`Better Auth baseURL path must match Deesse auth path ${authPath}`)
+  }
+  if (authPath !== DEESSE_AUTH_PATH && options.baseURL === undefined) {
+    throw new Error(`Custom Deesse auth path ${authPath} needs an explicit Better Auth baseURL`)
+  }
+}
+
+export function createRuntime<
+  TDatabase extends DeesseDatabaseAdapterContract,
+  TAuth extends DeesseBetterAuthOptions,
+  TApi extends DeesseApiOptions,
+  const TPlugins extends readonly AnyPlugin[],
+>(options: RuntimeOptions<TDatabase, TAuth, TApi, TPlugins>): DeesseInstance<TDatabase, TAuth, TApi, TPlugins> {
+  const paths = resolveDeessePaths(options.paths)
+  const publicOrigin = options.publicOrigin || publicOriginFromEnvironment()
+  const configuredIssuer = publicOrigin ? resolveDeesseIssuer(publicOrigin, paths.auth) : undefined
+  const explicitIssuer = options.auth.jwt?.issuer
+  const issuer = configuredIssuer ?? (explicitIssuer === undefined ? undefined : validateExplicitIssuer(explicitIssuer))
+  const publicOriginFailures = issuer === undefined && options.auth.jwt
+    ? [initializationFailure(
+      "deesse-public-origin",
+      `Deesse JWT requires a public origin: set publicOrigin, API_BASE_URL, ${PUBLIC_ORIGIN_ENVIRONMENT_VARIABLE}, or an explicit jwt.issuer`,
+    )]
+    : []
+  assertAuthPath(options.auth, paths.auth)
+  const plugins = orderedPlugins((options.plugins ?? []) as readonly RuntimePlugin[])
   const parsedPlugins = plugins.map((item) => ({ item, args: parsePluginArgs(item) }))
   const contributions = parsedPlugins.map(({ item, args }) => ({ item, contribution: contributionOf(item, args) }))
   const outputById = new Map(contributions.map(({ item, contribution }) => [item.id, Object.freeze({ ...contribution })]))
@@ -157,15 +333,31 @@ export function createRuntime(options: RuntimeOptions): {
   const schema = composeDatabaseSchema(contributions)
   options.database.initializeSchema?.(schema)
   const serverPlugins = contributions.flatMap(({ contribution }) => contribution.auth?.serverPlugins ?? [])
+  const { plugins: optionPlugins, options: rawBetterAuthOptions } = authOptionPlugins(options.auth, issuer)
+  const betterAuthOptions = withIssuerProtocol(rawBetterAuthOptions, issuer)
   const router = { ...applicationRouter, ...pluginRouters } as AnyRouter
+  const nativeAuthPlugins = [
+    ...serverPlugins,
+    ...optionPlugins,
+    ...publicOriginFailures,
+  ]
+  assertUniqueAuthPluginIds(nativeAuthPlugins)
+  // The single assertion on the auth assembly. The native plugin list is built at runtime from descriptor
+  // contributions and the framework defaults, so TypeScript cannot know its tuple shape. Ids are checked for
+  // uniqueness above, and the order is fixed by the code that builds the list.
   const authOptions = {
-    ...options.auth,
+    ...betterAuthOptions,
+    basePath: paths.auth,
     database: options.database.authAdapter,
-    plugins: [...(options.auth.plugins ?? []), ...serverPlugins],
-  }
-  const auth = betterAuth(authOptions)
-  const getRequestContext = async (headers: Headers, request?: Request) => {
-    const getSession = auth.api.getSession as unknown as (input: { headers: Headers }) => Promise<{ session: object; user: object } | null>
+    plugins: nativeAuthPlugins,
+  } as ComposedBetterAuthOptions<TAuth, TPlugins>
+  const auth: BetterAuthInstance<ComposedBetterAuthOptions<TAuth, TPlugins>> = betterAuth<ComposedBetterAuthOptions<TAuth, TPlugins>>(authOptions)
+  // Initialization failures reach requests through auth.$context. Marking the
+  // promise handled keeps a process that never serves a request from crashing
+  // on an unhandled rejection; every awaiting caller still receives the error.
+  auth.$context.catch(() => undefined)
+  const getSession: GetSession = getSessionFunction.implementAsync(Reflect.get(auth.api, "getSession"))
+  const getRequestContext = async (headers: Headers, request?: Request, host?: Readonly<Record<string, unknown>>) => {
     const session = await getSession({ headers })
     return {
       database: options.database.database,
@@ -173,30 +365,52 @@ export function createRuntime(options: RuntimeOptions): {
       headers,
       session: session?.session ?? null,
       user: session?.user ?? null,
+      ...(host ? { host } : {}),
     }
   }
   const api = directApiClient(createRouterClient(router, {
     context: async ({ headers, request }: { headers: HeadersInit; request?: Request }) =>
       getRequestContext(new Headers(headers), request),
-  })) as DeesseServerApi<AnyRouter>
-  const app = new Hono()
-  app.on(["GET", "POST"], `${DEESSE_AUTH_PATH}/*`, (context) => auth.handler(context.req.raw))
+  })) as DeesseServerApi<ApiRouter<TApi, TPlugins>>
   const rpc = new RPCHandler(router)
-  app.all(`${DEESSE_RPC_PATH}/*`, async (context) => {
-    const result = await rpc.handle(context.req.raw, {
-      prefix: DEESSE_RPC_PATH,
-      context: await getRequestContext(context.req.raw.headers, context.req.raw),
-    })
-    return result.matched ? result.response : context.notFound()
-  })
+  const mount = <TEnv extends Env>(host: Hono<TEnv>, mountOptions: DeesseMountOptions<TEnv> = {}): void => {
+    const mountPaths = resolveDeessePaths(mountOptions.paths ?? paths)
+    if (mountPaths.auth !== paths.auth) assertAuthPath(options.auth, mountPaths.auth)
+    const authHandler = (context: Context<TEnv>) => auth.handler(context.req.raw)
+    host.on(["GET", "POST"], mountPaths.auth, authHandler)
+    host.on(["GET", "POST"], `${mountPaths.auth}/*`, authHandler)
+    if (mountOptions.rpc === false) return
+
+    if (mountOptions.rpcHandler) {
+      host.all(mountPaths.rpc, mountOptions.rpcHandler)
+      host.all(`${mountPaths.rpc}/*`, mountOptions.rpcHandler)
+      return
+    }
+
+    const rpcHandler: Handler<TEnv> = async (context, next) => {
+      const hostContext = mountOptions.context?.(context as unknown as Context<TEnv>)
+      const result = await rpc.handle(context.req.raw, {
+        prefix: mountPaths.rpc,
+        context: await getRequestContext(context.req.raw.headers, context.req.raw, hostContext),
+      })
+      return result.matched ? result.response : next()
+    }
+    host.all(mountPaths.rpc, rpcHandler)
+    host.all(`${mountPaths.rpc}/*`, rpcHandler)
+  }
+  const app = new Hono()
+  mount(app)
   return {
-    database: options.database.database,
-    auth: auth as unknown,
+    database: options.database.database as DeesseInstance<TDatabase, TAuth, TApi, TPlugins>["database"],
+    auth,
+    paths,
+    issuer,
     api,
     plugins: Object.freeze({
       get: (id: string) => outputById.get(id),
       entries: () => pluginEntries,
-    }),
+    }) as PluginOutputRegistry<TPlugins>,
     handler: async (request) => app.fetch(request),
+    mount,
   }
 }

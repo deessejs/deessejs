@@ -67,7 +67,7 @@ test.describe("P0 /templates index", () => {
       ).toBeVisible()
       await expect(emptyCatalog(page)).toBeVisible()
       await expect(
-        page.getByText("No templates available right now.")
+        page.getByText(/The registry is empty right now/)
       ).toBeVisible()
       await expect(page.getByText("deessejs list")).toBeVisible()
 

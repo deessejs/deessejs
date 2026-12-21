@@ -5,7 +5,7 @@
  * `postgres:ready` and `github:ready`, via `project.provide(...)`.
  * Tests read them via `inject('...')` and skip loudly when false.
  *
- * Per the api CI integration tests (round 4 — warm the pool):
+ * Per the api CI integration tests (round 4: warm the pool):
  *   - The Postgres check is a real `SELECT 1` against the CI
  *     Postgres service, not `pg_isready`. `pg_isready` only
  *     checks TCP reachability and skips auth, TLS, and
@@ -17,46 +17,37 @@
  *     the app uses (`prepare: false, max: 10, idle_timeout: 60`),
  *     so a successful query proves the pool can be created
  *     end-to-end. The pool itself is closed before the test
- *     workers start — the app's `db` proxy creates its own
+ *     workers start. The app's `db` proxy creates its own
  *     pool on first access; we just want to confirm the
  *     connection works.
  *
- * Per the real-network enrich contract:
+ * GitHub readiness is a diagnostic probe:
  *   - The GitHub check probes `GET https://api.github.com/rate_limit`
- *     with the `GITHUB_TOKEN` injected from the CI env (the
- *     same secret the workflow uses for release and changesets).
- *     The probe reads the `core.remaining` field and exposes
- *     `github:ready=true` when the remaining quota is at or
- *     above the threshold (20 by default). Below the threshold,
- *     or on any network/protocol failure, `github:ready=false`.
- *   - The threshold has to cover what the gated test spends. The
- *     catalog enrichment asks GitHub for every repository and its
- *     readme, fourteen requests, so a quota below that would let
- *     the test start a call it cannot finish. The gate skips
- *     instead, loudly.
- *   - The probe costs 1 GitHub request per CI run. With a
- *     `GITHUB_TOKEN`, the budget is 5000 req/h — the probe is
- *     a rounding error.
+ *     with the optional `GITHUB_TOKEN` from the test environment and
+ *     logs the remaining core quota. No current test gates on
+ *     `github:ready`; template procedures acquire GitHub data on
+ *     demand and do not use this probe as a readiness guarantee.
+ *   - The probe costs one GitHub request per API test setup.
  *
- * Skips are loud, not silent: a WARN line is emitted on stderr
- * so the absence of a test surfaces in the log aggregator. A
- * misconfigured CI that should have provided Postgres or
- * GitHub credentials is visible.
+ * Postgres-gated tests skip loudly when the database check fails.
+ * GitHub probe status is diagnostic only and does not skip tests.
  *
- * The setup is registered in `packages/api/vitest.config.ts`
- * via `vitestConfig({ globalSetup: "./tests/globalSetup.ts" })`.
+ * The setup is registered only for the integration project in
+ * `packages/api/vitest.config.ts`.
  */
 import postgres from "postgres"
+import { resolveApiTestDisposableDatabaseUrl } from "./disposable-database-url.js"
 
 const DEFAULT_TIMEOUT_MS = 5_000
 const GITHUB_PROBE_TIMEOUT_MS = 3_000
 const GITHUB_RATE_LIMIT_THRESHOLD = 20
-const BASELINE_DATABASE_URL =
-  "postgresql://test:test@localhost:5432/test"
 const GITHUB_API = "https://api.github.com"
 
-const resolveDatabaseUrl = (): string => {
-  return process.env.DATABASE_URL ?? BASELINE_DATABASE_URL
+export const resolveDisposableDatabaseUrl = (): string | undefined => {
+  return resolveApiTestDisposableDatabaseUrl(
+    process.env.API_TEST_DATABASE_URL,
+    process.env,
+  )
 }
 
 const checkPostgres = async (url: string): Promise<boolean> => {
@@ -125,10 +116,11 @@ const checkGithub = async (token: string | undefined): Promise<GithubCheck> => {
 export const setup = async (project: {
   provide: (key: string, value: unknown) => void
 }): Promise<void> => {
-  const databaseUrl = resolveDatabaseUrl()
-  const postgresReady = await checkPostgres(databaseUrl)
-  console.warn(
-    `[api-tests] postgres:ready=${postgresReady} (url=${redact(databaseUrl)})`,
+  const databaseUrl = resolveDisposableDatabaseUrl()
+  const postgresReady = databaseUrl ? await checkPostgres(databaseUrl) : false
+  console.warn(databaseUrl
+    ? `[api-tests] postgres:ready=${postgresReady} (url=${redact(databaseUrl)})`
+    : "[api-tests] postgres:ready=false (probe disabled: explicit disposable loopback URL required)",
   )
   project.provide("postgres:ready", postgresReady)
 

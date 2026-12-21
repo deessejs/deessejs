@@ -28,7 +28,7 @@ import {
   type LucideIcon,
 } from "lucide-react"
 
-import type { CatalogueComponent } from "./catalogue"
+import type { CatalogueComponent } from "@/components/catalog/components/catalogue"
 
 const COMPONENT_ICONS = {
   // button

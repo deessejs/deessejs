@@ -1,6 +1,6 @@
 import { KbCardGrid } from "@/components/knowledge-base/kb-card-grid"
 
-import { Cell } from "./_shared/cell"
+import { Cell } from "@/components/pages/pricing/_shared/cell"
 
 /**
  * The four buyers the licensing model is built around. Free-tier floor

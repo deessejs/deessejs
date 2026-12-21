@@ -2,15 +2,15 @@
 
 ## Source and drift
 
-This guidance and the local templates are synchronized agent references for construction, not replacements for Nuclino. Nuclino collections and their `_TEMPLATE` items remain the working references. The local copies are maintained manually and have no automated sync check.
+Tracked guidance and templates are the complete working references for design-document construction. Hosted knowledge systems may be destinations for documents or optional context when task-provided or accessible, but they are not required to author or review them. Assume any hosted item may disappear without notice; repository workflows must remain usable without links, access, or recovery.
 
-Use the local template without searching Nuclino just to find it. When Nuclino is accessible, read the live relevant collection guidance and inspect existing documents for the same feature or decision. If a live template materially differs, state the conflict and follow the live collection and template. If Nuclino is inaccessible, the local copy can guide a draft; say that its freshness could not be checked. Do not imply this repository copy is canonical.
+Use the tracked local template and policy. Consult task-provided or currently accessible context only when it materially informs the decision. If an external source required for a specific choice is unavailable, state that limitation and do not invent its contents. Local guidance does not claim an automated synchronization check.
 
-| Document | Local agent template | Nuclino collection | Nuclino working template |
-| --- | --- | --- | --- |
-| RFC | [RFC template](rfc-template.md) | [RFCs](https://app.nuclino.com/t/b/079dc4f3-635a-4515-b3f6-65e2a2c1821b?n) | [RFC `_TEMPLATE`](https://app.nuclino.com/t/b/36f5d6c0-a5ae-4762-849d-b7d9f1433040?n) |
-| Technical Design | [Technical Design template](technical-design-template.md) | [Technical Designs](https://app.nuclino.com/t/b/1db6c374-d48b-487c-a1ff-7aeea2853181?n) | [Technical Design `_TEMPLATE`](https://app.nuclino.com/t/b/e7355c1f-c370-48e5-a1fe-923d7a25633e?n) |
-| ADR | [ADR template](adr-template.md) | [ADRs](https://app.nuclino.com/t/b/40508bfc-7d27-4a20-845e-d132ceb77312?n) | [ADR `_TEMPLATE`](https://app.nuclino.com/t/b/02c12f33-50f4-4688-9864-bc8bc3c0cfc3?n) |
+| Document | Tracked local construction reference |
+| --- | --- |
+| RFC | [DS Mode RFC authoring guide](../../deessejs-mode/references/rfc-authoring.md) and [RFC template](../../deessejs-mode/references/rfc-template.md) |
+| Technical Design | [Technical Design template](technical-design-template.md) |
+| ADR | [ADR template](adr-template.md) |
 
 ## Select and combine documents
 
@@ -35,6 +35,6 @@ RFC acceptance establishes a design direction. It does not prove implementation,
 - Distinguish current observations, assumptions, proposed decisions, and verified outcomes. Planned tests are not executed evidence.
 - Include explicit SQL or Drizzle schema when persistence changes, and concrete examples/contracts when an interface changes.
 - Prefer one concrete decision per RFC. For a larger project, define a deliverable increment and separate future work.
-- Use native Nuclino links for related RFCs, and replace Library working references once their targets have migrated. When multiple documents are used, do not duplicate specifications. State precedence where scopes overlap.
+- Use native links for related records when the destination supports them and the links are authorized. Do not make a local workflow depend on their continued availability. When multiple documents are used, do not duplicate specifications. State precedence where scopes overlap.
 - Technical Designs can be reviewed before implementation and do not replace architectural review.
 - Discuss a proposed ADR in document comments. Once accepted, treat it as a durable record. A later decision that changes it needs a new ADR linked to the superseded one.

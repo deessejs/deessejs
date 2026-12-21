@@ -16,7 +16,7 @@
 import { describe, expect, it } from "vitest"
 
 import type { TemplateV1 } from "@workspace/contracts/v1"
-import { CATEGORY_LABELS } from "@workspace/api/templates-labels"
+import { CATEGORY_LABELS } from "@workspace/core/templates/labels"
 import {
   filterTemplates,
   resolveTemplateFilter,

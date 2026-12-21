@@ -3,7 +3,7 @@ import {
   parseTemplateDescriptor,
   type NormalizedTemplateDescriptorV1,
   type TemplateDescriptorDiagnostic,
-} from "./template-descriptor.js"
+} from "@/v1/template-descriptor.js"
 import {
   isTemplateSourceError,
   type TemplateSourceAdapter,
@@ -12,7 +12,7 @@ import {
   type TemplateDescriptorSourceSnapshot,
   type TemplateSourceRequest,
   type TemplateSourceSnapshot,
-} from "./template-source.js"
+} from "@/v1/template-source.js"
 
 const DESCRIPTOR_PATH = "deesse-template.json"
 const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024

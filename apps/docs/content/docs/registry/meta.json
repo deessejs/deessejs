@@ -1,0 +1,15 @@
+{
+  "title": "Registry",
+  "description": "Discover and manage DeesseJS templates and blocks.",
+  "icon": "Library",
+  "root": true,
+  "pagesIndex": "index",
+  "pages": [
+    "index",
+    "components",
+    "---Templates---",
+    "...templates",
+    "---Blocks---",
+    "...blocks"
+  ]
+}

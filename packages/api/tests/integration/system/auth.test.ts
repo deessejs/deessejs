@@ -4,7 +4,7 @@
  * This asserts the Hono↔Better Auth boundary in real
  * conditions: the Hono mount catches the URL, the
  * handler returns the documented envelope. Better Auth's
- * own behaviour is tested in `packages/auth`.
+ * own behaviour is tested in `packages/core/tests/auth`.
  *
  * The Better Auth handler reaches Postgres via the session
  * middleware and the drizzle-backed user lookup, so the test
@@ -25,7 +25,7 @@
 import { describe, expect, it } from "vitest"
 import { inject } from "vitest"
 
-import { api } from "../../../src/index.js"
+import { apiHost as api } from "../../../src/host.js"
 
 const POSTGRES_READY = inject("postgres:ready") === true
 
@@ -44,7 +44,7 @@ describe("GET /api/v1/auth/get-session", () => {
       // Better Auth returns for an unauthenticated request
       // when the Hono↔Better Auth boundary is wired correctly
       // (verified against the pinned `basePath: "/api/v1/auth"`
-      // in `packages/auth/src/auth.ts`). A different envelope
+      // in `packages/core/src/auth/index.ts`). A different envelope
       // (e.g. `{ session: null, user: null }`) is a regression.
       expect(body).toBeNull()
     })

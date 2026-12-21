@@ -1,4 +1,4 @@
-import type { OrganizationTemplate } from "./template-table-model"
+import type { OrganizationTemplate } from "@/components/organizations/templates/template-table-model"
 import { StarIcon } from "lucide-react"
 import {
   TemplateActions,
@@ -8,7 +8,7 @@ import {
   TemplateLabels,
   TemplateStatus,
   TemplateThumbnail,
-} from "./organization-template-table-cells"
+} from "@/components/organizations/templates/organization-template-table-cells"
 
 type ResultsProps = {
   templates: OrganizationTemplate[]
@@ -16,6 +16,8 @@ type ResultsProps = {
   canManage: boolean
   onRequestPublication: (template: OrganizationTemplate) => void
   onWithdrawPublication: (templateId: string) => void
+  onDeleteTemplate: (template: OrganizationTemplate) => void
+  onUnpublishPublication: (template: OrganizationTemplate) => void
 }
 
 export function OrganizationTemplatesTableResults(props: ResultsProps) {
@@ -123,6 +125,8 @@ function MobileTemplateCards({
   canManage,
   onRequestPublication,
   onWithdrawPublication,
+  onDeleteTemplate,
+  onUnpublishPublication,
 }: ResultsProps) {
   return templates.map((template) => (
     <article key={template.id} className="rounded-lg border bg-card p-4">
@@ -133,6 +137,8 @@ function MobileTemplateCards({
           canManage={canManage}
           onRequestPublication={onRequestPublication}
           onWithdrawPublication={onWithdrawPublication}
+          onDeleteTemplate={onDeleteTemplate}
+          onUnpublishPublication={onUnpublishPublication}
         />
       </div>
       <div className="flex min-w-0 items-start gap-3">
@@ -170,4 +176,4 @@ function StarsCount({
   )
 }
 
-import { formatFetchedDate } from "./template-table-format"
+import { formatFetchedDate } from "@/components/organizations/templates/template-table-format"

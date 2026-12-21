@@ -9,7 +9,7 @@ import {
   uniqueIndex,
 } from "drizzle-orm/pg-core"
 
-import { organization, user } from "./auth.js"
+import { organization, user } from "@/schema/auth.js"
 
 /** A user's encrypted GitHub App OAuth credentials, separate from login accounts. */
 export const githubUserConnection = pgTable(
@@ -81,6 +81,7 @@ export const githubProject = pgTable(
       .references(() => organization.id, { onDelete: "cascade" }),
     repositoryId: text("repository_id").notNull(),
     repositoryFullName: text("repository_full_name").notNull(),
+    displayName: text("display_name"),
     repositoryUrl: text("repository_url").notNull(),
     isPrivate: boolean("is_private").notNull().default(false),
     defaultBranch: text("default_branch").notNull(),

@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 const query = vi.hoisted(() => ({ unsafe: vi.fn(), end: vi.fn() }))
 vi.mock("postgres", () => ({ default: vi.fn(() => query) }))
 
-import { grantMigrationPrivileges } from "../../src/core/managed-databases/neon.js"
+import { grantMigrationPrivileges } from "@workspace/core/managed-databases"
 
 describe("managed database migration grants", () => {
   beforeEach(() => vi.clearAllMocks())

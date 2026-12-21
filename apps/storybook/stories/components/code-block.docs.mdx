@@ -1,0 +1,20 @@
+import { Canvas, Meta } from "@storybook/addon-docs/blocks"
+import * as CodeBlockStories from "./code-block.stories"
+
+<Meta of={CodeBlockStories} />
+
+# Code Block
+
+Code blocks present source and command output with optional titles, copy actions, line numbers, sizing, and status styling.
+
+## Source with title and copy action
+
+<Canvas of={CodeBlockStories.WithTitleAndCopy} />
+
+## Terminal output
+
+<Canvas of={CodeBlockStories.Terminal} />
+
+## Destructive status
+
+<Canvas of={CodeBlockStories.Destructive} />

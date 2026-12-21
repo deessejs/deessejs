@@ -6,7 +6,7 @@ The [root guide](../../AGENTS.md) holds the rules that cut across every workspac
 
 ## Service boundary
 
-`apps/web` owns its browser clients in `src/lib/auth-client.ts` and `src/lib/orpc.ts`. The `apps/app` wrapper is app-specific and is not imported here. Application code must not import runtime APIs from `@workspace/auth` or `@workspace/database`; the browser clients call the server endpoints and the API owns database access. Keep client-visible shapes in `@workspace/contracts`. Product showcase snippets should follow this boundary or clearly label a different server-side template architecture.
+`apps/web` owns its browser clients in `src/lib/auth-client.ts` and `src/lib/orpc.ts`. The `apps/app` wrapper is app-specific and is not imported here. Application code must not import the Core auth runtime or `@workspace/database`; the browser clients call the server endpoints and the API calls Core for persisted product operations. Keep client-visible shapes in `@workspace/contracts`. Product showcase snippets should follow this boundary or clearly label a different server-side template architecture.
 
 ## Key files
 
@@ -21,6 +21,7 @@ The [root guide](../../AGENTS.md) holds the rules that cut across every workspac
 | `src/registry/catalogue.ts` | The catalogue data behind both routes. |
 | `content/` | The MDX sources: `posts/`, `knowledge-base/`, `releases/`, `authors/`. |
 | `src/components/catalog/` | The shared catalogue components. |
+| `src/app/**/` route-local modules | Orchestration beside the route that uses it: the modules call the browser clients and pass the results down as typed props to `src/components/`. |
 
 ## Conventions
 
@@ -29,6 +30,10 @@ The [root guide](../../AGENTS.md) holds the rules that cut across every workspac
 - **Components come from `@workspace/ui`.** This app resolves that package through a `paths` alias in `tsconfig.json`, so the source is compiled directly. The same alias covers `@workspace/cookies`, which this app uses without declaring it in `package.json`.
 - **The templates catalogue reads from the API.** The registry rows are served by `packages/api` and enriched with live GitHub data. The catalogue here is the component catalogue, which is a different thing: it is the list of UI blocks and components that can be copied into a project.
 - **Copy follows the content rules in `DESIGN.md`.** Title case for labels and buttons, sentence case for body text, actions written as verb plus noun, and no exclamation marks.
+
+## Render layer boundary
+
+`src/components/` renders only. A component must not reach, directly or through a helper, the product API, auth, the database, `@orpc/*`, the Better Auth runtime clients, `@tanstack/react-query`, `fetch()`, `XMLHttpRequest`, `sendBeacon`, a network client library (`axios`, `ky`, `swr`, `ws`), the web service client modules, or `next/headers`. A component must not import a `"use server"` module or declare an inline server action: marketing forms and mutations that call a server action stay in the route module that renders them. Pages, layouts and the route-local modules beside them call the clients and pass the results down. `scripts/check-render-layer-boundary.mjs` checks the families listed above in CI, following the runtime import graph; it is not a complete proof of the rule (its exact coverage is defined by the script and its fixtures), and reviewers must still judge indirection it cannot resolve. A type-only import is allowed and is reported. A component in `src/components/` must not be named `Page` or end with `Page`: a page screen belongs to its Next.js route. The `project/no-page-named-component` oxlint rule enforces this through `pnpm lint`.
 
 ## Hooks and effects
 
@@ -42,7 +47,7 @@ The [root guide](../../AGENTS.md) holds the rules that cut across every workspac
 ```bash
 pnpm dev                    # next dev, port 3000
 pnpm build
-pnpm test                   # vitest, unit tests in test/unit
+pnpm test                   # vitest, unit tests in tests/unit
 pnpm test:e2e               # playwright, tests in tests/e2e
 pnpm test:e2e:local         # playwright against a local server
 pnpm content-collections    # regenerate the content types
@@ -53,7 +58,7 @@ pnpm format
 
 ## Tests
 
-`test/unit/` holds the Vitest suites, `tests/e2e/` holds the Playwright specs: navigation, the session-aware header, the templates index, the templates detail page and the templates cache.
+`tests/unit/` holds the Vitest suites, `tests/e2e/` holds the Playwright specs: navigation, the session-aware header, the templates index, the templates detail page and the templates cache.
 
 ## Gotchas
 

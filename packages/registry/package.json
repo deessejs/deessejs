@@ -21,7 +21,7 @@
   "types": "./dist/index.d.ts",
   "scripts": {
     "lint": "pnpm --dir ../../ exec oxlint --config .oxlintrc.json packages/registry --deny-warnings",
-    "build": "tsc",
+    "build": "tsc && node ../../scripts/rewrite-source-alias-output.mjs packages/registry",
     "schema:generate": "node --experimental-strip-types scripts/generate-template-schema.mjs",
     "schema:check": "node --experimental-strip-types scripts/generate-template-schema.mjs --check",
     "block-schema:generate": "node --experimental-strip-types scripts/generate-block-schema.mjs",

@@ -4,4 +4,4 @@
 // it is a member of the closed `CreateAppErrorCode` union
 // (the union is the canonical source of truth for every
 // error code; widening it requires editing `./index.ts`).
-export { aborted } from "./index.js"
+export { aborted } from "@/errors/index.js"

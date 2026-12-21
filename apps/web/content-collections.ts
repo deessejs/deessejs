@@ -7,9 +7,15 @@ import { z } from "zod"
 import readingTime from "reading-time"
 import { validateRecommendedGuideSlugs } from "./src/lib/knowledge-base/recommended-guides.js"
 import { fileURLToPath } from "node:url"
-import { resolve } from "node:path"
+import { relative, resolve } from "node:path"
 
-const sharedContent = (path: string) => resolve(fileURLToPath(new URL(".", import.meta.url)), "../../packages/content/src", path)
+const appDirectory = fileURLToPath(new URL(".", import.meta.url))
+const sharedContentRoot = resolve(appDirectory, "../../packages/content/src")
+
+// Content Collections joins collection directories to the config directory.
+// Keep shared paths relative because an absolute path would be appended beneath apps/web.
+const sharedContent = (path: string) =>
+  relative(appDirectory, resolve(sharedContentRoot, path))
 
 /**
  * Build-time rehype plugin that assigns stable `id` attributes to

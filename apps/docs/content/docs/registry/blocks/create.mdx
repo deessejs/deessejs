@@ -1,0 +1,93 @@
+---
+title: Create and check a block
+description: Create a versioned block manifest and check its declared files.
+---
+
+The first-party [`upstash-redis` block](https://github.com/deessejs/blocks/tree/main/upstash-redis) adds a cache package. Its manifest and source files live in the [block source](https://github.com/deessejs/blocks/tree/main/upstash-redis).
+
+## Prepare the files
+
+Put `deesse-block.json` at the block directory root. Keep each declared `from` path inside that directory. The example contains:
+
+```text
+upstash-redis/
+├── deesse-block.json
+└── files/
+    └── cache/
+        ├── package.json
+        ├── tsconfig.json
+        └── src/
+            ├── cache.ts
+            ├── client.ts
+            └── index.ts
+```
+
+## Declare the output package
+
+This reduced manifest follows the first-party descriptor. `$schema` and `formatVersion` select its public V1 contract:
+
+```json
+{
+  "$schema": "https://app.deessejs.com/schema/block/v1.json",
+  "formatVersion": 1,
+  "name": "upstash-redis",
+  "version": "0.1.0",
+  "description": "Adds a Redis-backed cache package.",
+  "provides": [
+    { "capability": "redis", "provider": "upstash", "package": "cache" },
+    { "capability": "cache", "provider": "upstash", "package": "cache" }
+  ],
+  "install": {
+    "packages": [{ "id": "cache", "path": "packages/cache" }],
+    "files": [
+      {
+        "from": "files/cache/package.json",
+        "to": { "package": "cache", "path": "package.json" }
+      },
+      {
+        "from": "files/cache/tsconfig.json",
+        "to": { "package": "cache", "path": "tsconfig.json" }
+      },
+      {
+        "from": "files/cache/src/cache.ts",
+        "to": { "package": "cache", "path": "src/cache.ts" }
+      },
+      {
+        "from": "files/cache/src/client.ts",
+        "to": { "package": "cache", "path": "src/client.ts" }
+      },
+      {
+        "from": "files/cache/src/index.ts",
+        "to": { "package": "cache", "path": "src/index.ts" }
+      }
+    ],
+    "environment": [
+      { "name": "UPSTASH_REDIS_REST_URL", "required": true, "secret": false },
+      { "name": "UPSTASH_REDIS_REST_TOKEN", "required": true, "secret": true }
+    ],
+    "manualSteps": [
+      "Set the required Redis provider environment variables in the consuming application."
+    ]
+  }
+}
+```
+
+Set `$schema`, `formatVersion: 1`, a lowercase hyphenated name, a SemVer version, and a non-empty description. Include `install.packages` and `install.files` arrays. The parser supplies an empty `provides` array when you omit it and rejects unknown keys. Give each package ID a unique value and include a `package.json` in every output package. Use safe, relative file paths. A target can name an output package or an existing package path with `packagePath`.
+
+Optional fields include `provides`, `install.integrations`, `install.environment`, and `install.manualSteps`. The `upstash-redis` block lists two environment variable names. The CLI adds those names to `.env.example` but never writes secret values.
+
+## Check the block source
+
+Run the CLI from the block directory or pass its path:
+
+```sh
+deessejs block check ./upstash-redis --json
+```
+
+For this first-party block, a successful check lists five declared files and five checked files. It reports the `@workspace/cache` package and no diagnostics. The command checks descriptor shape, declared assets, and output package manifests. It can't confirm Redis availability or configured secrets. You can also pass a supported public HTTPS GitHub repository or directory URL. Use `--ref <git-ref>` to select a repository ref. See the [CLI block inspection guide](/docs/cli-blocks) for `block info`.
+
+## Next steps
+
+- [Install and integrate a block](./install) in a consumer project.
+- See [template authoring](/docs/registry/templates/template-authoring) for the separate whole-project template descriptor.
+- Review the public [block V1 schema](https://app.deessejs.com/schema/block/v1.json).

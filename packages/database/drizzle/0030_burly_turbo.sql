@@ -1,0 +1,3 @@
+ALTER TABLE "design_system_image_uploads" ADD COLUMN "completion_claimed_at" timestamp with time zone;--> statement-breakpoint
+ALTER TABLE "design_system_image_uploads" ADD COLUMN "staged_deleted_at" timestamp with time zone;--> statement-breakpoint
+CREATE INDEX "design_system_image_uploads_stage_cleanup_idx" ON "design_system_image_uploads" USING btree ("completed_at","staged_deleted_at","completion_claimed_at");

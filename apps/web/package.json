@@ -5,7 +5,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "next build && node scripts/verify-generated-content.mjs",
     "start": "next start",
     "lint": "pnpm --dir ../../ exec oxlint --config .oxlintrc.json apps/web",
     "format": "oxfmt --config ../../.oxfmtrc.json --ignore-path ../../.oxfmtignore \"**/*.{ts,tsx}\"",
@@ -24,6 +24,7 @@
     "@vercel/related-projects": "catalog:",
     "@workspace/analytics": "workspace:*",
     "@workspace/api": "workspace:*",
+    "@workspace/core": "workspace:*",
     "@workspace/contracts": "workspace:*",
     "@workspace/cookies": "workspace:*",
     "@workspace/env": "workspace:*",

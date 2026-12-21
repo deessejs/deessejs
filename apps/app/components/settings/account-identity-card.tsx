@@ -6,7 +6,7 @@ import {
 import { UserRoundIcon } from "lucide-react"
 
 import { getInitials } from "@/lib/initials"
-import { SettingsCard } from "./settings-card"
+import { SettingsCard } from "@/components/settings/settings-card"
 
 interface AccountIdentity {
   name: string

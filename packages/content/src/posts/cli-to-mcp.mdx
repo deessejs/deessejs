@@ -10,7 +10,7 @@ The registry ships with a CLI and an MCP server. The two are not separate produc
 
 ## The two interfaces
 
-**The CLI** is for humans. You run `npx @deessejs/cli@latest init my-app --template=saas-starter` and you get a project. You run `npx @deessejs/cli@latest add auth` and you get the auth contract added to an existing project. You run `npx @deessejs/cli@latest info` and you see what your project ships with.
+**The CLI** is for humans. You run `npx @deessejs/cli@latest init my-app --template=saas-starter` and you get a project. You run `npx @deessejs/cli@latest block add auth --target api` and you get the auth block added to an existing project. You run `npx @deessejs/cli@latest info` and you see what your project ships with.
 
 **The MCP server** is for agents. The server exposes the same registry as a set of MCP tools. An agent connected to the server can call `list_templates()`, `template_info(slug)`, `search_docs(query)`, and `get_contract(name)`. The agent uses the tools to navigate the registry the way a human uses the CLI.
 
@@ -21,7 +21,7 @@ The two interfaces share a data model. The CLI is a CLI wrapper around the same 
 The CLI exposes:
 
 - `init` — scaffold a new project from a template.
-- `add <contract>` — add a contract to an existing project.
+- `block add <block>`: add a block to an existing project.
 - `remove <contract>` — remove a contract from an existing project.
 - `info` — print the manifest of the current project.
 - `list` — list the templates in the registry.
@@ -30,7 +30,7 @@ The MCP server exposes the same operations as tools:
 
 - `list_templates()` → the same data as `deessejs list`.
 - `template_info(slug)` → the same data as `deessejs info --template=<slug>`.
-- `add_contract(name)` → the same data as `deessejs add <name>`.
+- `add_contract(name)` → the same data as `deessejs block add <name> --target <package-id>`.
 - `remove_contract(name)` → the same data as `deessejs remove <name>`.
 - `search_docs(query)` → search across the docs.
 

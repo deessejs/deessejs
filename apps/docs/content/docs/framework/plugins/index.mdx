@@ -1,0 +1,22 @@
+---
+title: Introduction
+description: Choose, create, and register runtime plugins for a DeesseJS application.
+---
+
+A DeesseJS plugin contributes typed behavior to a runtime. Its handler can add an API router, database schema, Better Auth server plugins, or values for another plugin. `createDeesse` composes the registrations into one server runtime.
+
+Choose a **plugin** for behavior inside the application, such as a typed API, database adapter, or authentication setup. Choose a [Registry Block](/docs/registry/blocks) to distribute files, dependencies, environment declarations, or supported edits to a consumer project. A Block can install and register a plugin. You can also use either one on its own.
+
+## Plugin guides
+
+- [Create and register a plugin](./quickstart): build a small reports endpoint and connect its typed client.
+- [Built-in plugin catalog](./catalog): see what the `deesse` package actually ships.
+- [Database additions and migrations](./database): understand plugin-owned models and application-owned schema delivery.
+- [Routes, contracts, and clients](./routes-and-clients): connect an API router to Next.js and typed clients.
+- [Add an Admin page](./admin): register a page, navigation entry, and server-side authorization.
+
+## What ships today
+
+The framework source on `staging` exports the core, a database-backed Blog plugin, the Organization integration, and the optional Admin plugin and Next.js renderer. The [catalog](./catalog) separates these framework exports from plugins provided by Better Auth or other external packages. Features on staging may differ from the latest npm release. Check the installed package exports before using an example.
+
+Server-side integrations such as `organization()` and `admin()` go in the root `plugins` list passed to `createDeesse()`. During composition, `createDeesse()` builds Better Auth from the `auth` options and server plugin contributions. For browser plugin methods, configure the matching client plugin in `createClient({ auth: { plugins: [...] } })`. The client option doesn't configure server plugins. See [Create and register a plugin](./quickstart) for the complete Next.js and typed-client path.

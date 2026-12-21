@@ -1,7 +1,5 @@
 import Link from "next/link"
 import type { Metadata } from "next"
-import Image from "next/image"
-import { ExternalLink } from "lucide-react"
 
 import {
   Breadcrumb,
@@ -12,7 +10,6 @@ import {
   BreadcrumbSeparator,
 } from "@workspace/ui/components/breadcrumb"
 import { H1, H2 } from "@workspace/ui/components/typography"
-import { Card } from "@workspace/ui/components/card"
 import { Separator } from "@workspace/ui/components/separator"
 
 import { APP_CONFIG } from "@/lib/app-config"
@@ -23,6 +20,7 @@ import {
   type StackCategory,
 } from "@/lib/seo/stack"
 import { buildStackItemListJsonLd } from "@/lib/seo/stack-jsonld"
+import { StackProviderCard } from "@/components/pages/stack-provider-card"
 
 export const metadata: Metadata = {
   title: "Stack",
@@ -196,62 +194,5 @@ function StackCategorySection({
         ))}
       </div>
     </section>
-  )
-}
-
-function StackProviderCard({
-  provider,
-}: {
-  provider: (typeof STACK_PROVIDERS)[number]
-}) {
-  return (
-    // The whole card is a single outbound link to the provider's
-    // homepage. The Card stays as a plain <div> inside the anchor
-    // (Next/Link and shadcn's Card are both wrappers, not anchors,
-    // so nesting an <Link> around the Card is the cleanest path).
-    // The `ExternalLink` icon at the bottom of the card is a visual
-    // affordance — outbound link patterns should telegraph that
-    // the user is leaving the site. `aria-label` on the anchor
-    // gives screen readers the destination context.
-    <Link
-      id={`stack-${provider.slug}`}
-      href={provider.homepage}
-      target="_blank"
-      rel="noopener noreferrer"
-      aria-label={`Visit ${provider.name} homepage (opens in a new tab)`}
-      className="group block focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none"
-    >
-      <Card className="flex h-full flex-col gap-3 p-5 transition-colors group-hover:bg-accent/30 group-focus-visible:bg-accent/30">
-        <header className="flex items-center gap-3">
-          <span
-            aria-hidden
-            className="flex size-9 shrink-0 items-center justify-center rounded-md border border-border bg-background p-1.5"
-          >
-            <Image
-              src={`/logos/${provider.logo}.svg`}
-              alt=""
-              width={24}
-              height={24}
-              className="size-6 dark:invert"
-            />
-          </span>
-          <div className="flex min-w-0 flex-col">
-            <span className="text-label-14 font-semibold tracking-tight text-foreground transition-colors group-hover:text-foreground/80">
-              {provider.name}
-            </span>
-            <span className="text-label-13 text-muted-foreground">
-              {provider.role}
-            </span>
-          </div>
-        </header>
-        <p className="text-copy-13 leading-6 text-muted-foreground [&:not(:first-child)]:mt-0">
-          {provider.blurb}
-        </p>
-        <span className="mt-auto inline-flex items-center gap-1 text-label-13 text-muted-foreground transition-colors group-hover:text-foreground">
-          <ExternalLink className="size-3 shrink-0" aria-hidden />
-          Visit homepage
-        </span>
-      </Card>
-    </Link>
   )
 }

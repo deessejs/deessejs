@@ -1,7 +1,7 @@
 import { render } from "@react-email/render"
 import { appendFileSync, chmodSync, mkdirSync } from "node:fs"
 import path from "node:path"
-import type { MailerTransport, SendArgs } from "../types.js"
+import type { MailerTransport, SendArgs } from "@/types.js"
 
 /**
  * Dev default — no infrastructure.
@@ -103,7 +103,7 @@ export class ConsoleTransport implements MailerTransport {
 
     const headerLines = [
       `[mailer] ┌─ email ─────────────────────────────────────────`,
-      `[mailer] │ to:        ${to}`,
+      `[mailer] │ to:        [recipient redacted]`,
       `[mailer] │ from:      ${this.opts.from}`,
       `[mailer] │ subject:   ${args.subject}`,
       args.idempotencyKey

@@ -13,7 +13,7 @@
  * shape so V2 only has to swap the data source.
  */
 
-import type { SectionCategoryId } from "./categories"
+import type { SectionCategoryId } from "@/components/catalog/sections/categories"
 
 export type SectionLayout = "split" | "stacked" | "bento" | "centered"
 

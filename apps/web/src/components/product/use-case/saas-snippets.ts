@@ -72,7 +72,7 @@ const billingFile: SaasPillarSnippet = {
   tabName: "billing.ts",
   lang: "typescript",
   code: `import { stripe } from "@deessejs/billing"
-import { plans } from "./plans"
+import { plans } from "@/components/product/use-case/plans"
 
 export const billing = stripe({
   plans,
@@ -134,7 +134,7 @@ const apiFile: SaasPillarSnippet = {
   lang: "typescript",
   code: `import { os, ORPCError } from "@orpc/server"
 import { z } from "zod"
-import { db } from "./database"
+import { db } from "@/components/product/use-case/database"
 
 export const listInvoices = os
   .input(z.object({ orgId: z.string(), limit: z.number().int().min(1).max(100) }))
@@ -153,7 +153,7 @@ const mcpFile: SaasPillarSnippet = {
   tabName: "mcp.ts",
   lang: "typescript",
   code: `import { createMcpServer } from "@deessejs/mcp"
-import { adminRouter } from "./admin"
+import { adminRouter } from "@/components/product/use-case/admin"
 
 export const mcp = createMcpServer({
   name: "saas-admin",
@@ -195,7 +195,7 @@ const mailFile: SaasPillarSnippet = {
   tabName: "mail.tsx",
   lang: "typescript",
   code: `import { resend } from "@deessejs/mail"
-import { WelcomeEmail } from "./emails/welcome"
+import { WelcomeEmail } from "@/components/product/use-case/emails/welcome"
 
 export const mail = resend({
   from: "DeesseJS <hello@deessejs.com>",

@@ -53,15 +53,27 @@ export const managedDatabaseRowsQueryOptions = (
   projectId: string,
   databaseId: string,
   schema: string,
-  table: string
+  table: string,
+  page = 0,
+  pageSize: 25 | 50 | 100 = 50
 ) =>
   queryOptions({
-    queryKey: ["managed-rows", projectId, databaseId, schema, table] as const,
+    queryKey: [
+      "managed-rows",
+      projectId,
+      databaseId,
+      schema,
+      table,
+      page,
+      pageSize,
+    ] as const,
     queryFn: () =>
       client.rpc.managedDatabases.selectRows({
         projectId,
         databaseId,
         schema,
         table,
+        page,
+        pageSize,
       }),
   })

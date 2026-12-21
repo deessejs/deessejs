@@ -20,7 +20,7 @@ import { Check } from "lucide-react"
 
 import { cn } from "@workspace/ui/lib/utils"
 
-import { MockupMotionBoundary } from "./motion-boundary"
+import { MockupMotionBoundary } from "@/components/product/mockups/motion-boundary"
 
 const REQUEST = "GET /v1/orgs/org_2nK9xR/billing"
 const REQUEST_DURATION_MS = REQUEST.length * 35

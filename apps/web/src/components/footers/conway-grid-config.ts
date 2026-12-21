@@ -1,0 +1,12 @@
+export const CELL_SIZE = 8
+const HEIGHT = 240
+export const ROWS = Math.floor(HEIGHT / CELL_SIZE)
+export const TICK_MS = 100
+export const INJECTION_MARGIN = 2
+export const INJECTION_ATTEMPTS = 5
+const INJECTION_RETRY_DELAY = 1_000
+export const INJECTION_RETRY_TICKS = Math.round(INJECTION_RETRY_DELAY / TICK_MS)
+export const FIRST_INJECTION_TICKS_MIN = 80 // 8s at 100ms/tick
+export const FIRST_INJECTION_TICKS_MAX = 120 // 12s
+export const NEXT_INJECTION_TICKS_MIN = 80 // 8s
+export const NEXT_INJECTION_TICKS_MAX = 150 // 15s

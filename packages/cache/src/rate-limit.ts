@@ -1,7 +1,7 @@
 import { Ratelimit } from "@upstash/ratelimit"
 import type { Redis } from "@upstash/redis"
-import { createKeyspace, hashIdentifier } from "./keys.js"
-import type { CacheEnvironment } from "./keys.js"
+import { createKeyspace, hashIdentifier } from "@/keys.js"
+import type { CacheEnvironment } from "@/keys.js"
 
 export interface RateLimitPolicy {
   limit: number

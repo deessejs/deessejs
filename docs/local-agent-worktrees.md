@@ -10,7 +10,7 @@ This guide is the source of truth for the local worktree environment, credential
 
 ### Choose the runtime scope for the change
 
-For a change confined to the public marketing site in `apps/web`, start and validate that workspace by itself. From the repository root, `pnpm --filter web dev` runs its `next dev` server (port 3000 by default); it does not start `apps/app` or the API. Use the `web` workspace's `lint`, `typecheck`, and `test` scripts for the checks relevant to the change. When a browser journey is needed, `pnpm --filter web test:e2e:local` starts the web dev server itself and runs the local Playwright suite. Do not start `pnpm dev:agent start` just to validate a marketing-only change: that launcher prepares the isolated local database and starts the authenticated app and API as well.
+When a local user journey or requested UI evidence is needed for a change confined to the public marketing site in `apps/web`, start and validate that workspace by itself. From the repository root, `pnpm --filter web dev` runs its `next dev` server (port 3000 by default); it does not start `apps/app` or the API. Use the `web` workspace's `lint` and `typecheck` scripts for local preflight. Leave its `test` and `test:e2e:local` suites to GitHub CI; the latter starts the web dev server itself and runs the local Playwright suite. Do not start `pnpm dev:agent start` just to validate a marketing-only change: that launcher prepares the isolated local database and starts the authenticated app and API as well.
 
 The web app is `apps/web`, the marketing site. It is separate from `apps/app`, the authenticated product. Web pages that call API-backed features, such as template registry routes or API-fed catalogue content, may show empty or unavailable states when the API is absent. Start additional services only when the scenario exercises those dependencies. Keep the full local app/API workflow below for journeys that cross service boundaries; this scope choice does not replace end-to-end testing for cross-service features.
 
@@ -44,11 +44,11 @@ R2 storage is unavailable in the default local runtime because all `R2_*` values
 pnpm dev:agent start --r2-local
 ```
 
-This command starts one Wrangler worker with a loopback-only experimental S3 endpoint and the app/API. The app process alone receives generated dummy R2 credentials for the dedicated per-worktree staging and sealed buckets. The credentials, generated Wrangler config, and bucket state live under the private ignored `.local/dev-agent-r2/<worktree-id>/` directory. Wrangler gets no R2 credentials, API tokens, or inherited Cloudflare credentials. The normal `pnpm dev:agent start` path remains R2-disabled. Stop the combined app and Wrangler processes with Ctrl-C before changing modes. `--r2-local` refuses to attach to an already running app that was started without the opt-in.
+This command starts one Wrangler worker with a loopback-only experimental S3 endpoint and the app/API. The app process alone receives generated dummy R2 credentials for three dedicated per-worktree buckets: avatars, managed-release staging, and managed-release sealed. The credentials, generated Wrangler config, and bucket state live under the private ignored `.local/dev-agent-r2/<worktree-id>/` directory. Wrangler gets no R2 credentials, API tokens, or inherited Cloudflare credentials. The normal `pnpm dev:agent start` path remains R2-disabled. Stop the combined app and Wrangler processes with Ctrl-C before changing modes. `--r2-local` refuses to attach to an already running app that was started without the opt-in.
 
-The endpoint is Wrangler's experimental S3-compatible local endpoint. It accepts only the generated `http://127.0.0.1:<port>/cdn-cgi/local/r2/s3` URL, and startup verifies that the app environment still targets this worktree's loopback development database. It does not configure avatar storage. The managed release adapter uses S3 `PutObject`, `GetObject`, `HeadObject`, `DeleteObject`, presigned PUT/GET URLs, and conditional immutable writes. It does not use copy or multipart operations. Cloudflare documents these object operations for its [experimental local S3 endpoint](https://developers.cloudflare.com/r2/local-development/); the local simulator is not a substitute for a production R2 smoke test.
+The endpoint is Wrangler's experimental S3-compatible local endpoint. It accepts only the generated `http://127.0.0.1:<port>/cdn-cgi/local/r2/s3` URL, and startup verifies that the app environment still targets this worktree's loopback development database. The avatars bucket supports disposable local avatar and design-system preview image uploads. The managed release adapter uses S3 `PutObject`, `GetObject`, `HeadObject`, `DeleteObject`, presigned PUT/GET URLs, and conditional immutable writes. It does not use copy or multipart operations. Cloudflare documents these object operations for its [experimental local S3 endpoint](https://developers.cloudflare.com/r2/local-development/); the local simulator is not a substitute for a production R2 smoke test.
 
-Avatar upload/read/delete and avatar cleanup remain unavailable locally. The cleanup endpoint returns its not-configured response because `CRON_SECRET` is blank. Resend and Stripe credentials are blank; mail uses the console transport. GitHub OAuth/App credentials and `GITHUB_TOKEN` are blank. Public template metadata enrichment still calls GitHub anonymously when invoked, so it is an external read-only dependency. No runtime Redis/cache client or queue worker was found; Upstash values occur only in generated CLI setup text. CI's avatar integration E2E uses MinIO, independently of this managed release workflow.
+Avatar upload/read/delete work against the isolated simulator bucket. The scheduled cleanup endpoint remains unavailable because `CRON_SECRET` is blank. Resend and Stripe credentials are blank; mail uses the console transport. GitHub OAuth/App credentials and `GITHUB_TOKEN` are blank. Public template metadata enrichment still calls GitHub anonymously when invoked, so it is an external read-only dependency. No runtime Redis/cache client or queue worker was found; Upstash values occur only in generated CLI setup text. CI's avatar integration E2E uses MinIO, independently of this managed release workflow.
 
 `pnpm install` also runs with the sanitized child environment and private home. The checked-in `.npmrc` contains only workspace hoisting settings and no registry credential keys. Dependency lifecycle scripts still execute package code and can access the repository and configured package registry; dependency installation therefore remains a package supply-chain trust boundary, not an isolated sandbox. Proxy and arbitrary registry-auth environment variables are not inherited.
 
@@ -95,7 +95,9 @@ Successful output reports `localTokenCleared: true`, `serverSignOutSucceeded: tr
 
 ## Tests and database isolation
 
-Run the lightweight launcher regression suite without PostgreSQL:
+GitHub CI owns automated test suites, including focused tests, and full builds for changes made in T3 worktrees. Do not run the local test commands below in a T3 worktree. They document test and database-isolation tooling used by CI. Local preflight is limited to scoped lint, scoped typecheck, formatting, and diff sanity. Do not default to a repo-wide typecheck. A local app launch is only for a necessary user journey or requested UI evidence and does not authorize running a test suite.
+
+CI runs the lightweight launcher regression suite without PostgreSQL:
 
 ```sh
 pnpm test:dev-agent
@@ -103,7 +105,7 @@ pnpm test:dev-agent
 
 This checks URL selection, worktree-derived test database identity validation, non-revealing credential output, and redaction of sensitive test log values.
 
-For the full Turbo workspace test suite, first complete local setup with `pnpm dev:agent prepare`, then run:
+The `pnpm dev:agent test` command runs the full Turbo workspace test suite after isolated local setup. It is documented here to describe the dedicated test database behavior; do not run it in a T3 worktree.
 
 ```sh
 pnpm dev:agent test
@@ -111,7 +113,7 @@ pnpm dev:agent test
 
 This command requires the loopback PostgreSQL administrator described above. It creates a unique test database and role derived from the worktree identity plus a random run identity, verifies the exact loopback URL and identity, applies migrations, then runs `pnpm exec turbo run test` with both `DATABASE_URL` and `TEST_DATABASE_URL` set to that disposable database. It captures child output, redacts fixture passwords, database/auth URLs, and common device/token fields, then prints the redacted output. A `finally` cleanup drops only the exact run database after confirming its owner, and then its matching role. The normal seeded development database is never the test target. If the process is forcibly killed before cleanup, an orphaned uniquely named test database/role may remain; do not remove it without verifying its worktree/run identity and owner.
 
-CI runs `pnpm turbo test` and `pnpm test:dev-agent` separately. The local `dev:agent test` path is the explicit way to run workspace tests with a dedicated migrated PostgreSQL test database. Do not point tests at `.env.development.local`'s normal development database, another worktree's database, or any remote database.
+CI runs `pnpm turbo test` and `pnpm test:dev-agent` separately. The local `dev:agent test` path exists to run workspace tests with a dedicated migrated PostgreSQL test database outside T3 worktrees. Do not point tests at `.env.development.local`'s normal development database, another worktree's database, or any remote database.
 
 ### Verified coverage and limits
 

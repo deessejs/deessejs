@@ -22,12 +22,25 @@ export interface SendArgs {
   idempotencyKey?: string
 }
 
+export type MailerSendResult =
+  | {
+      /** Transport receipt ID. */
+      id: string
+      /** Present when an external provider returned a message ID. */
+      providerId?: string
+    }
+  | {
+      error: string
+      /** Uncertain outcomes must not be reported as definitive rejection. */
+      outcome?: "rejected" | "unknown"
+    }
+
 /**
  * Common interface every transport implements. Return shape is intentionally
- * narrow — either success with an id, or failure with a human-readable message.
+ * narrow: success with an id, or an error with a safe outcome classification.
  * Transports must NOT throw on API errors (Resend's SDK returns `{data, error}`
  * instead of throwing; Console follows the same convention).
  */
 export interface MailerTransport {
-  send(args: SendArgs): Promise<{ id: string } | { error: string }>
+  send(args: SendArgs): Promise<MailerSendResult>
 }

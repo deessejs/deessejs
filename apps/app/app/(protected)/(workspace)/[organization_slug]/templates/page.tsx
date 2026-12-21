@@ -1,16 +1,18 @@
-import { hasManagingRole } from "@workspace/auth/organization/roles"
-import { readWorkspaceOrganization } from "@/lib/workspace-organization"
+import { Suspense } from "react"
 import { orpc } from "@/lib/orpc"
-import { OrganizationTemplatesPage } from "@/components/organizations/templates/organization-templates-page"
+import { OrganizationTemplatesDescription } from "@/components/organizations/templates/organization-templates-description"
+import {
+  OrganizationTemplateCreateClient,
+  OrganizationTemplatesClient,
+  OrganizationTemplatesEmptyStateClient,
+} from "@/app/(protected)/(workspace)/[organization_slug]/templates/client"
 
-export default async function OrganizationTemplatesRoute({
+export default async function Page({
   params,
 }: {
   params: Promise<{ organization_slug: string }>
 }) {
   const { organization_slug } = await params
-  const organization = await readWorkspaceOrganization(organization_slug)
-
   let templates: Awaited<
     ReturnType<typeof orpc.organization.templates.list>
   >["templates"] = []
@@ -25,12 +27,41 @@ export default async function OrganizationTemplatesRoute({
   }
 
   return (
-    <OrganizationTemplatesPage
-      organizationSlug={organization_slug}
-      organizationName={organization.name}
-      canManage={hasManagingRole(organization.role)}
-      templates={templates}
-      fetchError={fetchError}
-    />
+    <div className="flex w-full flex-col gap-6">
+      <header className="flex flex-wrap items-start justify-between gap-4">
+        <div className="flex flex-col gap-2">
+          <h1 className="text-3xl font-bold tracking-tight">Templates</h1>
+          <OrganizationTemplatesDescription />
+        </div>
+        <Suspense fallback={null}>
+          <OrganizationTemplateCreateClient
+            organizationSlug={organization_slug}
+          />
+        </Suspense>
+      </header>
+
+      <section aria-labelledby="organization-template-catalog-heading">
+        <h2 id="organization-template-catalog-heading" className="sr-only">
+          Private organization templates
+        </h2>
+        {fetchError ? (
+          <p
+            className="rounded-md border border-destructive/30 p-4 text-sm text-destructive"
+            role="alert"
+          >
+            {fetchError}
+          </p>
+        ) : templates.length === 0 ? (
+          <OrganizationTemplatesEmptyStateClient
+            organizationSlug={organization_slug}
+          />
+        ) : (
+          <OrganizationTemplatesClient
+            organizationSlug={organization_slug}
+            templates={templates}
+          />
+        )}
+      </section>
+    </div>
   )
 }

@@ -1,11 +1,11 @@
-import { ProjectInquiryForm } from "../project-inquiry-form"
+import type { ReactNode } from "react"
 
 /**
  * Inquiry section — 2-col on md+: copy + micro-disclosure on the
  * left, sticky inquiry form on the right. Anchored by `id="inquiry"`
  * so the hero "Talk to us about Enterprise" CTA can scroll here.
  */
-export function Inquiry() {
+export function Inquiry({ inquiryForm }: { inquiryForm: ReactNode }) {
   return (
     <div
       id="inquiry"
@@ -46,7 +46,7 @@ export function Inquiry() {
         </ul>
       </div>
       <div className="p-6 md:sticky md:top-20 md:self-start lg:p-10">
-        <ProjectInquiryForm idPrefix="enterprise-project-inquiry" />
+        {inquiryForm}
       </div>
     </div>
   )

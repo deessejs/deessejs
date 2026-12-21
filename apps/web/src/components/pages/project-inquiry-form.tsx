@@ -3,15 +3,7 @@
 import { useRef, useState, type FormEvent } from "react"
 import { Controller, useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { z } from "zod"
-import {
-  PROJECT_INQUIRY_PROJECT_TYPES,
-  ProjectInquirySubmissionV1,
-} from "@workspace/contracts/v1"
 
-import { orpc } from "@/lib/orpc"
-import { Button } from "@workspace/ui/components/button"
-import { Checkbox } from "@workspace/ui/components/checkbox"
 import {
   Field,
   FieldDescription,
@@ -20,46 +12,24 @@ import {
 } from "@workspace/ui/components/field"
 import { Input } from "@workspace/ui/components/input"
 import { Textarea } from "@workspace/ui/components/textarea"
+import {
+  EMPTY_VALUES,
+  projectInquiryFormSchema,
+  type ProjectInquiryFormInput,
+  type ProjectInquiryFormOutput,
+} from "@/components/pages/project-inquiry-form-schema"
+import { ProjectTypeSelector } from "@/components/pages/project-inquiry-project-type-selector"
+import { ProjectInquirySubmitFooter } from "@/components/pages/project-inquiry-submit-footer"
 
-const PROJECT_TYPE_LABELS: Record<
-  (typeof PROJECT_INQUIRY_PROJECT_TYPES)[number],
-  string
-> = {
-  mobile_app: "Mobile application",
-  saas: "SaaS product",
-  api: "API or backend",
-  package_sdk: "Package or SDK",
-  mcp_integration: "MCP integration",
-  other: "Other or not sure yet",
-}
-
-const projectInquiryFormSchema = ProjectInquirySubmissionV1.omit({
-  idempotencyKey: true,
-})
-type ProjectInquiryFormInput = z.input<typeof projectInquiryFormSchema>
-type ProjectInquiryFormOutput = z.output<typeof projectInquiryFormSchema>
-
-const EMPTY_VALUES: ProjectInquiryFormInput = {
-  fullName: "",
-  workEmail: "",
-  projectTypes: [],
-  message: "",
-  companyName: "",
-  companySize: "",
-  companyWebsite: "",
-}
-
-function toggleProjectType(
-  selectedTypes: ProjectInquiryFormOutput["projectTypes"],
-  type: ProjectInquiryFormOutput["projectTypes"][number],
-  checked: boolean | "indeterminate"
-) {
-  return checked
-    ? [...selectedTypes, type]
-    : selectedTypes.filter((selected) => selected !== type)
-}
-
-export function ProjectInquiryForm({ idPrefix }: { idPrefix: string }) {
+export function ProjectInquiryForm({
+  idPrefix,
+  onSubmit: submitInquiry,
+}: {
+  idPrefix: string
+  onSubmit: (
+    input: ProjectInquiryFormOutput & { idempotencyKey: string }
+  ) => Promise<unknown>
+}) {
   const {
     control,
     register,
@@ -84,7 +54,7 @@ export function ProjectInquiryForm({ idPrefix }: { idPrefix: string }) {
     keyRef.current = { fingerprint, key: idempotencyKey }
     setState({ kind: "idle", message: "Submitting your inquiry…" })
     try {
-      await orpc.projectInquiries.submit({ ...values, idempotencyKey })
+      await submitInquiry({ ...values, idempotencyKey })
       setState({
         kind: "success",
         message:
@@ -132,50 +102,32 @@ export function ProjectInquiryForm({ idPrefix }: { idPrefix: string }) {
         />
         <FieldError errors={[errors.workEmail]} />
       </Field>
-      <fieldset
-        className="flex flex-col gap-2"
-        aria-describedby={`${idPrefix}-types-error`}
-      >
-        <legend className="text-label-13 font-medium">
+      <Field>
+        <FieldLabel htmlFor={`${idPrefix}-types-trigger`}>
           What are you building?
-        </legend>
+        </FieldLabel>
         <p className="text-copy-13 text-muted-foreground">
           Select every project type that applies.
         </p>
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-          {PROJECT_INQUIRY_PROJECT_TYPES.map((type) => (
-            <Controller
-              key={type}
-              control={control}
-              name="projectTypes"
-              render={({ field }) => {
-                const checkboxId = `${idPrefix}-type-${type}`
-                return (
-                  <div className="flex items-center gap-2 text-copy-14">
-                    <Checkbox
-                      id={checkboxId}
-                      checked={field.value.includes(type)}
-                      onCheckedChange={(checked) =>
-                        field.onChange(
-                          toggleProjectType(field.value, type, checked)
-                        )
-                      }
-                      aria-invalid={!!errors.projectTypes}
-                    />
-                    <label htmlFor={checkboxId}>
-                      {PROJECT_TYPE_LABELS[type]}
-                    </label>
-                  </div>
-                )
-              }}
-            />
-          ))}
-        </div>
+        <Controller
+          control={control}
+          name="projectTypes"
+          render={({ field }) => {
+            return (
+              <ProjectTypeSelector
+                idPrefix={idPrefix}
+                value={field.value}
+                invalid={!!errors.projectTypes}
+                onChange={field.onChange}
+              />
+            )
+          }}
+        />
         <FieldError
           id={`${idPrefix}-types-error`}
           errors={[errors.projectTypes]}
         />
-      </fieldset>
+      </Field>
       <Field>
         <FieldLabel htmlFor={`${idPrefix}-message`}>
           Project description
@@ -227,29 +179,7 @@ export function ProjectInquiryForm({ idPrefix }: { idPrefix: string }) {
         />
         <FieldError errors={[errors.companyWebsite]} />
       </Field>
-      <div className="flex flex-col items-start gap-3 pt-1 sm:flex-row sm:items-center sm:justify-between">
-        <p
-          role="status"
-          aria-live="polite"
-          className={
-            state.kind === "error"
-              ? "text-copy-13 text-destructive"
-              : "text-copy-13 text-muted-foreground"
-          }
-        >
-          {state.message || "We will follow up in a few days."}
-        </p>
-        <Button
-          type="submit"
-          disabled={isSubmitting || state.kind === "success"}
-        >
-          {isSubmitting
-            ? "Submitting…"
-            : state.kind === "success"
-              ? "Inquiry sent"
-              : "Send inquiry"}
-        </Button>
-      </div>
+      <ProjectInquirySubmitFooter state={state} isSubmitting={isSubmitting} />
     </form>
   )
 }

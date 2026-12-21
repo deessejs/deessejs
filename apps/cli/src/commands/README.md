@@ -21,8 +21,8 @@ The `template/index.ts` file registers the command objects from its sibling file
 
 | File                                                | Command or responsibility                                                                  |
 | --------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `add.ts`                                            | `deessejs add`: add a published, GitHub, or local block to a configured project package.   |
 | `block/index.ts`                                    | Registers the `block` namespace and assembles its subcommands.                             |
+| `block/add.ts`                                      | `deessejs block add`: install a block into a configured project package.                  |
 | `block/info.ts`                                     | `deessejs block info`: show details for a block.                                           |
 | `block/check.ts`                                    | `deessejs block check`: validate a block descriptor and referenced files.                  |
 | `block/publish.ts`                                  | `deessejs block publish`: publish a local block release.                                   |
@@ -43,11 +43,15 @@ The `template/index.ts` file registers the command objects from its sibling file
 | `organization/template/request-listing.ts`          | `deessejs organization template request-listing`: submit a template for catalog review.    |
 | `organization/template/add.ts`                      | `deessejs organization template add`: add a template to an organization.                   |
 | `organization/template/shared.ts`                   | Shared setup and output helpers for organization template commands.                        |
+| `project/index.ts`                                   | Registers organization project inspection commands.                                       |
+| `project/list.ts`                                    | `deessejs project list`: list imported projects for a member organization.                 |
+| `project/info.ts`                                    | `deessejs project info`: show one project scoped to a member organization.                |
+| `project/shared.ts`                                  | Authenticated project client, error mapping and human output helpers.                      |
 | `update.ts`, `update/`                              | `deessejs update` and `upgrade`: start the CLI self-update workflow.                       |
 
 ## Workflow locations
 
 - Template project creation: `template/init.ts` calls `../../utils/resolve-template.ts`, `../../utils/template-plan.ts`, `../../utils/project-config.ts`, and `../../utils/materialize.ts`.
 - Block inspection: `block/info.ts` and `block/check.ts` call `../../utils/resolve-block-info.ts` for block details and validation. `block/publish.ts` reuses the publish action exported by `template/publish.ts`.
-- Block addition: `add.ts` calls `../utils/add-block.ts`, which resolves the source, builds a change plan, and applies it after confirmation.
+- Block addition: `block/add.ts` calls `../../utils/add-block.ts`, which resolves the source, builds a change plan, and applies it after confirmation.
 - Server requests: follow calls into `../api/`. Terminal formatting and failures go through `../output/` and `../errors/`.
