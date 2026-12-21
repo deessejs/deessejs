@@ -1,5 +1,4 @@
 ---
-"@deessejs/cli": patch
 "create-deesse-app": patch
 deesse: patch
 "@deessejs/drizzle-adapter": patch
