@@ -49,7 +49,7 @@ jobs:
             fi
           done
 
-          TOUCHED=$(printf '%s\n' "$TOUCHED" | sed '/^$/d' | sort -u)
+          TOUCHED=$(printf '%s\n' "$TOUCHED" | node scripts/changesets-required-paths.mjs)
           if [ -n "$TOUCHED" ]; then
             echo "touched=true" >> "$GITHUB_OUTPUT"
             echo "Files changed under public package paths:"
