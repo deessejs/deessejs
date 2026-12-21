@@ -8,30 +8,26 @@ import { AppSidebar } from "@/components/sidebars/app-sidebar"
 import { OrganizationSettingsSidebar } from "@/components/sidebars/organization-settings-sidebar"
 import { OrganizationSwitcher } from "@/components/sidebars/organization-switcher"
 import { ProjectSidebar } from "@/components/sidebars/project-sidebar"
-import { ProjectSettingsSidebar } from "@/components/sidebars/project-settings-sidebar"
 import { organizationProjectQueryOptions } from "@/lib/github-projects-query"
 import {
   organizationSlugFromPathname,
   workspaceProjectFromPathname,
-  workspaceProjectSettingsFromPathname,
   workspaceSettingsPath,
 } from "@/lib/workspace-paths"
 
 export function WorkspaceSidebarClient({ account }: { account: ReactNode }) {
   const pathname = usePathname()
   const project = workspaceProjectFromPathname(pathname)
-  const projectSettings = workspaceProjectSettingsFromPathname(pathname)
   const slug = organizationSlugFromPathname(pathname)
   const settingsPath = slug ? workspaceSettingsPath(slug) : null
   const isOrganizationSettings =
     settingsPath !== null &&
     (pathname === settingsPath || pathname.startsWith(`${settingsPath}/`))
-  const organizationSlug =
-    projectSettings?.organizationSlug ?? project?.organizationSlug ?? ""
-  const projectId = projectSettings?.projectId ?? project?.projectId ?? ""
+  const organizationSlug = project?.organizationSlug ?? ""
+  const projectId = project?.projectId ?? ""
   const projectQuery = useQuery({
     ...organizationProjectQueryOptions(organizationSlug, projectId),
-    enabled: Boolean(project || projectSettings),
+    enabled: Boolean(project),
   })
   const switcherProps = useOrganizationSwitcherState({
     activeOrganization: false,
@@ -40,16 +36,6 @@ export function WorkspaceSidebarClient({ account }: { account: ReactNode }) {
   const organizationSwitcher = <OrganizationSwitcher {...switcherProps} />
   const projectName = projectQuery.data?.project.name ?? "Project"
 
-  if (projectSettings) {
-    return (
-      <ProjectSettingsSidebar
-        organizationSlug={projectSettings.organizationSlug}
-        projectId={projectSettings.projectId}
-        projectName={projectName}
-        account={account}
-      />
-    )
-  }
   if (project) {
     return (
       <ProjectSidebar
