@@ -1,5 +1,25 @@
 # @deessejs/cli
 
+## 4.0.0
+
+### Major Changes
+
+- 0c0adde: Move block installation to the canonical `deessejs block add` command.
+
+### Minor Changes
+
+- 9345359: Allow blocks to add standalone apps to pnpm workspaces.
+- da90467: Add standalone pnpm workspace apps from blocks with configurable names.
+- dd88ad5: Select JSON or human-readable results with `--output json` or `--output text` on commands that support both formats.
+- 8b3156c: Add organization-scoped `project list` and `project info` commands.
+- 09f4fdc: Add the `deessejs project add` workflow for importing an existing GitHub repository into an organization.
+
+### Patch Changes
+
+- 823fcf9: Reject unsupported explicit package manager overrides.
+- Use workspace-local `@/` aliases for internal imports while keeping emitted package imports resolvable without consumer alias configuration.
+- 1fa7274: Accept valid integration export names when checking blocks.
+
 ## 3.6.1
 
 ### Patch Changes
