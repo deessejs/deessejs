@@ -10,7 +10,10 @@ export type CommunityListCallerContext = "validated_session" | "unknown"
 export type CommunityListDiagnosticEvent = {
   event: "community_list_database_read_succeeded"
   callerContext: CommunityListCallerContext
+  attemptId?: string
 }
+
+const COMMUNITY_ATTEMPT_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 
 type DiagnosticOptions = {
   readStartAt: () => string | undefined
@@ -31,10 +34,10 @@ export function createCommunityListDiagnostic({
   emit,
   now = Date.now,
   maxEvents = MAX_EVENTS_PER_PROCESS,
-}: DiagnosticOptions): (hasValidatedSession: boolean) => void {
+}: DiagnosticOptions): (hasValidatedSession: boolean, attemptId?: string | null) => void {
   let emitted = 0
 
-  return (hasValidatedSession) => {
+  return (hasValidatedSession, untrustedAttemptId) => {
     const startAt = parseStartAt(readStartAt())
     const timestamp = now()
     if (
@@ -51,6 +54,9 @@ export function createCommunityListDiagnostic({
       emit({
         event: "community_list_database_read_succeeded",
         callerContext: hasValidatedSession ? "validated_session" : "unknown",
+        ...(untrustedAttemptId && COMMUNITY_ATTEMPT_ID.test(untrustedAttemptId)
+          ? { attemptId: untrustedAttemptId }
+          : {}),
       })
     } catch {
       // Attribution output must never change the catalogue response.
@@ -64,6 +70,9 @@ const diagnostic = createCommunityListDiagnostic({
 })
 
 /** Record only after the database-backed Core read has resolved successfully. */
-export function recordCommunityListDatabaseRead(hasValidatedSession: boolean): void {
-  diagnostic(hasValidatedSession)
+export function recordCommunityListDatabaseRead(
+  hasValidatedSession: boolean,
+  attemptId?: string | null
+): void {
+  diagnostic(hasValidatedSession, attemptId)
 }

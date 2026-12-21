@@ -30,6 +30,14 @@ export type FetchCacheOptions = {
   cache?: { tag?: string; revalidate?: number }
 }
 
+const COMMUNITY_TRACE_HEADER = "x-deesse-community-attempt-id"
+const COMMUNITY_TRACE_START_AT_ENV = "DEESSE_COMMUNITY_LIST_DIAGNOSTIC_START_AT"
+const COMMUNITY_TRACE_WINDOW_MS = 30 * 60 * 1_000
+const COMMUNITY_TRACE_SAMPLE_RATE = 0.1
+const COMMUNITY_TRACE_MAX_EVENTS = 128
+const COMMUNITY_TRACE_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+let communityTraceEvents = 0
+
 /**
  * Apply Next.js ISR directives (`next.revalidate`, `next.tags`)
  * to a `RequestInit`, sourced from the per-call
@@ -47,12 +55,49 @@ export type FetchCacheOptions = {
  */
 export const buildFetchIsrInit = (
   init: RequestInit | undefined,
-  cacheDirective: FetchCacheOptions["cache"]
+  cacheDirective: FetchCacheOptions["cache"],
+  traceCommunityList = false,
+  now = Date.now(),
+  random = Math.random(),
+  createAttemptId = () => globalThis.crypto.randomUUID(),
+  emitTrace = (attemptId: string) =>
+    console.info(JSON.stringify({ msg: "community_list_web_fetch_started", attemptId }))
 ): RequestInit => {
   const revalidate = cacheDirective?.revalidate ?? 600
   const tags = cacheDirective?.tag ? [cacheDirective.tag] : ["templates"]
+  let headers: HeadersInit | undefined = init?.headers
+  const rawStartAt =
+    typeof process === "undefined"
+      ? undefined
+      : process.env[COMMUNITY_TRACE_START_AT_ENV]
+  const startAt = rawStartAt ? Date.parse(rawStartAt) : Number.NaN
+  const active =
+    traceCommunityList &&
+    Number.isFinite(startAt) &&
+    new Date(startAt).toISOString() === rawStartAt &&
+    now >= startAt &&
+    now < startAt + COMMUNITY_TRACE_WINDOW_MS &&
+    communityTraceEvents < COMMUNITY_TRACE_MAX_EVENTS &&
+    random < COMMUNITY_TRACE_SAMPLE_RATE
+
+  if (active) {
+    try {
+      const attemptId = createAttemptId()
+      if (COMMUNITY_TRACE_UUID.test(attemptId)) {
+        const requestHeaders = new Headers(init?.headers)
+        requestHeaders.set(COMMUNITY_TRACE_HEADER, attemptId)
+        headers = requestHeaders
+        communityTraceEvents += 1
+        emitTrace(attemptId)
+      }
+    } catch {
+      // Diagnostic output must never prevent the catalogue fetch.
+    }
+  }
+
   return {
     ...init,
+    ...(headers === undefined ? {} : { headers }),
     next: { revalidate, tags },
   }
 }
@@ -122,7 +167,12 @@ export type ORPCClient = WebClient<FetchCacheOptions>
 
 export const orpc: ORPCClient = createWebClient<FetchCacheOptions>({
   url: apiUrl,
-  requestInit: (init, options) => buildFetchIsrInit(init, options?.context?.cache),
+  requestInit: (init, options, requestUrl) =>
+    buildFetchIsrInit(
+      init,
+      options?.context?.cache,
+      new URL(requestUrl).pathname.endsWith("/templates/community/list")
+    ),
 })
 
 /**

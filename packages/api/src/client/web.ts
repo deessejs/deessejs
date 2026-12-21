@@ -12,7 +12,11 @@ import { API_AUTH_PATH, API_BASE_PATH, API_RPC_PATH } from "@/constants/base-pat
  */
 export type WebClientOptions<TContext extends Record<string, unknown> = Record<string, never>> = {
   url?: string | (() => string)
-  requestInit?: (init: RequestInit, options: { context?: TContext }) => RequestInit
+  requestInit?: (
+    init: RequestInit,
+    options: { context?: TContext },
+    requestUrl: string
+  ) => RequestInit
 }
 
 export type WebClient<TContext extends Record<string, unknown> = Record<string, never>> =
@@ -167,8 +171,18 @@ export function createWebClient<TContext extends Record<string, unknown> = Recor
   const { requestInit } = options
   const link = new RPCLink({
     url: options.url ?? (() => new URL(API_RPC_PATH, getPageOrigin()).toString()),
-    fetch: (request, init, callOptions) =>
-      globalThis.fetch(request, requestInit ? requestInit(init, callOptions) : init),
+    fetch: (request, init, callOptions) => {
+      const requestUrl =
+        typeof request === "string"
+          ? request
+          : request instanceof URL
+            ? request.toString()
+            : request.url
+      globalThis.fetch(
+        request,
+        requestInit ? requestInit(init, callOptions, requestUrl) : init
+      )
+    },
   })
   return createORPCClient<WebClient<TContext>>(link)
 }

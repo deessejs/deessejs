@@ -64,6 +64,26 @@ describe("community-list attribution diagnostic", () => {
     ])
   })
 
+  it("includes only a valid opaque attempt ID for pair matching", () => {
+    const { diagnose, events } = makeDiagnostic({ startAt: START_AT })
+    const attemptId = "123e4567-e89b-42d3-a456-426614174000"
+
+    diagnose(false, attemptId)
+    diagnose(false, "raw user supplied value")
+
+    expect(events).toEqual([
+      {
+        event: "community_list_database_read_succeeded",
+        callerContext: "unknown",
+        attemptId,
+      },
+      {
+        event: "community_list_database_read_succeeded",
+        callerContext: "unknown",
+      },
+    ])
+  })
+
   it("caps emissions per process", () => {
     const { diagnose, events } = makeDiagnostic({
       startAt: START_AT,
