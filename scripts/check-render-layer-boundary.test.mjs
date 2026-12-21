@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import { dirname, join } from "node:path"
 import test from "node:test"
 import { fileURLToPath } from "node:url"
-import { checkRenderLayerBoundary } from "./check-render-layer-boundary.mjs"
+import { checkRenderLayerBoundary, exportTarget } from "./check-render-layer-boundary.mjs"
 
 const fixtures = join(dirname(fileURLToPath(import.meta.url)), "tests", "render-layer-boundary", "fixtures")
 
@@ -13,6 +13,15 @@ function check(name) {
 function findings(result) {
   return result.violations.map((violation) => ({ module: violation.module, kind: violation.kind }))
 }
+
+test("wildcard exports substitute every target wildcard", () => {
+  assert.equal(exportTarget({ "./feature/*": "./src/*/index-*.js" }, "./feature/cards"), "./src/cards/index-cards.js")
+})
+
+test("unsupported or ambiguous wildcard exports are unresolved", () => {
+  assert.equal(exportTarget({ "./feature/**": "./src/*.js" }, "./feature/cards"), undefined)
+  assert.equal(exportTarget({ "./*/cards": "./src/*.js", "./feature/*": "./other/*.js" }, "./feature/cards"), undefined)
+})
 
 test("type-only imports pass and are reported, including forbidden targets", () => {
   const result = check("pass-type-only")

@@ -102,19 +102,25 @@ function conditionTarget(target) {
   return conditionTarget(target.import ?? target.default ?? target.types)
 }
 
-function exportTarget(exportsMap, subpath) {
+export function exportTarget(exportsMap, subpath) {
   if (Object.hasOwn(exportsMap, subpath)) return conditionTarget(exportsMap[subpath])
+  const matches = []
   for (const [key, value] of Object.entries(exportsMap)) {
-    const star = key.indexOf("*")
-    if (star === -1) continue
+    const stars = [...key.matchAll(/\*/g)]
+    if (stars.length !== 1) continue
+    const star = stars[0].index
     const prefix = key.slice(0, star)
     const suffix = key.slice(star + 1)
-    if (subpath.length >= prefix.length + suffix.length && subpath.startsWith(prefix) && subpath.endsWith(suffix)) {
-      const captured = subpath.slice(prefix.length, subpath.length - suffix.length)
-      return conditionTarget(value)?.replace("*", captured)
-    }
+    if (subpath.length < prefix.length + suffix.length || !subpath.startsWith(prefix) || !subpath.endsWith(suffix)) continue
+    const captured = subpath.slice(prefix.length, subpath.length - suffix.length)
+    const target = conditionTarget(value)
+    if (typeof target !== "string") return undefined
+    matches.push(target.replaceAll("*", captured))
   }
-  return undefined
+  // Multiple matching patterns require Node's specificity ordering. Reject them
+  // as unresolved so this checker never accepts a path it resolved differently.
+  if (matches.length !== 1) return undefined
+  return matches[0]
 }
 
 function resolveWorkspaceFile(specifier, context) {

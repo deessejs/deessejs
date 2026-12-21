@@ -164,13 +164,13 @@ try {
     'import { createRequire } from "node:module"',
     'const require = createRequire(import.meta.url)',
     'const paths = [require.resolve("deesse"), require.resolve("deesse/plugins/admin"), require.resolve("@deessejs/drizzle-adapter")].map((file) => realpathSync(file))',
-    `if (paths.some((file) => file.startsWith(${JSON.stringify(root)}))) throw new Error("consumer resolved a workspace package instead of the packed artifact")`,
+    'if (paths.some((file) => file.startsWith(process.argv[1]))) throw new Error("consumer resolved a workspace package instead of the packed artifact")',
     'const deesse = await import("deesse")',
     'const admin = await import("deesse/plugins/admin")',
     'const adapter = await import("@deessejs/drizzle-adapter")',
     'if (![deesse.createDeesse, admin.admin, adapter.drizzleAdapter].every((value) => typeof value === "function")) throw new Error("a packed public export did not resolve")',
     'console.log("Packed runtime exports resolved from the isolated consumer")',
-  ].join("\n")], { cwd: consumerDir, encoding: "utf8" })
+  ].join("\n"), root], { cwd: consumerDir, encoding: "utf8" })
   process.stdout.write(resolved)
   process.stdout.write("Packed Deesse and adapter consumer checks passed without publishing.\n")
 } finally {
