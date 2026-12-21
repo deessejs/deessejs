@@ -62,6 +62,13 @@ declarative integrations for existing files, capability metadata and
 environment requirements. Package manifests are block assets and remain the
 source of truth for npm package names and dependencies.
 
+A descriptor may instead declare one `install.workspaceApp` with a safe
+workspace-relative `root` and `defaultName`. Files use `to.workspaceApp` to
+target that new app. The CLI derives the destination by joining the root and
+validated app name, rewrites the app `package.json` name to the selected name,
+and does not link the app as a dependency of an existing package target. This
+output is for new workspace apps, not merging files into an existing app.
+
 ```ts
 import { parseBlockDescriptor } from "@workspace/registry/v1"
 

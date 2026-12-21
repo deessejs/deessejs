@@ -1,0 +1,26 @@
+{
+  "$schema": "https://app.deessejs.com/schema/block/v1.json",
+  "formatVersion": 1,
+  "name": "workspace-app-fixture",
+  "version": "1.0.0",
+  "description": "Minimal fixture for a standalone workspace app output.",
+  "provides": [],
+  "install": {
+    "packages": [],
+    "workspaceApp": {
+      "id": "app",
+      "root": "apps",
+      "defaultName": "starter"
+    },
+    "files": [
+      {
+        "from": "files/package.json",
+        "to": { "workspaceApp": "app", "path": "package.json" }
+      },
+      {
+        "from": "files/app.mjs",
+        "to": { "workspaceApp": "app", "path": "app.mjs" }
+      }
+    ]
+  }
+}
