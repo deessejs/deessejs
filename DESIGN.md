@@ -486,6 +486,7 @@ A buyer can run steps 1–4 to remove a primitive they don't need. The contract 
 ## Paper primitive theme specimens
 
 - Every primitive specimen in the DeesseJS Paper file gets exactly one Light artboard and one Dark artboard on its existing page. Apply this to all existing primitives and new primitive specimens; do not combine themes on one artboard or add pages for theme variants.
+- Apply the same rule to reusable template specimens, including Template Card and Template Grid, on their canonical component specimen pages. Catalogue and detail page compositions do not replace these component specimens.
 - Set each artboard canvas itself to its theme's background token. A dark component inside a white artboard is not a Dark specimen: `--background` must cover the entire Dark canvas, including margins. Light canvases use the established light background token.
 - Use actual matching Light or Dark component variants and readable foreground and muted-foreground tokens for headings, labels, and captions.
 - Preserve each primitive's complete variants and states, composition, and shared reusable components across both artboards.
