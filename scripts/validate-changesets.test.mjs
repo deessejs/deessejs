@@ -4,6 +4,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { afterEach, test } from "node:test"
 
+import { changesetRequiredPaths } from "./changesets-required-paths.mjs"
 import { validateChangesets } from "./validate-changesets.mjs"
 
 const temporaryRoots = []
@@ -90,4 +91,22 @@ test("rejects unknown packages and malformed frontmatter", () => {
 
   assert.match(validateChangesets(root).errors.join("\n"), /unknown workspace package/)
   assert.match(validateChangesets(root).errors.join("\n"), /missing or malformed frontmatter/)
+})
+
+test("exempts only the unpublished packed-consumer script from the changeset gate", () => {
+  assert.deepEqual(
+    changesetRequiredPaths([
+      "apps/deesse/scripts/packed-consumer-check.mjs",
+      "apps/deesse/src/index.ts",
+      "apps/deesse/scripts/packed-consumer-check.test.mjs",
+    ]),
+    ["apps/deesse/scripts/packed-consumer-check.test.mjs", "apps/deesse/src/index.ts"],
+  )
+})
+
+test("does not require a changeset for the unpublished script alone", () => {
+  assert.deepEqual(
+    changesetRequiredPaths(["apps/deesse/scripts/packed-consumer-check.mjs"]),
+    [],
+  )
 })
