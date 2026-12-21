@@ -178,7 +178,7 @@ export function createWebClient<TContext extends Record<string, unknown> = Recor
           : request instanceof URL
             ? request.toString()
             : request.url
-      globalThis.fetch(
+      return globalThis.fetch(
         request,
         requestInit ? requestInit(init, callOptions, requestUrl) : init
       )

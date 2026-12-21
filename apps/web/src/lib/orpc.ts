@@ -38,6 +38,14 @@ const COMMUNITY_TRACE_MAX_EVENTS = 128
 const COMMUNITY_TRACE_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 let communityTraceEvents = 0
 
+const isCommunityTraceWindowActive = (rawStartAt: string | undefined, now: number): boolean => {
+  if (!rawStartAt) return false
+  const startAt = Date.parse(rawStartAt)
+  if (!Number.isFinite(startAt)) return false
+  if (new Date(startAt).toISOString() !== rawStartAt) return false
+  return now >= startAt && now < startAt + COMMUNITY_TRACE_WINDOW_MS
+}
+
 /**
  * Apply Next.js ISR directives (`next.revalidate`, `next.tags`)
  * to a `RequestInit`, sourced from the per-call
@@ -70,15 +78,11 @@ export const buildFetchIsrInit = (
     typeof process === "undefined"
       ? undefined
       : process.env[COMMUNITY_TRACE_START_AT_ENV]
-  const startAt = rawStartAt ? Date.parse(rawStartAt) : Number.NaN
   const active =
     traceCommunityList &&
-    Number.isFinite(startAt) &&
-    new Date(startAt).toISOString() === rawStartAt &&
-    now >= startAt &&
-    now < startAt + COMMUNITY_TRACE_WINDOW_MS &&
-    communityTraceEvents < COMMUNITY_TRACE_MAX_EVENTS &&
-    random < COMMUNITY_TRACE_SAMPLE_RATE
+    isCommunityTraceWindowActive(rawStartAt, now) &&
+    random < COMMUNITY_TRACE_SAMPLE_RATE &&
+    communityTraceEvents < COMMUNITY_TRACE_MAX_EVENTS
 
   if (active) {
     try {

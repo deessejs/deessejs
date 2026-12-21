@@ -147,6 +147,7 @@ describe("buildFetchIsrInit (issue #81 contract)", () => {
     expect(emitted).toEqual([id])
     expect(untraced.headers).toBeUndefined()
     expect(traced.method).toBe("POST")
+    expect(traced.cache).toBeUndefined()
     expect(traced.next).toEqual({ revalidate: 0, tags: ["templates:live"] })
 
     for (let index = 0; index < 127; index += 1) {
@@ -172,6 +173,30 @@ describe("buildFetchIsrInit (issue #81 contract)", () => {
 
     expect(emitted).toHaveLength(128)
     expect(capped.headers).toBeUndefined()
+    vi.unstubAllEnvs()
+  })
+
+  it("keeps web tracing off without the active shared diagnostic window", () => {
+    vi.stubEnv("DEESSE_COMMUNITY_LIST_DIAGNOSTIC_START_AT", "")
+    const disabled = buildFetchIsrInit(
+      {},
+      { revalidate: 0, tag: "templates:live" },
+      true,
+      Date.parse("2026-12-21T12:31:00.000Z"),
+      0.05
+    )
+
+    vi.stubEnv("DEESSE_COMMUNITY_LIST_DIAGNOSTIC_START_AT", "2026-12-21T12:00:00.000Z")
+    const expired = buildFetchIsrInit(
+      {},
+      { revalidate: 0, tag: "templates:live" },
+      true,
+      Date.parse("2026-12-21T12:30:00.000Z"),
+      0.05
+    )
+
+    expect(disabled.headers).toBeUndefined()
+    expect(expired.headers).toBeUndefined()
     vi.unstubAllEnvs()
   })
 
