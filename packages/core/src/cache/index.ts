@@ -1,2 +1,2 @@
-export { createApiCache, createApiRateLimiter } from "./api-rate-limit.js"
-export type { RateLimitCheck } from "./api-rate-limit.js"
+export { createApiCache, createApiRateLimiter } from "@/cache/api-rate-limit.js"
+export type { RateLimitCheck } from "@/cache/api-rate-limit.js"

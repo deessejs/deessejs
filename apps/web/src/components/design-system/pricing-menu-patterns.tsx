@@ -4,7 +4,7 @@ import { Button } from "@workspace/ui/components/button"
 import { Pricing } from "@/components/pages/pricing"
 import { NavSections } from "@/components/headers/nav-sections"
 
-import { SourceLink, SourceNote, SpecimenPanel } from "./common"
+import { SourceLink, SourceNote, SpecimenPanel } from "@/components/design-system/common"
 
 export function PricingPatternSpecimen() {
   return (

@@ -6,7 +6,7 @@ import { Clock } from "lucide-react"
 import { cn } from "@workspace/ui/lib/utils"
 
 import { AuthorAvatarLink } from "@/components/blog/author-avatar"
-import type { CarouselGuide } from "./latest-guide-types"
+import type { CarouselGuide } from "@/components/marketing/latest-guide-types"
 
 export function LatestGuideCard({
   guide,

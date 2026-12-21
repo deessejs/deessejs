@@ -1,37 +1,36 @@
+import { SettingsCard, SettingsShell } from "@/components/settings"
 import {
-	EmailForm,
-	PasswordForm,
-	ProfileHeaderCard,
-	SettingsCard,
-	SettingsPage,
-} from "@/components/settings"
+  EmailChangeClient,
+  PasswordChangeClient,
+  ProfileHeaderClient,
+} from "@/app/(protected)/account/settings/profile/client"
 
 export default function ProfilePage() {
-	return (
-		<SettingsPage
-			title="Profile"
-			description="Manage your account information, email, and password."
-		>
-			<SettingsCard
-				title="Public profile"
-				description="Manage your name and uploaded avatar."
-			>
-				<ProfileHeaderCard />
-			</SettingsCard>
+  return (
+    <SettingsShell
+      title="Profile"
+      description="Manage your account information, email, and password."
+    >
+      <SettingsCard
+        title="Public profile"
+        description="Manage your name and uploaded avatar."
+      >
+        <ProfileHeaderClient />
+      </SettingsCard>
 
-			<SettingsCard
-				title="Email"
-				description="Change the email associated with your account. A verification link will be sent."
-			>
-				<EmailForm />
-			</SettingsCard>
+      <SettingsCard
+        title="Email"
+        description="Change the email associated with your account. A verification link will be sent."
+      >
+        <EmailChangeClient />
+      </SettingsCard>
 
-			<SettingsCard
-				title="Password"
-				description="Change your account password. Use a strong one you don't use elsewhere."
-			>
-				<PasswordForm />
-			</SettingsCard>
-		</SettingsPage>
-	)
+      <SettingsCard
+        title="Password"
+        description="Change your account password. Use a strong one you don't use elsewhere."
+      >
+        <PasswordChangeClient />
+      </SettingsCard>
+    </SettingsShell>
+  )
 }

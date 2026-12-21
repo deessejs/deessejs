@@ -152,3 +152,8 @@ export function filterAndSortTemplates<T extends TemplateTableRecord>(
     return direction * (leftValue - rightValue)
   })
 }
+
+export type TemplateFilterChange = <K extends keyof TemplateFilters>(
+  key: K,
+  value: TemplateFilters[K]
+) => void

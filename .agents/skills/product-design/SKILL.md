@@ -24,6 +24,21 @@ and verify the rendered result.
 
 ## Operating Contract
 
+- For a new or changed user-facing behavior, draft or update the feature's
+  product specification in the Nuclino Product Specs collection before
+  technical design or implementation. Use the original [GitHub spec template](https://github.com/github/spec-kit/blob/main/templates/spec-template.md)
+  without installing Spec Kit. The product spec owns user-visible scope,
+  actual placement, user flows, observable acceptance, assumptions, and open
+  product decisions. Reuse an existing spec for the feature when one exists;
+  do not create a second source of truth. If the Nuclino destination cannot be
+  verified or reached, report that and provide the complete draft for review;
+  never guess a collection link.
+- Keep product decisions in the product spec. Technical constraints that
+  change placement, flow, scope, or observable behavior must be raised as
+  decisions for the product spec owner, not silently applied in the design or
+  implementation.
+- Behavior-preserving fixes and refactors do not need a new product spec.
+
 - Start with the job, not the pixels. Identify who is acting, what they
   are trying to accomplish, the product object, and what will change.
 - Define the outcome before the output. Problem, desired behavior,
@@ -42,6 +57,11 @@ and verify the rendered result.
   rendered interface establishes visual quality.
 - Keep one entry point. Invoke this skill; it routes internally to
   DESIGN.md, packages/ui/AGENTS.md, apps/*/AGENTS.md.
+- For a design artifact or composition proposal before implementation, follow
+  [Design Workflow](../design-workflow/SKILL.md) to map the journey, routes,
+  shell ownership, component reuse, and completion states. This skill remains
+  the product-design entry point; Design Workflow supplies the practical
+  composition sequence.
 
 ## Request Modes
 

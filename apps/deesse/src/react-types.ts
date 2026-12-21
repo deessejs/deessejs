@@ -1,7 +1,7 @@
 import type { AnyRouter } from "@orpc/server"
 import type { BetterAuthClientOptions } from "better-auth/client"
-import type { DeesseServerApiRouter } from "./types.js"
-import type { DeessePaths } from "./paths.js"
+import type { DeesseServerApiRouter } from "@/types.js"
+import type { DeessePaths } from "@/paths.js"
 
 export type DeesseServerSource = {
   readonly api: object

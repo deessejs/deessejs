@@ -1,15 +1,5 @@
 "use client"
 
-import { client } from "@/lib/client"
-import { useState } from "react"
-import { useRouter } from "next/navigation"
-import {
-  queryOptions,
-  useMutation,
-  useQueryClient,
-  useQuery,
-} from "@tanstack/react-query"
-
 import { Badge } from "@workspace/ui/components/badge"
 import {
   Card,
@@ -19,105 +9,27 @@ import {
   CardTitle,
 } from "@workspace/ui/components/card"
 
+import type { GitHubRepositoryBrowserState } from "@/hooks/projects/use-github-repository-browser"
 import { GitHubProjectConfigReview } from "@/components/organizations/projects/github-project-config-review"
-import { organizationProjectsQueryKey } from "@/lib/github-projects-query"
-import { workspaceProjectsPath } from "@/lib/workspace-paths"
-import { useOrganization } from "@/hooks/workspace/use-organization"
+import { HostedProjectReady } from "@/components/organizations/projects/hosted-project-ready"
 
-import type { RepositorySelection } from "./github-repository-browser-types"
-import { ImportSteps, RepositoryQueryState } from "./github-repository-browser-states"
-
-
-function githubRepositoriesQueryOptions(
-  organizationSlug: string,
-  page: number
-) {
-  return queryOptions({
-    queryKey: ["github-app", "repositories", organizationSlug, page],
-    queryFn: () =>
-      client.rpc.githubApp.repositories.list({
-        slug: organizationSlug,
-        page,
-      }),
-    retry: false,
-  })
-}
-
-function githubRepositoryConfigQueryOptions(
-  organizationSlug: string,
-  selection: RepositorySelection | null
-) {
-  const repositoryId = selection?.repository.id ?? null
-  const page = selection?.page ?? null
-
-  return queryOptions({
-    queryKey: [
-      "github-app",
-      "project-config",
-      organizationSlug,
-      repositoryId,
-      page,
-    ],
-    queryFn: () => {
-      if (repositoryId === null || page === null) {
-        throw new Error("Select a repository first.")
-      }
-      return client.rpc.githubApp.repositories.inspectConfiguration({
-        slug: organizationSlug,
-        repositoryId,
-        page,
-      })
-    },
-    enabled: repositoryId !== null && page !== null,
-    retry: false,
-  })
-}
+import {
+  ImportSteps,
+  RepositoryQueryState,
+} from "@/components/organizations/projects/github-repository-browser-states"
 
 export function GitHubRepositoryBrowser({
   installationAccount,
   settingsPath,
+  hostingConfigured,
+  view,
 }: {
   installationAccount: string
   settingsPath: string
+  hostingConfigured: boolean
+  view: GitHubRepositoryBrowserState
 }) {
-  const { slug: organizationSlug } = useOrganization()
-  const router = useRouter()
-  const queryClient = useQueryClient()
-  const [page, setPage] = useState(1)
-  const [selection, setSelection] = useState<RepositorySelection | null>(null)
-  const repositories = useQuery(
-    githubRepositoriesQueryOptions(organizationSlug, page)
-  )
-  const configuration = useQuery(
-    githubRepositoryConfigQueryOptions(organizationSlug, selection)
-  )
-  const importProject = useMutation({
-    mutationFn: () => {
-      const inspection = configuration.data
-      if (
-        !selection ||
-        !inspection ||
-        inspection.configuration.status !== "valid" ||
-        !inspection.commitSha
-      ) {
-        throw new Error(
-          "Review a valid project configuration before importing."
-        )
-      }
-      return client.rpc.githubApp.repositories.import({
-        slug: organizationSlug,
-        repositoryId: selection.repository.id,
-        page: selection.page,
-        expectedCommitSha: inspection.commitSha,
-      })
-    },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({
-        queryKey: organizationProjectsQueryKey(organizationSlug),
-      })
-      router.push(workspaceProjectsPath(organizationSlug))
-    },
-  })
+  const { page, selection, configuration, importProject } = view
 
   return (
     <div className="flex flex-col gap-6">
@@ -147,14 +59,11 @@ export function GitHubRepositoryBrowser({
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           <RepositoryQueryState
-            query={repositories}
+            query={view.repositories}
             page={page}
-            onPageChange={setPage}
+            onPageChange={view.setPage}
             selectedRepository={selection?.repository ?? null}
-            onSelectRepository={(repository) => {
-              importProject.reset()
-              setSelection({ repository, page })
-            }}
+            onSelectRepository={view.selectRepository}
             settingsPath={settingsPath}
           />
         </CardContent>
@@ -163,14 +72,17 @@ export function GitHubRepositoryBrowser({
         repositoryName={selection?.repository.fullName ?? null}
         isPrivate={selection?.repository.isPrivate ?? false}
         query={configuration}
-        onRetry={() => {
-          importProject.reset()
-          void configuration.refetch()
-        }}
-        onImport={() => importProject.mutate()}
+        onRetry={view.retryConfiguration}
+        onImport={(hosting) => importProject.mutate(hosting)}
         importPending={importProject.isPending}
-        importError={importProject.error?.message ?? null}
+        importError={
+          view.hostingMessage ?? importProject.error?.message ?? null
+        }
+        hostingConfigured={hostingConfigured}
       />
+      {view.hostedProjectId ? (
+        <HostedProjectReady projectId={view.hostedProjectId} />
+      ) : null}
     </div>
   )
 }

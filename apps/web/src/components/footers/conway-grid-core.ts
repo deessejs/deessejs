@@ -1,4 +1,4 @@
-import { countLive, centerIndex } from "./conway-grid-grid-utils"
+import { countLive, centerIndex } from "@/components/footers/conway-grid-grid-utils"
 
 export function seedGrid(
   cols: number,

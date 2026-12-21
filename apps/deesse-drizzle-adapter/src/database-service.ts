@@ -18,7 +18,7 @@ import type {
   DeessePatch,
   DeesseTransactionService,
 } from "deesse"
-import type { DatabaseExecutor, DeesseCapabilities, ModelState } from "./database-service.types.js"
+import type { DatabaseExecutor, DeesseCapabilities, ModelState } from "@/database-service.types.js"
 
 const DatabaseError = error<DeesseDatabaseErrorFields>({
   name: "DeesseDatabaseError",
@@ -294,9 +294,11 @@ const resultRollbackTag = Symbol("DeesseResultRollback")
 
 export function drizzleAdapter<TPgSchema extends Record<string, unknown>, TSchema extends DeesseDatabaseSchema = never>(
   database: PostgresJsDatabase<TPgSchema>,
+  options: { schema?: Record<string, unknown> } = {},
 ): DeesseDatabaseAdapter<TSchema> {
+  const schema = options.schema ?? database._.fullSchema
   const tables = new Map<string, PgTable>()
-  for (const value of Object.values(database._.fullSchema)) {
+  for (const value of Object.values(schema)) {
     if (value instanceof PgTable) tables.set(getTableName(value), value)
   }
   const state: ModelState = { schema: {}, tables }
@@ -321,7 +323,7 @@ export function drizzleAdapter<TPgSchema extends Record<string, unknown>, TSchem
   }
   const authAdapter = officialDrizzleAdapter(database, {
     provider: "pg",
-    schema: database._.fullSchema,
+    schema,
     transaction: true,
   })
   return {

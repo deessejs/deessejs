@@ -1,6 +1,6 @@
 import pc from "picocolors"
 
-import type { CliError } from "../errors/index.js"
+import type { CliError } from "@/errors/index.js"
 
 // printResult writes one JSON object to stdout and returns. It does NOT call
 // process.exit() — the caller in src/index.ts sets process.exitCode and lets

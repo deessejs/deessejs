@@ -2,40 +2,40 @@ import { randomUUID } from "node:crypto"
 import { existsSync, mkdirSync, rmSync } from "node:fs"
 import { resolve } from "node:path"
 
-import { assertSupportedNode } from "./check-node.js"
-import { validateDestination } from "./destination/validate.js"
-import { renameRootPackage } from "./destination/rename-package.js"
-import { extractTarball } from "./extract/extract.js"
-import { publishOrRollback } from "./extract/publish-or-rollback.js"
-import { validateEntries } from "./extract/validate-entries.js"
-import { buildDryRunResult } from "./dry-run/build-dry-run-result.js"
-import { aborted, CliError, internal } from "./errors/index.js"
-import { readGeneratedPnpmVersion } from "./install/read-generated-pnpm-version.js"
+import { assertSupportedNode } from "@/check-node.js"
+import { validateDestination } from "@/destination/validate.js"
+import { renameRootPackage } from "@/destination/rename-package.js"
+import { extractTarball } from "@/extract/extract.js"
+import { publishOrRollback } from "@/extract/publish-or-rollback.js"
+import { validateEntries } from "@/extract/validate-entries.js"
+import { buildDryRunResult } from "@/dry-run/build-dry-run-result.js"
+import { aborted, CliError, internal } from "@/errors/index.js"
+import { readGeneratedPnpmVersion } from "@/install/read-generated-pnpm-version.js"
 import {
   recoveryCommand,
   recoveryCommandForNoInstall,
   recoveryCommandForReRun,
-} from "./install/recovery.js"
-import { runInstall } from "./install/run.js"
-import { warnInstallBootstrap } from "./install/warn-install-bootstrap.js"
-import { validateProjectName } from "./name/validate.js"
+} from "@/install/recovery.js"
+import { runInstall } from "@/install/run.js"
+import { warnInstallBootstrap } from "@/install/warn-install-bootstrap.js"
+import { validateProjectName } from "@/name/validate.js"
 import {
   pickInstallStrategy,
   type InstallStrategy,
-} from "./pm/install-strategy.js"
-import { pnpm } from "./pm/pnpm.js"
-import { probeInstallPrereqs } from "./pm/probe-paths.js"
-import type { Logger } from "./output/logger.js"
-import { nullLogger, stderrLogger } from "./output/logger.js"
+} from "@/pm/install-strategy.js"
+import { pnpm } from "@/pm/pnpm.js"
+import { probeInstallPrereqs } from "@/pm/probe-paths.js"
+import type { Logger } from "@/output/logger.js"
+import { nullLogger, stderrLogger } from "@/output/logger.js"
 import type {
   CreateFailure,
   CreateInstallFailure,
   CreateResult,
   ResultSource,
   ResultSourceMaybeSha,
-} from "./result.js"
-import { downloadTarball } from "./source/download-tarball.js"
-import { resolveTemplateSha } from "./source/resolve-sha.js"
+} from "@/result.js"
+import { downloadTarball } from "@/source/download-tarball.js"
+import { resolveTemplateSha } from "@/source/resolve-sha.js"
 
 const REPO_OWNER = "deessejs"
 const REPO_NAME = "saas-template"

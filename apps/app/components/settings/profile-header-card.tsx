@@ -1,22 +1,14 @@
 "use client"
 
-import { client } from "@/lib/client"
 import { useState } from "react"
-import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
 
 import { getInitials } from "@/lib/initials"
 import { useForm } from "@tanstack/react-form"
-import { ProfileAvatarControls } from "./profile-avatar-controls"
+import { ProfileAvatarControls } from "@/components/settings/profile-avatar-controls"
 
-const profileAvatarQueryOptions = () =>
-  queryOptions({
-    queryKey: ["profile", "avatar"],
-    queryFn: () => client.rpc.profile.avatar.get(),
-    retry: false,
-  })
 const avatarContentTypes = ["image/jpeg", "image/png", "image/webp"] as const
 
 /**
@@ -25,14 +17,25 @@ const avatarContentTypes = ["image/jpeg", "image/png", "image/webp"] as const
  * form. The email is read-only here; the Email card below handles
  * changes.
  */
-export function ProfileHeaderCard() {
-  const queryClient = useQueryClient()
-  const { data: session } = client.auth.useSession()
-  const avatar = useQuery({
-    ...profileAvatarQueryOptions(),
-    enabled: Boolean(session?.user),
-  })
-  const user = session?.user
+export function ProfileHeaderCard({
+  user,
+  avatarUrl,
+  uploadedAvatar,
+  onUpdateName,
+  onChangeAvatar,
+  onRemoveAvatar,
+}: {
+  user: {
+    name?: string | null | undefined
+    email: string
+    image?: string | null | undefined
+  } | null
+  avatarUrl: string
+  uploadedAvatar: boolean
+  onUpdateName: (name: string) => Promise<string | null>
+  onChangeAvatar: (file: File) => Promise<void>
+  onRemoveAvatar: () => Promise<void>
+}) {
   const [displayName, setDisplayName] = useState(user?.name ?? "")
   const [submitting, setSubmitting] = useState(false)
   const [saved, setSaved] = useState(false)
@@ -43,10 +46,10 @@ export function ProfileHeaderCard() {
       const nextName = value.name
       if (!nextName.trim()) return
       setSubmitting(true)
-      const { error } = await client.auth.updateUser({ name: nextName.trim() })
+      const error = await onUpdateName(nextName.trim())
       setSubmitting(false)
       if (error) {
-        toast.error(error.message ?? "Failed to update profile")
+        toast.error(error)
         return
       }
       setSaved(true)
@@ -64,20 +67,7 @@ export function ProfileHeaderCard() {
     }
     setAvatarBusy(true)
     try {
-      const upload = await client.rpc.profile.avatar.createUpload({
-        contentType,
-        byteSize: file.size,
-      })
-      const response = await fetch(upload.uploadUrl, {
-        method: "PUT",
-        headers: upload.requiredHeaders,
-        body: file,
-      })
-      if (!response.ok) throw new Error("Could not upload this image.")
-      await client.rpc.profile.avatar.complete({ uploadId: upload.uploadId })
-      await queryClient.invalidateQueries({
-        queryKey: profileAvatarQueryOptions().queryKey,
-      })
+      await onChangeAvatar(file)
       toast.success("Avatar updated")
     } catch (error) {
       toast.error(
@@ -91,10 +81,7 @@ export function ProfileHeaderCard() {
   async function handleAvatarRemove() {
     setAvatarBusy(true)
     try {
-      await client.rpc.profile.avatar.remove()
-      await queryClient.invalidateQueries({
-        queryKey: profileAvatarQueryOptions().queryKey,
-      })
+      await onRemoveAvatar()
       toast.success("Uploaded avatar removed")
     } catch (error) {
       toast.error(
@@ -112,9 +99,9 @@ export function ProfileHeaderCard() {
   return (
     <div className="flex flex-col gap-6 sm:flex-row sm:items-start">
       <ProfileAvatarControls
-        avatarUrl={avatar.data?.imageUrl ?? user?.image ?? ""}
-        showAvatarImage={Boolean(avatar.data?.imageUrl || user?.image)}
-        uploadedAvatar={Boolean(avatar.data?.imageUrl)}
+        avatarUrl={avatarUrl || user?.image || ""}
+        showAvatarImage={Boolean(avatarUrl || user?.image)}
+        uploadedAvatar={uploadedAvatar}
         name={name}
         email={email}
         initials={initials}

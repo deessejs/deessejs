@@ -1,5 +1,5 @@
 import * as React from "react"
-import { drawLine, pointerToCell, type SimAction } from "./conway-grid-model"
+import { drawLine, pointerToCell, type SimAction } from "@/components/footers/conway-grid-model"
 
 export const handlePointerDown = (
   e: React.PointerEvent<SVGSVGElement>,

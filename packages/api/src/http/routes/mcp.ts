@@ -5,7 +5,7 @@ import {
   createInsufficientScopeError,
 } from "better-auth/oauth2"
 import { HTTPException } from "hono/http-exception"
-import { AUTH_ISSUER, auth } from "@workspace/auth"
+import { deesse } from "@workspace/deesse"
 import { isCurrentGlobalAdmin as isCurrentGlobalAdminUser } from "@workspace/core/admin"
 import type { CoreClient } from "@workspace/core/client"
 import {
@@ -15,29 +15,17 @@ import {
 } from "@workspace/mcp"
 import { serverEnv } from "@workspace/env/server"
 import type { Hono } from "hono"
-import { API_BASE_PATH } from "../../constants/base-path.js"
-import { appRouter } from "../../orpc/index.js"
+import { API_BASE_PATH } from "@/constants/base-path.js"
+import { appRouter } from "@/orpc/index.js"
 import {
   createTemplateInput,
   updateTemplateInput,
-} from "../../orpc/routes/admin/templates.js"
+} from "@/orpc/routes/admin/templates.js"
 import {
   approveTemplatePublicationInput,
   rejectTemplatePublicationInput,
-} from "../../orpc/routes/admin/template-publications.js"
-import type { ApiEnv } from "../env.js"
-import {
-  DesignSystemDraftInputV1,
-  DesignSystemPublishInputV1,
-  DesignSystemRollbackInputV1,
-  DesignSystemValidateInputV1,
-  DesignSystemReviewInputV1,
-  DesignSystemImageUploadInputV1,
-  DesignSystemImageCompleteInputV1,
-  DesignSystemPreviewLinkInputV1,
-  DesignSystemVersionActionInputV1,
-} from "@workspace/contracts/v1"
-import { z } from "zod"
+} from "@/orpc/routes/admin/template-publications.js"
+import type { ApiEnv } from "@/http/env.js"
 
 interface VerifiedMcpClaims {
   sub?: unknown
@@ -142,7 +130,6 @@ async function assertMcpToolAuthorization(
   }
 }
 
-const resource = serverEnv.MCP_RESOURCE_URL
 const createHandler = (
   core: CoreClient,
   identity: { userId: string | null; scopes: string[] },
@@ -165,88 +152,6 @@ const createHandler = (
           context: createMcpContext(core, identity),
         }),
       admin: {
-        designSystem: {
-          getInputSchema: z.object({ itemId: z.string().uuid() }),
-          createInputSchema: DesignSystemDraftInputV1,
-          saveInputSchema: z.object({
-            itemId: z.string().uuid(),
-            expectedRevision: z.number().int().positive(),
-            metadata: DesignSystemDraftInputV1.shape.metadata,
-            registryItem: DesignSystemDraftInputV1.shape.registryItem,
-            previewImageObjectId: DesignSystemDraftInputV1.shape.previewImageObjectId,
-          }),
-          validateInputSchema: DesignSystemValidateInputV1,
-          reviewInputSchema: DesignSystemReviewInputV1,
-          imageUploadInputSchema: DesignSystemImageUploadInputV1,
-          imageCompleteInputSchema: DesignSystemImageCompleteInputV1,
-          previewLinkInputSchema: DesignSystemPreviewLinkInputV1,
-          publishInputSchema: DesignSystemPublishInputV1,
-          rollbackInputSchema: DesignSystemRollbackInputV1,
-          unpublishInputSchema: DesignSystemVersionActionInputV1,
-          list: () =>
-            call(appRouter.admin.designSystem.list, undefined, {
-              context: createMcpContext(core, identity),
-            }),
-          get: (input) =>
-            call(
-              appRouter.admin.designSystem.get,
-              z.object({ itemId: z.string().uuid() }).parse(input),
-              { context: createMcpContext(core, identity) }
-            ),
-          create: (input) =>
-            call(
-              appRouter.admin.designSystem.create,
-              DesignSystemDraftInputV1.parse(input),
-              { context: createMcpContext(core, identity) }
-            ),
-          save: (input) =>
-            call(
-              appRouter.admin.designSystem.save,
-              z
-                .object({
-                  itemId: z.string().uuid(),
-                  expectedRevision: z.number().int().positive(),
-                  metadata: DesignSystemDraftInputV1.shape.metadata,
-                  registryItem: DesignSystemDraftInputV1.shape.registryItem,
-                  previewImageObjectId: DesignSystemDraftInputV1.shape.previewImageObjectId,
-                })
-                .parse(input),
-              { context: createMcpContext(core, identity) }
-            ),
-          validate: (input) =>
-            call(
-              appRouter.admin.designSystem.validate,
-              DesignSystemValidateInputV1.parse(input),
-              { context: createMcpContext(core, identity) }
-            ),
-          review: (input) =>
-            call(
-              appRouter.admin.designSystem.review,
-              DesignSystemReviewInputV1.parse(input),
-              { context: createMcpContext(core, identity) }
-            ),
-          createImageUpload: (input) => call(appRouter.admin.designSystem.createImageUpload, DesignSystemImageUploadInputV1.parse(input), { context: createMcpContext(core, identity) }),
-          completeImageUpload: (input) => call(appRouter.admin.designSystem.completeImageUpload, DesignSystemImageCompleteInputV1.parse(input), { context: createMcpContext(core, identity) }),
-          previewLink: (input) => call(appRouter.admin.designSystem.previewLink, DesignSystemPreviewLinkInputV1.parse(input), { context: createMcpContext(core, identity) }),
-          publish: (input) =>
-            call(
-              appRouter.admin.designSystem.publish,
-              DesignSystemPublishInputV1.parse(input),
-              { context: createMcpContext(core, identity) }
-            ),
-          rollback: (input) =>
-            call(
-              appRouter.admin.designSystem.rollback,
-              DesignSystemRollbackInputV1.parse(input),
-              { context: createMcpContext(core, identity) }
-            ),
-          unpublish: (input) =>
-            call(
-              appRouter.admin.designSystem.unpublish,
-              DesignSystemVersionActionInputV1.parse(input),
-              { context: createMcpContext(core, identity) }
-            ),
-        },
         createTemplateInputSchema: createTemplateInput,
         updateTemplateInputSchema: updateTemplateInput,
         approvePublicationInputSchema: approveTemplatePublicationInput,
@@ -293,15 +198,18 @@ async function isCurrentGlobalAdmin(userId: string | null): Promise<boolean> {
 }
 
 export const mountMcpRoutes = (api: Hono<ApiEnv>, core: CoreClient): void => {
+  const resource = serverEnv.MCP_RESOURCE_URL
+  const issuer = deesse.issuer
+  if (!issuer) throw new Error("MCP routes require a configured Deesse public origin")
   const resourceUrl = new URL(resource)
   const path = resourceUrl.pathname.slice(API_BASE_PATH.length)
   const metadataPrefix = "/.well-known/oauth-protected-resource"
-  const protectedHandler = auth.$context.then((authContext) =>
+  const protectedHandler = deesse.auth.$context.then((authContext) =>
     createMcpProtectedRequestHandler(
       {
-        issuer: AUTH_ISSUER,
+        issuer,
         audience: resource,
-        jwksUrl: `${AUTH_ISSUER}/jwks`,
+        jwksUrl: `${issuer}/jwks`,
         jwtVerifyOptions: { typ: "at+jwt", requiredClaims: ["azp"] },
         challengeScopes: ["templates:read", "organizations:read"],
         dpop: { replayStore: createDpopReplayStore(authContext) },
@@ -326,7 +234,7 @@ export const mountMcpRoutes = (api: Hono<ApiEnv>, core: CoreClient): void => {
 
     return c.json({
       resource,
-      authorization_servers: [AUTH_ISSUER],
+      authorization_servers: [issuer],
       bearer_methods_supported: ["header"],
       scopes_supported: ["templates:read", "organizations:read"],
     })

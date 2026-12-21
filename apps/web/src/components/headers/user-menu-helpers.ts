@@ -7,6 +7,11 @@
  * expectations.
  */
 
+/** Absolute URL of an `apps/app` path, resolved against its origin. */
+export function resolveAppPath(path: string, baseUrl: string): string {
+  return new URL(path, baseUrl).toString()
+}
+
 const VERCEL_AVATAR_BASE = "https://vercel.com/api/www/avatar"
 
 /**

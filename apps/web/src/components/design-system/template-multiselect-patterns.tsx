@@ -10,8 +10,8 @@ import {
   CardTitle,
 } from "@workspace/ui/components/card"
 
-import { MultiSelectSpecimen } from "./multiselect-specimen"
-import { SourceLink, SourceNote, SpecimenPanel } from "./common"
+import { MultiSelectSpecimen } from "@/components/design-system/multiselect-specimen"
+import { SourceLink, SourceNote, SpecimenPanel } from "@/components/design-system/common"
 
 function SyntheticTemplateCard({ hasPreview }: { hasPreview: boolean }) {
   return (

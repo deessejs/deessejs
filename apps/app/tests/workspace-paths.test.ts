@@ -3,7 +3,7 @@ import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { describe, expect, it } from "vitest"
 
-import { RESERVED_SLUGS } from "@workspace/auth/organization/reserved-slugs"
+import { RESERVED_SLUGS } from "@workspace/core/auth/organization/reserved-slugs"
 
 import {
   ORGANIZATIONS_PATH,
@@ -12,10 +12,11 @@ import {
   workspaceBillingSettingsPath,
   workspaceOrganizationSettingsPath,
   workspaceProjectSettingsPath,
+  workspaceProjectEnvironmentVariablesPath,
   workspaceProjectSettingsFromPathname,
   workspacePath,
   workspaceSettingsPath,
-} from "../lib/workspace-paths"
+} from "@/lib/workspace-paths"
 
 /**
  * The application's own top-level URL segments.
@@ -77,6 +78,12 @@ describe("the workspace paths", () => {
   it("builds project settings without changing project identity", () => {
     expect(workspaceProjectSettingsPath("acme", "project-id")).toBe(
       "/acme/projects/project-id/settings"
+    )
+  })
+
+  it("builds the project environment variables route", () => {
+    expect(workspaceProjectEnvironmentVariablesPath("acme", "project-id")).toBe(
+      "/acme/projects/project-id/environment-variables"
     )
   })
 

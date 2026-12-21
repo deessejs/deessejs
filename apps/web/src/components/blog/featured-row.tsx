@@ -1,6 +1,6 @@
 import type { Post } from "@/lib/blog/types"
 
-import { PostCard } from "./post-card"
+import { PostCard } from "@/components/blog/post-card"
 
 /**
  * Featured hero row rendered above the main grid in `PostCardGrid`.

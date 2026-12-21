@@ -2,13 +2,20 @@
 
 import { useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
-import { hasManagingRole } from "@workspace/auth/organization/roles"
+import { hasManagingRole } from "@workspace/core/auth/organization/roles"
 import { Button } from "@workspace/ui/components/button"
 import { PlusIcon } from "lucide-react"
 import { useOrganization } from "@/hooks/workspace/use-organization"
-import { CreateOrganizationTemplateDialog } from "./create-organization-template-dialog"
+import {
+  CreateOrganizationTemplateDialog,
+  type CreateOrganizationTemplateInput,
+} from "@/components/organizations/templates/create-organization-template-dialog"
 
-export function OrganizationTemplateCreateButton() {
+export function OrganizationTemplateCreateButton({
+  onCreate,
+}: {
+  onCreate: (input: CreateOrganizationTemplateInput) => Promise<void>
+}) {
   const { slug, role } = useOrganization()
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -25,6 +32,7 @@ export function OrganizationTemplateCreateButton() {
         open={open}
         onOpenChange={setOpen}
         organizationSlug={slug}
+        onCreate={onCreate}
         onCreated={() => router.refresh()}
       />
     </>

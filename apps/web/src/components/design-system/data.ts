@@ -98,7 +98,7 @@ export type ReferenceGroup =
   | "Components"
   | "Patterns"
 
-export type ReferencePage = {
+export type ReferenceScreen = {
   id: ReferencePageId
   path: string
   group: ReferenceGroup
@@ -106,7 +106,7 @@ export type ReferencePage = {
   description: string
 }
 
-const componentPages: ReadonlyArray<ReferencePage> = COMPONENT_PAGES.map(
+const componentPages: ReadonlyArray<ReferenceScreen> = COMPONENT_PAGES.map(
   ([slug, title, description]) => ({
     id: `components.${slug}` as const,
     path: `/design-system/components/${slug}`,
@@ -116,7 +116,7 @@ const componentPages: ReadonlyArray<ReferencePage> = COMPONENT_PAGES.map(
   })
 )
 
-const foundationPages: ReadonlyArray<ReferencePage> = [
+const foundationPages: ReadonlyArray<ReferenceScreen> = [
   {
     id: "foundations.color",
     path: "/design-system/foundations/color",
@@ -151,7 +151,7 @@ const foundationPages: ReadonlyArray<ReferencePage> = [
   },
 ]
 
-const patternPages: ReadonlyArray<ReferencePage> = [
+const patternPages: ReadonlyArray<ReferenceScreen> = [
   {
     id: "patterns.pricing",
     path: "/design-system/patterns/pricing",
@@ -186,7 +186,7 @@ const patternPages: ReadonlyArray<ReferencePage> = [
   },
 ]
 
-const indexPages: ReadonlyArray<ReferencePage> = [
+const indexPages: ReadonlyArray<ReferenceScreen> = [
   {
     id: "index",
     path: "/design-system",
@@ -225,7 +225,7 @@ export const REFERENCE_PAGES = Object.fromEntries(
   [...indexPages, ...foundationPages, ...componentPages, ...patternPages].map(
     (page) => [page.id, page]
   )
-) as Record<ReferencePageId, ReferencePage>
+) as Record<ReferencePageId, ReferenceScreen>
 
 export const REFERENCE_NAV_GROUPS = [
   { title: "Overview", indexId: "index", pageIds: [] },

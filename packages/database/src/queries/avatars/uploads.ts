@@ -1,8 +1,8 @@
 import { and, eq, isNull } from "drizzle-orm"
 
-import { db } from "../../client.js"
+import { db } from "@/client.js"
 
-import { storageObjects, storageUploads } from "../../schema/index.js"
+import { storageObjects, storageUploads } from "@/schema/index.js"
 
 export type AvatarUploadRow = typeof storageUploads.$inferSelect
 

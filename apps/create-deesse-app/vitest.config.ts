@@ -1,4 +1,5 @@
 import { createRequire } from "node:module"
+import { fileURLToPath } from "node:url"
 import { defineConfig } from "vitest/config"
 
 // Mirrors the `define` block in apps/create-deesse-app/tsup.config.ts so that
@@ -21,6 +22,11 @@ function readPackageVersion(value: unknown): string {
 }
 
 export default defineConfig({
+  resolve: {
+    alias: {
+      "@/": fileURLToPath(new URL("./src/", import.meta.url)),
+    },
+  },
   define: {
     "process.env.CREATE_DEESSE_APP_VERSION": JSON.stringify(packageVersion),
   },

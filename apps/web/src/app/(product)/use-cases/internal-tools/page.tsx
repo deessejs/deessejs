@@ -13,9 +13,9 @@ import { INTERNAL_TOOLS_SNIPPETS } from "@/components/product/use-case/internal-
 import { UseCaseBuiltTemplates, UseCaseProcess } from "@/components/product/use-case/use-case-sections"
 import { FinalCta } from "@/components/pages/use-cases/final-cta"
 
-import { GROUP_1, GROUP_2 } from "./internal-tools-tabs"
+import { GROUP_1, GROUP_2 } from "@/app/(product)/use-cases/internal-tools/internal-tools-tabs"
 
-import { BUILT_TEMPLATES, RELATED, STACK, STEPS } from "./internal-tools-content"
+import { BUILT_TEMPLATES, RELATED, STACK, STEPS } from "@/app/(product)/use-cases/internal-tools/internal-tools-content"
 export const metadata: Metadata = {
   title: "Internal tools | DeesseJS",
   description: "Admin dashboards and operator consoles that work behind SSO.",

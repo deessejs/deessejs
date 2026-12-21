@@ -1,7 +1,7 @@
 import type { Post } from "@/lib/blog/types"
 
-import { FeaturedRow } from "./featured-row"
-import { PostCard } from "./post-card"
+import { FeaturedRow } from "@/components/blog/featured-row"
+import { PostCard } from "@/components/blog/post-card"
 
 /**
  * Shared `PostCard` grid for every blog surface: `/blog`, `/blog/tag/[tag]`,

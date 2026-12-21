@@ -1,5 +1,8 @@
-import { betterAuth, type BetterAuthOptions } from "better-auth"
+import type { Auth as BetterAuthAuth, BetterAuthOptions } from "better-auth"
 import type { BetterAuthPlugin } from "better-auth"
+import type { BearerOptions, DeviceAuthorizationPluginOptions, JwtOptions } from "better-auth/plugins"
+import type { McpOptions } from "@better-auth/mcp"
+import type { CimdOptions } from "@better-auth/cimd"
 import type { BetterAuthClientPlugin } from "better-auth/client"
 import type { AnyRouter, RouterClient } from "@orpc/server"
 import type { ErrorInstance } from "@deessejs/errors"
@@ -103,14 +106,25 @@ export type DatabaseAdapter<TSchema extends DeesseDatabaseSchema = never, TCapab
   DeesseDatabaseAdapter<TSchema, TCapabilities>
 export type CapabilitiesOf<TAdapter extends DeesseDatabaseAdapterContract> = TAdapter["database"]["capabilities"]
 
-export type DeesseBetterAuthOptions = BetterAuthOptions
-export type BetterAuthServerInstance = {
-  readonly handler: (request: Request) => Promise<Response>
-  readonly fetch: (request: Request) => Promise<Response>
-  readonly api: object
-  readonly options: BetterAuthOptions
-  readonly $Infer: { readonly Session: { readonly session: object; readonly user: object } }
+type NativeJwtClaimOptions = NonNullable<JwtOptions["jwt"]>
+/** Native JWT options with the claim options (`issuer`, `expirationTime`, ...) flattened next to them. */
+export type DeesseJwtOptions = Omit<JwtOptions, "jwt"> & NativeJwtClaimOptions
+
+export type DeesseAuthPluginOptions = {
+  /** Adds Better Auth's JWT/JWKS plugin. The native `jwt` claim options are flat here, such as `expirationTime`. Omit to disable. */
+  jwt?: DeesseJwtOptions
+  /** MCP and CIMD are enabled together; the native MCP options require resource, loginPage, and consentPage. */
+  mcp?: { options: McpOptions; cimd: CimdOptions }
+  deviceAuthorization?: DeviceAuthorizationPluginOptions
+  bearer?: BearerOptions
+  /** Supply a native @better-auth/api-key plugin instance. It is absent unless configured. */
+  apiKey?: BetterAuthPlugin
+  /** Adds the Next.js cookie integration. Deesse always places it last among the Better Auth plugins. */
+  nextCookies?: boolean
 }
+
+export type DeesseBetterAuthOptions = Omit<BetterAuthOptions, "plugins"> & DeesseAuthPluginOptions
+export type BetterAuthServerInstance = BetterAuthAuth
 
 export type PluginContribution = {
   database?: { schema: DeesseDatabaseSchema }
@@ -156,8 +170,10 @@ export type ContributionOf<TPlugins extends readonly AnyPlugin[]> = TPlugins[num
   ? PluginOutputOf<TPlugin>
   : never
 
-export type PluginOutputOf<TPlugin> = TPlugin extends { definition: { handler: (...args: never[]) => infer TOutput } }
-  ? TOutput
+type HandlerOutput<THandler> = THandler extends (...args: infer _Args) => infer TOutput ? TOutput : never
+
+export type PluginOutputOf<TPlugin> = TPlugin extends { definition: { handler: infer THandler } }
+  ? HandlerOutput<THandler>
   : never
 
 type PluginId<TPlugins extends readonly AnyPlugin[]> = TPlugins[number]["id"]
@@ -194,10 +210,42 @@ type ExtensionContribution<TContribution> = TContribution extends { extensions: 
   ? TExtensions
   : never
 
-export type AppAuthPlugin<TAuth extends BetterAuthOptions> = NonNullable<TAuth["plugins"]>[number]
+type AuthOptionValue<TAuth, TKey extends PropertyKey> = TKey extends keyof TAuth
+  ? Exclude<TAuth[TKey], undefined>
+  : never
 export type PluginAuthServerPlugin<TPlugins extends readonly AnyPlugin[]> = ContributionOf<TPlugins> extends infer TContribution
   ? TContribution extends { auth: { serverPlugins: readonly (infer TPlugin)[] } } ? Extract<TPlugin, BetterAuthPlugin> : never
   : never
+type PluginServerAuthTuple<TPlugin> = PluginOutputOf<TPlugin> extends {
+  auth: { serverPlugins: infer TServerPlugins extends readonly BetterAuthPlugin[] }
+} ? [...TServerPlugins] : []
+type PluginServerAuthTuples<TPlugins extends readonly AnyPlugin[]> =
+  TPlugins extends readonly [] ? []
+    : TPlugins extends readonly [infer THead, ...infer TTail extends readonly AnyPlugin[]]
+      ? [...PluginServerAuthTuple<THead>, ...PluginServerAuthTuples<TTail>]
+      : PluginAuthServerPlugin<TPlugins>[]
+type ComposeBetterAuthOptions<
+  TAuth extends BetterAuthOptions,
+  TPlugins extends readonly AnyPlugin[],
+> = Omit<TAuth, "plugins" | keyof DeesseAuthPluginOptions> & {
+  plugins: [
+    ...PluginServerAuthTuples<TPlugins>,
+    ...(AuthOptionValue<TAuth, "jwt"> extends never ? [] : [ReturnType<typeof import("better-auth/plugins").jwt>]),
+    ...(AuthOptionValue<TAuth, "mcp"> extends never ? [] : [
+      ReturnType<typeof import("@better-auth/mcp").mcp>,
+      ReturnType<typeof import("@better-auth/cimd").cimd>,
+    ]),
+    ...(AuthOptionValue<TAuth, "deviceAuthorization"> extends never ? [] : [ReturnType<typeof import("better-auth/plugins").deviceAuthorization>]),
+    ...(AuthOptionValue<TAuth, "bearer"> extends never ? [] : [ReturnType<typeof import("better-auth/plugins").bearer>]),
+    ...(AuthOptionValue<TAuth, "apiKey"> extends never ? [] : [AuthOptionValue<TAuth, "apiKey">]),
+    ...(true extends AuthOptionValue<TAuth, "nextCookies"> ? [ReturnType<typeof import("better-auth/next-js").nextCookies>] : []),
+  ]
+}
+export type ComposedBetterAuthOptions<
+  TAuth extends BetterAuthOptions,
+  TPlugins extends readonly AnyPlugin[],
+> = ComposeBetterAuthOptions<TAuth, TPlugins>
+
 export type PluginAuthClientPlugin<TPlugins extends readonly AnyPlugin[]> = ContributionOf<TPlugins> extends infer TContribution
   ? TContribution extends { auth: { clientPlugins: readonly (infer TPlugin)[] } } ? Extract<TPlugin, BetterAuthClientPlugin> : never
   : never
@@ -205,8 +253,6 @@ export type PluginAuthSchema<TPlugins extends readonly AnyPlugin[]> = Contributi
   ? TContribution extends { auth: { schema: infer TSchema extends object } } ? TSchema : never
   : never
 export type DeesseAuthSchema<TPlugins extends readonly AnyPlugin[]> = MergeContributionObjects<PluginAuthSchema<TPlugins>>
-export type ComposedBetterAuthOptions<TAuth extends BetterAuthOptions, TPlugins extends readonly AnyPlugin[]> =
-  Omit<TAuth, "plugins"> & { plugins: Array<AppAuthPlugin<TAuth> | PluginAuthServerPlugin<TPlugins>> }
 
 export type DeesseApiOptions = { router?: AnyRouter; [key: string]: unknown }
 
@@ -243,14 +289,14 @@ export type DeesseConfig<
 > = {
   database: TDatabaseAdapter
   auth: TAuthOptions
-  authInstance?: BetterAuthServerInstance
-  paths?: import("./paths.js").DeessePaths
+  publicOrigin?: string
+  paths?: import("@/paths.js").DeessePaths
   api?: TApiOptions
   plugins?: TPlugins
 }
 
-type PluginRouter<TPlugin> = TPlugin extends { definition: { handler: (...args: never[]) => infer TContribution } }
-  ? TContribution extends { api: { router: infer TRouter extends AnyRouter } } ? TRouter : never
+type PluginRouter<TPlugin> = PluginOutputOf<TPlugin> extends { api: { router: infer TRouter extends AnyRouter } }
+  ? TRouter
   : never
 
 export type PluginRouters<TPlugins extends readonly AnyPlugin[]> = {
@@ -283,18 +329,25 @@ export type DeesseRequestContext<TSchema extends DeesseDatabaseSchema = never, T
   readonly host?: Readonly<Record<string, unknown>>
 }
 
+/**
+ * The public instance is keyed by the framework inputs, not by the composed Better Auth instance.
+ * The composition stays inside this definition, so a declaration that names the instance prints
+ * only its inputs and never expands the plugin types that Better Auth derives from them.
+ */
 export type DeesseInstance<
   TAdapter extends DeesseDatabaseAdapterContract,
-  TAuth extends BetterAuthServerInstance,
-  TApiRouter,
+  TAuthOptions extends DeesseBetterAuthOptions,
+  TApi,
   TPlugins extends readonly AnyPlugin[] = readonly [],
 > = {
   readonly database: DeesseDatabaseService<ComposedDatabaseSchema<TAdapter, TPlugins>, CapabilitiesOf<TAdapter>>
-  readonly auth: TAuth
-  readonly api: DeesseServerApi<TApiRouter extends AnyRouter ? TApiRouter : never>
+  readonly auth: BetterAuthInstance<ComposedBetterAuthOptions<TAuthOptions, TPlugins>>
+  readonly api: DeesseServerApi<ApiRouter<TApi, TPlugins> extends AnyRouter ? ApiRouter<TApi, TPlugins> : never>
   readonly plugins: PluginOutputRegistry<TPlugins>
+  readonly paths: import("@/paths.js").ResolvedDeessePaths
+  readonly issuer: string | undefined
   readonly handler: DeesseFetchHandler
-  readonly mount: <TEnv extends import("hono").Env>(host: import("hono").Hono<TEnv>, options?: import("./runtime-types.js").DeesseMountOptions<TEnv>) => void
+  readonly mount: <TEnv extends import("hono").Env>(host: import("hono").Hono<TEnv>, options?: import("@/runtime-types.js").DeesseMountOptions<TEnv>) => void
 }
 
 type AdapterSchema<TAdapter extends DeesseDatabaseAdapterContract> = TAdapter["database"] extends DeesseDatabaseService<infer TSchema, object> ? TSchema : never
@@ -306,5 +359,6 @@ export type ComposedDatabaseSchema<TAdapter extends DeesseDatabaseAdapterContrac
     ? { [TModel in keyof TSchema]: TSchema[TModel] extends DeesseModelDefinition ? TSchema[TModel] : never }
     : never
 
-export type BetterAuthInstance<TOptions extends BetterAuthOptions> = ReturnType<typeof betterAuth<TOptions>>
+/** Preserve Better Auth's own auth-output inference for the exact composed options. */
+export type BetterAuthInstance<TOptions extends BetterAuthOptions> = BetterAuthAuth<TOptions>
 export type { AnyRouter, BetterAuthOptions, Result, ZodInput, ZodType }

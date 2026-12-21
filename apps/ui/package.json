@@ -38,7 +38,7 @@
     "./tailwind.css": "./tailwind.css"
   },
   "scripts": {
-    "build": "tsc",
+    "build": "tsc && node ../../scripts/rewrite-source-alias-output.mjs apps/ui",
     "lint": "pnpm --dir ../.. exec oxlint --config .oxlintrc.json apps/ui --deny-warnings",
     "typecheck": "tsc --noEmit"
   },

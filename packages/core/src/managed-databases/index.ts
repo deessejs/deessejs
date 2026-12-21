@@ -9,9 +9,9 @@ import {
   listManagedDatabasesForCaller,
   retryManagedDatabaseProvisioning,
   revealManagedDatabaseConnection,
-} from "./use-cases.js"
-import { deleteManagedDatabase } from "./deletion.js"
-import { restoreManagedDatabase } from "./restoration.js"
+} from "@/managed-databases/use-cases.js"
+import { deleteManagedDatabase } from "@/managed-databases/deletion.js"
+import { restoreManagedDatabase } from "@/managed-databases/restoration.js"
 
 export {
   NeonApiError,
@@ -25,12 +25,12 @@ export {
   recoverNeonProject,
   retrieveDirectNeonUri,
   selectDatabaseRows,
-} from "./neon.js"
-export type { ExistingNeonDatabase, ProvisionedNeonDatabase } from "./neon.js"
-export { decryptDatabaseUri, encryptDatabaseUri } from "./secrets.js"
-export { provisionManagedDatabase, type ManagedDatabaseProvisioningInput } from "./provisioning.js"
-export { deleteManagedDatabase, type ManagedDatabaseDeletionResult } from "./deletion.js"
-export { restoreManagedDatabase, type ManagedDatabaseRestoreResult } from "./restoration.js"
+} from "@/managed-databases/neon.js"
+export type { ExistingNeonDatabase, ProvisionedNeonDatabase } from "@/managed-databases/neon.js"
+export { decryptDatabaseUri, encryptDatabaseUri } from "@/managed-databases/secrets.js"
+export { provisionManagedDatabase, type ManagedDatabaseProvisioningInput } from "@/managed-databases/provisioning.js"
+export { deleteManagedDatabase, type ManagedDatabaseDeletionResult } from "@/managed-databases/deletion.js"
+export { restoreManagedDatabase, type ManagedDatabaseRestoreResult } from "@/managed-databases/restoration.js"
 export {
   authorizeManagedDatabaseProject,
   createManagedDatabase,
@@ -43,14 +43,14 @@ export {
   listManagedDatabasesForCaller,
   retryManagedDatabaseProvisioning,
   revealManagedDatabaseConnection,
-} from "./use-cases.js"
-export { ManagedDatabaseRestoreCompletionConflictError } from "./persistence.js"
+} from "@/managed-databases/use-cases.js"
+export { ManagedDatabaseRestoreCompletionConflictError } from "@/managed-databases/persistence.js"
 export type {
   ManagedDatabaseCredential,
   ManagedDatabaseOperation,
   ManagedDatabaseProjectAccess,
   ManagedDatabaseResource,
-} from "./types.js"
+} from "@/managed-databases/types.js"
 
 export const managedDatabaseCapabilities = Object.freeze({
   authorizeManagedDatabaseProject,

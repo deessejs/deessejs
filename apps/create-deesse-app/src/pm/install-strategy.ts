@@ -1,4 +1,4 @@
-import { unsupportedManager } from "../errors/index.js"
+import { unsupportedManager } from "@/errors/index.js"
 
 /**
  * The bootstrap used to run pnpm install. The choice is made at

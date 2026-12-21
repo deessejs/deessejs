@@ -1,6 +1,6 @@
 import * as React from "react"
 
-import { cn } from "./cn.js"
+import { cn } from "@/cn.js"
 
 type SeparatorProps = React.ComponentProps<"div"> & {
   orientation?: "horizontal" | "vertical"

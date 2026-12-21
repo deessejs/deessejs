@@ -1,5 +1,5 @@
-import { MemberManagement } from "@/components/organizations/member-management"
+import { MemberManagementClient } from "@/app/(protected)/(workspace)/[organization_slug]/settings/members/client"
 
 export default function OrganizationMembersPage() {
-  return <MemberManagement />
+  return <MemberManagementClient />
 }

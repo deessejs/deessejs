@@ -2,7 +2,7 @@
 
 import { Button } from "@workspace/ui/components/button"
 import { Trash2Icon } from "lucide-react"
-import type { AdminTemplate } from "./admin-template-types"
+import type { AdminTemplate } from "@/components/admin/templates/admin-template-types"
 import { isManagedDraftDeletionCandidate } from "@/components/templates/template-deletion-policy"
 
 export function AdminTemplateDeleteDraftButton({

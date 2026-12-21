@@ -53,7 +53,11 @@ describe("add output and consent", () => {
     blockAddCommand.setOptionValue("dryRun", undefined)
     process.exitCode = undefined
     resolveAddSource.mockReset().mockResolvedValue({
-      descriptor: { name: "Redis", version: "1.0.0" },
+      descriptor: {
+        name: "Redis",
+        version: "1.0.0",
+        install: { packages: [], integrations: [], manualSteps: [] },
+      },
       files: [],
       identity: "redis",
       revision: "abc123",

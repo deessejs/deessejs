@@ -3,7 +3,7 @@
 import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
 import { cn } from "@workspace/ui/lib/utils"
-import type { SchemaList, TableList, TableMetadata } from "./managed-database-viewer-types"
+import type { SchemaList, TableList, TableMetadata } from "@/components/organizations/projects/managed-database-viewer-types"
 
 export function SchemaExplorer({
   schemas,

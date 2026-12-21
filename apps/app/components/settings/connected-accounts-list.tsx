@@ -1,30 +1,56 @@
 "use client"
 
-import { client } from "@/lib/client"
+import type { ComponentProps } from "react"
 import { useState } from "react"
 import { toast } from "sonner"
-import {
-  useLinkedAccounts,
-  useUnlinkAccount,
-} from "@/hooks/use-linked-accounts"
 
 import {
-  LinkedAccountsStatus, LinkedAccountsListItems, LinkAccountButtons,
-  UnlinkAccountDialog, type UnlinkConfirmation,
-} from "./connected-account-parts"
+  LinkedAccountsStatus,
+  LinkedAccountsListItems,
+  LinkAccountButtons,
+  UnlinkAccountDialog,
+  type UnlinkConfirmation,
+} from "@/components/settings/connected-account-parts"
 
-export function ConnectedAccountsList() {
-  const { data: session, isPending: sessionPending } = client.auth.useSession()
-  const userId = session?.user.id
-  const accountsQuery = useLinkedAccounts(userId)
-  const unlinkAccount = useUnlinkAccount(userId)
-  const accounts = accountsQuery.data ?? []
-  const loading =
-    sessionPending || (userId !== undefined && accountsQuery.isPending)
+type LinkedAccount = ComponentProps<
+  typeof LinkedAccountsListItems
+>["accounts"][number]
+
+export function ConnectedAccountsList({
+  sessionPending,
+  hasSessionUser,
+  userIdKnown,
+  accounts,
+  accountsPending,
+  accountsError,
+  accountsFailed,
+  onRetry,
+  unlinkingId,
+  unlinkPending,
+  onUnlink,
+  onLinkSocial,
+}: {
+  sessionPending: boolean
+  hasSessionUser: boolean
+  userIdKnown: boolean
+  accounts: LinkedAccount[]
+  accountsPending: boolean
+  accountsError: string | undefined
+  accountsFailed: boolean
+  onRetry: () => void
+  unlinkingId: string | undefined
+  unlinkPending: boolean
+  onUnlink: (
+    id: string,
+    callbacks: { onSuccess: () => void; onError: (error: Error) => void }
+  ) => void
+  onLinkSocial: (provider: string) => Promise<unknown>
+}) {
+  const loading = sessionPending || (userIdKnown && accountsPending)
   const loadError =
-    !sessionPending && !session?.user
+    !sessionPending && !hasSessionUser
       ? "Your session is unavailable. Sign in again to view linked accounts."
-      : accountsQuery.error?.message
+      : accountsError
   const [unlinkConfirm, setUnlinkConfirm] = useState<UnlinkConfirmation | null>(
     null
   )
@@ -33,7 +59,7 @@ export function ConnectedAccountsList() {
   async function startAccountLink(provider: string) {
     setLinking(provider)
     try {
-      await client.auth.linkSocial({ provider })
+      await onLinkSocial(provider)
     } catch (error) {
       const message =
         error instanceof Error ? error.message : "Failed to link account"
@@ -45,7 +71,7 @@ export function ConnectedAccountsList() {
 
   function unlinkConfirmedAccount() {
     if (!unlinkConfirm) return
-    unlinkAccount.mutate(unlinkConfirm.id, {
+    onUnlink(unlinkConfirm.id, {
       onSuccess: () => setUnlinkConfirm(null),
       onError: (error) => toast.error(error.message),
     })
@@ -56,15 +82,13 @@ export function ConnectedAccountsList() {
       <LinkedAccountsStatus
         loading={loading && accounts.length === 0}
         error={!loading ? loadError : undefined}
-        canRetry={accountsQuery.isError}
-        onRetry={() => void accountsQuery.refetch()}
+        canRetry={accountsFailed}
+        onRetry={onRetry}
       />
       {!loading && !loadError && (
         <LinkedAccountsListItems
           accounts={accounts}
-          unlinkingId={
-            unlinkAccount.isPending ? unlinkAccount.variables : undefined
-          }
+          unlinkingId={unlinkingId}
           onUnlink={(account) =>
             setUnlinkConfirm({ id: account.id, provider: account.providerId })
           }
@@ -78,7 +102,7 @@ export function ConnectedAccountsList() {
       />
       <UnlinkAccountDialog
         confirmation={unlinkConfirm}
-        pending={unlinkAccount.isPending}
+        pending={unlinkPending}
         onClose={() => setUnlinkConfirm(null)}
         onConfirm={unlinkConfirmedAccount}
       />

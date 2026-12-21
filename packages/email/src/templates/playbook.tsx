@@ -1,5 +1,5 @@
 import { Button, Heading, Section, Text } from "@react-email/components"
-import { BaseLayout } from "./layout.js"
+import { BaseLayout } from "@/templates/layout.js"
 
 /**
  * Playbook download email, sent after a successful signup on

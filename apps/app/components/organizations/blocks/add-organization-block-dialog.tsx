@@ -1,26 +1,31 @@
 "use client"
 
-import { client } from "@/lib/client"
 import { useState } from "react"
-import { ORPCError } from "@orpc/client"
 import { Dialog, DialogContent } from "@workspace/ui/components/dialog"
 import { Input } from "@workspace/ui/components/input"
-import { Field } from "./add-organization-block-field"
-import { AddOrganizationBlockHeader } from "./add-organization-block-header"
-import { AddOrganizationBlockActions } from "./add-organization-block-actions"
+import { Field } from "@/components/organizations/blocks/add-organization-block-field"
+import { AddOrganizationBlockHeader } from "@/components/organizations/blocks/add-organization-block-header"
+import { AddOrganizationBlockActions } from "@/components/organizations/blocks/add-organization-block-actions"
+import { AddOrganizationBlockFailure } from "@/components/organizations/blocks/add-organization-block-failure"
 import { Textarea } from "@workspace/ui/components/textarea"
 import { useForm } from "@tanstack/react-form"
 
-import { defaults, failures, schema } from "./add-organization-block-form"
+import {
+  defaults,
+  failures,
+  schema,
+  type FormValues,
+} from "@/components/organizations/blocks/add-organization-block-form"
+import type { OrganizationBlockCallResult } from "@/components/organizations/blocks/organization-block-types"
 export function AddOrganizationBlockDialog({
   open,
   onOpenChange,
-  organizationSlug,
+  onImport,
   onCreated,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
-  organizationSlug: string
+  onImport: (value: FormValues) => Promise<OrganizationBlockCallResult>
   onCreated: () => void
 }) {
   const [failure, setFailure] = useState<string | null>(null)
@@ -30,19 +35,20 @@ export function AddOrganizationBlockDialog({
     onSubmit: async ({ value }) => {
       setFailure(null)
       try {
-        await client.rpc.organization.blocks.create({
-          organizationSlug,
-          ...value,
-        })
+        const result = await onImport(value)
+        if (!result.ok) {
+          setFailure(
+            (result.code !== null ? failures[result.code] : undefined) ??
+              "The block could not be imported. Check its descriptor and try again."
+          )
+          return
+        }
         form.reset()
         onOpenChange(false)
         onCreated()
-      } catch (error) {
+      } catch {
         setFailure(
-          error instanceof ORPCError
-            ? (failures[error.code] ??
-                "The block could not be imported. Check its descriptor and try again.")
-            : "The block could not be imported. Check its descriptor and try again."
+          "The block could not be imported. Check its descriptor and try again."
         )
       }
     },
@@ -182,11 +188,7 @@ export function AddOrganizationBlockDialog({
               )}
             </form.Field>
           </Field>
-          {failure ? (
-            <p className="text-sm text-destructive" role="alert">
-              {failure}
-            </p>
-          ) : null}
+          <AddOrganizationBlockFailure message={failure} />
           <AddOrganizationBlockActions
             isSubmitting={form.state.isSubmitting}
             onCancel={() => handleOpenChange(false)}

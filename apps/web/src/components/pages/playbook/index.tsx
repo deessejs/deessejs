@@ -17,11 +17,11 @@
  * along with the content that fed them; see the page README for
  * what is gone and how to bring it back.
  */
-import { FAQSection } from "./faq-section"
-import { FinalCta } from "./final-cta"
-import { Hero } from "./hero"
-import { Reading } from "./reading"
-import { TechStack } from "./tech-stack"
+import { FAQSection } from "@/components/pages/playbook/faq-section"
+import { FinalCta } from "@/components/pages/playbook/final-cta"
+import { Hero } from "@/components/pages/playbook/hero"
+import { Reading } from "@/components/pages/playbook/reading"
+import { TechStack } from "@/components/pages/playbook/tech-stack"
 
 export const Playbook = {
   Hero,

@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from "node:crypto"
-import { hasManagingRole } from "@workspace/auth/organization/roles"
-import { hasOrganizationProEntitlement } from "../organization/entitlement.js"
+import { hasManagingRole } from "@/auth/organization/roles.js"
+import { hasOrganizationProEntitlement } from "@/organization/entitlement.js"
 import {
   createManagedReleaseUpload,
   failManagedReleaseUpload,
@@ -27,9 +27,9 @@ import {
   ManagedReleaseVersionNotNewerError,
   type ManagedReleaseListRow,
   type ManagedReleaseUpload,
-} from "./persistence.js"
-import { finalizeManagedReleaseUploadFromStaging, ManagedReleaseArchiveValidationError } from "./finalize-upload.js"
-import { getManagedReleaseStorage } from "./storage.js"
+} from "@/managed-releases/persistence.js"
+import { finalizeManagedReleaseUploadFromStaging, ManagedReleaseArchiveValidationError } from "@/managed-releases/finalize-upload.js"
+import { getManagedReleaseStorage } from "@/managed-releases/storage.js"
 
 export type ManagedReleaseFailure = { kind: "unauthorized" | "forbidden" | "not-found" | "conflict" | "bad-request" | "internal"; message?: string }
 export class ManagedReleaseUseCaseError extends Error {

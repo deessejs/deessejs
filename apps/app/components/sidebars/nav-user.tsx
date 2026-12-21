@@ -1,8 +1,6 @@
 "use client"
 
-import { client } from "@/lib/client"
 import { useState } from "react"
-import { useRouter } from "next/navigation"
 import {
   Avatar,
   AvatarFallback,
@@ -17,21 +15,12 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@workspace/ui/components/sidebar"
-import {
-  ChevronsUpDownIcon,
-} from "lucide-react"
-import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query"
+import { ChevronsUpDownIcon } from "lucide-react"
 import { getInitials } from "@/lib/initials"
-import { AccountDropdownMenu } from "./account-dropdown-menu"
-import { LogoutConfirmationDialog } from "./logout-confirmation-dialog"
+import { AccountDropdownMenu } from "@/components/sidebars/account-dropdown-menu"
+import { LogoutConfirmationDialog } from "@/components/sidebars/logout-confirmation-dialog"
 
 const VERCEL_AVATAR_BASE = "https://vercel.com/api/www/avatar"
-const profileAvatarQueryOptions = () =>
-  queryOptions({
-    queryKey: ["profile", "avatar"],
-    queryFn: () => client.rpc.profile.avatar.get(),
-    retry: false,
-  })
 
 function getAvatarUrl(email: string, image?: string | null): string {
   if (image) return image
@@ -49,41 +38,31 @@ function getAvatarUrl(email: string, image?: string | null): string {
  * surfaces that have no rail. The account identity is available in
  * the menu in either presentation.
  *
- * The sign-out flow is the component's own: the dialog, the
- * `client.auth.signOut` call and the redirect to the login page.
+ * The session, the avatar and the sign-out call come from
+ * `app/(protected)/account-nav-user`. This component owns the
+ * dialog and the pending state only.
  */
 export function NavUser({
   presentation = "sidebar",
+  user,
+  profileAvatarUrl,
+  onSignOut,
 }: {
   presentation?: "header" | "sidebar"
+  user:
+    | { name: string; email: string; image?: string | null | undefined }
+    | null
+    | undefined
+  profileAvatarUrl?: string | null | undefined
+  onSignOut: () => Promise<void>
 }) {
-  const router = useRouter()
-  const queryClient = useQueryClient()
-  // Top-level hook call: component top-level is a valid hook context per
-  // React's rules. The audit §3.5 bug was calling useSession() inside an
-  // async callback (useCallback body), which IS a violation. Here at
-  // top-level, useSession() is correct.
-  const { data: session } = client.auth.useSession()
-  const avatar = useQuery({
-    ...profileAvatarQueryOptions(),
-    enabled: Boolean(session?.user),
-  })
   const [loggingOut, setLoggingOut] = useState(false)
   const [logoutDialogOpen, setLogoutDialogOpen] = useState(false)
-
-  const user = session?.user
 
   async function handleLogout() {
     setLoggingOut(true)
     setLogoutDialogOpen(false)
-    await client.auth.signOut({
-      fetchOptions: {
-        onSuccess: () => {
-          queryClient.clear()
-          router.push("/login")
-        },
-      },
-    })
+    await onSignOut()
   }
 
   // No session — render an anonymous "Guest" placeholder
@@ -95,8 +74,7 @@ export function NavUser({
     )
   }
 
-  const avatarUrl =
-    avatar.data?.imageUrl ?? getAvatarUrl(user.email, user.image)
+  const avatarUrl = profileAvatarUrl ?? getAvatarUrl(user.email, user.image)
   const initials = getInitials(user.name)
 
   return (

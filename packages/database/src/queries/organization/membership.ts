@@ -1,8 +1,8 @@
 import { and, eq } from "drizzle-orm"
 
-import { db } from "../../client.js"
+import { db } from "@/client.js"
 
-import { member, organization } from "../../schema/index.js"
+import { member, organization } from "@/schema/index.js"
 
 export type OrganizationForMemberRow = {
   id: string
@@ -10,6 +10,18 @@ export type OrganizationForMemberRow = {
   name: string
   logo: string | null
   role: string
+}
+
+export async function findOrganizationMemberRole(
+  userId: string,
+  organizationId: string,
+): Promise<string | null> {
+  const rows = await db
+    .select({ role: member.role })
+    .from(member)
+    .where(and(eq(member.userId, userId), eq(member.organizationId, organizationId)))
+    .limit(1)
+  return rows[0]?.role ?? null
 }
 
 const membershipSelection = {

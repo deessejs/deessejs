@@ -2,18 +2,23 @@
 
 import { useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
-import { hasManagingRole } from "@workspace/auth/organization/roles"
 import { Button } from "@workspace/ui/components/button"
 import { PlusIcon } from "lucide-react"
-import { useOrganization } from "@/hooks/workspace/use-organization"
-import { AddOrganizationBlockDialog } from "./add-organization-block-dialog"
+import { AddOrganizationBlockDialog } from "@/components/organizations/blocks/add-organization-block-dialog"
+import type { FormValues } from "@/components/organizations/blocks/add-organization-block-form"
+import type { OrganizationBlockCallResult } from "@/components/organizations/blocks/organization-block-types"
 
-export function OrganizationBlockCreateButton() {
-  const { slug, role } = useOrganization()
+export function OrganizationBlockCreateButton({
+  canManage,
+  onImport,
+}: {
+  canManage: boolean
+  onImport: (value: FormValues) => Promise<OrganizationBlockCallResult>
+}) {
   const router = useRouter()
   const searchParams = useSearchParams()
   const [open, setOpen] = useState(searchParams.get("create") === "1")
-  if (!hasManagingRole(role)) return null
+  if (!canManage) return null
 
   return (
     <>
@@ -24,17 +29,21 @@ export function OrganizationBlockCreateButton() {
       <AddOrganizationBlockDialog
         open={open}
         onOpenChange={setOpen}
-        organizationSlug={slug}
+        onImport={onImport}
         onCreated={() => router.refresh()}
       />
     </>
   )
 }
 
-export function OrganizationBlockEmptyState() {
-  const { slug, role } = useOrganization()
+export function OrganizationBlockEmptyState({
+  canManage,
+  onImport,
+}: {
+  canManage: boolean
+  onImport: (value: FormValues) => Promise<OrganizationBlockCallResult>
+}) {
   const router = useRouter()
-  const canManage = hasManagingRole(role)
   const [open, setOpen] = useState(false)
 
   return (
@@ -57,7 +66,7 @@ export function OrganizationBlockEmptyState() {
         <AddOrganizationBlockDialog
           open={open}
           onOpenChange={setOpen}
-          organizationSlug={slug}
+          onImport={onImport}
           onCreated={() => router.refresh()}
         />
       ) : null}
@@ -65,8 +74,7 @@ export function OrganizationBlockEmptyState() {
   )
 }
 
-export function OrganizationBlocksDescription() {
-  const { name } = useOrganization()
+export function OrganizationBlocksDescription({ name }: { name: string }) {
   return (
     <p className="text-sm text-muted-foreground">
       DeesseJS capabilities managed by {name}.

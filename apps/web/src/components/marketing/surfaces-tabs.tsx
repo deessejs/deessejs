@@ -17,7 +17,7 @@ import {
   TabsTrigger,
 } from "@workspace/ui/components/tabs"
 
-import { DotGrid } from "./dot-grid"
+import { DotGrid } from "@/components/marketing/dot-grid"
 
 /**
  * Tabbed view of the four core surfaces in the registry: SaaS, AI

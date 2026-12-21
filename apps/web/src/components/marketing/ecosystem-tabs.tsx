@@ -11,10 +11,10 @@ import {
 } from "@workspace/ui/components/tabs"
 import { cn } from "@workspace/ui/lib/utils"
 
-import { EcosystemCodeMockup } from "./ecosystem-code-mockup"
-import { DotGrid } from "./dot-grid"
-import type { EcosystemSlug } from "./ecosystem-snippets"
-import { ECOSYSTEM_TABS } from "./ecosystem-tabs-data"
+import { EcosystemCodeMockup } from "@/components/marketing/ecosystem-code-mockup"
+import { DotGrid } from "@/components/marketing/dot-grid"
+import type { EcosystemSlug } from "@/components/marketing/ecosystem-snippets"
+import { ECOSYSTEM_TABS } from "@/components/marketing/ecosystem-tabs-data"
 
 /**
  * Tabbed view of the four ecosystem tools: Errors, FP, DRPC,

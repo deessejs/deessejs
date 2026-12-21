@@ -98,3 +98,36 @@ export async function subscribeToPlaybookUpdates(opts: {
     }
   }
 }
+
+export type NewsletterSubscriptionResult = "subscribed" | "already_subscribed" | "unavailable"
+
+/** Enrolls only the dedicated newsletter topic and never changes global suppression. */
+export async function subscribeToNewsletter(opts: { email: string }): Promise<NewsletterSubscriptionResult> {
+  const topicId = serverEnv.RESEND_NEWSLETTER_TOPIC_ID
+  if (!topicId || !serverEnv.RESEND_API_KEY) return "unavailable"
+
+  try {
+    const client = new Resend(serverEnv.RESEND_API_KEY)
+    const contact = await client.contacts.get({ email: opts.email })
+    if (contact.error) {
+      if (contact.error.statusCode !== 404) return "unavailable"
+      // Creating a contact with only a topic opt-in leaves the global
+      // unsubscribed flag untouched. A race or duplicate error fails closed.
+      const created = await client.contacts.create({
+        email: opts.email,
+        topics: [{ id: topicId, subscription: "opt_in" }],
+      })
+      return created.error || !created.data?.id ? "unavailable" : "subscribed"
+    }
+    if (!contact.data || contact.data.unsubscribed) return "unavailable"
+
+    const topics = await client.contacts.topics.list({ email: opts.email })
+    if (topics.error || !topics.data) return "unavailable"
+    const newsletter = topics.data.data.find((topic) => topic.id === topicId)
+    if (newsletter?.subscription === "opt_in") return "already_subscribed"
+    // Missing topic state is ambiguous with default opt_out. Do not update it.
+    return "unavailable"
+  } catch {
+    return "unavailable"
+  }
+}

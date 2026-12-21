@@ -1,4 +1,7 @@
-import type { InquiryProjectType, InquiryStatus } from "@/hooks/admin/use-project-inquiries"
+import type {
+  InquiryProjectType,
+  InquiryStatus,
+} from "@/hooks/admin/use-project-inquiries"
 
 export const statusLabels: Record<InquiryStatus, string> = {
   new: "New",
@@ -26,3 +29,20 @@ export const inquiryDateFormatter = new Intl.DateTimeFormat("en-US", {
 export function formatInquiryDate(value: string) {
   return `${inquiryDateFormatter.format(new Date(value))} UTC`
 }
+
+export const INQUIRY_STATUSES: InquiryStatus[] = [
+  "new",
+  "in_review",
+  "qualified",
+  "closed",
+  "spam",
+]
+
+export const INQUIRY_PROJECT_TYPES: InquiryProjectType[] = [
+  "mobile_app",
+  "saas",
+  "api",
+  "package_sdk",
+  "mcp_integration",
+  "other",
+]

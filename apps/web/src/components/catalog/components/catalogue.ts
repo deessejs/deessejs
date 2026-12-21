@@ -14,7 +14,7 @@
  * (auto-generation) instead of this list.
  */
 
-import type { CategoryId } from "./categories"
+import type { CategoryId } from "@/components/catalog/components/categories"
 
 export type ComponentTier = "free" | "pro"
 

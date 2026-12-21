@@ -8,8 +8,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
  * the request with an absolute URL, and the only origin that is right
  * on every deployment is the page's own.
  *
- * The module is imported dynamically, after the stub is in place,
- * because the link binds `globalThis.fetch` when it is constructed.
+ * The module is imported dynamically, after the stub is in place. The link
+ * resolves `globalThis.fetch` on each request, so the stub only has to be
+ * installed before the request is made.
  */
 const ORIGIN = "https://app.example.com"
 
@@ -46,7 +47,7 @@ describe("the browser oRPC link", () => {
     fetchMock.mockResolvedValue(rpcResponse())
     vi.stubGlobal("fetch", fetchMock)
 
-    const { orpcBrowser } = await import("../lib/orpc-browser")
+    const { orpcBrowser } = await import("@/lib/orpc-browser")
     const created = await orpcBrowser.organization.create({ name: "Acme" })
 
     expect(created).toEqual({
@@ -68,7 +69,7 @@ describe("the browser oRPC link", () => {
     fetchMock.mockResolvedValue(rpcResponse())
     vi.stubGlobal("fetch", fetchMock)
 
-    const { orpcBrowser } = await import("../lib/orpc-browser")
+    const { orpcBrowser } = await import("@/lib/orpc-browser")
     await orpcBrowser.organization.create({ name: "Acme" })
 
     const request = requestOf(fetchMock.mock.calls[0]?.[0])
@@ -80,7 +81,7 @@ describe("the browser oRPC link", () => {
     fetchMock.mockResolvedValue(rpcResponse())
     vi.stubGlobal("fetch", fetchMock)
 
-    const { orpcBrowser } = await import("../lib/orpc-browser")
+    const { orpcBrowser } = await import("@/lib/orpc-browser")
 
     // The page moved to another origin, which happens on a preview.
     vi.stubGlobal("window", { location: { origin: "https://preview.example" } })

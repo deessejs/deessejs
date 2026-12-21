@@ -1,8 +1,8 @@
 import * as React from "react"
 import { Button as BaseButton } from "@base-ui/react/button"
 
-import { cn } from "./cn.js"
-import { getButtonPreviewClassName } from "./button-preview.js"
+import { cn } from "@/cn.js"
+import { getButtonPreviewClassName } from "@/button-preview.js"
 
 type ButtonVariant = "default" | "secondary" | "outline" | "ghost" | "destructive" | "link"
 type ButtonSize = "default" | "sm" | "lg" | "icon"

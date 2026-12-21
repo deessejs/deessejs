@@ -1,20 +1,19 @@
-import { timingSafeEqual } from "node:crypto"
 import { Readable } from "node:stream"
-import { auth } from "@workspace/auth"
 import { serverEnv } from "@workspace/env/server"
-import projectSchema from "@workspace/registry/schema/project/v1.json"
+import projectSchema from "@workspace/registry/schema/project/v1.json" with { type: "json" }
 import type { Context, Hono } from "hono"
-import { VERSION, MIN_SUPPORTED_VERSION } from "../../constants/version.js"
-import type { ApiEnv } from "../env.js"
+import { VERSION, MIN_SUPPORTED_VERSION } from "@/constants/version.js"
+import type { ApiEnv } from "@/http/env.js"
 import type { CoreClient } from "@workspace/core/client"
-import { rateLimit } from "../middleware/rate-limit.js"
-import { mountGitHubAppSetup } from "./github-app.js"
+import { rateLimit } from "@/http/middleware/rate-limit.js"
+import { mountGitHubAppSetup } from "@/http/routes/github-app.js"
 import { getAvatarStorage } from "@workspace/core/avatars/storage"
 import { checkApplicationDatabaseConnection } from "@workspace/core"
-import { mountBlogRoutes } from "./blog.js"
-import { mountChangelogRoutes } from "./changelog.js"
-import { mountRegistryRoutes } from "./registry.js"
-import { mountMcpRoutes } from "./mcp.js"
+import { mountBlogRoutes } from "@/http/routes/blog.js"
+import { mountChangelogRoutes } from "@/http/routes/changelog.js"
+import { mountRegistryRoutes } from "@/http/routes/registry.js"
+import { mountMcpRoutes } from "@/http/routes/mcp.js"
+import { cleanupAuthorizationFailure } from "@/http/routes/cleanup-authorization.js"
 
 async function streamImage(
   c: Context<ApiEnv>,
@@ -33,10 +32,9 @@ async function streamImage(
 
 /**
  * Direct HTTP routes that do not go through oRPC:
- *   - `GET /health`    — liveness probe, no dependencies.
- *   - `GET /version`   — server version probe. Cached aggressively.
- *   - `GET /ready`     — readiness probe, pings Postgres.
- *   - `*  /auth/*`     — Better Auth handler (login, signup, ...).
+ *   - `GET /health`: liveness probe, no dependencies.
+ *   - `GET /version`: server version probe. Cached aggressively.
+ *   - `GET /ready`: readiness probe, pings Postgres.
  *   - `GET /github-app/*`: GitHub App OAuth and installation callbacks.
  *
  * The oRPC router handles everything under `/rpc/*`. Adding a new
@@ -45,10 +43,10 @@ async function streamImage(
  */
 export const mountHttp = (api: Hono<ApiEnv>, core: CoreClient): void => {
   mountMcpRoutes(api, core)
-  mountRegistryRoutes(api, core)
+  mountRegistryRoutes(api)
   mountBlogRoutes(api)
   mountChangelogRoutes(api)
-  // Liveness — cheap, always 200 unless the process is dead.
+  // Liveness is cheap and returns 200 unless the process is dead.
   api.get("/health", (c) =>
     c.json({ status: "ok", timestamp: new Date().toISOString() })
   )
@@ -63,7 +61,7 @@ export const mountHttp = (api: Hono<ApiEnv>, core: CoreClient): void => {
     return c.json(projectSchema)
   })
 
-  // Server version probe — public, no auth, rate-limited. Cached
+  // Server version probe is public, rate-limited, and cached
   // for 10 minutes because the values change only at release time.
   api.get("/version", rateLimit(serverEnv.RATE_LIMIT_PER_MINUTE), (c) => {
     c.header(
@@ -76,7 +74,7 @@ export const mountHttp = (api: Hono<ApiEnv>, core: CoreClient): void => {
     })
   })
 
-  // Readiness — pings Postgres. db.execute throws on connection
+  // Readiness pings Postgres. db.execute throws on connection
   // failure (ECONNREFUSED, ETIMEDOUT, pool exhaustion); the catch
   // returns 503, the signal Kubernetes/LBs need to stop routing.
   api.get("/ready", async (c) => {
@@ -110,46 +108,28 @@ export const mountHttp = (api: Hono<ApiEnv>, core: CoreClient): void => {
   })
 
   api.get("/internal/avatars/cleanup", async (c) => {
-    const secret = serverEnv.CRON_SECRET
-    if (!secret) return c.json({ error: "Cleanup is not configured." }, 503)
-    const authorization = c.req.header("authorization") ?? ""
-    const provided = Buffer.from(authorization.replace(/^Bearer\s+/i, ""))
-    const expected = Buffer.from(secret)
-    if (
-      !/^Bearer\s+/i.test(authorization) ||
-      provided.byteLength !== expected.byteLength ||
-      !timingSafeEqual(provided, expected)
-    ) {
-      return c.json({ error: "Unauthorized." }, 401)
-    }
+    const failure = cleanupAuthorizationFailure(
+      c,
+      c.req.header("authorization"),
+      serverEnv.CRON_SECRET,
+    )
+    if (failure) return failure
     const avatars = await core.avatars.cleanupAvatars(getAvatarStorage)
     const templateImages = await core.templates.cleanupTemplateImageUploads(getAvatarStorage)
-    const designSystemImages = await core.designSystem.cleanupExpiredDesignSystemPreviewUploads({
-      storage: getAvatarStorage(),
-    })
-    return c.json({ ...avatars, templateImages, designSystemImages })
+    return c.json({ ...avatars, templateImages })
   })
 
   api.get("/internal/managed-releases/cleanup", async (c) => {
-    const secret = serverEnv.CRON_SECRET
-    if (!secret) return c.json({ error: "Cleanup is not configured." }, 503)
-    const authorization = c.req.header("authorization") ?? ""
-    const provided = Buffer.from(authorization.replace(/^Bearer\s+/i, ""))
-    const expected = Buffer.from(secret)
-    if (
-      !/^Bearer\s+/i.test(authorization) ||
-      provided.byteLength !== expected.byteLength ||
-      !timingSafeEqual(provided, expected)
-    ) {
-      return c.json({ error: "Unauthorized." }, 401)
-    }
+    const failure = cleanupAuthorizationFailure(
+      c,
+      c.req.header("authorization"),
+      serverEnv.CRON_SECRET,
+    )
+    if (failure) return failure
     return c.json(
       await core.managedReleases.cleanupExpiredManagedReleaseUploads()
     )
   })
-
-  // Better Auth — login, signup, session, etc.
-  api.on(["POST", "GET"], "/auth/*", (c) => auth.handler(c.req.raw))
 
   mountGitHubAppSetup(api, core)
 }

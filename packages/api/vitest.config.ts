@@ -5,6 +5,8 @@ import { fileURLToPath } from "node:url"
 import type { UserConfig } from "vitest/config"
 
 const shared = vitestConfig({
+  include: [],
+  setupFiles: [],
   coverage: {
     include: ["src/**/*.ts"],
     exclude: [
@@ -27,15 +29,31 @@ const config: UserConfig = {
   resolve: {
     alias: [
       {
-        find: /^@workspace\/database\/schema$/,
+        find: /^@\/client\.js$/,
         replacement: fileURLToPath(
-          new URL("../database/src/schema/index.ts", import.meta.url)
+          new URL("../database/src/client.ts", import.meta.url)
         ),
       },
       {
-        find: /^@workspace\/database\/queries\/design-system\/items$/,
+        find: /^@\/schema\//,
         replacement: fileURLToPath(
-          new URL("../database/src/queries/design-system/items.ts", import.meta.url)
+          new URL("../database/src/schema/", import.meta.url)
+        ),
+      },
+      {
+        find: /^@\/queries\//,
+        replacement: fileURLToPath(
+          new URL("../database/src/queries/", import.meta.url)
+        ),
+      },
+      {
+        find: /^@\//,
+        replacement: fileURLToPath(new URL("./src/", import.meta.url)),
+      },
+      {
+        find: /^@workspace\/database\/schema$/,
+        replacement: fileURLToPath(
+          new URL("../database/src/schema/index.ts", import.meta.url)
         ),
       },
       {
@@ -54,7 +72,38 @@ const config: UserConfig = {
   },
   test: {
     ...(shared.test ?? {}),
-    globalSetup: "./tests/globalSetup.ts",
+    server: {
+      deps: {
+        inline: ["@workspace/database"],
+      },
+    },
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: "unit",
+          include: ["tests/unit/**/*.test.ts", "tests/contract/**/*.test.ts"],
+          setupFiles: [
+            fileURLToPath(new URL("./tests/unit-env.ts", import.meta.url)),
+            "@workspace/env/server",
+          ],
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: "integration",
+          include: ["tests/integration/**/*.test.ts"],
+          setupFiles: [
+            fileURLToPath(
+              new URL("./tests/integration-env.ts", import.meta.url)
+            ),
+            "@workspace/env/server",
+          ],
+          globalSetup: "./tests/globalSetup.ts",
+        },
+      },
+    ],
   },
 }
 

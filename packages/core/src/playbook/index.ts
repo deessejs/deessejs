@@ -2,13 +2,13 @@ import {
   listPlaybookSignups,
   recordPlaybookEmailOutcome,
   recordPlaybookSignup,
-} from "./persistence.js"
+} from "@/playbook/persistence.js"
 
 export {
   listPlaybookSignups,
   recordPlaybookEmailOutcome,
   recordPlaybookSignup,
-} from "./persistence.js"
+} from "@/playbook/persistence.js"
 
 export const playbookCapabilities = Object.freeze({
   listPlaybookSignups,

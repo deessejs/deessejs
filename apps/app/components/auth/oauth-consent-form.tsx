@@ -1,44 +1,38 @@
 "use client"
 
 import Link from "next/link"
-import { Suspense } from "react"
-import { useSearchParams } from "next/navigation"
 import { useForm } from "@tanstack/react-form"
 import { toast } from "sonner"
 import { Button } from "@workspace/ui/components/button"
-import { client } from "@/lib/client"
-import { useOAuthConsentRequest } from "@/hooks/use-oauth-consent-request"
-import {
-  CONSENT_SCOPE_DESCRIPTIONS,
-  safeHttpsUrl,
-} from "./oauth-consent-copy"
+import type { useOAuthConsentRequest } from "@/hooks/use-oauth-consent-request"
+import type { AuthResult } from "@/components/auth/auth-result"
+import { CONSENT_SCOPE_DESCRIPTIONS, safeHttpsUrl } from "@/components/auth/oauth-consent-copy"
 
-export function OAuthConsentForm() {
+/** The state of the consent request, as the container reads it. */
+export type ConsentRequestView = ReturnType<typeof useOAuthConsentRequest>
+
+/** The copy shown while the consent request is being verified. */
+export function OAuthConsentPending() {
   return (
-    <Suspense
-      fallback={
-        <p className="text-sm text-muted-foreground">
-          Verifying the connection request…
-        </p>
-      }
-    >
-      <OAuthConsentFormContent />
-    </Suspense>
+    <p className="text-sm text-muted-foreground">
+      Verifying the connection request…
+    </p>
   )
 }
 
-function OAuthConsentFormContent() {
-  const searchParams = useSearchParams()
-  const { request, oauthClient, error, isLoading } = useOAuthConsentRequest(
-    searchParams.toString()
-  )
+export function OAuthConsentForm({
+  view,
+  onDecide,
+}: {
+  view: ConsentRequestView
+  onDecide: (accept: boolean) => Promise<AuthResult>
+}) {
+  const { request, oauthClient, error, isLoading } = view
   const form = useForm({
     defaultValues: { accept: false },
     onSubmit: async ({ value }) => {
       try {
-        const { error: consentError } = await client.auth.oauth2.consent({
-          accept: value.accept,
-        })
+        const { error: consentError } = await onDecide(value.accept)
         if (consentError) {
           toast.error(consentError.message ?? "Could not save your decision")
         }

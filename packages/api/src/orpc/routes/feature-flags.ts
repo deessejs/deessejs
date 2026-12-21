@@ -5,9 +5,9 @@ import {
   FeatureFlagUpdateV1,
   ManagedDatabasesPilotPreviewV1,
 } from "@workspace/contracts/v1"
-import { adminProcedure } from "../middleware/admin-middleware.js"
-import { authGuard } from "../middleware/auth-middleware.js"
-import { base } from "../base.js"
+import { adminProcedure } from "@/orpc/middleware/admin-middleware.js"
+import { authGuard } from "@/orpc/middleware/auth-middleware.js"
+import { base } from "@/orpc/base.js"
 
 const environmentUnavailable = () =>
   new ORPCError("SERVICE_UNAVAILABLE", {

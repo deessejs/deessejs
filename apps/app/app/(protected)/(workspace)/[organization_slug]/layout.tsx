@@ -3,13 +3,18 @@ import { notFound } from "next/navigation"
 import { ORPCError } from "@orpc/client"
 
 import { readWorkspaceOrganization } from "@/lib/workspace-organization"
-import { hasManagingRole } from "@workspace/auth/organization/roles"
+import { hasManagingRole } from "@workspace/core/auth/organization/roles"
 import { cookies } from "next/headers"
-import { SidebarInset, SidebarProvider, SidebarTrigger } from "@workspace/ui/components/sidebar"
+import {
+  SidebarInset,
+  SidebarProvider,
+  SidebarTrigger,
+} from "@workspace/ui/components/sidebar"
 import { SIDEBAR_COOKIE_NAME } from "@workspace/ui/lib/sidebar"
 import { AppHeader } from "@/components/headers/app-header"
 import { WorkspaceCreateMenu } from "@/components/headers/workspace-create-menu"
-import { WorkspaceSidebar } from "@/components/sidebars/workspace-sidebar"
+import { WorkspaceSidebarClient } from "@/app/(protected)/(workspace)/[organization_slug]/client"
+import { AccountNavUserClient } from "@/app/(protected)/client"
 import { OrganizationProvider } from "@/components/providers/organization-provider"
 import { organizationContextKey } from "@/lib/dashboard-context-keys"
 
@@ -53,11 +58,10 @@ export default async function OrganizationLayout({
 
   return (
     <SidebarProvider defaultOpen={defaultOpen}>
-      <WorkspaceSidebar />
+      <WorkspaceSidebarClient account={<AccountNavUserClient />} />
       <SidebarInset>
         <AppHeader
           leading={<SidebarTrigger />}
-          user={false}
           trailing={
             <WorkspaceCreateMenu
               organizationSlug={organization_slug}

@@ -56,6 +56,12 @@ export const workspaceProjectDatabasesPath = (
   projectId: string
 ): string => `${workspaceProjectsPath(slug)}/${projectId}/databases`
 
+/** Environment variables for a managed project. */
+export const workspaceProjectEnvironmentVariablesPath = (
+  slug: string,
+  projectId: string
+): string => `${workspaceProjectsPath(slug)}/${projectId}/environment-variables`
+
 /** The settings page for an imported project. */
 export const workspaceProjectSettingsPath = (
   slug: string,

@@ -13,7 +13,7 @@ import { APP_NAME } from "@/lib/app-config"
 
 import { useSearchDialogStore } from "@/lib/search/store"
 
-import { NavSections } from "./nav-sections"
+import { NavSections } from "@/components/headers/nav-sections"
 
 /**
  * Marketing site header. Sticky with a solid `bg-background` (no
@@ -25,11 +25,11 @@ import { NavSections } from "./nav-sections"
  * NavigationMenu) and the search dialog need browser-side state.
  * The cross-app auth UI lives in `user-menu.tsx` (also `"use client"`)
  * and is rendered into the `rightSlot` / `mobileMenuSlot` props from
- * a Server Component parent (typically `site-header-server.tsx`) —
- * that lets the URL resolved by `withRelatedProject` (which reads
+ * a Server Component parent (the root layout).
+ * That lets the URL resolved by `withRelatedProject` (which reads
  * server-only env vars) flow into the Client Component as a
  * serializable string. See the doc comment on
- * `<UserMenuServer />` for the rationale.
+ * `app/layout.tsx` for the rationale.
  *
  * Both DesktopNav and MobileNav read from the same NAV_SECTIONS list
  * in nav-sections.tsx — adding a link once updates both viewports.

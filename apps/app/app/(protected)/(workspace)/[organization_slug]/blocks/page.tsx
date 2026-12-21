@@ -1,11 +1,13 @@
 import { Suspense } from "react"
 import { orpc } from "@/lib/orpc"
+import { readWorkspaceOrganization } from "@/lib/workspace-organization"
+import { hasManagingRole } from "@workspace/core/auth/organization/roles"
+import { OrganizationBlocksDescription } from "@/components/organizations/blocks/organization-block-interactions"
 import {
-  OrganizationBlockCreateButton,
-  OrganizationBlockEmptyState,
-  OrganizationBlocksDescription,
-} from "@/components/organizations/blocks/organization-block-interactions"
-import { OrganizationBlocksCatalog } from "@/components/organizations/blocks/organization-blocks-catalog"
+  OrganizationBlockCreateClient,
+  OrganizationBlockEmptyStateClient,
+  OrganizationBlocksClient,
+} from "@/app/(protected)/(workspace)/[organization_slug]/blocks/client"
 import { Badge } from "@workspace/ui/components/badge"
 import {
   Card,
@@ -22,6 +24,7 @@ export default async function Page({
   params: Promise<{ organization_slug: string }>
 }) {
   const { organization_slug } = await params
+  const organization = await readWorkspaceOrganization(organization_slug)
   let blocks: Awaited<
     ReturnType<typeof orpc.organization.blocks.list>
   >["blocks"] = []
@@ -46,10 +49,13 @@ export default async function Page({
           <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
             Blocks
           </h1>
-          <OrganizationBlocksDescription />
+          <OrganizationBlocksDescription name={organization.name} />
         </div>
         <Suspense fallback={null}>
-          <OrganizationBlockCreateButton />
+          <OrganizationBlockCreateClient
+            organizationSlug={organization_slug}
+            canManage={hasManagingRole(organization.role)}
+          />
         </Suspense>
       </header>
 
@@ -100,9 +106,16 @@ export default async function Page({
             {error}
           </p>
         ) : blocks.length === 0 ? (
-          <OrganizationBlockEmptyState />
+          <OrganizationBlockEmptyStateClient
+            organizationSlug={organization_slug}
+            canManage={hasManagingRole(organization.role)}
+          />
         ) : (
-          <OrganizationBlocksCatalog blocks={blocks} />
+          <OrganizationBlocksClient
+            organizationSlug={organization_slug}
+            blocks={blocks}
+            canManage={hasManagingRole(organization.role)}
+          />
         )}
       </section>
     </div>

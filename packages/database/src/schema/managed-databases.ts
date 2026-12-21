@@ -6,8 +6,8 @@ import {
   timestamp,
   uniqueIndex,
 } from "drizzle-orm/pg-core"
-import { githubProject } from "./github-app.js"
-import { user } from "./auth.js"
+import { githubProject } from "@/schema/github-app.js"
+import { user } from "@/schema/auth.js"
 
 export const managedDatabaseResource = pgTable(
   "managed_database_resource",

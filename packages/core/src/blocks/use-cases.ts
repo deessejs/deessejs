@@ -1,15 +1,15 @@
 import { parseBlockDescriptor } from "@workspace/registry/v1"
 import type { TemplateSourceAdapter } from "@workspace/registry/v1"
-import { hasManagingRole } from "@workspace/auth/organization/roles"
-import { getCurrentAdminActor } from "../admin/persistence.js"
-import { findOrganizationForMember } from "../organization/membership.js"
+import { hasManagingRole } from "@/auth/organization/roles.js"
+import { getCurrentAdminActor } from "@/admin/persistence.js"
+import { findOrganizationForMember } from "@/organization/membership.js"
 import {
   createOrganizationBlockDraft,
   persistOfficialBlockPublication,
   findOrganizationBlockPublication,
   submitOrganizationBlockRevision,
-} from "./persistence.js"
-import { parseGitHubRepositoryUrl } from "../templates/repository-source.js"
+} from "@/blocks/persistence.js"
+import { parseGitHubRepositoryUrl } from "@/templates/repository-source.js"
 
 const cleanDirectory = (value: string) => value.split("/").filter(Boolean).join("/")
 const descriptorPath = (value: string) => [cleanDirectory(value), "deesse-block.json"].filter(Boolean).join("/")

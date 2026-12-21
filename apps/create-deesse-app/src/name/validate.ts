@@ -1,4 +1,4 @@
-import { invalidName } from "../errors/index.js"
+import { invalidName } from "@/errors/index.js"
 
 // npm-package-name rules for UNSCOPED packages (the only kind this
 // initializer emits — `@scope/foo` is rejected per the issue's spec).

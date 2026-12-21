@@ -1,4 +1,4 @@
-import type { OrganizationTemplate } from "./template-table-model"
+import type { OrganizationTemplate } from "@/components/organizations/templates/template-table-model"
 import { StarIcon } from "lucide-react"
 import {
   TemplateActions,
@@ -8,7 +8,7 @@ import {
   TemplateLabels,
   TemplateStatus,
   TemplateThumbnail,
-} from "./organization-template-table-cells"
+} from "@/components/organizations/templates/organization-template-table-cells"
 
 type ResultsProps = {
   templates: OrganizationTemplate[]
@@ -176,4 +176,4 @@ function StarsCount({
   )
 }
 
-import { formatFetchedDate } from "./template-table-format"
+import { formatFetchedDate } from "@/components/organizations/templates/template-table-format"

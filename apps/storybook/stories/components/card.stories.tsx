@@ -13,9 +13,16 @@ const meta = {
   title: "Components/Card",
   component: Card,
   tags: ["autodocs"],
+  argTypes: {
+    children: { control: "text", name: "Content", description: "Card body content." },
+  },
 } satisfies Meta<typeof Card>
 export default meta
 type Story = StoryObj<typeof meta>
+export const Playground: Story = {
+  args: { children: "A simple card body that can be edited in Controls." },
+}
+
 export const Default: Story = {
   render: () => (
     <Card className="w-full max-w-sm">

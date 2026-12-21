@@ -1,6 +1,6 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@workspace/ui/components/card"
-import type { ProjectConfigInspectionQuery } from "./github-project-config-types"
-import { ProjectConfigInspectionState } from "./github-project-config-inspection"
+import type { ProjectConfigInspectionQuery } from "@/components/organizations/projects/github-project-config-types"
+import { ProjectConfigInspectionState } from "@/components/organizations/projects/github-project-config-inspection"
 
 export function GitHubProjectConfigReview({
   repositoryName,
@@ -10,14 +10,16 @@ export function GitHubProjectConfigReview({
   onImport,
   importPending,
   importError,
+  hostingConfigured,
 }: {
   repositoryName: string | null
   isPrivate: boolean
   query: ProjectConfigInspectionQuery
   onRetry: () => void
-  onImport: () => void
+  onImport: (hosting: boolean) => void
   importPending: boolean
   importError: string | null
+  hostingConfigured: boolean
 }) {
   if (!repositoryName) return null
 
@@ -39,6 +41,7 @@ export function GitHubProjectConfigReview({
           onImport={onImport}
           importPending={importPending}
           importError={importError}
+          hostingConfigured={hostingConfigured}
         />
       </CardContent>
     </Card>

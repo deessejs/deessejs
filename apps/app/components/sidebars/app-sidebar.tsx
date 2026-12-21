@@ -1,5 +1,6 @@
 "use client"
 
+import type { ReactNode } from "react"
 import {
   Sidebar,
   SidebarContent,
@@ -8,8 +9,6 @@ import {
   SidebarRail,
 } from "@workspace/ui/components/sidebar"
 
-import { NavUser } from "@/components/sidebars/nav-user"
-import { OrganizationSwitcher } from "@/components/sidebars/organization-switcher"
 import { WorkspaceNav } from "@/components/sidebars/workspace-nav"
 
 /**
@@ -29,17 +28,23 @@ import { WorkspaceNav } from "@/components/sidebars/workspace-nav"
  * a name in it needs. Collapsing it to an icon would leave the
  * switcher with no icon to show.
  */
-export function AppSidebar() {
+export function AppSidebar({
+  account,
+  organizationSwitcher,
+}: {
+  account: ReactNode
+  organizationSwitcher: ReactNode
+}) {
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader className="h-14 justify-center border-b bg-background px-2 py-1">
-        <OrganizationSwitcher />
+        {organizationSwitcher}
       </SidebarHeader>
       <SidebarContent className="bg-background">
         <WorkspaceNav />
       </SidebarContent>
       <SidebarFooter className="border-t bg-background">
-        <NavUser />
+        {account}
       </SidebarFooter>
       <SidebarRail />
     </Sidebar>

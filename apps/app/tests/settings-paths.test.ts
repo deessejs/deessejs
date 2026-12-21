@@ -5,7 +5,7 @@ import {
   ACCOUNT_PREFIX,
   SETTINGS_PATHS,
   SETTINGS_PREFIX,
-} from "../lib/settings-paths"
+} from "@/lib/settings-paths"
 
 describe("SETTINGS_PATHS", () => {
   it("puts every leaf under the prefix", () => {

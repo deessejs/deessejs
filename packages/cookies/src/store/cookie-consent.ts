@@ -1,6 +1,6 @@
 import { create } from "zustand"
 import { persist } from "zustand/middleware"
-import type { CookieConsentData } from "../types"
+import type { CookieConsentData } from "@/types"
 
 const STORAGE_KEY = "cookie_consent"
 const CONSENT_VERSION = 1
@@ -12,7 +12,7 @@ const DEFAULT_CONSENT: CookieConsentData = {
 }
 
 export const useCookieConsentStore = create<
-  import("../types").CookieConsentStore
+  import("@/types").CookieConsentStore
 >()(
   persist(
     (set, get) => ({

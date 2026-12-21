@@ -1,10 +1,10 @@
-import { targetIdCondition } from "../../internal/managed-releases/target-id-condition.js"
-import type { ManagedReleaseUploadRow } from "./uploads.js"
+import { targetIdCondition } from "@/internal/managed-releases/target-id-condition.js"
+import type { ManagedReleaseUploadRow } from "@/queries/managed-releases/uploads.js"
 import { and, desc, eq } from "drizzle-orm"
 
-import { db } from "../../client.js"
+import { db } from "@/client.js"
 
-import { blockPublications, managedReleaseUploads, managedReleases, templates } from "../../schema/index.js"
+import { blockPublications, managedReleaseUploads, managedReleases, templates } from "@/schema/index.js"
 
 export type ManagedReleaseRow = typeof managedReleases.$inferSelect
 

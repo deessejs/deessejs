@@ -27,4 +27,4 @@ export function ComponentCardPreview({ slug }: Props) {
   )
 }
 
-import { renderPreview } from "./card-preview-renderers"
+import { renderPreview } from "@/components/catalog/components/card-preview-renderers"
