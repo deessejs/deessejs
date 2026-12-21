@@ -8,6 +8,7 @@ Use the tracked local template and policy. Consult task-provided or currently ac
 
 | Document | Tracked local construction reference |
 | --- | --- |
+| Product specification | [GitHub Spec Kit feature specification template](https://github.com/github/spec-kit/blob/main/templates/spec-template.md) (use the template structure; do not install Spec Kit) |
 | RFC | [DS Mode RFC authoring guide](../../deessejs-mode/references/rfc-authoring.md) and [RFC template](../../deessejs-mode/references/rfc-template.md) |
 | Technical Design | [Technical Design template](technical-design-template.md) |
 | ADR | [ADR template](adr-template.md) |
@@ -18,12 +19,22 @@ Inspect existing RFCs, Technical Designs, and ADRs for the same feature or decis
 
 | Document | Choose it when | Keep it focused on |
 | --- | --- | --- |
+| Product specification | User-facing behavior is new or changing and the feature needs an explicit agreement on placement, scope, flows, or observable acceptance. | What users can see and do, user journeys, acceptance, assumptions, and open product decisions. Keep technical implementation out. |
 | No durable document | A small local fix has defined expected behavior and is adequately captured by its issue and PR. | The issue and PR carry the change and verification. Design reasoning can remain in the implementation discussion. |
 | Technical Design | A bounded feature or sub-feature needs investigation, explicit trade-offs, and verification after its goals and contracts are understood. | How to implement this increment, its acceptance criteria, boundaries, and verification. Link its parent RFC or feature and do not repeat that proposal. |
 | RFC | A substantial feature, public contract, migration, authentication or authorization change, or decision across packages or consumers needs agreement on scope and behavior. | Why it matters, what will change, affected consumers, contracts, alternatives, acceptance, and how the result will be verified. |
 | ADR | One significant architectural choice has lasting consequences for system boundaries, data ownership or isolation, security, reliability, integrations, or long-term change. | The decision, why it was needed, credible alternatives, and consequences. Do not turn it into a feature specification or implementation plan. |
 
 Use linked documents only when each serves a distinct purpose. An RFC can establish substantial scope and contracts, with a Technical Design linked for a bounded implementation. Add an ADR only when one important architectural choice needs a durable rationale beyond those documents. Link an ADR to its RFC or Technical Design instead of copying their proposal. Arena candidates are inputs to the selected document, not a document type.
+
+For user-facing work, the product specification is authoritative for behavior.
+A Technical Design links to it and translates its requirements into an
+implementation and verification approach. If implementation constraints would
+change user-observable behavior, raise that as a product decision and update
+the product specification before proceeding. A product specification does not
+replace an RFC when the RFC criteria above apply; link them and keep their
+scopes distinct. Do not create a product specification for a behavior-preserving
+fix or refactor.
 
 RFC acceptance establishes a design direction. It does not prove implementation, migration, deployment, or production availability. Track code, issues, PRs, reviews, and CI in GitHub; reconcile the durable document with delivered behavior and evidence after implementation.
 

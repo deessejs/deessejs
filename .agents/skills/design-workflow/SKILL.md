@@ -16,6 +16,18 @@ user-facing product decisions and implementation. Follow the repository's
 existing component behavior as the sources of truth. This skill guides judgment;
 it does not enforce behavior by itself.
 
+For new or changed user-facing behavior, begin with a product specification in
+the Nuclino Product Specs collection before composing screens or choosing
+technical structure. Reuse or update the feature's existing spec. Use the
+[GitHub spec template](https://github.com/github/spec-kit/blob/main/templates/spec-template.md)
+as the structure; Spec Kit installation is not required. The spec records
+actual placement, scope, user flows, observable acceptance, assumptions, and
+open decisions. If Nuclino cannot be verified or accessed, stop the dependent
+document write and provide the complete draft for review without inventing a
+destination link. Technical feasibility that changes user-visible behavior
+must be escalated as a product decision. Behavior-preserving fixes and
+refactors do not require a new spec.
+
 ## 1. Frame the job and its success
 
 Before choosing a layout, write down:
