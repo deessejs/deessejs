@@ -57,8 +57,11 @@ export function reconstructVersionTrees(
     const changed = git(["diff", "--cached", "--name-only", sourceSha], { cwd: worktree })
       .split("\n")
       .filter(Boolean)
-    if (changed.some((file) => !isAllowedVersionPath(file))) {
-      throw new Error(`Reconstructed source ${sourceSha} changed a path outside the version allowlist.`)
+    const unexpected = changed.filter((file) => !isAllowedVersionPath(file))
+    if (unexpected.length) {
+      throw new Error(
+        `Reconstructed source ${sourceSha} changed paths outside the version allowlist: ${unexpected.join(", ")}`,
+      )
     }
     if (changed.length) validateChangedPaths(changed)
     return git(["write-tree"], { cwd: worktree })
