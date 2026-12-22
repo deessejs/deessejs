@@ -66,6 +66,7 @@ export function reconstructVersionTrees(sourceSha, repositoryRoot = process.cwd(
   })
   const graduatedTree = withSourceClone((worktree) => {
     versionTree(worktree)
+    git(["remote", "remove", "origin"], { cwd: worktree })
     try {
       execFileSync("pnpm", ["lane", "main", "--filter", "@deessejs/cli"], {
         cwd: worktree,
