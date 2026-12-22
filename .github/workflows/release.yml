@@ -113,6 +113,38 @@ jobs:
               echo "$name@$version already exists with the expected digest; retry is idempotent."
             else
               if ! grep -q 'E404' "$RUNNER_TEMP/npm-view.err"; then cat "$RUNNER_TEMP/npm-view.err" >&2; exit 1; fi
+              current_tag=$(npm view "$name" "dist-tags.$tag" 2>/dev/null || true)
+              if [ -n "$current_tag" ]; then
+                order=$(CURRENT_VERSION="$current_tag" CANDIDATE_VERSION="$version" node -e '
+                  const parse = (value) => {
+                    const match = /^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(?:-([0-9A-Za-z.-]+))?$/.exec(value)
+                    if (!match) throw new Error(`Invalid registry or candidate version: ${value}`)
+                    return { core: match.slice(1, 4).map(Number), pre: match[4]?.split(".") ?? null }
+                  }
+                  const compare = (a, b) => {
+                    for (let i = 0; i < 3; i++) if (a.core[i] !== b.core[i]) return a.core[i] < b.core[i] ? -1 : 1
+                    if (!a.pre && !b.pre) return 0
+                    if (!a.pre) return 1
+                    if (!b.pre) return -1
+                    for (let i = 0; i < Math.max(a.pre.length, b.pre.length); i++) {
+                      if (a.pre[i] === undefined) return -1
+                      if (b.pre[i] === undefined) return 1
+                      if (a.pre[i] === b.pre[i]) continue
+                      const an = /^(0|[1-9][0-9]*)$/.test(a.pre[i])
+                      const bn = /^(0|[1-9][0-9]*)$/.test(b.pre[i])
+                      if (an && bn) return Number(a.pre[i]) < Number(b.pre[i]) ? -1 : 1
+                      if (an !== bn) return an ? -1 : 1
+                      return a.pre[i] < b.pre[i] ? -1 : 1
+                    }
+                    return 0
+                  }
+                  process.stdout.write(String(compare(parse(process.env.CANDIDATE_VERSION), parse(process.env.CURRENT_VERSION))))
+                ')
+                if [ "$order" -le 0 ]; then
+                  echo "::error::$name@$version is not ahead of the $tag dist-tag version $current_tag."
+                  exit 1
+                fi
+              fi
               npm publish "$RUNNER_TEMP/release-artifacts/$file" --tag "$tag" --provenance --no-git-checks
               published=$(npm view "$name@$version" dist.integrity)
               [ "$published" = "$integrity" ] || { echo "::error::Registry integrity mismatch after publishing $name@$version."; exit 1; }

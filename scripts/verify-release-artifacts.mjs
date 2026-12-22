@@ -26,11 +26,22 @@ const found = new Map()
 for (const file of files) {
   const path = join(directory, file)
   const manifest = JSON.parse(execFileSync("tar", ["-xzOf", path, "package/package.json"], { encoding: "utf8" }))
+  const fileSet = new Set(execFileSync("tar", ["-tzf", path], { encoding: "utf8" }).split(/\r?\n/).filter(Boolean))
   if (!packages.has(manifest.name)) fail(`Package ${manifest.name} is outside the publication allowlist.`)
   if (found.has(manifest.name)) fail(`Duplicate artifact for ${manifest.name}.`)
   const expectedFilename = `${manifest.name.replace(/^@/, "").replace("/", "-")}-${manifest.version}.tgz`
   if (basename(file) !== expectedFilename) {
     fail(`Artifact filename does not match ${manifest.name}@${manifest.version}.`)
+  }
+  const entrypoints = [manifest.main, manifest.module, manifest.types, ...Object.values(manifest.bin ?? {})]
+  const collectExportPaths = (value) => {
+    if (typeof value === "string" && value.startsWith("./")) entrypoints.push(value)
+    else if (value && typeof value === "object") Object.values(value).forEach(collectExportPaths)
+  }
+  collectExportPaths(manifest.exports)
+  for (const entrypoint of entrypoints.filter(Boolean)) {
+    const tarPath = `package/${entrypoint.replace(/^\.\//, "")}`
+    if (!fileSet.has(tarPath)) fail(`${manifest.name}@${manifest.version} is missing declared package entrypoint ${tarPath}.`)
   }
   if ([...Object.values(manifest.dependencies ?? {}), ...Object.values(manifest.optionalDependencies ?? {}), ...Object.values(manifest.peerDependencies ?? {})].some((range) => /^(workspace:|catalog:)/.test(range))) {
     fail(`${manifest.name}@${manifest.version} contains an unresolved pnpm protocol.`)
