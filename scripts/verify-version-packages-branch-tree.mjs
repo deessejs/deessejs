@@ -45,7 +45,6 @@ export function reconstructVersionTrees(sourceSha, repositoryRoot = process.cwd(
       }
       if (changed.length) validateChangedPaths(changed)
       const tree = git(["write-tree"], { cwd: worktree })
-      git(["reset", "--mixed", sourceSha], { cwd: worktree })
       return tree
     }
 
