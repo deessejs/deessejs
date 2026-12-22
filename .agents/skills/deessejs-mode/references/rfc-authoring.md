@@ -1,6 +1,6 @@
 # RFC authoring system
 
-This is the tracked working reference for preparing, reviewing, and maintaining product or architecture RFCs. The adjacent [worked example](rfc-worked-example.md) shows how a connected proposal reasons from one TypeScript consumer path into contracts and architecture. The [technology guide practice](technology-guides.md) explains how to preserve applied knowledge about external technologies. These references work without a hosted knowledge service. A hosted system may be the document destination, not a prerequisite for authoring.
+This is the tracked working reference for preparing, reviewing, and maintaining product or architecture RFCs. The adjacent [worked example](rfc-worked-example.md) shows how a connected proposal reasons from one TypeScript consumer path into contracts and architecture. The [source comparison](rfc-source-comparison.md) records the primary PEP and Rust RFC evidence behind these practices. The [technology guide practice](technology-guides.md) explains how to preserve applied knowledge about external technologies. These references work without a hosted knowledge service. A hosted system may be the document destination, not a prerequisite for authoring.
 
 ## Choose the artifact and define authority
 

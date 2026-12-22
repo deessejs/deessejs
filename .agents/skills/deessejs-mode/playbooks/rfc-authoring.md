@@ -1,6 +1,6 @@
 # Author or review an RFC
 
-Use this route for RFC research, drafting, discussion, or review. Start with [DeesseJS mode](../SKILL.md), then use the tracked [RFC authoring system](../references/rfc-authoring.md), [RFC template](../references/rfc-template.md), and [worked design example](../references/rfc-worked-example.md). These local references remain sufficient when hosted systems are unavailable. Keep external records read-only unless the user explicitly authorizes an edit.
+Use this route for RFC research, drafting, discussion, or review. Start with [DeesseJS mode](../SKILL.md), then use the tracked [RFC authoring system](../references/rfc-authoring.md), [RFC template](../references/rfc-template.md), [worked design example](../references/rfc-worked-example.md), [source comparison](../references/rfc-source-comparison.md), and [technology guide practice](../references/technology-guides.md) when applicable. These local references remain sufficient when hosted systems are unavailable. Keep external records read-only unless the user explicitly authorizes an edit.
 
 ## Route the work
 
