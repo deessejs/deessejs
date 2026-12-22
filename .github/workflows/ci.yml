@@ -26,6 +26,7 @@ jobs:
       - uses: pnpm/action-setup@v6
         with:
           version: 12.30.0
+          package_json_file: scripts/fixtures/pnpm-release/package.json
 
       - name: Verify native release lanes, filtered intents, dependency closure, and graduation
         run: node --test scripts/pnpm-release-management.test.mjs scripts/validate-version-packages-diff.test.mjs

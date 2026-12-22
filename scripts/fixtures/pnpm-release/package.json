@@ -1,0 +1,5 @@
+{
+  "name": "pnpm-release-management-compatibility-fixture",
+  "private": true,
+  "packageManager": "pnpm@12.30.0"
+}
