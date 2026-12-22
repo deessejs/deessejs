@@ -1,4 +1,5 @@
 const assert = require("node:assert/strict")
+const { readFileSync } = require("node:fs")
 const test = require("node:test")
 
 const {
@@ -12,6 +13,27 @@ const {
 const previousSha = "1".repeat(40)
 const currentSha = "2".repeat(40)
 
+test("scopes the promotion token and checks its authenticated PR owner", () => {
+	const workflow = readFileSync(".github/workflows/promote-staging.yml", "utf8")
+	const reconcileJob = workflow.match(/\n  reconcile:\n([\s\S]*?)(?=\n  [a-z][\w-]*:\n|$)/)?.[1]
+	const readinessJob = workflow.match(/\n  promotion-readiness:\n([\s\S]*?)(?=\n  [a-z][\w-]*:\n|$)/)?.[1]
+
+	assert.ok(reconcileJob, "promotion reconcile job exists")
+	assert.match(
+		reconcileJob,
+		/permissions:\n\s+contents:\s*read\n\s+pull-requests:\s*write\b/,
+	)
+	assert.match(
+		reconcileJob,
+		/github-token:\s*\$\{\{\s*secrets\.GITHUB_TOKEN\s*\}\}/,
+	)
+	assert.doesNotMatch(reconcileJob, /RELEASE_AUTOMATION_APP_(?:ID|PRIVATE_KEY)/)
+	assert.match(readinessJob, /permissions:\n\s+contents:\s*read\b/)
+	assert.doesNotMatch(readinessJob, /pull-requests:\s*write/)
+	assert.match(reconcileJob, /github\.rest\.users\.getAuthenticated\(\)/)
+	assert.match(reconcileJob, /authenticatedUser\.login !== 'github-actions\[bot\]'/)
+})
+
 test("reads the exact staging SHA from a prior promotion summary", () => {
 	assert.equal(
 		getComparedStagingSha(`Summary\nCompared staging ${previousSha} (tree) with main ...`),
@@ -23,7 +45,8 @@ test("returns a ready bot PR to draft when staging advances", () => {
 	assert.equal(
 		getPromotionPrAction({
 			isDraft: false,
-			authorType: "Bot",
+			authorLogin: "github-actions[bot]",
+			automationLogin: "github-actions[bot]",
 			previousStagingSha: previousSha,
 			currentStagingSha: currentSha,
 			currentPullRequestHeadSha: currentSha,
@@ -36,7 +59,8 @@ test("keeps an unchanged ready bot PR ready", () => {
 	assert.equal(
 		getPromotionPrAction({
 			isDraft: false,
-			authorType: "Bot",
+			authorLogin: "github-actions[bot]",
+			automationLogin: "github-actions[bot]",
 			previousStagingSha: currentSha,
 			currentStagingSha: currentSha,
 			currentPullRequestHeadSha: currentSha,
@@ -49,7 +73,8 @@ test("keeps an already draft bot PR in draft", () => {
 	assert.equal(
 		getPromotionPrAction({
 			isDraft: true,
-			authorType: "Bot",
+			authorLogin: "github-actions[bot]",
+			automationLogin: "github-actions[bot]",
 			previousStagingSha: previousSha,
 			currentStagingSha: currentSha,
 			currentPullRequestHeadSha: currentSha,
@@ -62,7 +87,8 @@ test("leaves a human-owned PR unchanged", () => {
 	assert.equal(
 		getPromotionPrAction({
 			isDraft: false,
-			authorType: "User",
+			authorLogin: "a-human",
+			automationLogin: "github-actions[bot]",
 			previousStagingSha: previousSha,
 			currentStagingSha: currentSha,
 			currentPullRequestHeadSha: currentSha,
@@ -75,7 +101,8 @@ test("does not change readiness when a prior SHA cannot be established", () => {
 	assert.equal(
 		getPromotionPrAction({
 			isDraft: false,
-			authorType: "Bot",
+			authorLogin: "github-actions[bot]",
+			automationLogin: "github-actions[bot]",
 			previousStagingSha: null,
 			currentStagingSha: currentSha,
 			currentPullRequestHeadSha: currentSha,
@@ -88,7 +115,8 @@ test("returns a ready bot PR to draft when its own head is not the current snaps
 	assert.equal(
 		getPromotionPrAction({
 			isDraft: false,
-			authorType: "Bot",
+			authorLogin: "github-actions[bot]",
+			automationLogin: "github-actions[bot]",
 			previousStagingSha: currentSha,
 			currentStagingSha: currentSha,
 			currentPullRequestHeadSha: previousSha,
@@ -99,21 +127,33 @@ test("returns a ready bot PR to draft when its own head is not the current snaps
 
 test("re-reads readiness and drafts a bot PR made ready during reconciliation", () => {
 	assert.equal(
-		getStaleSnapshotPrAction({ authorType: "Bot", isDraft: false }),
+		getStaleSnapshotPrAction({
+			authorLogin: "github-actions[bot]",
+			automationLogin: "github-actions[bot]",
+			isDraft: false,
+		}),
 		"return-to-draft",
 	)
 })
 
 test("keeps a still-draft bot PR unchanged after a stale snapshot", () => {
 	assert.equal(
-		getStaleSnapshotPrAction({ authorType: "Bot", isDraft: true }),
+		getStaleSnapshotPrAction({
+			authorLogin: "github-actions[bot]",
+			automationLogin: "github-actions[bot]",
+			isDraft: true,
+		}),
 		"already-draft",
 	)
 })
 
 test("does not alter a human-owned PR during stale-snapshot handling", () => {
 	assert.equal(
-		getStaleSnapshotPrAction({ authorType: "User", isDraft: false }),
+		getStaleSnapshotPrAction({
+			authorLogin: "a-human",
+			automationLogin: "github-actions[bot]",
+			isDraft: false,
+		}),
 		"leave-human-pr",
 	)
 })

@@ -80,6 +80,9 @@ jobs:
 
   reconcile:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
     steps:
       - uses: actions/checkout@v4
         with:
@@ -157,14 +160,6 @@ jobs:
             echo PROMOTION_SUMMARY
           } >> "$GITHUB_OUTPUT"
 
-      - name: Create promotion App token
-        id: app-token
-        uses: actions/create-github-app-token@v2
-        with:
-          app-id: ${{ vars.RELEASE_AUTOMATION_APP_ID }}
-          private-key: ${{ secrets.RELEASE_AUTOMATION_APP_PRIVATE_KEY }}
-          permission-pull-requests: write
-
       - name: Create or update the staging promotion PR
         uses: actions/github-script@v7
         env:
@@ -172,7 +167,7 @@ jobs:
           EXPECTED_MAIN_SHA: ${{ steps.state.outputs.main_sha }}
           EXPECTED_STAGING_SHA: ${{ steps.state.outputs.staging_sha }}
         with:
-          github-token: ${{ steps.app-token.outputs.token }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
           script: |
             const {
               getComparedStagingSha,
@@ -181,6 +176,11 @@ jobs:
               isPromotionSnapshotCurrent,
             } = require('./scripts/promotion-pr-state.cjs')
             const { owner, repo } = context.repo
+            const { data: authenticatedUser } = await github.rest.users.getAuthenticated()
+            if (authenticatedUser.login !== 'github-actions[bot]') {
+              core.setFailed(`Unexpected promotion token identity: ${authenticatedUser.login}.`)
+              return
+            }
             const head = `${owner}:staging`
             const base = 'main'
             const [{ data: mainRef }, { data: stagingRef }] = await Promise.all([
@@ -208,7 +208,8 @@ jobs:
             if (existing) {
               const action = getPromotionPrAction({
                 isDraft: existing.draft,
-                authorType: existing.user?.type,
+                authorLogin: existing.user?.login,
+                automationLogin: authenticatedUser.login,
                 previousStagingSha: getComparedStagingSha(existing.body),
                 currentStagingSha: process.env.EXPECTED_STAGING_SHA,
                 currentPullRequestHeadSha: existing.head.sha,
@@ -242,7 +243,8 @@ jobs:
                   owner, repo, pull_number: existing.number,
                 })
                 const staleAction = getStaleSnapshotPrAction({
-                  authorType: livePr.user?.type,
+                  authorLogin: livePr.user?.login,
+                  automationLogin: authenticatedUser.login,
                   isDraft: livePr.draft,
                 })
                 if (staleAction === 'leave-human-pr') {
