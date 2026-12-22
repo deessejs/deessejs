@@ -125,7 +125,6 @@ test("the branch guard reconstructs both canary and graduated trees from exact p
   repo.run(["version", "-r", "--filter", "@fixture/cli"])
   repo.intent("follow-up-cli-patch", { "@fixture/cli": "patch" })
   repo.run(["version", "-r", "--filter", "@fixture/cli"])
-  repo.intent("guard-cli", { "@fixture/cli": "patch" })
   const git = (args) => spawnSync("git", args, { cwd: repo.root, encoding: "utf8" })
   assert.equal(git(["init", "--initial-branch=staging"]).status, 0)
   assert.equal(git(["config", "user.name", "fixture"]).status, 0)
