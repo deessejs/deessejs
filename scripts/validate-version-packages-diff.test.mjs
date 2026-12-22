@@ -117,5 +117,6 @@ test("a concurrent human branch update causes a closed failure without replacing
   assert.notEqual(stale.status, 0)
   assert.match(stale.stderr, /changed after observation/)
   assert.equal(git(repo.workflow, ["ls-remote", "origin", `refs/heads/${branch}`]).split(/\s+/)[0], humanSha)
+  git(repo.workflow, ["fetch", "origin", branch])
   assert.equal(JSON.parse(git(repo.workflow, ["show", `${humanSha}:apps/cli/package.json`])).version, "88.0.0")
 })
