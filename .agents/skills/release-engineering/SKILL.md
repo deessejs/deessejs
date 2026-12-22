@@ -5,7 +5,7 @@ description: Plan, validate, and review safe package releases in DeesseJS. Use f
 
 # Release engineering
 
-Use this skill when preparing or reviewing a release. It documents operating guidance; it does not authorize publishing, changing release configuration, or adopting a proposed migration. For DeesseJS, read the root `AGENTS.md`, `.changeset/README.md`, `.changeset/config.json`, `package.json`, `pnpm-workspace.yaml`, `turbo.json`, and the relevant release workflows before acting. Treat those files as the source of current behavior.
+Use this skill when preparing or reviewing a release. It documents operating guidance and does not authorize publishing, changing production settings, or merging a PR. For DeesseJS, read the root `AGENTS.md`, `.changeset/README.md`, `.changeset/config.json`, `package.json`, `pnpm-workspace.yaml`, `turbo.json`, and the relevant release workflows before acting. Treat those files as the source of current behavior.
 
 ## Establish the release boundary
 
@@ -16,23 +16,23 @@ Use this skill when preparing or reviewing a release. It documents operating gui
 
 ## Record version intent
 
-- In this repository today, Changesets records consumer-facing bump intent for public package changes. Follow `.changeset/README.md`, the configured `baseBranch`, changelog and private-package behavior, and the repository's validator. Check `changeset status` against the repository-global pre-release state before version preparation; do not assume a PR-local view captures all pending changesets.
+- Changesets-format Markdown records consumer-facing bump intent. Native pnpm 12.30.0 release management consumes those files and tracks partial consumption in `.changeset/ledger.yaml`. Follow `.changeset/README.md`, the workspace lane config, changelog and private-package behavior, and the repository validator. Review the ledger and all pending intent before preparation; do not assume a PR-local view captures the global release state.
 - Respect Changesets `fixed`, `linked`, and `ignore` semantics when present. A fixed group moves together; a linked group shares a version line; ignored packages have special dependency-update restrictions. Read the actual config before calculating outcomes. DeesseJS currently has no configured fixed/linked groups and `ignore` is empty.
 - Keep version intent, version-file preparation, and publication as distinct steps. Stable output must not reference a canary-only dependency version. Confirm every published dependency range resolves to an artifact on the same channel or to an already published compatible version.
-- pnpm's native release management is a possible future direction, not an adopted DeesseJS workflow. Current pnpm documentation describes per-package release lanes, fixed groups, filtered version plans, dry runs, a per-project ledger, branch merge-back, and shared change intents. RFC 042 is the proposal context. Validate the exact pinned pnpm release and behavior before recommending adoption: pnpm 11.13 introduced release management, and the 12.30.0 notes include fixes for mixed-package intent cleanup. Do not change `packageManager`, install a pnpm version, or migrate release state as part of this guidance.
+- `@deessejs/cli` uses the `canary` lane. Other allowlisted packages use the stable lane. Version preparation runs through one rolling PR; use the explicit graduation input to move the CLI to the `main` lane. Never introduce a global Changesets prerelease mode.
 
 ## Build and inspect the artifact
 
-1. Build from the exact source SHA in a clean, locked environment. Pin tool versions and use the repository's supported Node and pnpm versions. Preserve full Git history when version calculation, tags, or affected queries require it.
+1. Run `.github/workflows/release-artifacts.yml` manually from staging or main with an exact ancestor source SHA. It uses Node 24, the root's exact pnpm 12.30.0 pin, and a frozen lockfile. The selected package names must be an explicit subset of the release allowlist.
 2. Pack each candidate package using the repository's real pack path. Inspect the resulting tarball contents and packed manifest, not just the source manifest. Verify entry points, included files, declarations, licenses, and dependency ranges.
 3. pnpm resolves `workspace:` and `catalog:` references for packed manifests. Inspect the resolved output and reject any unresolved pnpm-only protocol in a publishable tarball. A successful build or prune operation alone does not establish that the package is publishable.
-4. Publish the exact inspected tarball. Record its checksum and bind the artifact, source SHA, workflow run, and release metadata together. Do not rebuild after review and silently publish a different artifact.
+4. Publish only by manually dispatching `.github/workflows/release.yml` with the artifact run ID, source SHA, and matching package set. It downloads the already-built tarballs, recomputes integrity, and never rebuilds selected artifacts.
 
 ## Protect publication
 
 - Never grant publish credentials or OIDC publication permissions to untrusted pull request jobs. Separate validation of untrusted changes from trusted publication jobs, and give each job the minimum permissions it needs.
 - Prefer GitHub Actions OIDC trusted publishing where the registry supports it. Verify the trusted publisher identity, workflow, repository, environment, and provenance emitted by the actual publish. Provenance supplements exact artifact and source verification; it does not replace them.
-- Serialize stateful publication per release channel or ref. For non-idempotent publishes, queue work rather than canceling an in-flight publish. GitHub Actions concurrency groups retain at most one running and one pending run; a newer pending run replaces the older pending run. If every release must be retained, use an explicit queue or release ledger and verify it, rather than assuming concurrency is an unbounded FIFO queue.
+- Serialize publication through the workflow's global queued concurrency group. Do not cancel an in-flight or queued npm publication.
 - Keep stable and prerelease tags and dependencies coherent. Verify registry dist-tags and published dependency availability before advancing a stable channel. Do not let a stable artifact point to a canary version.
 - Do not publish, tag, create a release, merge, or deploy unless the user explicitly authorized that action. A draft PR and green checks are not release authorization.
 
@@ -51,7 +51,7 @@ Use this skill when preparing or reviewing a release. It documents operating gui
 
 ## Current repository evidence
 
-The current workflow facts are grounded in `.changeset/README.md`, `.changeset/config.json`, `.github/workflows/release.yml`, `.github/workflows/cli-preview.yml`, `.github/workflows/cli-publish-verify.yml`, and `.github/workflows/changesets-check.yml`. In particular, DeesseJS uses Changesets today, stable packages are published from the release workflow, and the staging canary path currently publishes the CLI. Re-read the workflows because release behavior and package eligibility can change.
+Current workflow facts are grounded in `.changeset/README.md`, `.changeset/config.json`, `pnpm-workspace.yaml`, `.github/workflows/version-packages.yml`, `.github/workflows/release-artifacts.yml`, `.github/workflows/release.yml`, `.github/workflows/cli-preview.yml`, and `.github/workflows/cli-publish-verify.yml`. Version preparation is native pnpm. Npm publication is manual and uses the immutable artifact run. Ordinary staging-to-main app promotion does not publish npm. Re-read these files because package eligibility and workflow behavior can change.
 
 ## References
 

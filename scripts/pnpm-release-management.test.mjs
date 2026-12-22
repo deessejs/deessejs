@@ -116,3 +116,26 @@ test("workspace dependency closure and lane graduation preserve independent chan
   assert.equal(repo.version("cli"), "4.0.1")
   assert.equal(readFileSync(path.join(repo.root, ".changeset/ledger.yaml"), "utf8").length > 0, true)
 })
+
+test("release artifact validation rejects a stable package that resolves to a canary", (t) => {
+  const root = mkdtempSync(path.join(os.tmpdir(), "pnpm-release-artifact-"))
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+  const writeTarball = (name, version, dependencies = {}) => {
+    const packageRoot = path.join(root, "package")
+    mkdirSync(packageRoot, { recursive: true })
+    writeFileSync(path.join(packageRoot, "package.json"), JSON.stringify({ name, version, dependencies }))
+    const filename = `${name.replace(/^@/, "").replace("/", "-")}-${version}.tgz`
+    const result = spawnSync("tar", ["-czf", path.join(root, filename), "-C", root, "package"], { encoding: "utf8" })
+    assert.equal(result.status, 0, result.stderr)
+    rmSync(packageRoot, { recursive: true, force: true })
+  }
+  writeTarball("@deessejs/cli", "4.1.0-canary.0")
+  writeTarball("@deessejs/ui", "0.5.0", { "@deessejs/cli": "4.1.0-canary.0" })
+  const result = spawnSync(
+    process.execPath,
+    [new URL("./verify-release-artifacts.mjs", import.meta.url).pathname, root, "a".repeat(40)],
+    { encoding: "utf8" },
+  )
+  assert.notEqual(result.status, 0)
+  assert.match(result.stderr, /Stable @deessejs\/ui depends on canary @deessejs\/cli/)
+})

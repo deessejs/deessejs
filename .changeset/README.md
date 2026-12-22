@@ -36,19 +36,17 @@ Use `patch` for compatible fixes, `minor` for compatible features, and `major` f
 ## Pull request and release flow
 
 1. Add the Changeset with the code change. `changesets-check.yml` requires a valid Changeset when an existing public package surface changes.
-2. Merge to `staging`. The canary workflow continues to publish the CLI canary. Framework and adapter releases stay on the stable channel until their prerelease compatibility contract is defined.
-3. Before promoting to `main`, update the package manifest versions through the project's version-preparation process. `release.yml` reads the committed manifest versions; it does not run `pnpm changeset version` or push version commits itself.
-4. On `main`, `release.yml` builds and packs each changed public package, rejects tarballs with unresolved `catalog:` or `workspace:` dependencies, and publishes versions that are ahead of npm. It creates a separate GitHub tag and release for each package.
-5. The framework publishes before the adapter, because the adapter declares `deesse` as a peer dependency.
+2. Merge to `staging`. `.github/workflows/version-packages.yml` uses pnpm 12.30.0 native release management to reconcile declared intents, package dependency closure, per-package lanes, changelogs, manifests, the lockfile, and `.changeset/ledger.yaml` into one rolling version PR. `@deessejs/cli` uses the `canary` lane. Other allowlisted packages use the stable lane. The `graduate_cli` input records CLI graduation to the `main` lane.
+3. Package version preparation does not publish npm. App promotion from staging to main remains separate from npm publication, and ordinary pushes to either branch do not publish packages.
+4. Manually run `release-artifacts.yml` from `staging` or `main` with an exact ancestor source SHA and an explicit allowlist subset. It builds and packs only those packages without registry credentials, validates packed manifests and channel safety, and uploads immutable tarballs with SHA-512 integrity records.
+5. Manually dispatch `release.yml` with the artifact run ID, source SHA, and the same package set. The trusted job downloads that exact artifact, recomputes every digest, rejects stable packages that resolve to canary dependencies, and publishes in dependency order with npm Trusted Publishing and provenance. An existing version is accepted only when its registry integrity matches the selected tarball.
+6. The framework publishes before the adapter, because the adapter declares `deesse` as a peer dependency. The workflow's explicit order is UI, framework, adapter, then CLI.
 
-The first `@deessejs/drizzle-adapter` publication uses two manual workflow dispatches from `main`:
+The first `@deessejs/drizzle-adapter` publication remains blocked on the package's npm registration and trusted publisher setup. The previous stage-only bootstrap path is not part of this workflow. Do not add a registry token or stage an initial version through these workflows.
 
-1. Add a temporary stage-only npm token as the `NPM_DRIZZLE_BOOTSTRAP_TOKEN` Actions secret. Since the package does not exist yet, scope the token to `@deessejs` with stage-only write permission and a short expiration. Dispatch `release.yml` with `bootstrap_adapter: true`. The workflow stages the package contents. npm creates a public `0.0.0-stage` placeholder for the new package while the actual staged version and its files remain unavailable until approval.
-2. Review and approve the staged `0.1.0` version on npm with 2FA, then remove the temporary secret. Dispatch `release.yml` again with `record_adapter_release: true` to create the package-specific GitHub tag and release.
+The adapter needs an owner-managed npm registration and Trusted Publisher setup before it can be selected. No secrets or registry settings are configured by this repository change.
 
-Add Trusted Publishing for `release.yml` on the npm package before the next real adapter release. Configure it close to that release so npm can validate the first trusted publish within its two-day window. Trusted Publishing for `deesse` should likewise be used by a successful `main` release shortly after its configuration is added.
-
-`@deessejs/ui` is an existing npm package. Stable releases use its GitHub Actions Trusted Publisher configured for `deessejs/deessejs` and `release.yml`; the workflow publishes versions ahead of npm with provenance and creates a package-specific GitHub tag and Release. No npm write token is used for this Trusted Publisher release.
+`@deessejs/ui` is an existing npm package. Releases use its GitHub Actions Trusted Publisher configured for `deessejs/deessejs` and `release.yml`; no npm write token is used.
 
 ## Examples
 
