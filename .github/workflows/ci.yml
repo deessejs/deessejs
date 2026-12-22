@@ -68,6 +68,8 @@ jobs:
         run: pnpm test:no-page-named-component
       - name: Test final review readiness policy fixtures
         run: node --test scripts/ready-for-final-review-policy.test.mjs
+      - name: Test main backmerge reconciliation
+        run: node --test scripts/backmerge-main.test.mjs
       - name: Lint suppression guard
         run: pnpm lint:guard
       - run: pnpm turbo lint --summarize -- --max-warnings=0
