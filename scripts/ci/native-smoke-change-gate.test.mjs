@@ -1,6 +1,10 @@
 import assert from "node:assert/strict"
+import { execFileSync } from "node:child_process"
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync, renameSync, unlinkSync } from "node:fs"
+import os from "node:os"
+import path from "node:path"
 import test from "node:test"
-import { classifyChangedPaths, requiresFullCoverage, resolveNativeWorkspaceClosure } from "./native-smoke-change-gate.mjs"
+import { classifyChangedPaths, collectChangedPaths, requiresFullCoverage, resolveNativeWorkspaceClosure } from "./native-smoke-change-gate.mjs"
 
 const manifests = {
   "apps/cli/package.json": { name: "@deessejs/cli", devDependencies: { "@workspace/api": "workspace:*" } },
@@ -70,6 +74,68 @@ test("a diff containing one relevant path runs the full native smoke", () => {
 })
 
 test("stacked pull request diffs retain inherited CLI changes against the target base", () => {
-  const cumulativePathsFromBase = ["apps/docs/README.md", "apps/cli/src/command.ts"]
-  assert.equal(classifyChangedPaths(cumulativePathsFromBase, workspaces).runMacos, true)
+  const repo = makeGitFixture()
+  try {
+    const base = commitFixture(repo)
+    git(repo, "checkout", "-b", "first-layer")
+    writeFixture(repo, "apps/docs/guide.mdx", "docs change\n")
+    const firstLayer = commitFixture(repo)
+    git(repo, "checkout", "-b", "stacked-layer", firstLayer)
+    writeFixture(repo, "apps/cli/src/command.ts", "export {}\n")
+    const stackedHead = commitFixture(repo)
+
+    const paths = collectChangedPaths(repo, base, stackedHead)
+    assert.deepEqual(paths.sort(), ["apps/cli/src/command.ts", "apps/docs/guide.mdx"])
+    assert.equal(classifyChangedPaths(paths, workspaces).runMacos, true)
+  } finally {
+    rmSync(repo, { recursive: true, force: true })
+  }
 })
+
+test("Git diff exposes both paths for renames and source paths for deletions", () => {
+  const repo = makeGitFixture()
+  try {
+    writeFixture(repo, "apps/cli/src/rename-me.ts", "export {}\n")
+    writeFixture(repo, "apps/cli/src/delete-me.ts", "export {}\n")
+    const base = commitFixture(repo)
+    mkdirSync(path.join(repo, "apps/docs"), { recursive: true })
+    renameSync(path.join(repo, "apps/cli/src/rename-me.ts"), path.join(repo, "apps/docs/moved.ts"))
+    unlinkSync(path.join(repo, "apps/cli/src/delete-me.ts"))
+    const head = commitFixture(repo)
+
+    const paths = collectChangedPaths(repo, base, head)
+    assert.deepEqual(paths.sort(), [
+      "apps/cli/src/delete-me.ts",
+      "apps/cli/src/rename-me.ts",
+      "apps/docs/moved.ts",
+    ])
+    assert.equal(classifyChangedPaths(paths, workspaces).runMacos, true)
+  } finally {
+    rmSync(repo, { recursive: true, force: true })
+  }
+})
+
+function makeGitFixture() {
+  const repo = mkdtempSync(path.join(os.tmpdir(), "native-smoke-git-fixture-"))
+  git(repo, "init", "-b", "main")
+  git(repo, "config", "user.name", "CI fixture")
+  git(repo, "config", "user.email", "ci-fixture@example.invalid")
+  writeFixture(repo, "README.md", "fixture base\n")
+  return repo
+}
+
+function writeFixture(repo, relativePath, content) {
+  const file = path.join(repo, relativePath)
+  mkdirSync(path.dirname(file), { recursive: true })
+  writeFileSync(file, content)
+}
+
+function commitFixture(repo) {
+  git(repo, "add", "--all")
+  git(repo, "commit", "-m", "fixture commit")
+  return git(repo, "rev-parse", "HEAD")
+}
+
+function git(repo, ...args) {
+  return execFileSync("git", args, { cwd: repo, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim()
+}

@@ -409,27 +409,13 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Collect changed paths
-        id: diff
-        env:
-          EVENT_NAME: ${{ github.event_name }}
-          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
-        run: |
-          set -euo pipefail
-          if [ "$EVENT_NAME" = "pull_request" ] && [ -n "$BASE_SHA" ]; then
-            if ! git diff --name-only -z --no-renames "$BASE_SHA...$GITHUB_SHA" > "$RUNNER_TEMP/native-smoke-paths"; then
-              : > "$RUNNER_TEMP/native-smoke-paths"
-            fi
-          else
-            : > "$RUNNER_TEMP/native-smoke-paths"
-          fi
-
       - name: Decide macOS coverage
         id: classify
         env:
           EVENT_NAME: ${{ github.event_name }}
           REF_NAME: ${{ github.ref }}
-        run: node scripts/ci/native-smoke-change-gate.mjs "$EVENT_NAME" "$REF_NAME" "$RUNNER_TEMP/native-smoke-paths" "$GITHUB_OUTPUT"
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: node scripts/ci/native-smoke-change-gate.mjs "$EVENT_NAME" "$REF_NAME" "$BASE_SHA" "$GITHUB_SHA" "$GITHUB_OUTPUT"
 
       - name: Record gate fixture cases
         run: node --test scripts/ci/native-smoke-change-gate.test.mjs

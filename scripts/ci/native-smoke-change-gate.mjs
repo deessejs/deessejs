@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process"
 import { readdir, readFile } from "node:fs/promises"
 import path from "node:path"
 
@@ -109,6 +110,15 @@ export function requiresFullCoverage(eventName, ref) {
     (eventName === "push" && ["refs/heads/main", "refs/heads/staging"].includes(ref))
 }
 
+export function collectChangedPaths(repoRoot, baseSha, headSha) {
+  if (!baseSha || !headSha) throw new Error("comparison commit is unavailable")
+  const output = execFileSync("git", ["diff", "--name-only", "-z", "--no-renames", `${baseSha}...${headSha}`], {
+    cwd: repoRoot,
+    encoding: "utf8",
+  })
+  return output.split("\0").filter(Boolean)
+}
+
 export async function readWorkspaceManifests(repoRoot) {
   const manifests = {}
   for (const workspace of ["apps", "packages"]) {
@@ -126,16 +136,15 @@ export async function readWorkspaceManifests(repoRoot) {
 }
 
 if (process.argv[1] && import.meta.url === new URL(`file://${path.resolve(process.argv[1])}`).href) {
-  const [eventName, ref, pathsFile, outputFile] = process.argv.slice(2)
+  const [eventName, ref, baseSha, headSha, outputFile] = process.argv.slice(2)
   let result
   try {
     const force = requiresFullCoverage(eventName, ref)
     const manifests = await readWorkspaceManifests(process.cwd())
     const workspaceRoots = resolveNativeWorkspaceClosure(manifests)
-    let changedPaths = []
-    if (pathsFile && pathsFile !== "-") {
-      changedPaths = (await readFile(pathsFile, "utf8")).split("\0").filter(Boolean)
-    }
+    const changedPaths = eventName === "pull_request"
+      ? collectChangedPaths(process.cwd(), baseSha, headSha)
+      : []
     result = classifyChangedPaths(changedPaths, workspaceRoots, { force })
   } catch (error) {
     result = { runMacos: true, reason: `change gate input could not be verified: ${error.message}` }
