@@ -143,7 +143,10 @@ test("the branch guard reconstructs both canary and graduated trees from exact p
   repo.run(["version", "-r", "--no-git-checks"])
   assert.equal(git(["add", "-A"]).status, 0)
   const graduatedTree = git(["write-tree"]).stdout.trim()
-  assert.ok(verifiedTrees.includes(graduatedTree))
+  const treeDifferences = verifiedTrees
+    .map((tree) => `candidate ${tree}\n${git(["diff", "--no-ext-diff", "--unified=2", tree, graduatedTree]).stdout}`)
+    .join("\n")
+  assert.ok(verifiedTrees.includes(graduatedTree), `graduated tree did not reconstruct:\n${treeDifferences}`)
   assert.equal(JSON.parse(readFileSync(path.join(repo.root, "packages/cli/package.json"), "utf8")).version, "4.1.0")
 })
 
@@ -214,6 +217,21 @@ test("the branch guard rejects a forged bot commit that edits an allowed package
       }),
     /does not match a complete pnpm release reconstruction/,
   )
+})
+
+test("the branch guard omits stable reconstruction when the source has no CLI canary", (t) => {
+  const repo = fixture(t)
+  repo.intent("guard-cli", { "@fixture/cli": "minor" })
+  const git = (args) => spawnSync("git", args, { cwd: repo.root, encoding: "utf8" })
+  assert.equal(git(["init", "--initial-branch=staging"]).status, 0)
+  assert.equal(git(["config", "user.name", "fixture"]).status, 0)
+  assert.equal(git(["config", "user.email", "fixture@example.test"]).status, 0)
+  assert.equal(git(["add", "-A"]).status, 0)
+  assert.equal(git(["commit", "-m", "stable source without canary"]).status, 0)
+
+  const sourceSha = git(["rev-parse", "HEAD"]).stdout.trim()
+  const trees = reconstructVersionTrees(sourceSha, repo.root)
+  assert.equal(trees.length, 1)
 })
 
 test("release artifact validation rejects a stable package that resolves to a canary", (t) => {
