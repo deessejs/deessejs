@@ -8,3 +8,4 @@ export type {
   PutObjectInput,
   StorageObjectMetadata,
 } from "@/storage.js"
+export { ObjectNotFoundError } from "@/storage.js"

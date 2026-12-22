@@ -9,7 +9,7 @@ import {
   type PublicTemplateProjectionV1 as PublicTemplateProjection,
 } from "@workspace/contracts/public-projection/v1"
 import { z } from "zod"
-import type { ObjectStorage } from "@workspace/storage"
+import { ObjectNotFoundError, type ObjectStorage } from "@workspace/storage"
 
 export interface PublicProjectionObjectPort {
   read(key: string): Promise<Uint8Array | null>
@@ -25,7 +25,14 @@ export interface PublicProjectionAdapter<T> {
 export function createPublicProjectionObjectPort(storage: Pick<ObjectStorage, "getObject" | "putObject">): PublicProjectionObjectPort {
   return {
     async read(key) {
-      const { body } = await storage.getObject(key)
+      let object: Awaited<ReturnType<typeof storage.getObject>>
+      try {
+        object = await storage.getObject(key)
+      } catch (error) {
+        if (error instanceof ObjectNotFoundError) return null
+        throw error
+      }
+      const { body } = object
       if (!body) return null
       const chunks: Uint8Array[] = []
       for await (const chunk of body) {

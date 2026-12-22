@@ -3,12 +3,14 @@ import {
   DeleteObjectCommand,
   GetObjectCommand,
   HeadObjectCommand,
+  NoSuchKey,
   PutObjectCommand,
   type S3Client,
 } from "@aws-sdk/client-s3"
 import { Readable } from "node:stream"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { createObjectOperations } from "../src/object-operations.js"
+import { ObjectNotFoundError } from "../src/storage.js"
 
 const BUCKET = "private-fixtures"
 
@@ -90,6 +92,23 @@ describe("createObjectOperations", () => {
       lastModified,
     })
   })
+
+  it("maps the modeled S3 NoSuchKey response to the provider-neutral not-found error", async () => {
+    send.mockRejectedValue(new NoSuchKey({ message: "The specified key does not exist", $metadata: { httpStatusCode: 404 } }))
+
+    await expect(storage.getObject("missing/object.json")).rejects.toBeInstanceOf(ObjectNotFoundError)
+  })
+
+  it.each([
+    Object.assign(new Error("access denied"), { name: "AccessDenied", $metadata: { httpStatusCode: 403 } }),
+    Object.assign(new Error("request timed out"), { name: "TimeoutError", $metadata: { httpStatusCode: 503 } }),
+  ])(
+    "propagates non-not-found GetObject errors: %s",
+    async (error) => {
+      send.mockRejectedValue(error)
+      await expect(storage.getObject("catalog/revision.json")).rejects.toBe(error)
+    },
+  )
 
   it("omits metadata fields the provider did not return", async () => {
     const metadata = await storage.headObject("uploads/archive.bin")

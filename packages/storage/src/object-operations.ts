@@ -3,11 +3,12 @@ import {
   DeleteObjectCommand,
   GetObjectCommand,
   HeadObjectCommand,
+  NoSuchKey,
   PutObjectCommand,
   type S3Client,
 } from "@aws-sdk/client-s3"
 import { Readable } from "node:stream"
-import type { ObjectStorage, StorageObjectMetadata } from "@/storage.js"
+import { ObjectNotFoundError, type ObjectStorage, type StorageObjectMetadata } from "@/storage.js"
 
 type ObjectOperations = Pick<
   ObjectStorage,
@@ -22,6 +23,21 @@ function assertKey(key: string): void {
 
 function encodeCopySource(bucket: string, key: string): string {
   return `${bucket}/${key.split("/").map(encodeURIComponent).join("/")}`
+}
+
+function isNoSuchKeyError(error: unknown): boolean {
+  if (
+    !(error instanceof NoSuchKey) &&
+    (!(error instanceof Error) || error.name !== "NoSuchKey")
+  ) return false
+  if (!(error instanceof Error)) return false
+  const metadata = "$metadata" in error ? error.$metadata : undefined
+  return (
+    metadata !== null &&
+    typeof metadata === "object" &&
+    "httpStatusCode" in metadata &&
+    metadata.httpStatusCode === 404
+  )
 }
 
 function toReadable(body: unknown): Readable | undefined {
@@ -74,9 +90,15 @@ export function createObjectOperations(
 
     async getObject(key) {
       assertKey(key)
-      const response = await client.send(
-        new GetObjectCommand({ Bucket: bucket, Key: key }),
-      )
+      let response
+      try {
+        response = await client.send(
+          new GetObjectCommand({ Bucket: bucket, Key: key }),
+        )
+      } catch (error) {
+        if (isNoSuchKeyError(error)) throw new ObjectNotFoundError()
+        throw error
+      }
       return {
         body: toReadable(response.Body),
         ...toMetadata(response),

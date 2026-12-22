@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest"
-import { createBlockProjectionAdapter, createTemplateProjectionAdapter, projectPublicBlockMetadata } from "../src/public-projections/index.js"
+import { Readable } from "node:stream"
+import { ObjectNotFoundError } from "@workspace/storage"
+import { createBlockProjectionAdapter, createPublicProjectionObjectPort, createTemplateProjectionAdapter, projectPublicBlockMetadata } from "../src/public-projections/index.js"
 
 function memoryPort() {
   const objects = new Map<string, Uint8Array>()
@@ -23,6 +25,42 @@ describe("public projection adapters", () => {
     expect(new TextDecoder().decode(fixture.objects.get(published.key))).not.toContain("privateObjectId")
     expect(await adapter.read("../invalid")).toBeNull()
   })
+
+  it("returns null for the storage port's not-found signal", async () => {
+    const adapter = createTemplateProjectionAdapter(createPublicProjectionObjectPort({
+      async getObject() { throw new ObjectNotFoundError() },
+      async putObject() {},
+    }))
+    await expect(adapter.read("a".repeat(64))).resolves.toBeNull()
+  })
+
+  it("reads a valid stored projection through the existing storage port", async () => {
+    const fixture = memoryPort()
+    const source = createTemplateProjectionAdapter(fixture.port)
+    const entry = { slug: "starter", name: "Starter", description: "", owner: null, repo: null, license: "MIT", category: "saas", labels: [], access: "free" as const, sourceType: "github" as const, updatedAt: null, stars: null }
+    const published = await source.publish([entry])
+    const bytes = fixture.objects.get(published.key)
+    if (!bytes) throw new Error("Expected the fixture projection to exist")
+    const storagePort = createPublicProjectionObjectPort({
+      async getObject() { return { body: Readable.from([bytes]) } },
+      async putObject() {},
+    })
+    await expect(createTemplateProjectionAdapter(storagePort).read(published.revision)).resolves.toEqual([entry])
+  })
+
+  it.each([
+    Object.assign(new Error("access denied"), { name: "AccessDenied", $metadata: { httpStatusCode: 403 } }),
+    Object.assign(new Error("request timed out"), { name: "TimeoutError", $metadata: { httpStatusCode: 503 } }),
+  ])(
+    "propagates non-not-found storage failures: %s",
+    async (error) => {
+      const adapter = createTemplateProjectionAdapter(createPublicProjectionObjectPort({
+        async getObject() { throw error },
+        async putObject() {},
+      }))
+      await expect(adapter.read("a".repeat(64))).rejects.toBe(error)
+    },
+  )
 
   it("uses a separate block namespace and rejects tampered bytes", async () => {
     const fixture = memoryPort()
