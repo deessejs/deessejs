@@ -32,7 +32,7 @@ export function reconcileVersionBranch({ branch, sourceSha, expectedRemoteSha })
 
   const changedPaths = statusPaths()
   validateChangedPaths(changedPaths)
-  execFileSync("git", ["add", "-A", "--", "apps", "packages", "examples", "pnpm-lock.yaml", ".changeset"])
+  execFileSync("git", ["add", "-A"])
   const stagedPaths = git(["diff", "--cached", "--name-only"]).split("\n").filter(Boolean)
   if (stagedPaths.some((path) => !isAllowedVersionPath(path))) {
     throw new Error("The staged version tree contains an unexpected path.")
