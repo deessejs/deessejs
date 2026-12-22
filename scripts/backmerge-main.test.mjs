@@ -30,7 +30,7 @@ function repository(t) {
 test("normal promotion with equivalent trees is a no-op", (t) => {
   const repo = repository(t)
   repo.git("branch", "main")
-  const plan = planBackmerge({ staging: repo.staging, main: "main" })
+  const plan = planBackmerge({ staging: repo.staging, main: "main", cwd: repo.dir })
   assert.equal(plan.changed, false)
 })
 
@@ -39,9 +39,9 @@ test("clean hotfix produces a merge commit that preserves main ancestry", (t) =>
   repo.git("switch", "-c", "main")
   repo.write("hotfix.txt", "hotfix\n")
   const main = repo.commit("hotfix")
-  const plan = planBackmerge({ staging: repo.staging, main })
+  const plan = planBackmerge({ staging: repo.staging, main, cwd: repo.dir })
   assert.equal(plan.changed, true)
-  const merge = createBackmergeCommit({ staging: repo.staging, main, tree: plan.tree })
+  const merge = createBackmergeCommit({ staging: repo.staging, main, tree: plan.tree, cwd: repo.dir })
   assert.equal(repo.git("show", "-s", "--format=%P", merge), `${repo.staging} ${main}`)
   assert.equal(isBotBackmergeCommit(repo.git("show", "-s", "--format=%B", merge), `${repo.staging} ${main}`), true)
 })
@@ -54,7 +54,7 @@ test("conflicting edits fail before a backmerge commit is created", (t) => {
   repo.git("switch", "staging")
   repo.write("shared.txt", "staging\n")
   const staging = repo.commit("staging edit")
-  assert.throws(() => planBackmerge({ staging, main }))
+  assert.throws(() => planBackmerge({ staging, main, cwd: repo.dir }))
 })
 
 test("human-edited bot branch head does not match the stable promotion marker", () => {

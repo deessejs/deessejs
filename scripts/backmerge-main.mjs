@@ -7,19 +7,19 @@ const run = (args, options = {}) =>
     ...options,
   }).trim()
 
-export function planBackmerge({ staging, main }) {
-  const result = run(["merge-tree", "--write-tree", staging, main], { stdio: ["ignore", "pipe", "pipe"] })
+export function planBackmerge({ staging, main, cwd }) {
+  const result = run(["merge-tree", "--write-tree", staging, main], { cwd, stdio: ["ignore", "pipe", "pipe"] })
   const [tree] = result.split("\n")
   if (!/^[0-9a-f]{40,64}$/.test(tree ?? "")) throw new Error("git merge-tree did not return a tree")
-  const stagingTree = run(["rev-parse", `${staging}^{tree}`])
+  const stagingTree = run(["rev-parse", `${staging}^{tree}`], { cwd })
   return { tree, stagingTree, changed: tree !== stagingTree }
 }
 
-export function createBackmergeCommit({ staging, main, tree }) {
+export function createBackmergeCommit({ staging, main, tree, cwd }) {
   return run([
     "-c", "user.name=github-actions[bot]", "-c", "user.email=github-actions[bot]@users.noreply.github.com",
     "commit-tree", tree, "-p", staging, "-p", main,
-  ], { input: `chore: reconcile main ${main.slice(0, 12)} into staging\n\nBackmerge-Marker: ${staging} ${main}\n` })
+  ], { cwd, input: `chore: reconcile main ${main.slice(0, 12)} into staging\n\nBackmerge-Marker: ${staging} ${main}\n` })
 }
 
 export function isBotBackmergeCommit(message, parents) {
