@@ -84,8 +84,10 @@ jobs:
           set -euo pipefail
           if [ "${{ inputs.graduate_cli }}" = "true" ]; then
             pnpm lane main --filter=@deessejs/cli
+            pnpm version -r --no-git-checks
+          else
+            pnpm version -r
           fi
-          pnpm version -r
           node scripts/validate-version-packages-diff.mjs
 
       - name: Reconcile rolling version pull request

@@ -138,7 +138,7 @@ test("the branch guard reconstructs both canary and graduated trees from exact p
 
   assert.equal(git(["reset", "--hard", sourceSha]).status, 0)
   repo.run(["lane", "main", "--filter", "@fixture/cli"])
-  repo.run(["version", "-r"])
+  repo.run(["version", "-r", "--no-git-checks"])
   assert.equal(git(["add", "-A"]).status, 0)
   const graduatedTree = git(["write-tree"]).stdout.trim()
   assert.ok(verifiedTrees.includes(graduatedTree))
@@ -164,7 +164,7 @@ test("the branch guard rejects a forged bot commit that edits an allowed package
   const sourceSha = git(["rev-parse", "HEAD"])
   const reconstructedTrees = reconstructVersionTrees(sourceSha, repo.root)
 
-  repo.run(["version", "-r"])
+  repo.run(["version", "-r", "--no-git-checks"])
   const manifestPath = path.join(repo.root, "packages/cli/package.json")
   const manifest = JSON.parse(readFileSync(manifestPath, "utf8"))
   manifest.version = "99.0.0"

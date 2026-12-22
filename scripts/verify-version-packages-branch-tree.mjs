@@ -39,7 +39,7 @@ export function reconstructVersionTrees(sourceSha, repositoryRoot = process.cwd(
           encoding: "utf8",
         })
       }
-      execFileSync("pnpm", ["version", "-r"], {
+      execFileSync("pnpm", ["version", "-r", ...(graduateCli ? ["--no-git-checks"] : [])], {
         cwd: worktree,
         stdio: "pipe",
         encoding: "utf8",

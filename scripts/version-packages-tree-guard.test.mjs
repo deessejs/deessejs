@@ -33,7 +33,12 @@ function historyFixture({ secondTree = sha("c"), secondMessage } = {}) {
   ])
   const ancestry = new Set([
     `${baseline}:${sourceOne}`,
+    `${baseline}:${first}`,
+    `${baseline}:${second}`,
     `${sourceOne}:${sourceTwo}`,
+    `${sourceOne}:${first}`,
+    `${sourceTwo}:${second}`,
+    `${first}:${second}`,
     `${sourceTwo}:${currentSource}`,
     `${sourceOne}:${currentSource}`,
     `${baseline}:${sourceTwo}`,
@@ -101,6 +106,8 @@ test("accepts legacy single-parent graduation only when its source is ancestral 
   fixture.commits.set(fixture.second, oldGraduation)
   const ancestry = new Set([
     `${fixture.baseline}:${fixture.sourceOne}`,
+    `${fixture.baseline}:${fixture.first}`,
+    `${fixture.baseline}:${fixture.second}`,
     `${fixture.sourceOne}:${fixture.first}`,
     `${fixture.sourceOne}:${fixture.currentSource}`,
   ])
