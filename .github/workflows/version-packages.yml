@@ -83,7 +83,6 @@ jobs:
         run: |
           set -euo pipefail
           if [ "${{ inputs.graduate_cli }}" = "true" ]; then
-            pnpm version -r --no-git-checks
             set +e
             lane_output="$(pnpm lane main --filter @deessejs/cli 2>&1)"
             lane_status=$?
@@ -92,7 +91,8 @@ jobs:
             if [ "$lane_status" -eq 0 ]; then
               pnpm version -r --no-git-checks
             elif [[ "$lane_output" == *ERR_PNPM_VERSIONING_NO_PACKAGES* ]]; then
-              echo "No eligible CLI package to graduate; keeping the first version pass."
+              echo "No eligible CLI package to graduate; preparing declared changesets on the current canary lane."
+              pnpm version -r --no-git-checks
             else
               exit "$lane_status"
             fi

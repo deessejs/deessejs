@@ -138,6 +138,8 @@ test("the branch guard reconstructs both canary and graduated trees from exact p
   const canaryTree = git(["write-tree"]).stdout.trim()
   assert.ok(verifiedTrees.includes(canaryTree))
 
+  assert.equal(git(["reset", "--hard", sourceSha]).status, 0)
+  assert.equal(git(["clean", "-fd"]).status, 0)
   repo.run(["lane", "main", "--filter", "@fixture/cli"])
   repo.run(["version", "-r", "--no-git-checks"])
   assert.equal(git(["add", "-A"]).status, 0)

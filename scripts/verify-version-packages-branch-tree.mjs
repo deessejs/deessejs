@@ -50,6 +50,8 @@ export function reconstructVersionTrees(sourceSha, repositoryRoot = process.cwd(
     }
 
     const trees = [releaseTree()]
+    git(["reset", "--hard", sourceSha], { cwd: worktree })
+    git(["clean", "-fd"], { cwd: worktree })
     try {
       execFileSync("pnpm", ["lane", "main", "--filter", "@deessejs/cli"], {
         cwd: worktree,
