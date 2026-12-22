@@ -76,25 +76,6 @@ export function reconstructVersionTrees(sourceSha, repositoryRoot = process.cwd(
     } catch (error) {
       const output = `${error.stdout ?? ""}${error.stderr ?? ""}`
       if (!output.includes("ERR_PNPM_VERSIONING_NO_PACKAGES")) throw error
-      if (process.env.PNPM_RELEASE_TREE_DEBUG === "true") {
-        const debugFile = (relative) => {
-          try {
-            return execFileSync("cat", [path.join(worktree, relative)], { encoding: "utf8" }).trim()
-          } catch {
-            return "<missing>"
-          }
-        }
-        process.stderr.write(
-          [
-            "pnpm lane main selected no packages during tree reconstruction.",
-            `workspace: ${git(["rev-parse", "--show-toplevel"], { cwd: worktree })}`,
-            `status:\n${git(["status", "--short"], { cwd: worktree })}`,
-            `workspace manifest:\n${debugFile("pnpm-workspace.yaml")}`,
-            `CLI manifest:\n${debugFile("packages/cli/package.json")}`,
-            `ledger:\n${debugFile(".changeset/ledger.yaml")}`,
-          ].join("\n") + "\n",
-        )
-      }
       return null
     }
     versionTree(worktree)
