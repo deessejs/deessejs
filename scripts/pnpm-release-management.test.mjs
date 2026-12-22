@@ -143,7 +143,22 @@ test("the branch guard reconstructs both canary and graduated trees from exact p
   assert.equal(git(["reset", "--hard", sourceSha]).status, 0)
   assert.equal(git(["clean", "-fd"]).status, 0)
   repo.run(["version", "-r", "--no-git-checks"])
-  repo.run(["lane", "main", "--filter", "@fixture/cli"])
+  if (process.env.PNPM_RELEASE_TREE_DEBUG === "true") {
+    process.stderr.write(
+      [
+        "fixture before lane:",
+        `branch: ${git(["branch", "--show-current"]).stdout.trim() || "<detached>"}`,
+        `head: ${git(["rev-parse", "HEAD"]).stdout.trim()}`,
+        `remotes:\n${git(["remote", "-v"]).stdout.trim() || "<none>"}`,
+        `refs:\n${git(["show-ref", "--heads"]).stdout.trim() || "<none>"}`,
+        `status:\n${git(["status", "--short"]).stdout.trim() || "<clean>"}`,
+        `CLI manifest:\n${readFileSync(path.join(repo.root, "packages/cli/package.json"), "utf8").trim()}`,
+        `ledger:\n${readFileSync(path.join(repo.root, ".changeset/ledger.yaml"), "utf8").trim()}`,
+      ].join("\n") + "\n",
+    )
+  }
+  const laneOutput = repo.run(["lane", "main", "--filter", "@fixture/cli"])
+  if (process.env.PNPM_RELEASE_TREE_DEBUG === "true") process.stderr.write(`fixture lane output:\n${laneOutput}\n`)
   repo.run(["version", "-r", "--no-git-checks"])
   assert.equal(git(["add", "-A"]).status, 0)
   const graduatedTree = git(["write-tree"]).stdout.trim()

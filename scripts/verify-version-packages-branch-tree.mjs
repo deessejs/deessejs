@@ -66,13 +66,29 @@ export function reconstructVersionTrees(sourceSha, repositoryRoot = process.cwd(
   })
   const graduatedTree = withSourceClone((worktree) => {
     versionTree(worktree)
+    const debugState = () => {
+      if (process.env.PNPM_RELEASE_TREE_DEBUG !== "true") return ""
+      return [
+        `branch: ${git(["branch", "--show-current"], { cwd: worktree }) || "<detached>"}`,
+        `head: ${git(["rev-parse", "HEAD"], { cwd: worktree })}`,
+        `remotes:\n${git(["remote", "-v"], { cwd: worktree }) || "<none>"}`,
+        `refs:\n${git(["show-ref", "--heads"], { cwd: worktree }) || "<none>"}`,
+        `status:\n${git(["status", "--short"], { cwd: worktree }) || "<clean>"}`,
+      ].join("\n")
+    }
+    if (process.env.PNPM_RELEASE_TREE_DEBUG === "true") {
+      process.stderr.write(`reconstruction before lane:\n${debugState()}\n`)
+    }
     try {
-      execFileSync("pnpm", ["lane", "main", "--filter", "@deessejs/cli"], {
+      const output = execFileSync("pnpm", ["lane", "main", "--filter", "@deessejs/cli"], {
         cwd: worktree,
         stdio: "pipe",
         encoding: "utf8",
         env: pnpmEnvironment,
       })
+      if (process.env.PNPM_RELEASE_TREE_DEBUG === "true") {
+        process.stderr.write(`reconstruction lane output:\n${output}\n`)
+      }
     } catch (error) {
       const output = `${error.stdout ?? ""}${error.stderr ?? ""}`
       if (!output.includes("ERR_PNPM_VERSIONING_NO_PACKAGES")) throw error
@@ -88,7 +104,8 @@ export function reconstructVersionTrees(sourceSha, repositoryRoot = process.cwd(
           [
             "pnpm lane main selected no packages during tree reconstruction.",
             `workspace: ${git(["rev-parse", "--show-toplevel"], { cwd: worktree })}`,
-            `status:\n${git(["status", "--short"], { cwd: worktree })}`,
+            debugState(),
+            `lane output:\n${output}`,
             `workspace manifest:\n${debugFile("pnpm-workspace.yaml")}`,
             `CLI manifest:\n${debugFile("packages/cli/package.json")}`,
             `ledger:\n${debugFile(".changeset/ledger.yaml")}`,
