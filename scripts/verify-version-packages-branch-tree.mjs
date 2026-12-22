@@ -76,6 +76,14 @@ export function reconstructVersionTrees(sourceSha, repositoryRoot = process.cwd(
     } catch (error) {
       const output = `${error.stdout ?? ""}${error.stderr ?? ""}`
       if (!output.includes("ERR_PNPM_VERSIONING_NO_PACKAGES")) throw error
+      if (process.env.PNPM_RELEASE_TREE_DEBUG === "true") {
+        const selected = execFileSync(
+          "pnpm",
+          ["--filter", "@fixture/cli", "list", "--depth", "-1", "--json"],
+          { cwd: worktree, stdio: "pipe", encoding: "utf8", env: pnpmEnvironment },
+        )
+        process.stderr.write(`reconstruction filtered workspace projects:\n${selected}\n`)
+      }
       return null
     }
     versionTree(worktree)

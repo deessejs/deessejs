@@ -143,6 +143,15 @@ test("the branch guard reconstructs both canary and graduated trees from exact p
   assert.equal(git(["reset", "--hard", sourceSha]).status, 0)
   assert.equal(git(["clean", "-fd"]).status, 0)
   repo.run(["version", "-r", "--no-git-checks"])
+  if (process.env.PNPM_RELEASE_TREE_DEBUG === "true") {
+    const selected = spawnSync("pnpm", ["--filter", "@fixture/cli", "list", "--depth", "-1", "--json"], {
+      cwd: repo.root,
+      encoding: "utf8",
+      env: { ...process.env, CI: "true", COREPACK_ENABLE_AUTO_PIN: "0" },
+    })
+    assert.equal(selected.status, 0, selected.stderr)
+    process.stderr.write(`fixture filtered workspace projects:\n${selected.stdout}\n`)
+  }
   repo.run(["lane", "main", "--filter", "@fixture/cli"])
   repo.run(["version", "-r", "--no-git-checks"])
   assert.equal(git(["add", "-A"]).status, 0)
