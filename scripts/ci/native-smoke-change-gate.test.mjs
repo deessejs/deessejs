@@ -28,7 +28,7 @@ test("resolves runtime and build workspace dependency closure recursively", () =
 
 test("docs and isolated web or backend paths are safe", () => {
   for (const file of ["apps/docs/content/start.mdx", "apps/web/src/page.tsx", "apps/app/src/server.ts", "packages/web-only/src/index.ts"]) {
-    assert.equal(classifyChangedPaths([file], workspaces).runMacos, false, file)
+    assert.equal(classifyChangedPaths([file], workspaces, { unrelatedWorkspaceRoots: ["packages/web-only"] }).runMacos, false, file)
   }
 })
 
@@ -53,6 +53,7 @@ test("template and example inputs, workflow changes, renamed or deleted files ru
 test("missing comparison and unknown paths fail closed", () => {
   assert.equal(classifyChangedPaths([], workspaces).runMacos, true)
   assert.equal(classifyChangedPaths(["new-root-input.txt"], workspaces).runMacos, true)
+  assert.equal(classifyChangedPaths(["packages/unknown/src/index.ts"], workspaces).runMacos, true)
 })
 
 test("dispatch, merge queue and main or staging pushes always run full coverage", () => {

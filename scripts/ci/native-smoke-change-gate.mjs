@@ -76,7 +76,7 @@ export function resolveNativeWorkspaceClosure(manifests) {
   return roots
 }
 
-export function classifyChangedPaths(paths, workspaceRoots, { force = false } = {}) {
+export function classifyChangedPaths(paths, workspaceRoots, { force = false, unrelatedWorkspaceRoots = [] } = {}) {
   if (force) return { runMacos: true, reason: "full coverage requested by event policy" }
   if (!Array.isArray(paths) || paths.length === 0) {
     return { runMacos: true, reason: "changed paths are unavailable or empty" }
@@ -99,6 +99,7 @@ export function classifyChangedPaths(paths, workspaceRoots, { force = false } = 
     if ([...workspaceRoots].some((root) => file === root || file.startsWith(`${root}/`))) {
       return { runMacos: true, reason: `native smoke workspace dependency changed: ${file}` }
     }
+    if (unrelatedWorkspaceRoots.some((root) => file === root || file.startsWith(`${root}/`))) continue
     if (safeRootFiles.has(file) || safeDirectoryPrefixes.some((prefix) => file.startsWith(prefix))) continue
     return { runMacos: true, reason: `unclassified path, running macOS conservatively: ${file}` }
   }
@@ -142,10 +143,13 @@ if (process.argv[1] && import.meta.url === new URL(`file://${path.resolve(proces
     const force = requiresFullCoverage(eventName, ref)
     const manifests = await readWorkspaceManifests(process.cwd())
     const workspaceRoots = resolveNativeWorkspaceClosure(manifests)
+    const unrelatedWorkspaceRoots = Object.keys(manifests)
+      .map(workspaceRootFor)
+      .filter((root) => !workspaceRoots.has(root))
     const changedPaths = eventName === "pull_request"
       ? collectChangedPaths(process.cwd(), baseSha, headSha)
       : []
-    result = classifyChangedPaths(changedPaths, workspaceRoots, { force })
+    result = classifyChangedPaths(changedPaths, workspaceRoots, { force, unrelatedWorkspaceRoots })
   } catch (error) {
     result = { runMacos: true, reason: `change gate input could not be verified: ${error.message}` }
   }
