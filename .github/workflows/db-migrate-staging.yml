@@ -26,7 +26,6 @@ jobs:
     env:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
       EXPECTED_ENDPOINT_ID: ep-bold-sea-bn4q7hpd
-      EXPECTED_BRANCH_NAME: staging
       BRANCH_NAME: staging
     steps:
       - uses: actions/checkout@v4
@@ -37,26 +36,10 @@ jobs:
           set -euo pipefail
           git fetch --no-tags origin "refs/heads/$BRANCH_NAME:refs/remotes/origin/$BRANCH_NAME"
           TIP="$(git rev-parse "refs/remotes/origin/$BRANCH_NAME")"
-          if [ "$TIP" != "$GITHUB_SHA" ]; then
-            echo "Refusing stale staging commit $GITHUB_SHA; current tip is $TIP."
-            exit 1
-          fi
+          BRANCH_TIP_SHA="$TIP" node scripts/db-migration-guard.mjs verify-commit
 
       - name: Verify migration endpoint
-        env:
-          TARGET_URL: ${{ secrets.DATABASE_URL }}
-        run: |
-          set -euo pipefail
-          node --input-type=module <<'NODE'
-          const value = process.env.TARGET_URL
-          if (!value) throw new Error("database-staging environment is missing DATABASE_URL")
-          let target
-          try { target = new URL(value) } catch { throw new Error("DATABASE_URL is malformed") }
-          const endpoint = process.env.EXPECTED_ENDPOINT_ID
-          if (!/^postgres(?:ql)?:$/.test(target.protocol) || !target.hostname.startsWith(`${endpoint}.`) || target.hostname.includes("-pooler.")) {
-            throw new Error(`DATABASE_URL does not target the approved ${process.env.EXPECTED_BRANCH_NAME} Neon endpoint`)
-          }
-          NODE
+        run: node scripts/db-migration-guard.mjs verify-target
 
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v4
@@ -81,10 +64,7 @@ jobs:
           set -euo pipefail
           git fetch --no-tags origin "refs/heads/$BRANCH_NAME:refs/remotes/origin/$BRANCH_NAME"
           TIP="$(git rev-parse "refs/remotes/origin/$BRANCH_NAME")"
-          if [ "$TIP" != "$GITHUB_SHA" ]; then
-            echo "Migration completed for a superseded staging commit; its check will remain failed."
-            exit 1
-          fi
+          BRANCH_TIP_SHA="$TIP" node scripts/db-migration-guard.mjs verify-commit
 
   migrate-production:
     name: Migrate production
@@ -95,7 +75,6 @@ jobs:
     env:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
       EXPECTED_ENDPOINT_ID: ep-shiny-paper-bngpkp5h
-      EXPECTED_BRANCH_NAME: production
       BRANCH_NAME: main
     steps:
       - uses: actions/checkout@v4
@@ -106,26 +85,10 @@ jobs:
           set -euo pipefail
           git fetch --no-tags origin "refs/heads/$BRANCH_NAME:refs/remotes/origin/$BRANCH_NAME"
           TIP="$(git rev-parse "refs/remotes/origin/$BRANCH_NAME")"
-          if [ "$TIP" != "$GITHUB_SHA" ]; then
-            echo "Refusing stale main commit $GITHUB_SHA; current tip is $TIP."
-            exit 1
-          fi
+          BRANCH_TIP_SHA="$TIP" node scripts/db-migration-guard.mjs verify-commit
 
       - name: Verify migration endpoint
-        env:
-          TARGET_URL: ${{ secrets.DATABASE_URL }}
-        run: |
-          set -euo pipefail
-          node --input-type=module <<'NODE'
-          const value = process.env.TARGET_URL
-          if (!value) throw new Error("database-production environment is missing DATABASE_URL")
-          let target
-          try { target = new URL(value) } catch { throw new Error("DATABASE_URL is malformed") }
-          const endpoint = process.env.EXPECTED_ENDPOINT_ID
-          if (!/^postgres(?:ql)?:$/.test(target.protocol) || !target.hostname.startsWith(`${endpoint}.`) || target.hostname.includes("-pooler.")) {
-            throw new Error(`DATABASE_URL does not target the approved ${process.env.EXPECTED_BRANCH_NAME} Neon endpoint`)
-          }
-          NODE
+        run: node scripts/db-migration-guard.mjs verify-target
 
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v4
@@ -150,7 +113,4 @@ jobs:
           set -euo pipefail
           git fetch --no-tags origin "refs/heads/$BRANCH_NAME:refs/remotes/origin/$BRANCH_NAME"
           TIP="$(git rev-parse "refs/remotes/origin/$BRANCH_NAME")"
-          if [ "$TIP" != "$GITHUB_SHA" ]; then
-            echo "Migration completed for a superseded main commit; its check will remain failed."
-            exit 1
-          fi
+          BRANCH_TIP_SHA="$TIP" node scripts/db-migration-guard.mjs verify-commit
