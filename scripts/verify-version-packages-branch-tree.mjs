@@ -44,7 +44,9 @@ export function reconstructVersionTrees(sourceSha, repositoryRoot = process.cwd(
         throw new Error(`Reconstructed source ${sourceSha} changed a path outside the version allowlist.`)
       }
       if (changed.length) validateChangedPaths(changed)
-      return git(["write-tree"], { cwd: worktree })
+      const tree = git(["write-tree"], { cwd: worktree })
+      git(["reset", "--mixed", sourceSha], { cwd: worktree })
+      return tree
     }
 
     const trees = [releaseTree()]
