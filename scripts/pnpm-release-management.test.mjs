@@ -1,0 +1,108 @@
+import assert from "node:assert/strict"
+import { execFileSync, spawnSync } from "node:child_process"
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import os from "node:os"
+import path from "node:path"
+import test from "node:test"
+
+const PNPM_VERSION = "12.30.0"
+
+function fixture(t) {
+  const root = mkdtempSync(path.join(os.tmpdir(), "pnpm-release-management-"))
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+  const write = (relative, value) => {
+    const file = path.join(root, relative)
+    mkdirSync(path.dirname(file), { recursive: true })
+    writeFileSync(file, value)
+  }
+  write(
+    "pnpm-workspace.yaml",
+    [
+      "packages:",
+      "  - packages/*",
+      "versioning:",
+      "  changelog:",
+      "    storage: repository",
+      "  lanes:",
+      '    "@fixture/cli": canary',
+      "",
+    ].join("\n"),
+  )
+  writePackage("core", "@fixture/core", "1.0.0", {})
+  writePackage("cli", "@fixture/cli", "4.0.0", { "@fixture/core": "workspace:^" })
+  writePackage("ui", "@fixture/ui", "0.4.0", {})
+
+  function writePackage(directory, name, version, dependencies) {
+    write(
+      `packages/${directory}/package.json`,
+      `${JSON.stringify({ name, version, private: true, dependencies }, null, 2)}\n`,
+    )
+  }
+
+  function intent(name, entries) {
+    const packageBumps = Object.entries(entries)
+      .map(([packageName, bump]) => `"${packageName}": ${bump}`)
+      .join("\n")
+    write(`.changeset/${name}.md`, `---\n${packageBumps}\n---\n\nFixture intent ${name}.\n`)
+  }
+
+  function run(args) {
+    const result = spawnSync("pnpm", args, {
+      cwd: root,
+      encoding: "utf8",
+      env: { ...process.env, CI: "true", COREPACK_ENABLE_AUTO_PIN: "0" },
+    })
+    assert.equal(
+      result.status,
+      0,
+      `pnpm ${args.join(" ")} failed\nstdout:\n${result.stdout}\nstderr:\n${result.stderr}`,
+    )
+    return `${result.stdout}${result.stderr}`
+  }
+
+  function version(directory) {
+    return JSON.parse(readFileSync(path.join(root, `packages/${directory}/package.json`), "utf8")).version
+  }
+
+  return { root, intent, run, version }
+}
+
+test("the release fixture uses the exact pnpm version under review", () => {
+  const result = execFileSync("pnpm", ["--version"], { encoding: "utf8" }).trim()
+  assert.equal(result, PNPM_VERSION)
+})
+
+test("filtered Changesets intents can release CLI on canary and UI on stable", (t) => {
+  const repo = fixture(t)
+  repo.intent("cli-and-ui", { "@fixture/cli": "minor", "@fixture/ui": "minor" })
+
+  repo.run(["version", "-r", "--filter", "@fixture/cli"])
+  assert.equal(repo.version("cli"), "4.1.0-canary.0")
+  assert.equal(repo.version("ui"), "0.4.0")
+  assert.equal(repo.version("core"), "1.0.0")
+  assert.ok(readFileSync(path.join(repo.root, ".changeset/cli-and-ui.md"), "utf8"))
+
+  repo.run(["version", "-r", "--filter", "@fixture/ui"])
+  assert.equal(repo.version("ui"), "0.5.0")
+  assert.equal(repo.version("cli"), "4.1.0-canary.0")
+  assert.equal(readFileSync(path.join(repo.root, ".changeset/ledger.yaml"), "utf8").length > 0, true)
+  assert.equal(readFileSync(path.join(repo.root, "pnpm-workspace.yaml"), "utf8").includes("lanes:"), true)
+})
+
+test("workspace dependency closure and lane graduation preserve independent channels", (t) => {
+  const repo = fixture(t)
+  repo.intent("core-and-dependent-cli", { "@fixture/core": "minor" })
+  repo.run(["version", "-r", "--filter", "@fixture/core"])
+  assert.equal(repo.version("core"), "1.1.0")
+  assert.equal(repo.version("cli"), "4.0.1-canary.0")
+  assert.equal(repo.version("ui"), "0.4.0")
+
+  repo.intent("cli-patch", { "@fixture/cli": "patch" })
+  repo.run(["version", "-r", "--filter", "@fixture/cli"])
+  assert.equal(repo.version("cli"), "4.0.1-canary.1")
+
+  repo.run(["lane", "main", "--filter", "@fixture/cli"])
+  repo.run(["version", "-r", "--filter", "@fixture/cli"])
+  assert.equal(repo.version("cli"), "4.0.1")
+  assert.equal(readFileSync(path.join(repo.root, ".changeset/ledger.yaml"), "utf8").length > 0, true)
+})

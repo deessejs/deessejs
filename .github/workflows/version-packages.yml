@@ -69,6 +69,13 @@ jobs:
           BRANCH: automation/version-packages
         run: |
           set -euo pipefail
+          REMOTE_BRANCH_SHA=$(git ls-remote origin "refs/heads/$BRANCH" | awk 'NR == 1 {print $1}')
+          if [ -n "$REMOTE_BRANCH_SHA" ]; then
+            git fetch --no-tags origin "refs/heads/$BRANCH:refs/remotes/origin/$BRANCH"
+            node scripts/validate-version-packages-diff.mjs \
+              --validate-existing-branch "$(git rev-parse "refs/remotes/origin/$BRANCH")" "$SOURCE_SHA"
+          fi
+
           if git diff --quiet; then
             echo "Changesets produce no version changes. Nothing to reconcile."
             exit 0
@@ -77,8 +84,14 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add -- apps packages examples pnpm-lock.yaml .changeset
-          git commit -m "chore: prepare package versions"
-          git push --force origin "HEAD:refs/heads/$BRANCH"
+          git commit -m "chore: prepare package versions" \
+            -m "Version-Packages-Source: $SOURCE_SHA"
+
+          if [ -n "$REMOTE_BRANCH_SHA" ]; then
+            git push --force-with-lease="refs/heads/$BRANCH:$REMOTE_BRANCH_SHA" origin "HEAD:refs/heads/$BRANCH"
+          else
+            git push --force-with-lease="refs/heads/$BRANCH:" origin "HEAD:refs/heads/$BRANCH"
+          fi
 
           BODY_FILE=$(mktemp)
           cat > "$BODY_FILE" <<EOF

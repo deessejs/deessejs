@@ -11,6 +11,25 @@ permissions:
   contents: read
 
 jobs:
+  pnpm-release-management:
+    name: pnpm release management compatibility
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 12.30.0
+
+      - name: Verify native release lanes, filtered intents, dependency closure, and graduation
+        run: node --test scripts/pnpm-release-management.test.mjs scripts/validate-version-packages-diff.test.mjs
+
   lint:
     name: Lint
     runs-on: ubuntu-latest
