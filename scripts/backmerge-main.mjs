@@ -22,14 +22,16 @@ export function createBackmergeCommit({ staging, main, tree, cwd }) {
   ], { cwd, input: `chore: reconcile main ${main.slice(0, 12)} into staging\n\nBackmerge-Marker: ${staging} ${main}\n` })
 }
 
-export function isBotBackmergeCommit(message, parents) {
+export function isBotBackmergeCommit(message, parents, commitTree, cwd) {
   const marker = /^Backmerge-Marker: ([0-9a-f]{40,64}) ([0-9a-f]{40,64})$/m.exec(message)
-  return marker !== null && parents === `${marker[1]} ${marker[2]}`
+  if (marker === null || parents !== `${marker[1]} ${marker[2]}`) return false
+  const expectedTree = run(["merge-tree", "--write-tree", marker[1], marker[2]], { cwd }).split("\n")[0]
+  return expectedTree === commitTree
 }
 
 if (process.argv[1] && new URL(import.meta.url).pathname === process.argv[1]) {
   if (process.argv[2] === "--validate-existing") {
-    process.exit(isBotBackmergeCommit(process.argv[3] ?? "", process.argv[4] ?? "") ? 0 : 1)
+    process.exit(isBotBackmergeCommit(process.argv[3] ?? "", process.argv[4] ?? "", process.argv[5] ?? "") ? 0 : 1)
   }
   const [staging, main] = process.argv.slice(2)
   if (!staging || !main) throw new Error("Usage: node scripts/backmerge-main.mjs <staging-sha> <main-sha>")

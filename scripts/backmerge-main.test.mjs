@@ -42,8 +42,11 @@ test("clean hotfix produces a merge commit that preserves main ancestry", (t) =>
   const plan = planBackmerge({ staging: repo.staging, main, cwd: repo.dir })
   assert.equal(plan.changed, true)
   const merge = createBackmergeCommit({ staging: repo.staging, main, tree: plan.tree, cwd: repo.dir })
+  const message = repo.git("show", "-s", "--format=%B", merge)
+  const parents = repo.git("show", "-s", "--format=%P", merge)
+  const tree = repo.git("rev-parse", `${merge}^{tree}`)
   assert.equal(repo.git("show", "-s", "--format=%P", merge), `${repo.staging} ${main}`)
-  assert.equal(isBotBackmergeCommit(repo.git("show", "-s", "--format=%B", merge), `${repo.staging} ${main}`), true)
+  assert.equal(isBotBackmergeCommit(message, parents, tree, repo.dir), true)
 })
 
 test("conflicting edits fail before a backmerge commit is created", (t) => {
@@ -57,6 +60,17 @@ test("conflicting edits fail before a backmerge commit is created", (t) => {
   assert.throws(() => planBackmerge({ staging, main, cwd: repo.dir }))
 })
 
-test("human-edited bot branch head does not match the stable promotion marker", () => {
-  assert.equal(isBotBackmergeCommit("human adjustment", "staging main"), false)
+test("human-edited bot branch tree fails even when marker and parents are preserved", (t) => {
+  const repo = repository(t)
+  repo.git("switch", "-c", "main")
+  repo.write("hotfix.txt", "hotfix\n")
+  const main = repo.commit("hotfix")
+  const plan = planBackmerge({ staging: repo.staging, main, cwd: repo.dir })
+  const merge = createBackmergeCommit({ staging: repo.staging, main, tree: plan.tree, cwd: repo.dir })
+  const message = repo.git("show", "-s", "--format=%B", merge)
+  const parents = repo.git("show", "-s", "--format=%P", merge)
+  repo.write("human-edit.txt", "unreviewed change\n")
+  repo.git("add", ".")
+  const editedTree = repo.git("write-tree")
+  assert.equal(isBotBackmergeCommit(message, parents, editedTree, repo.dir), false)
 })

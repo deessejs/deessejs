@@ -85,7 +85,8 @@ jobs:
             git fetch --no-tags origin "$current_bot"
             message=$(git show -s --format=%B "$current_bot")
             parents=$(git show -s --format=%P "$current_bot")
-            if ! node scripts/backmerge-main.mjs --validate-existing "$message" "$parents"; then
+            commit_tree=$(git rev-parse "$current_bot^{tree}")
+            if ! node scripts/backmerge-main.mjs --validate-existing "$message" "$parents" "$commit_tree"; then
               echo "::error::The bot branch has a human or unexpected change. Refusing to overwrite it."
               exit 1
             fi
