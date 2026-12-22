@@ -4,7 +4,7 @@ import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "nod
 import os from "node:os"
 import path from "node:path"
 import test from "node:test"
-import { reconstructVersionTrees } from "./verify-version-packages-branch-tree.mjs"
+import { logReleaseTreeState, reconstructVersionTrees } from "./verify-version-packages-branch-tree.mjs"
 import { validateVersionBranchHistory } from "./version-packages-tree-guard.mjs"
 
 const PNPM_VERSION = "12.30.0"
@@ -143,16 +143,11 @@ test("the branch guard reconstructs both canary and graduated trees from exact p
   assert.equal(git(["reset", "--hard", sourceSha]).status, 0)
   assert.equal(git(["clean", "-fd"]).status, 0)
   repo.run(["version", "-r", "--no-git-checks"])
+  logReleaseTreeState("fixture", repo.root, "@fixture/cli")
+  const laneOutput = repo.run(["lane", "main", "--filter", "@fixture/cli"])
   if (process.env.PNPM_RELEASE_TREE_DEBUG === "true") {
-    const selected = spawnSync("pnpm", ["--filter", "@fixture/cli", "list", "--depth", "-1", "--json"], {
-      cwd: repo.root,
-      encoding: "utf8",
-      env: { ...process.env, CI: "true", COREPACK_ENABLE_AUTO_PIN: "0" },
-    })
-    assert.equal(selected.status, 0, selected.stderr)
-    process.stderr.write(`fixture filtered workspace projects:\n${selected.stdout}\n`)
+    process.stderr.write(`fixture lane result:\n${laneOutput.trim()}\n`)
   }
-  repo.run(["lane", "main", "--filter", "@fixture/cli"])
   repo.run(["version", "-r", "--no-git-checks"])
   assert.equal(git(["add", "-A"]).status, 0)
   const graduatedTree = git(["write-tree"]).stdout.trim()
