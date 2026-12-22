@@ -1,5 +1,5 @@
 import assert from "node:assert/strict"
-import { execFileSync, spawnSync } from "node:child_process"
+import { spawnSync } from "node:child_process"
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import os from "node:os"
 import path from "node:path"
@@ -15,6 +15,14 @@ function fixture(t) {
     mkdirSync(path.dirname(file), { recursive: true })
     writeFileSync(file, value)
   }
+  write(
+    "package.json",
+    `${JSON.stringify({
+      name: "pnpm-release-management-fixture",
+      private: true,
+      packageManager: `pnpm@${PNPM_VERSION}`,
+    }, null, 2)}\n`,
+  )
   write(
     "pnpm-workspace.yaml",
     [
@@ -67,9 +75,11 @@ function fixture(t) {
   return { root, intent, run, version }
 }
 
-test("the release fixture uses the exact pnpm version under review", () => {
-  const result = execFileSync("pnpm", ["--version"], { encoding: "utf8" }).trim()
-  assert.equal(result, PNPM_VERSION)
+test("the release fixture uses the exact pnpm version under review", (t) => {
+  const repo = fixture(t)
+  const result = spawnSync("pnpm", ["--version"], { cwd: repo.root, encoding: "utf8" })
+  assert.equal(result.status, 0, result.stderr)
+  assert.equal(result.stdout.trim(), PNPM_VERSION)
 })
 
 test("filtered Changesets intents can release CLI on canary and UI on stable", (t) => {
@@ -91,9 +101,9 @@ test("filtered Changesets intents can release CLI on canary and UI on stable", (
 
 test("workspace dependency closure and lane graduation preserve independent channels", (t) => {
   const repo = fixture(t)
-  repo.intent("core-and-dependent-cli", { "@fixture/core": "minor" })
+  repo.intent("core-and-dependent-cli", { "@fixture/core": "major" })
   repo.run(["version", "-r", "--filter", "@fixture/core"])
-  assert.equal(repo.version("core"), "1.1.0")
+  assert.equal(repo.version("core"), "2.0.0")
   assert.equal(repo.version("cli"), "4.0.1-canary.0")
   assert.equal(repo.version("ui"), "0.4.0")
 
