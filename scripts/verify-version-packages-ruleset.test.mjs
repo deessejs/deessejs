@@ -39,6 +39,10 @@ test("fails closed when the configured ruleset is absent or inactive", () => {
   const inactive = fixture()
   inactive.ruleset.enforcement = "disabled"
   assert.throws(() => validateVersionPackagesRuleset(inactive), /not active/)
+
+  const redacted = fixture()
+  delete redacted.ruleset.bypass_actors
+  assert.throws(() => validateVersionPackagesRuleset(redacted), /GitHub omitted bypass_actors/)
 })
 
 test("fails closed for a wrong target, missing protections, or an extra human bypass", () => {

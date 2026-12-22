@@ -22,6 +22,11 @@ export function validateVersionPackagesRuleset({ ruleset, effectiveRules, rulese
   if (ruleset.target !== "branch" || ruleset.enforcement !== "active") {
     fail("the configured branch ruleset is not active.")
   }
+  if (!Object.hasOwn(ruleset, "bypass_actors")) {
+    fail(
+      "GitHub omitted bypass_actors. Its REST API only returns this field to a requester with write access to the ruleset; the current Rulesets: read token cannot establish the required sole-App bypass.",
+    )
+  }
 
   const refCondition = ruleset.conditions?.ref_name
   if (
@@ -33,7 +38,7 @@ export function validateVersionPackagesRuleset({ ruleset, effectiveRules, rulese
     fail(`the ruleset must target only refs/heads/${branch}, with no exclusions.`)
   }
 
-  const bypassActors = ruleset.bypass_actors ?? []
+  const bypassActors = ruleset.bypass_actors
   if (
     bypassActors.length !== 1 ||
     bypassActors[0].actor_type !== "Integration" ||
