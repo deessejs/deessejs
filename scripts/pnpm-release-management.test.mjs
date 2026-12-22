@@ -142,6 +142,7 @@ test("the branch guard reconstructs both canary and graduated trees from exact p
 
   assert.equal(git(["reset", "--hard", sourceSha]).status, 0)
   assert.equal(git(["clean", "-fd"]).status, 0)
+  repo.run(["version", "-r", "--no-git-checks"])
   repo.run(["lane", "main", "--filter", "@fixture/cli"])
   repo.run(["version", "-r", "--no-git-checks"])
   assert.equal(git(["add", "-A"]).status, 0)

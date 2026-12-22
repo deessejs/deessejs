@@ -21,37 +21,49 @@ function isAncestor(ancestor, descendant) {
 }
 
 export function reconstructVersionTrees(sourceSha, repositoryRoot = process.cwd()) {
-  const tempRoot = mkdtempSync(path.join(os.tmpdir(), "version-packages-tree-"))
-  const worktree = path.join(tempRoot, "source")
-  try {
-    git(["clone", "--quiet", "--shared", "--no-checkout", repositoryRoot, worktree])
-    git(["checkout", "--quiet", "--detach", sourceSha], { cwd: worktree })
-    const packageJson = JSON.parse(git(["show", `${sourceSha}:package.json`], { cwd: repositoryRoot }))
-    if (packageJson.packageManager !== `pnpm@${pnpmVersion}`) {
-      throw new Error(`Source ${sourceSha} does not pin packageManager to pnpm@${pnpmVersion}.`)
-    }
-
-    function releaseTree() {
-      execFileSync("pnpm", ["version", "-r", "--no-git-checks"], {
-        cwd: worktree,
-        stdio: "pipe",
-        encoding: "utf8",
-      })
-      git(["add", "-A"], { cwd: worktree })
-      const changed = git(["diff", "--cached", "--name-only", sourceSha], { cwd: worktree })
-        .split("\n")
-        .filter(Boolean)
-      if (changed.some((file) => !isAllowedVersionPath(file))) {
-        throw new Error(`Reconstructed source ${sourceSha} changed a path outside the version allowlist.`)
+  function withSourceClone(run) {
+    const tempRoot = mkdtempSync(path.join(os.tmpdir(), "version-packages-tree-"))
+    const worktree = path.join(tempRoot, "source")
+    try {
+      git(["clone", "--quiet", "--shared", "--no-checkout", repositoryRoot, worktree])
+      git(["checkout", "--quiet", "--detach", sourceSha], { cwd: worktree })
+      const packageJson = JSON.parse(git(["show", `${sourceSha}:package.json`], { cwd: repositoryRoot }))
+      if (packageJson.packageManager !== `pnpm@${pnpmVersion}`) {
+        throw new Error(`Source ${sourceSha} does not pin packageManager to pnpm@${pnpmVersion}.`)
       }
-      if (changed.length) validateChangedPaths(changed)
-      const tree = git(["write-tree"], { cwd: worktree })
-      return tree
-    }
 
-    const trees = [releaseTree()]
-    git(["reset", "--hard", sourceSha], { cwd: worktree })
-    git(["clean", "-fd"], { cwd: worktree })
+      return run(worktree)
+    } finally {
+      rmSync(tempRoot, { recursive: true, force: true })
+    }
+  }
+
+  function versionTree(worktree) {
+    execFileSync("pnpm", ["version", "-r", "--no-git-checks"], {
+      cwd: worktree,
+      stdio: "pipe",
+      encoding: "utf8",
+    })
+  }
+
+  function snapshotTree(worktree) {
+    git(["add", "-A"], { cwd: worktree })
+    const changed = git(["diff", "--cached", "--name-only", sourceSha], { cwd: worktree })
+      .split("\n")
+      .filter(Boolean)
+    if (changed.some((file) => !isAllowedVersionPath(file))) {
+      throw new Error(`Reconstructed source ${sourceSha} changed a path outside the version allowlist.`)
+    }
+    if (changed.length) validateChangedPaths(changed)
+    return git(["write-tree"], { cwd: worktree })
+  }
+
+  const canaryTree = withSourceClone((worktree) => {
+    versionTree(worktree)
+    return snapshotTree(worktree)
+  })
+  const graduatedTree = withSourceClone((worktree) => {
+    versionTree(worktree)
     try {
       execFileSync("pnpm", ["lane", "main", "--filter", "@deessejs/cli"], {
         cwd: worktree,
@@ -80,13 +92,12 @@ export function reconstructVersionTrees(sourceSha, repositoryRoot = process.cwd(
           ].join("\n") + "\n",
         )
       }
-      return [...new Set(trees)]
+      return null
     }
-    trees.push(releaseTree())
-    return [...new Set(trees)]
-  } finally {
-    rmSync(tempRoot, { recursive: true, force: true })
-  }
+    versionTree(worktree)
+    return snapshotTree(worktree)
+  })
+  return [...new Set([canaryTree, graduatedTree].filter(Boolean))]
 }
 
 export function verifyVersionPackagesBranchTree({ baselineSha, headSha, currentSourceSha }) {
