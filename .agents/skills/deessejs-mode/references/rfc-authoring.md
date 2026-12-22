@@ -1,10 +1,28 @@
-# RFC authoring guide
+# RFC authoring system
 
-This guide is the tracked working reference for preparing and reviewing product or architecture RFCs. It must remain usable without any hosted knowledge service. RFCs may be written in a hosted document system when requested, but that system is a destination, not a dependency for authoring guidance.
+This is the tracked working reference for preparing, reviewing, and maintaining product or architecture RFCs. The adjacent [worked example](rfc-worked-example.md) shows how a connected proposal reasons from one TypeScript consumer path into contracts and architecture. The [technology guide practice](technology-guides.md) explains how to preserve applied knowledge about external technologies. These references work without a hosted knowledge service. A hosted system may be the document destination, not a prerequisite for authoring.
+
+## Choose the artifact and define authority
+
+Use an RFC when scope, behavior, or architecture is substantial: multiple consumers or packages, public contracts, migrations, trust boundaries, or consequential future capability. A small bug or scoped change belongs in an issue and PR when expected behavior is already clear. A Product Spec is optional and useful when customers need to agree on visible placement, journeys, or outcomes. The RFC remains necessary when its architectural criteria apply; link the two and make the Product Spec authoritative for customer-visible behavior. A Technical Design may later own a bounded implementation increment. An ADR records one accepted decision with lasting consequences. An implementation plan or issue tracks execution, not design authority.
+
+Before drafting, locate related RFCs, ADRs, specs, implementation records, and technology guides. Establish one authoritative record per concern. Link dependencies, prerequisites, superseded or amended decisions, and downstream records in both directions where possible. Record status and history using destination-native fields or version history. When a later proposal changes an accepted decision, link the superseding record and explain what remains valid. Never edit an old decision silently or duplicate its whole design.
 
 ## Purpose and decision quality
 
 Make the proposed outcome concrete enough for a decision owner to accept or reject and for an implementer to understand without conversation history. Begin with the problem, affected user or operator, situation, consequence, verified current behavior, recommended default, observable outcome, scope, and non-goals.
+
+The champion owns the lifecycle: discovery, source-backed research, draft synthesis, linked-record maintenance, specialist coordination, asynchronous progress, and repair. Keep a sizeable RFC in draft while learning. The decision owner should not have to supply missing engineering analysis. Reserve owner attention for consequential product or architecture tradeoffs that genuinely depend on their authority. Do not begin implementation until the owner explicitly approves the scope for implementation.
+
+Use five reasoning passes, revisiting a pass when evidence changes:
+
+1. **Problem and product boundary:** who needs what, present evidence, outcomes, scope, exclusions, constraints, and which user-visible choices need owner authority.
+2. **Consumption and contract:** walk real consumers and show how each invokes the capability, what it observes, and how existing callers coexist. Start from present use cases, then identify the smallest shared concept that serves them; do not invent a generic API without multiple evidenced consumers.
+3. **Architecture and semantics:** name owners, boundaries, data/state transitions, invariants, trust, side effects, concurrency, failures, retries, recovery, and lifecycle. Make transitions deterministic. Represent meaningful states explicitly with a discriminated union or equivalent; do not let an undocumented combination of booleans or flags encode the state machine.
+4. **Implementation technique:** establish a plausible reference path through actual project primitives and pinned libraries. Use a small prototype only when it answers a design uncertainty. The example is evidence that the contract can be realized, not authorization to modify production.
+5. **Compatibility, alternatives, and independent challenge:** analyze existing consumers/data, versioning, migration, rollout, rollback, credible alternatives, prior proposals, dependencies, and a reviewer walk-through from text to representative implementation.
+
+The passes are questions to reason through, not five mandatory document sections. Depth follows risk and uncertainty: expand where a wrong choice changes a contract, data, trust boundary, operational recovery, or consumer behavior; summarize where evidence is simple and stable. Alternate short explanation with small, coherent examples. Explain why an example demonstrates the decision and what it leaves out. Avoid long tables that replace reasoning.
 
 Research the current implementation and relevant contracts. Separate fact, inference, assumption, proposal, and verified outcome. Do not invent routes, tables, command names, authorization rules, product commitments, measurements, or APIs to fill gaps. Mark genuine product decisions for their decision owner, with a recommendation and consequence. Resolve routine technical design before asking for product approval.
 
@@ -15,6 +33,10 @@ Assess only affected or materially relevant surfaces. Describe user or operator 
 For persistence, specify types, nullability, defaults, keys, constraints, indexes, deletion behavior, tenant boundaries, migration/backfill, rollout, verification, rollback, and recovery as applicable. Include a schema example when it materially communicates the design. For API-to-domain-to-database work, make ownership and the contract at each affected boundary clear. For UI changes, show the proposed navigation or route structure and meaningful loading, empty, denied, validation, failure, and recovery states. Include CLI, MCP, operations, email, or other surfaces only when in scope or needed to explain a credible deferral.
 
 Choose one recommended direction and explain meaningful alternatives, tradeoffs, operational costs, and relevant security, privacy, reliability, and performance effects. Keep scope proportional. Use a single authoritative RFC for a decision; linked design records should add distinct implementation detail rather than duplicate the proposal.
+
+For substantial interfaces, include a complete illustrative TypeScript thread using one vocabulary from caller through boundary to result/error. Include a normal path, an invalid or denied path, and a relevant failure/recovery path. Show how at least two concrete consumers use the same abstraction when claiming future reuse. Label names and signatures illustrative or proposed, and say whether code was compiled. Avoid examples that switch names, omit required context, or imply production behavior. For protocols and asynchronous work, specify ordering, idempotency, timeout, cancellation, retry, and partial completion where they matter. For stateful capability, enumerate states and allowed transitions and identify the authority that performs each transition.
+
+An RFC's reference implementation is design evidence: enough code or a bounded prototype to expose feasibility and semantics. It must not be a production implementation before the decision owner authorizes scope. Link the eventual implementation plan/issues rather than copying task lists into an RFC. After implementation, reconcile the record with actual behavior, preserve useful history, and link shipped evidence without rewriting proposal history as if it were always true.
 
 ## Research and references
 
@@ -27,6 +49,34 @@ Keep repository provenance out of the RFC body: no repository paths, filenames, 
 Keep research, drafting, discussion, approval, implementation authorization, and acceptance distinct. Discussion does not equal approval. Design acceptance does not prove implementation, migration, deployment, or production availability. Follow the task's stated decision owner and approval route. If that context is missing and blocks a decision, state the gap; do not invent a status or approver.
 
 Define observable acceptance criteria and an appropriate verification plan. State fixtures, isolated data, cleanup, configuration, CI path, and what is mocked when material. Keep actual test, review, release, and delivery evidence in the implementation handoff or delivery tracker, not as future-tense claims in the RFC. Update the decision record only when authorized and distinguish delivered behavior from the proposal.
+
+### Readiness and repair loop
+
+The champion prepares a coherent candidate and asks an independent reviewer to follow one representative implementation path using only the RFC and linked references. The reviewer is not asked whether the prose is good in general. They must attempt to determine, concretely:
+
+- what caller invokes which owned interface with what exact input and default;
+- what success, error, authorization, side effect, and state change the caller observes;
+- what happens on invalid input, timeout, retry, concurrency, partial failure, and recovery where relevant;
+- which existing consumer and data remain compatible, and what dependency or migration order applies;
+- which observable acceptance result proves the requirement and how it can be verified;
+- which claims lack source evidence or rest on assumptions.
+
+The reviewer returns findings with location, scenario, consequence, and evidence. The champion classifies each as **agent-owned** (missing analysis, contradictory examples, unspecified mechanics, weak evidence, absent verification path) or **owner-dependent** (a real product choice or consequential tradeoff that only the owner can settle). The champion repairs every agent-owned finding, updates linked artifacts, and obtains independent re-review of the revised draft. Findings may be closed only with the changed passage/evidence or a reasoned rejection. No “ready” label while a blocking finding remains.
+
+The owner packet contains only unresolved owner-dependent decisions, each with the question, evidence, recommendation, credible option, consequence, and affected scope. Preserve unresolved decisions in the RFC with owner and blocking status. Readiness is demonstrated by the implementation walk-through and closed agent-owned findings, not by elapsed time, template completion, or the absence of comments. For learning, record categories and later implementation surprises; use those observations to improve the process and avoid making the owner repeat the same review.
+
+### Entry and exit conditions
+
+| Stage | Entry | Exit |
+| --- | --- | --- |
+| Research | RFC threshold met; champion and affected boundary identified | Current behavior, primary sources, linked records, dependencies, and uncertainties are traceable |
+| Design draft | Problem and scope have evidence | One recommended design has coherent caller examples, boundaries, semantics, failure paths, alternatives, and acceptance criteria at risk-appropriate depth |
+| Independent walk-through | Candidate is coherent enough to follow | Concrete findings are recorded and classified; all agent-owned blockers are repaired and independently re-reviewed |
+| Owner decision | Only genuine owner-dependent choices remain | Each is decided, explicitly deferred with scope consequence, or left open and visibly blocking the affected decision |
+| Implementation handoff | Explicit scope approval exists | Linked issues/plan assign implementation and verification; no RFC prose is treated as proof of delivery |
+| Reconciliation | Implementation evidence exists | Record distinguishes intended from delivered behavior and links actual acceptance/release evidence; supersession/amendment links are current |
+
+An owner may choose to review earlier for a specific high-impact tradeoff, but the champion still owns completion of the engineering analysis. This does not imply a fixed schedule or broad approval gate for unrelated work.
 
 ## Labels and editing
 
@@ -41,3 +91,5 @@ Use nearby plain labels where ambiguity is possible:
 - **Illustrative:** teaching fragment that is not a proposed interface or contract.
 
 Write in English. Use the destination's title field when available instead of duplicating a heading or metadata block. Remove all prompts, placeholders, and unfinished sections before presenting a complete RFC. Keep only applicable sections; explain briefly when a material expected concern does not apply. Do not hide missing design behind a TODO, a vague sketch, or an illustrative label.
+
+Use the [worked example](rfc-worked-example.md) as a reasoning demonstration, not a required product API. Use the [technology guide practice](technology-guides.md) to link selectively to versioned, maintained applied guidance instead of copying external documentation into each RFC.

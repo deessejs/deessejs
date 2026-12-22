@@ -1,90 +1,35 @@
-# RFC: [specific change]
+# [Specific change]
 
-## 1. Summary and proposed decision
+Use the [RFC authoring system](rfc-authoring.md) and its [worked example](rfc-worked-example.md). This is a starting outline, not a mandatory checklist. Keep the RFC readable as a guided argument: short explanation, concrete example, then the rule or consequence the example demonstrates. Delete irrelevant prompts. Expand a topic only where its risk or uncertainty needs evidence.
 
-State the problem, recommended change, and resulting behavior. Include a concise before/after example where useful. Separate verified facts, requirements, assumptions, and proposals.
+## Decision in brief
 
-## 2. Problem, evidence, and current behavior
+What problem is observed, who encounters it, why now, and what outcome does the recommended change enable? State the proposed direction, scope, non-goals, and consequential open owner decisions. Link related records and name which document owns each concern.
 
-Who encounters the problem, under what conditions, and with what consequence? Describe the current flow before the proposal. Support consequential claims with evidence and explain what each source establishes.
+## Present behavior and evidence
 
-| Evidence | Observed behavior or fact | Relevance and uncertainty |
-| --- | --- | --- |
-| [source, observation, or measurement] | [what it establishes] | [decision it informs and limits] |
+Trace the current user or operator path and the constraint that motivates change. Separate verified behavior, inference, assumption, and proposal. Cite primary and version-appropriate sources for consequential facts. State what evidence proves and what remains uncertain.
 
-## 3. Goals, scope, and non-goals
+## Use and contract
 
-- Required in this increment:
-- Explicitly out of scope:
-- Deferred work:
-- Assumptions to validate:
-- Dependencies or branch/release prerequisites:
+Show a realistic caller or journey from input through observable result. Use the same names, types, and errors throughout. Cover relevant success, validation/denial, timeout or provider failure, retries, and recovery. State authorization, defaults, side effects, compatibility, and which details are proposed. If future reuse is claimed, show at least two concrete consumers and the common need that justifies the shared boundary.
 
-## 4. User or operator journey and examples
+## Design and rationale
 
-Describe entry, normal flow, completion, and resulting state. Cover relevant empty, loading, validation, denied, failure, and recovery states. For developer-facing changes, show a realistic caller and expected result.
+Explain ownership and the boundaries the request crosses. State invariants and, where behavior is stateful, allowed states and deterministic transitions. Cover data shape, concurrency, trust, migration, rollout, rollback, and operations only as they apply. Walk one example into the architecture, then show enough TypeScript or a bounded prototype to demonstrate that the contract has a credible implementation path. Label uncompiled examples. Do not change production as a reference implementation.
 
-## 5. Detailed design
+Compare the recommended direction with credible alternatives, including keeping current behavior or using an existing native primitive where appropriate. Explain rejected choices and material tradeoffs. Link relevant prior proposals, dependencies, superseded decisions, and technology guides. Do not repeat their content.
 
-Explain the recommended direction, terms, ownership, and affected boundaries. Label proposed additions as proposed.
+## Acceptance and implementation handoff
 
-### Affected components and responsibilities
+State observable pass/fail scenarios and how each will be verified, including material test setup, fixtures, isolation, cleanup, and CI path. Keep future plan distinct from evidence already obtained. Link implementation issues/plans rather than turning the RFC into a task dump. State explicit owner approval needed before implementation; acceptance criteria do not imply that work has been shipped.
 
-| Component or surface | Current responsibility | Proposed change |
-| --- | --- | --- |
-| [component] | [verified current behavior] | [specific change] |
+## Open decisions and history
 
-### Data and invariants
+List only unresolved questions that depend on the product/architecture owner. For each, provide evidence, recommendation, credible option, consequence, affected scope, owner, and blocking stage. Agent-owned engineering gaps stay with the champion for repair and independent re-review.
 
-Include exact data shape, constraints, ownership, authorization, concurrency, migration, rollout, rollback, and recovery where applicable. Name which guarantees are enforced by the database, trusted server logic, or runtime validation.
+Maintain destination-native status and history. Link amendments, replacements, and superseding decisions; distinguish accepted direction from current implementation and post-implementation evidence. Remove this instruction before acceptance.
 
-### Contracts and consumers
+## References
 
-For each changed API, SDK, CLI, MCP tool, or serialized format, define ownership, typed input, defaults, success output, errors, authorization, side effects, compatibility, and a complete example.
-
-### Failure and recovery
-
-Describe relevant validation failures, denied access, timeouts, retries, idempotency, partial failure, and user/operator recovery.
-
-## 6. Compatibility, migration, and adoption
-
-Explain what remains compatible and what changes. Cover existing clients and data, migration/backfill, rollout order, release/version needs, rollback, and irreversible boundaries when applicable.
-
-## 7. Alternatives, drawbacks, and prior art
-
-| Option | Benefits | Costs or limitations | Decision and reason |
-| --- | --- | --- | --- |
-| Keep current behavior | | | |
-| Recommended proposal | | | |
-| Credible alternative | | | |
-
-Compare real alternatives and material operational, security, privacy, reliability, and performance effects.
-
-## 8. Validation and acceptance
-
-Define observable pass/fail results for important journeys and invariants. Specify appropriate test levels, fixtures, isolation, cleanup, configuration, CI path, and unverified assumptions. Never report planned checks as run.
-
-| Scenario | Expected observable result | Verification evidence or plan |
-| --- | --- | --- |
-| Successful flow | | |
-| Invalid or denied request | | |
-| Relevant failure or retry | | |
-| Existing consumer compatibility | | |
-
-## 9. Implementation and delivery plan
-
-List a small ordered plan, responsible roles, review needs, dependencies, and decision points. State who implements and reviews and which choices require the decision owner's authority. Keep estimates labeled with assumptions.
-
-## 10. Open questions and decisions
-
-Include only genuine unresolved product or business choices. Move resolved answers into the relevant design section.
-
-| Question | Blocking stage | Recommendation or evidence needed | Decision owner |
-| --- | --- | --- | --- |
-| | | | |
-
-If none remain, say so explicitly.
-
-## 11. References and delivery evidence
-
-List relevant public sources and explain what each supports. Do not include repository paths, filenames, code links, PR links, or pinned commits in the RFC body. Track actual implementation, review, test, and release evidence in the authorized delivery record. Remove this prompt and any unused sections before presenting the final RFC.
+List primary public sources and what each establishes. Link related internal records using the destination's native references. Keep private repository provenance and delivery evidence in the authorized implementation record when the destination's policy requires it.

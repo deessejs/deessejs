@@ -27,6 +27,8 @@ Inspect existing RFCs, Technical Designs, and ADRs for the same feature or decis
 
 Use linked documents only when each serves a distinct purpose. An RFC can establish substantial scope and contracts, with a Technical Design linked for a bounded implementation. Add an ADR only when one important architectural choice needs a durable rationale beyond those documents. Link an ADR to its RFC or Technical Design instead of copying their proposal. Arena candidates are inputs to the selected document, not a document type.
 
+For RFC lifecycle, reasoning depth, readiness, independent walk-through, and repair, follow the [RFC authoring system](../../deessejs-mode/references/rfc-authoring.md). Its [worked example](../../deessejs-mode/references/rfc-worked-example.md) is illustrative. Use a reusable external technology guide only when it captures versioned, project-applied guidance; the [technology guide practice](../../deessejs-mode/references/technology-guides.md) defines its lifecycle and relationship to RFCs. Do not copy those guides into each RFC.
+
 For user-facing work, the product specification is authoritative for behavior.
 A Technical Design links to it and translates its requirements into an
 implementation and verification approach. If implementation constraints would

@@ -14,7 +14,7 @@ Establish a maintainable design before implementation commits to an interface or
 
 ## Design document
 
-For nontrivial design work, read the [DeesseJS document policy](references/design-documents.md) before choosing the deliverable. Use its tracked construction references. Task-provided or currently accessible external context may inform a decision, but repository guidance must remain usable without it. Inspect related records only when they are provided or accessible and materially affect the decision.
+For nontrivial design work, read the [DeesseJS document policy](references/design-documents.md) before choosing the deliverable. For substantial RFCs, use the [RFC authoring system](../deessejs-mode/references/rfc-authoring.md), its [worked example](../deessejs-mode/references/rfc-worked-example.md), and [technology guide practice](../deessejs-mode/references/technology-guides.md). Use its independent implementation walk-through and repair loop before owner handoff. These extend this skill's document selection and investigation workflow, not a second architecture process. Use tracked construction references. Task-provided or currently accessible external context may inform a decision, but repository guidance must remain usable without it. Inspect related records only when they are provided or accessible and materially affect the decision.
 
 When the work changes user-facing behavior, start from its product specification
 in the Nuclino Product Specs collection. Link the product spec in the Technical
