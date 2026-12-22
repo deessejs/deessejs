@@ -26,7 +26,7 @@ export function reconstructVersionTrees(sourceSha, repositoryRoot = process.cwd(
     const worktree = path.join(tempRoot, "source")
     try {
       git(["clone", "--quiet", "--shared", "--no-checkout", repositoryRoot, worktree])
-      git(["checkout", "--quiet", "-B", "staging", sourceSha], { cwd: worktree })
+      git(["checkout", "--quiet", "--detach", sourceSha], { cwd: worktree })
       const packageJson = JSON.parse(git(["show", `${sourceSha}:package.json`], { cwd: repositoryRoot }))
       if (packageJson.packageManager !== `pnpm@${pnpmVersion}`) {
         throw new Error(`Source ${sourceSha} does not pin packageManager to pnpm@${pnpmVersion}.`)

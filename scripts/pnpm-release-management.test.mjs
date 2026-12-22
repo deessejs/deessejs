@@ -255,6 +255,16 @@ test("the branch guard keeps a new CLI minor on canary when pnpm cannot graduate
   const sourceSha = git(["rev-parse", "HEAD"]).stdout.trim()
   const trees = reconstructVersionTrees(sourceSha, repo.root)
   assert.equal(trees.length, 1)
+
+  repo.run(["version", "-r", "--no-git-checks"])
+  assert.equal(git(["add", "-A"]).status, 0)
+  const canaryTree = git(["write-tree"]).stdout.trim()
+  assert.deepEqual(trees, [canaryTree])
+  assert.equal(
+    JSON.parse(readFileSync(path.join(repo.root, "packages/cli/package.json"), "utf8")).version,
+    "4.1.0-canary.0",
+  )
+  assert.match(readFileSync(path.join(repo.root, ".changeset/ledger.yaml"), "utf8"), /new-cli-minor/)
 })
 
 test("release artifact validation rejects a stable package that resolves to a canary", (t) => {
