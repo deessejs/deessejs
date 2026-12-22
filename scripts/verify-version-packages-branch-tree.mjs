@@ -6,6 +6,7 @@ import { isAllowedVersionPath, validateChangedPaths } from "./validate-version-p
 import { validateVersionBranchHistory } from "./version-packages-tree-guard.mjs"
 
 const pnpmVersion = "12.30.0"
+const pnpmEnvironment = { ...process.env, CI: "true", COREPACK_ENABLE_AUTO_PIN: "0" }
 
 function git(args, options = {}) {
   return execFileSync("git", args, { encoding: "utf8", ...options }).trim()
@@ -43,6 +44,7 @@ export function reconstructVersionTrees(sourceSha, repositoryRoot = process.cwd(
       cwd: worktree,
       stdio: "pipe",
       encoding: "utf8",
+      env: pnpmEnvironment,
     })
   }
 
@@ -69,6 +71,7 @@ export function reconstructVersionTrees(sourceSha, repositoryRoot = process.cwd(
         cwd: worktree,
         stdio: "pipe",
         encoding: "utf8",
+        env: pnpmEnvironment,
       })
     } catch (error) {
       const output = `${error.stdout ?? ""}${error.stderr ?? ""}`

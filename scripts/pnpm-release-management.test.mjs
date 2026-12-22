@@ -133,6 +133,7 @@ test("the branch guard reconstructs both canary and graduated trees from exact p
   assert.equal(git(["add", "-A"]).status, 0)
   assert.equal(git(["commit", "-m", "version source"]).status, 0)
   const sourceSha = git(["rev-parse", "HEAD"]).stdout.trim()
+  assert.equal(git(["checkout", "--detach", sourceSha]).status, 0)
   const verifiedTrees = reconstructVersionTrees(sourceSha, repo.root)
 
   repo.run(["version", "-r"])
