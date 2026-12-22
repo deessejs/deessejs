@@ -1,77 +1,156 @@
-name: DB migrate staging
+name: Database migrations
 
-# Auto-apply migrations to the staging database on every push
-# to the staging branch.
-#
-# Three steps after install:
-#   1. Build the @workspace/database package (the migrator runs
-#      against the compiled output).
-#   2. Audit the SQL files added by THIS push and print them to
-#      the CI log. github.event.before is guarded against the
-#      all-zeros hash GitHub sends on first push / force push;
-#      we degrade to HEAD~1.
-#   3. Run drizzle-kit migrate against STAGING_DATABASE_URL.
-#
-# Implemented per the drizzle-migrations CI plan. Requires
-# STAGING_DATABASE_URL as a
-# repository secret, and a network path from the runner to the
-# staging database.
-
+# Apply the complete committed Drizzle chain after trusted pushes to the
+# production branches. Pull requests never receive either environment secret.
 on:
   push:
-    branches: [staging]
+    branches: [staging, main]
 
+# Do not cancel an in-flight DDL operation. Keep every push queued so a newer
+# commit cannot replace the only pending deployment check for an older push.
 concurrency:
-  group: db-migrate-staging-${{ github.ref }}
+  group: db-migrations-${{ github.ref }}
   cancel-in-progress: false
+  queue: max
 
 permissions:
   contents: read
 
 jobs:
-  migrate:
-    name: Apply migrations on staging
+  migrate-staging:
+    name: Migrate staging
+    if: github.event_name == 'push' && github.ref == 'refs/heads/staging'
     runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment: database-staging
     env:
-      DATABASE_URL: ${{ secrets.STAGING_DATABASE_URL }}
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      EXPECTED_ENDPOINT_ID: ep-bold-sea-bn4q7hpd
+      EXPECTED_BRANCH_NAME: staging
+      BRANCH_NAME: staging
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
 
+      - name: Verify commit is the current staging tip
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin "refs/heads/$BRANCH_NAME:refs/remotes/origin/$BRANCH_NAME"
+          TIP="$(git rev-parse "refs/remotes/origin/$BRANCH_NAME")"
+          if [ "$TIP" != "$GITHUB_SHA" ]; then
+            echo "Refusing stale staging commit $GITHUB_SHA; current tip is $TIP."
+            exit 1
+          fi
+
+      - name: Verify migration endpoint
+        env:
+          TARGET_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'NODE'
+          const value = process.env.TARGET_URL
+          if (!value) throw new Error("database-staging environment is missing DATABASE_URL")
+          let target
+          try { target = new URL(value) } catch { throw new Error("DATABASE_URL is malformed") }
+          const endpoint = process.env.EXPECTED_ENDPOINT_ID
+          if (!/^postgres(?:ql)?:$/.test(target.protocol) || !target.hostname.startsWith(`${endpoint}.`) || target.hostname.includes("-pooler.")) {
+            throw new Error(`DATABASE_URL does not target the approved ${process.env.EXPECTED_BRANCH_NAME} Neon endpoint`)
+          }
+          NODE
+
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v4
         with: { node-version: 24, cache: pnpm }
-
       - run: pnpm install --frozen-lockfile
-
-      # Builds @workspace/env and @workspace/database so the
-      # drizzle config can resolve @workspace/env/server at run
-      # time. turbo walks the dep graph from @workspace/database
-      # and builds @workspace/env first. Same step pattern used
-      # by drizzle-check.yml and ci.yml test-integration.
       - run: pnpm turbo build --filter=@workspace/database --force
 
-      # Audit: print only the SQL files added by THIS push.
-      # GitHub sets github.event.before to forty zeros on first
-      # push to a new branch and to a no-longer-existing commit
-      # on a force push. Both cases make `git diff` refuse to
-      # run ("fatal: bad object"), so we degrade to HEAD~1.
-      - name: Audit pending migrations
+      - name: Configure bounded migration timeouts
         run: |
-          BEFORE="${{ github.event.before }}"
-          if [ -z "$BEFORE" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ]; then
-            BEFORE="HEAD~1"
-          fi
-          NEW=$(git diff --name-only "$BEFORE" "${{ github.sha }}" \
-            -- 'packages/database/drizzle/*.sql')
-          if [ -n "$NEW" ]; then
-            echo "=== Migrations applied by this push ==="
-            for f in $NEW; do
-              echo "--- $f ---"
-              cat "$f"
-            done
-          else
-            echo "No new migrations in this push."
+          node --input-type=module <<'NODE' >> "$GITHUB_ENV"
+          const target = new URL(process.env.DATABASE_URL)
+          target.searchParams.set("options", "-c lock_timeout=5s -c statement_timeout=10min")
+          console.log(`DATABASE_URL=${target.toString()}`)
+          NODE
+
+      - name: Apply committed migration chain
+        timeout-minutes: 15
+        run: pnpm --filter @workspace/database db:migrate
+
+      - name: Confirm staging commit is still current
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin "refs/heads/$BRANCH_NAME:refs/remotes/origin/$BRANCH_NAME"
+          TIP="$(git rev-parse "refs/remotes/origin/$BRANCH_NAME")"
+          if [ "$TIP" != "$GITHUB_SHA" ]; then
+            echo "Migration completed for a superseded staging commit; its check will remain failed."
+            exit 1
           fi
 
-      - run: pnpm --filter @workspace/database db:migrate
+  migrate-production:
+    name: Migrate production
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment: database-production
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      EXPECTED_ENDPOINT_ID: ep-shiny-paper-bngpkp5h
+      EXPECTED_BRANCH_NAME: production
+      BRANCH_NAME: main
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+
+      - name: Verify commit is the current main tip
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin "refs/heads/$BRANCH_NAME:refs/remotes/origin/$BRANCH_NAME"
+          TIP="$(git rev-parse "refs/remotes/origin/$BRANCH_NAME")"
+          if [ "$TIP" != "$GITHUB_SHA" ]; then
+            echo "Refusing stale main commit $GITHUB_SHA; current tip is $TIP."
+            exit 1
+          fi
+
+      - name: Verify migration endpoint
+        env:
+          TARGET_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'NODE'
+          const value = process.env.TARGET_URL
+          if (!value) throw new Error("database-production environment is missing DATABASE_URL")
+          let target
+          try { target = new URL(value) } catch { throw new Error("DATABASE_URL is malformed") }
+          const endpoint = process.env.EXPECTED_ENDPOINT_ID
+          if (!/^postgres(?:ql)?:$/.test(target.protocol) || !target.hostname.startsWith(`${endpoint}.`) || target.hostname.includes("-pooler.")) {
+            throw new Error(`DATABASE_URL does not target the approved ${process.env.EXPECTED_BRANCH_NAME} Neon endpoint`)
+          }
+          NODE
+
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm turbo build --filter=@workspace/database --force
+
+      - name: Configure bounded migration timeouts
+        run: |
+          node --input-type=module <<'NODE' >> "$GITHUB_ENV"
+          const target = new URL(process.env.DATABASE_URL)
+          target.searchParams.set("options", "-c lock_timeout=5s -c statement_timeout=10min")
+          console.log(`DATABASE_URL=${target.toString()}`)
+          NODE
+
+      - name: Apply committed migration chain
+        timeout-minutes: 15
+        run: pnpm --filter @workspace/database db:migrate
+
+      - name: Confirm main commit is still current
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin "refs/heads/$BRANCH_NAME:refs/remotes/origin/$BRANCH_NAME"
+          TIP="$(git rev-parse "refs/remotes/origin/$BRANCH_NAME")"
+          if [ "$TIP" != "$GITHUB_SHA" ]; then
+            echo "Migration completed for a superseded main commit; its check will remain failed."
+            exit 1
+          fi
