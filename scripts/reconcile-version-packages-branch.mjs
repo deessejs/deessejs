@@ -17,7 +17,7 @@ function isAncestor(ancestor, descendant) {
 }
 
 function statusPaths() {
-  return git(["status", "--porcelain", "--untracked-files=all"])
+  return execFileSync("git", ["status", "--porcelain", "--untracked-files=all"], { encoding: "utf8" })
     .split("\n")
     .filter(Boolean)
     .map((line) => line.slice(3))
