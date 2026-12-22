@@ -80,8 +80,8 @@ export function reconcileVersionBranch({ branch, sourceSha, expectedRemoteSha, b
     }
   }
 
-  const parents = currentRemoteSha ? [currentRemoteSha] : []
-  if (!currentRemoteSha || !isAncestor(sourceSha, currentRemoteSha)) parents.push(sourceSha)
+  const parents = currentRemoteSha ? [currentRemoteSha] : [baselineSha]
+  if (!isAncestor(sourceSha, parents[0])) parents.push(sourceSha)
   const message = [
     "chore: prepare package versions",
     "",

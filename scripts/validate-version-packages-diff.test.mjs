@@ -127,6 +127,21 @@ test("a concurrent human branch update causes a closed failure without replacing
   assert.equal(JSON.parse(git(repo.workflow, ["show", `${humanSha}:apps/cli/package.json`])).version, "88.0.0")
 })
 
+test("the first ordinary bot run creates a marked branch from the reviewed staging baseline", (t) => {
+  const repo = setup(t)
+  git(repo.attacker, ["push", "origin", "--delete", branch])
+  const first = runReconcile(repo, "", repo.sourceSha)
+  assert.equal(first.status, 0, first.stderr)
+  const createdSha = git(repo.workflow, ["ls-remote", "origin", `refs/heads/${branch}`]).split(/\s+/)[0]
+  assert.equal(git(repo.workflow, ["rev-list", "--parents", "-n", "1", createdSha]).split(" ")[1], repo.sourceSha)
+  assert.match(git(repo.workflow, ["show", "-s", "--format=%B", createdSha]), /Version-Packages-Bootstrap: [0-9a-f]{40}/)
+
+  const retry = runReconcile(repo, createdSha, repo.sourceSha)
+  assert.equal(retry.status, 0, retry.stderr)
+  assert.match(retry.stdout, /^already-current /)
+  assert.equal(git(repo.workflow, ["ls-remote", "origin", `refs/heads/${branch}`]).split(/\s+/)[0], createdSha)
+})
+
 test("an existing branch outside the explicit reviewed baseline fails closed", (t) => {
   const repo = setup(t)
   const unrelatedBaseline = "f".repeat(40)
