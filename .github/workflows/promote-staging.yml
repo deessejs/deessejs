@@ -19,6 +19,65 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  promotion-readiness:
+    name: Promotion readiness
+    if: github.event_name == 'push' && github.ref == 'refs/heads/staging'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check the exact staging promotion snapshot
+        env:
+          PROMOTION_EVENT_SHA: ${{ github.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch origin main staging
+          EXPECTED_MAIN_SHA=$(git rev-parse origin/main)
+          EXPECTED_STAGING_SHA=$(git rev-parse origin/staging)
+          STAGING_TREE_SHA=$(git rev-parse "${EXPECTED_STAGING_SHA}^{tree}")
+          MERGE_TREE_SHA=''
+          if MERGE_TREE_OUTPUT=$(git merge-tree --write-tree "$EXPECTED_MAIN_SHA" "$EXPECTED_STAGING_SHA" 2>/dev/null); then
+            MERGE_TREE_SHA=${MERGE_TREE_OUTPUT%%$'\n'*}
+          fi
+          PENDING_CHANGESET_COUNT=$(git ls-tree -r --name-only "$EXPECTED_STAGING_SHA" .changeset | \
+            awk '/^\.changeset\/[^/]+\.md$/ && $0 != ".changeset/README.md" { count++ } END { print count + 0 }')
+
+          git fetch origin main staging
+          CURRENT_MAIN_SHA=$(git rev-parse origin/main)
+          CURRENT_STAGING_SHA=$(git rev-parse origin/staging)
+
+          PROMOTION_EVENT_SHA="$PROMOTION_EVENT_SHA" \
+          EXPECTED_MAIN_SHA="$EXPECTED_MAIN_SHA" \
+          EXPECTED_STAGING_SHA="$EXPECTED_STAGING_SHA" \
+          CURRENT_MAIN_SHA="$CURRENT_MAIN_SHA" \
+          CURRENT_STAGING_SHA="$CURRENT_STAGING_SHA" \
+          MERGE_TREE_SHA="$MERGE_TREE_SHA" \
+          STAGING_TREE_SHA="$STAGING_TREE_SHA" \
+          PENDING_CHANGESET_COUNT="$PENDING_CHANGESET_COUNT" \
+          node -e '
+            const { getPromotionReadinessReasons } = require("./scripts/promotion-pr-state.cjs")
+            const reasons = getPromotionReadinessReasons({
+              eventStagingSha: process.env.PROMOTION_EVENT_SHA,
+              expectedMainSha: process.env.EXPECTED_MAIN_SHA,
+              expectedStagingSha: process.env.EXPECTED_STAGING_SHA,
+              currentMainSha: process.env.CURRENT_MAIN_SHA,
+              currentStagingSha: process.env.CURRENT_STAGING_SHA,
+              mergeTreeSha: process.env.MERGE_TREE_SHA || null,
+              stagingTreeSha: process.env.STAGING_TREE_SHA,
+              pendingChangesetCount: Number(process.env.PENDING_CHANGESET_COUNT),
+            })
+            if (reasons.length > 0) {
+              for (const reason of reasons) console.error(`::error::Promotion blocked: ${reason}.`)
+              process.exit(1)
+            }
+            console.log(`Promotion snapshot is ready: staging ${process.env.EXPECTED_STAGING_SHA}, main ${process.env.EXPECTED_MAIN_SHA}.`)
+          '
+
   reconcile:
     runs-on: ubuntu-latest
     steps:

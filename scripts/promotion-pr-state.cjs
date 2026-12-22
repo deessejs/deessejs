@@ -39,8 +39,40 @@ function getStaleSnapshotPrAction({ authorType, isDraft }) {
 	return isDraft ? "already-draft" : "return-to-draft"
 }
 
+function getPromotionReadinessReasons({
+	eventStagingSha,
+	expectedMainSha,
+	expectedStagingSha,
+	currentMainSha,
+	currentStagingSha,
+	mergeTreeSha,
+	stagingTreeSha,
+	pendingChangesetCount,
+}) {
+	const reasons = []
+	if (eventStagingSha !== expectedStagingSha) {
+		reasons.push("the workflow event SHA is not the current staging head")
+	}
+	if (
+		expectedMainSha !== currentMainSha ||
+		expectedStagingSha !== currentStagingSha
+	) {
+		reasons.push("main or staging moved during readiness calculation")
+	}
+	if (!mergeTreeSha) {
+		reasons.push("main and staging conflict when merged")
+	} else if (mergeTreeSha !== stagingTreeSha) {
+		reasons.push("main contains content not present in staging")
+	}
+	if (pendingChangesetCount > 0) {
+		reasons.push("pending changesets remain on staging")
+	}
+	return reasons
+}
+
 module.exports = {
 	getComparedStagingSha,
+	getPromotionReadinessReasons,
 	getPromotionPrAction,
 	getStaleSnapshotPrAction,
 	isPromotionSnapshotCurrent,

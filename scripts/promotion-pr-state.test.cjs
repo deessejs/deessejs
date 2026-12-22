@@ -3,6 +3,7 @@ const test = require("node:test")
 
 const {
 	getComparedStagingSha,
+	getPromotionReadinessReasons,
 	getPromotionPrAction,
 	getStaleSnapshotPrAction,
 	isPromotionSnapshotCurrent,
@@ -145,5 +146,55 @@ test("accepts a snapshot only while both target refs stay exact", () => {
 			currentStagingSha: currentSha,
 		}),
 		false,
+	)
+})
+
+test("accepts only a stable, changeset-free staging merge snapshot", () => {
+	assert.deepEqual(
+		getPromotionReadinessReasons({
+			eventStagingSha: currentSha,
+			expectedMainSha: previousSha,
+			expectedStagingSha: currentSha,
+			currentMainSha: previousSha,
+			currentStagingSha: currentSha,
+			mergeTreeSha: "5".repeat(40),
+			stagingTreeSha: "5".repeat(40),
+			pendingChangesetCount: 0,
+		}),
+		[],
+	)
+})
+
+test("rejects stale event, moved refs, conflicts, main-only content, and pending changesets", () => {
+	assert.deepEqual(
+		getPromotionReadinessReasons({
+			eventStagingSha: previousSha,
+			expectedMainSha: previousSha,
+			expectedStagingSha: currentSha,
+			currentMainSha: "6".repeat(40),
+			currentStagingSha: "7".repeat(40),
+			mergeTreeSha: "8".repeat(40),
+			stagingTreeSha: "9".repeat(40),
+			pendingChangesetCount: 2,
+		}),
+		[
+			"the workflow event SHA is not the current staging head",
+			"main or staging moved during readiness calculation",
+			"main contains content not present in staging",
+			"pending changesets remain on staging",
+		],
+	)
+	assert.deepEqual(
+		getPromotionReadinessReasons({
+			eventStagingSha: currentSha,
+			expectedMainSha: previousSha,
+			expectedStagingSha: currentSha,
+			currentMainSha: previousSha,
+			currentStagingSha: currentSha,
+			mergeTreeSha: null,
+			stagingTreeSha: "5".repeat(40),
+			pendingChangesetCount: 0,
+		}),
+		["main and staging conflict when merged"],
 	)
 })
