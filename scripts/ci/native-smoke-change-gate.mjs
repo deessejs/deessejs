@@ -96,7 +96,7 @@ export function classifyChangedPaths(paths, workspaceRoots, { force = false } = 
     if (file.startsWith(".github/workflows/")) {
       return { runMacos: true, reason: `CI workflow changed: ${file}` }
     }
-    if (workspaceRoots.some((root) => file === root || file.startsWith(`${root}/`))) {
+    if ([...workspaceRoots].some((root) => file === root || file.startsWith(`${root}/`))) {
       return { runMacos: true, reason: `native smoke workspace dependency changed: ${file}` }
     }
     if (safeRootFiles.has(file) || safeDirectoryPrefixes.some((prefix) => file.startsWith(prefix))) continue
