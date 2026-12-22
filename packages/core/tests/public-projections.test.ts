@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { createBlockProjectionAdapter, createTemplateProjectionAdapter, projectOfficialBlockMetadata } from "../src/public-projections/index.js"
+import { createBlockProjectionAdapter, createTemplateProjectionAdapter, projectPublicBlockMetadata } from "../src/public-projections/index.js"
 
 function memoryPort() {
   const objects = new Map<string, Uint8Array>()
@@ -27,17 +27,23 @@ describe("public projection adapters", () => {
   it("uses a separate block namespace and rejects tampered bytes", async () => {
     const fixture = memoryPort()
     const adapter = createBlockProjectionAdapter(fixture.port)
-    const entry = { owner: "official" as const, slug: "hero", name: "Hero", description: "", category: "hero", access: "paid" as const }
+    const entry = { owner: { type: "official" as const }, slug: "hero", name: "Hero", description: "", category: "hero", access: "paid" as const }
     const published = await adapter.publish([entry])
     expect(published.key).toContain("/blocks/")
     fixture.objects.set(published.key, new TextEncoder().encode("{}"))
     await expect(adapter.read(published.revision)).rejects.toThrow()
   })
 
-  it("filters blocks to approved current official publications while allowing paid metadata", () => {
+  it("projects approved current official and community blocks, including paid metadata", () => {
     const input = { ownerType: "platform" as const, organizationSlug: null, reviewStatus: "approved" as const, publicationState: "current" as const, access: "paid" as const, slug: "pro", name: "Pro block", description: "", category: "hero" }
-    expect(projectOfficialBlockMetadata(input)?.access).toBe("paid")
-    expect(projectOfficialBlockMetadata({ ...input, reviewStatus: "pending" })).toBeNull()
-    expect(projectOfficialBlockMetadata({ ...input, ownerType: "organization", organizationSlug: "acme" })).toBeNull()
+    expect(projectPublicBlockMetadata(input)?.access).toBe("paid")
+    const community = projectPublicBlockMetadata({ ...input, ownerType: "organization", organizationSlug: "acme-team" })
+    expect(community?.owner).toEqual({ type: "community", organizationSlug: "acme-team" })
+    expect(projectPublicBlockMetadata({ ...input, ownerType: "organization", organizationSlug: null })).toBeNull()
+    expect(projectPublicBlockMetadata({ ...input, ownerType: "organization", organizationSlug: "invalid slug" })).toBeNull()
+    expect(projectPublicBlockMetadata({ ...input, reviewStatus: "pending" })).toBeNull()
+    expect(projectPublicBlockMetadata({ ...input, reviewStatus: "rejected" })).toBeNull()
+    expect(projectPublicBlockMetadata({ ...input, publicationState: "private" })).toBeNull()
+    expect(projectPublicBlockMetadata({ ...input, publicationState: "superseded" })).toBeNull()
   })
 })

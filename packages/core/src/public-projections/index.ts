@@ -7,7 +7,7 @@ import {
   PublicTemplateProjectionV1,
   type PublicBlockProjectionV1 as PublicBlockProjection,
   type PublicTemplateProjectionV1 as PublicTemplateProjection,
-} from "@workspace/contracts/v1"
+} from "@workspace/contracts/public-projection/v1"
 import { z } from "zod"
 import type { ObjectStorage } from "@workspace/storage"
 
@@ -100,7 +100,7 @@ export function createBlockProjectionAdapter(port: PublicProjectionObjectPort): 
   return createAdapter({ resource: "blocks", keyPrefix: "public-projections/v1/blocks", entrySchema: PublicBlockProjectionV1, envelopeSchema: PublicBlockProjectionEnvelopeV1, port })
 }
 
-export function projectOfficialBlockMetadata(input: {
+export function projectPublicBlockMetadata(input: {
   ownerType: "platform" | "organization"
   organizationSlug: string | null
   reviewStatus: "draft" | "pending" | "approved" | "rejected"
@@ -111,8 +111,13 @@ export function projectOfficialBlockMetadata(input: {
   description: string
   category: string
 }): PublicBlockProjection | null {
-  if (input.ownerType !== "platform" || input.organizationSlug !== null || input.reviewStatus !== "approved" || input.publicationState !== "current") return null
-  return PublicBlockProjectionV1.parse({ owner: "official", slug: input.slug, name: input.name, description: input.description, category: input.category, access: input.access })
+  if (input.reviewStatus !== "approved" || input.publicationState !== "current") return null
+  const owner = input.ownerType === "platform"
+    ? input.organizationSlug === null ? { type: "official" as const } : null
+    : input.organizationSlug === null ? null : { type: "community" as const, organizationSlug: input.organizationSlug }
+  if (!owner) return null
+  const projected = PublicBlockProjectionV1.safeParse({ owner, slug: input.slug, name: input.name, description: input.description, category: input.category, access: input.access })
+  return projected.success ? projected.data : null
 }
 
 export function projectTemplateMetadata(input: {

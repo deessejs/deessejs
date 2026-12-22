@@ -17,9 +17,14 @@ export const PublicTemplateProjectionV1 = z.object({
 })
 export type PublicTemplateProjectionV1 = z.infer<typeof PublicTemplateProjectionV1>
 
-/** Discoverable metadata for current approved official blocks. Descriptors and artifact locators stay private. */
+const PublicOrganizationSlugV1 = z.string().min(2).max(38).regex(/^[a-z0-9](?:[a-z0-9-]{0,36}[a-z0-9])$/)
+
+/** Discoverable metadata for approved current official and community blocks. Descriptors and artifact locators stay private. */
 export const PublicBlockProjectionV1 = z.object({
-  owner: z.literal("official"),
+  owner: z.discriminatedUnion("type", [
+    z.object({ type: z.literal("official") }),
+    z.object({ type: z.literal("community"), organizationSlug: PublicOrganizationSlugV1 }),
+  ]),
   slug: z.string().min(1),
   name: z.string().min(1),
   description: z.string(),

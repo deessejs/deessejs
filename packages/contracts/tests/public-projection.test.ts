@@ -13,10 +13,18 @@ describe("public projection contracts", () => {
   })
 
   it("allows discovery metadata for either official access tier without exposing artifact fields", () => {
-    const result = PublicBlockProjectionV1.parse({ owner: "official", slug: "hero", name: "Hero", description: "", category: "hero", access: "paid", descriptor: {}, sourceCommit: "secret" })
+    const result = PublicBlockProjectionV1.parse({ owner: { type: "official" }, slug: "hero", name: "Hero", description: "", category: "hero", access: "paid", descriptor: {}, sourceCommit: "secret" })
     expect(result.access).toBe("paid")
     expect(result).not.toHaveProperty("descriptor")
     expect(result).not.toHaveProperty("sourceCommit")
+  })
+
+  it("validates community owner slugs and redacts private fields", () => {
+    const result = PublicBlockProjectionV1.parse({ owner: { type: "community", organizationSlug: "acme-team" }, slug: "hero", name: "Hero", description: "", category: "hero", access: "paid", id: "private-id", descriptor: {} })
+    expect(result.owner).toEqual({ type: "community", organizationSlug: "acme-team" })
+    expect(result).not.toHaveProperty("id")
+    expect(result).not.toHaveProperty("descriptor")
+    expect(() => PublicBlockProjectionV1.parse({ owner: { type: "community", organizationSlug: "Bad Slug" }, slug: "hero", name: "Hero", description: "", category: "hero", access: "free" })).toThrow()
   })
 
   it("rejects an unsupported envelope version", () => {
