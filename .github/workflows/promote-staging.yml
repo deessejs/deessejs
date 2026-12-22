@@ -115,6 +115,11 @@ jobs:
         with:
           github-token: ${{ steps.app-token.outputs.token }}
           script: |
+            const {
+              getComparedStagingSha,
+              getPromotionPrAction,
+              isPromotionSnapshotCurrent,
+            } = require('./scripts/promotion-pr-state.cjs')
             const { owner, repo } = context.repo
             const head = `${owner}:staging`
             const base = 'main'
@@ -122,7 +127,16 @@ jobs:
               github.rest.git.getRef({ owner, repo, ref: 'heads/main' }),
               github.rest.git.getRef({ owner, repo, ref: 'heads/staging' }),
             ])
-            if (mainRef.object.sha !== process.env.EXPECTED_MAIN_SHA || stagingRef.object.sha !== process.env.EXPECTED_STAGING_SHA) {
+            const expected = {
+              expectedMainSha: process.env.EXPECTED_MAIN_SHA,
+              expectedStagingSha: process.env.EXPECTED_STAGING_SHA,
+            }
+            const isCurrent = refs => isPromotionSnapshotCurrent({
+              ...expected,
+              currentMainSha: refs.main,
+              currentStagingSha: refs.staging,
+            })
+            if (!isCurrent({ main: mainRef.object.sha, staging: stagingRef.object.sha })) {
               core.setFailed('main or staging moved after prerequisite calculation. A later push or manual reconciliation must refresh this proposal.')
               return
             }
@@ -132,12 +146,56 @@ jobs:
             })
             const existing = prs.find(pr => pr.head.ref === 'staging' && pr.head.repo?.full_name === `${owner}/${repo}` && pr.base.ref === base)
             if (existing) {
-              if (existing.user?.type !== 'Bot') {
+              const action = getPromotionPrAction({
+                isDraft: existing.draft,
+                authorType: existing.user?.type,
+                previousStagingSha: getComparedStagingSha(existing.body),
+                currentStagingSha: process.env.EXPECTED_STAGING_SHA,
+              })
+              if (action === 'leave-human-pr') {
                 core.setFailed(`A human-owned staging to main PR (#${existing.number}) already exists. It was left untouched; no duplicate was created.`)
                 return
               }
+              const [{ data: latestMain }, { data: latestStaging }] = await Promise.all([
+                github.rest.git.getRef({ owner, repo, ref: 'heads/main' }),
+                github.rest.git.getRef({ owner, repo, ref: 'heads/staging' }),
+              ])
+              if (!isCurrent({ main: latestMain.object.sha, staging: latestStaging.object.sha })) {
+                core.setFailed('main or staging moved before the promotion PR update. A queued reconciliation will refresh it.')
+                return
+              }
+              if (action === 'return-to-draft') {
+                await github.graphql(`mutation($pullRequestId: ID!) {
+                  convertPullRequestToDraft(input: { pullRequestId: $pullRequestId }) {
+                    pullRequest { isDraft }
+                  }
+                }`, { pullRequestId: existing.node_id })
+              }
               await github.rest.pulls.update({ owner, repo, pull_number: existing.number, title: 'Promote staging to main', body })
-              core.info(`Updated promotion PR #${existing.number}; draft state was preserved.`)
+              const [{ data: finalMain }, { data: finalStaging }] = await Promise.all([
+                github.rest.git.getRef({ owner, repo, ref: 'heads/main' }),
+                github.rest.git.getRef({ owner, repo, ref: 'heads/staging' }),
+              ])
+              if (!isCurrent({ main: finalMain.object.sha, staging: finalStaging.object.sha })) {
+                if (!existing.draft && action !== 'return-to-draft') {
+                  await github.graphql(`mutation($pullRequestId: ID!) {
+                    convertPullRequestToDraft(input: { pullRequestId: $pullRequestId }) {
+                      pullRequest { isDraft }
+                    }
+                  }`, { pullRequestId: existing.node_id })
+                }
+                core.setFailed('main or staging moved while updating the proposal. The PR is draft until a later reconciliation refreshes the exact snapshot.')
+                return
+              }
+              core.info(`Updated promotion PR #${existing.number}; previous readiness was invalidated only when the staging head changed.`)
+              return
+            }
+            const [{ data: beforeCreateMain }, { data: beforeCreateStaging }] = await Promise.all([
+              github.rest.git.getRef({ owner, repo, ref: 'heads/main' }),
+              github.rest.git.getRef({ owner, repo, ref: 'heads/staging' }),
+            ])
+            if (!isCurrent({ main: beforeCreateMain.object.sha, staging: beforeCreateStaging.object.sha })) {
+              core.setFailed('main or staging moved before creating the promotion PR. A queued reconciliation will refresh it.')
               return
             }
             const { data: created } = await github.rest.pulls.create({
