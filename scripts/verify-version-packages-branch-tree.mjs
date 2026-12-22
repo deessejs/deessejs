@@ -30,26 +30,7 @@ export function reconstructVersionTrees(sourceSha, repositoryRoot = process.cwd(
       throw new Error(`Source ${sourceSha} does not pin packageManager to pnpm@${pnpmVersion}.`)
     }
 
-    const trees = []
-    for (const graduateCli of [false, true]) {
-      if (graduateCli) {
-        execFileSync("pnpm", ["version", "-r", "--no-git-checks"], {
-          cwd: worktree,
-          stdio: "pipe",
-          encoding: "utf8",
-        })
-        try {
-          execFileSync("pnpm", ["lane", "main", "--filter=@deessejs/cli"], {
-            cwd: worktree,
-            stdio: "pipe",
-            encoding: "utf8",
-          })
-        } catch (error) {
-          const output = `${error.stdout ?? ""}${error.stderr ?? ""}`
-          if (output.includes("ERR_PNPM_VERSIONING_NO_PACKAGES")) continue
-          throw error
-        }
-      }
+    function releaseTree() {
       execFileSync("pnpm", ["version", "-r", "--no-git-checks"], {
         cwd: worktree,
         stdio: "pipe",
@@ -63,10 +44,22 @@ export function reconstructVersionTrees(sourceSha, repositoryRoot = process.cwd(
         throw new Error(`Reconstructed source ${sourceSha} changed a path outside the version allowlist.`)
       }
       if (changed.length) validateChangedPaths(changed)
-      trees.push(git(["write-tree"], { cwd: worktree }))
-      git(["reset", "--hard", sourceSha], { cwd: worktree })
-      git(["clean", "-fdx"], { cwd: worktree })
+      return git(["write-tree"], { cwd: worktree })
     }
+
+    const trees = [releaseTree()]
+    try {
+      execFileSync("pnpm", ["lane", "main", "--filter=@deessejs/cli"], {
+        cwd: worktree,
+        stdio: "pipe",
+        encoding: "utf8",
+      })
+    } catch (error) {
+      const output = `${error.stdout ?? ""}${error.stderr ?? ""}`
+      if (!output.includes("ERR_PNPM_VERSIONING_NO_PACKAGES")) throw error
+      return [...new Set(trees)]
+    }
+    trees.push(releaseTree())
     return [...new Set(trees)]
   } finally {
     try {

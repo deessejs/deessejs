@@ -84,8 +84,18 @@ jobs:
           set -euo pipefail
           if [ "${{ inputs.graduate_cli }}" = "true" ]; then
             pnpm version -r --no-git-checks
-            pnpm lane main --filter=@deessejs/cli
-            pnpm version -r --no-git-checks
+            set +e
+            lane_output="$(pnpm lane main --filter=@deessejs/cli 2>&1)"
+            lane_status=$?
+            set -e
+            printf '%s\n' "$lane_output"
+            if [ "$lane_status" -eq 0 ]; then
+              pnpm version -r --no-git-checks
+            elif [[ "$lane_output" == *ERR_PNPM_VERSIONING_NO_PACKAGES* ]]; then
+              echo "No eligible CLI package to graduate; keeping the first version pass."
+            else
+              exit "$lane_status"
+            fi
           else
             pnpm version -r
           fi
