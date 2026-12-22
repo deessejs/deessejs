@@ -4,7 +4,7 @@ import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "nod
 import os from "node:os"
 import path from "node:path"
 import test from "node:test"
-import { logReleaseTreeState, reconstructVersionTrees } from "./verify-version-packages-branch-tree.mjs"
+import { reconstructVersionTrees } from "./verify-version-packages-branch-tree.mjs"
 import { validateVersionBranchHistory } from "./version-packages-tree-guard.mjs"
 
 const PNPM_VERSION = "12.30.0"
@@ -133,7 +133,7 @@ test("the branch guard reconstructs both canary and graduated trees from exact p
   assert.equal(git(["commit", "-m", "version source"]).status, 0)
   const sourceSha = git(["rev-parse", "HEAD"]).stdout.trim()
   assert.equal(git(["checkout", "--detach", sourceSha]).status, 0)
-  const verifiedTrees = reconstructVersionTrees(sourceSha, repo.root)
+  const verifiedTrees = reconstructVersionTrees(sourceSha, repo.root, "@fixture/cli")
 
   repo.run(["version", "-r"])
   assert.equal(git(["add", "-A"]).status, 0)
@@ -143,11 +143,7 @@ test("the branch guard reconstructs both canary and graduated trees from exact p
   assert.equal(git(["reset", "--hard", sourceSha]).status, 0)
   assert.equal(git(["clean", "-fd"]).status, 0)
   repo.run(["version", "-r", "--no-git-checks"])
-  logReleaseTreeState("fixture", repo.root, "@fixture/cli")
-  const laneOutput = repo.run(["lane", "main", "--filter", "@fixture/cli"])
-  if (process.env.PNPM_RELEASE_TREE_DEBUG === "true") {
-    process.stderr.write(`fixture lane result:\n${laneOutput.trim()}\n`)
-  }
+  repo.run(["lane", "main", "--filter", "@fixture/cli"])
   repo.run(["version", "-r", "--no-git-checks"])
   assert.equal(git(["add", "-A"]).status, 0)
   const graduatedTree = git(["write-tree"]).stdout.trim()
@@ -175,7 +171,7 @@ test("the branch guard rejects a forged bot commit that edits an allowed package
   git(["add", "-A"])
   git(["commit", "-m", "release source"])
   const sourceSha = git(["rev-parse", "HEAD"])
-  const reconstructedTrees = reconstructVersionTrees(sourceSha, repo.root)
+  const reconstructedTrees = reconstructVersionTrees(sourceSha, repo.root, "@fixture/cli")
 
   repo.run(["version", "-r", "--no-git-checks"])
   const manifestPath = path.join(repo.root, "packages/cli/package.json")
@@ -238,7 +234,7 @@ test("the branch guard omits stable reconstruction when the source has no CLI ca
   assert.equal(git(["commit", "-m", "stable source without canary"]).status, 0)
 
   const sourceSha = git(["rev-parse", "HEAD"]).stdout.trim()
-  const trees = reconstructVersionTrees(sourceSha, repo.root)
+  const trees = reconstructVersionTrees(sourceSha, repo.root, "@fixture/cli")
   assert.equal(trees.length, 1)
 })
 
@@ -257,7 +253,7 @@ test("the branch guard keeps a new CLI minor on canary when pnpm cannot graduate
   assert.equal(git(["commit", "-m", "canary source with new minor intent"]).status, 0)
 
   const sourceSha = git(["rev-parse", "HEAD"]).stdout.trim()
-  const trees = reconstructVersionTrees(sourceSha, repo.root)
+  const trees = reconstructVersionTrees(sourceSha, repo.root, "@fixture/cli")
   assert.equal(trees.length, 1)
 
   repo.run(["version", "-r", "--no-git-checks"])
