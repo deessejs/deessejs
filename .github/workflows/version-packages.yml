@@ -10,6 +10,11 @@ on:
         type: boolean
         required: true
         default: false
+      bootstrap_version_branch:
+        description: One-time adoption of an existing version branch at its explicitly reviewed baseline SHA
+        type: boolean
+        required: true
+        default: false
 
 permissions:
   contents: read
@@ -41,7 +46,7 @@ jobs:
         id: changesets
         run: |
           set -euo pipefail
-          if find .changeset -maxdepth 1 -type f -name '*.md' ! -name README.md -print -quit | grep -q . || [ "${{ inputs.graduate_cli }}" = "true" ]; then
+          if find .changeset -maxdepth 1 -type f -name '*.md' ! -name README.md -print -quit | grep -q . || [ "${{ inputs.graduate_cli }}" = "true" ] || [ "${{ inputs.bootstrap_version_branch }}" = "true" ]; then
             echo "present=true" >> "$GITHUB_OUTPUT"
           else
             echo "present=false" >> "$GITHUB_OUTPUT"
@@ -68,6 +73,18 @@ jobs:
           repositories: ${{ github.event.repository.name }}
           permission-contents: write
           permission-pull-requests: write
+          permission-rulesets: read
+
+      - name: Verify the bot-owned version branch ruleset
+        if: steps.changesets.outputs.present == 'true'
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          GITHUB_API_URL: ${{ github.api_url }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          RELEASE_AUTOMATION_APP_ID: ${{ vars.RELEASE_AUTOMATION_APP_ID }}
+          RELEASE_AUTOMATION_RULESET_ID: ${{ vars.RELEASE_AUTOMATION_RULESET_ID }}
+          RELEASE_AUTOMATION_BRANCH_BASELINE_SHA: ${{ vars.RELEASE_AUTOMATION_BRANCH_BASELINE_SHA }}
+        run: node scripts/verify-version-packages-ruleset.mjs
 
       - name: Reconcile rolling version pull request
         if: steps.changesets.outputs.present == 'true'
@@ -75,6 +92,8 @@ jobs:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
           SOURCE_SHA: ${{ github.sha }}
           BRANCH: automation/version-packages
+          BASELINE_SHA: ${{ vars.RELEASE_AUTOMATION_BRANCH_BASELINE_SHA }}
+          BOOTSTRAP_BRANCH: ${{ inputs.bootstrap_version_branch }}
         run: |
           set -euo pipefail
           REMOTE_BRANCH_SHA=$(git ls-remote origin "refs/heads/$BRANCH" | awk 'NR == 1 {print $1}')

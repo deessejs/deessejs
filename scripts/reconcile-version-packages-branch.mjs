@@ -16,6 +16,16 @@ function isAncestor(ancestor, descendant) {
   }
 }
 
+function hasBootstrapMarker(remoteSha, baselineSha) {
+  if (!remoteSha || remoteSha === baselineSha || !isAncestor(baselineSha, remoteSha)) return false
+  const commits = git(["rev-list", "--first-parent", "--reverse", `${baselineSha}..${remoteSha}`])
+    .split("\n")
+    .filter(Boolean)
+  if (commits.length === 0) return false
+  const firstMessage = git(["show", "-s", "--format=%B", commits[0]])
+  return firstMessage.split("\n").includes(`Version-Packages-Bootstrap: ${baselineSha}`)
+}
+
 function statusPaths() {
   return execFileSync("git", ["status", "--porcelain", "--untracked-files=all"], { encoding: "utf8" })
     .split("\n")
@@ -23,11 +33,30 @@ function statusPaths() {
     .map((line) => line.slice(3))
 }
 
-export function reconcileVersionBranch({ branch, sourceSha, expectedRemoteSha }) {
+export function reconcileVersionBranch({ branch, sourceSha, expectedRemoteSha, baselineSha, bootstrap = false }) {
   if (branch !== "automation/version-packages") throw new Error("Unexpected version PR branch name.")
   if (!/^[0-9a-f]{40,64}$/.test(sourceSha)) throw new Error("Source SHA is not a full Git object ID.")
+  if (!/^[0-9a-f]{40,64}$/.test(baselineSha ?? "")) {
+    throw new Error("A reviewed version branch baseline SHA is required.")
+  }
   if (expectedRemoteSha && !/^[0-9a-f]{40,64}$/.test(expectedRemoteSha)) {
     throw new Error("Observed version branch SHA is not a full Git object ID.")
+  }
+  if (!expectedRemoteSha && bootstrap) throw new Error("Branch bootstrap was requested, but the version branch does not exist.")
+  if (expectedRemoteSha && !isAncestor(baselineSha, expectedRemoteSha)) {
+    throw new Error("Existing version branch does not descend from the explicitly reviewed baseline SHA. Refusing adoption.")
+  }
+  if (!expectedRemoteSha && !isAncestor(baselineSha, sourceSha)) {
+    throw new Error("Version branch is absent and the reviewed baseline is not an ancestor of this staging source.")
+  }
+  if (expectedRemoteSha) {
+    const bootstrapped = hasBootstrapMarker(expectedRemoteSha, baselineSha)
+    if (bootstrap && (bootstrapped || expectedRemoteSha !== baselineSha)) {
+      throw new Error("One-time bootstrap requires the current branch head to equal the reviewed baseline SHA exactly.")
+    }
+    if (!bootstrap && !bootstrapped) {
+      throw new Error("Existing version branch has no trusted bootstrap commit. Review its current head, set the exact baseline SHA, and run the one-time bootstrap dispatch.")
+    }
   }
 
   const changedPaths = statusPaths()
@@ -46,7 +75,7 @@ export function reconcileVersionBranch({ branch, sourceSha, expectedRemoteSha })
 
   if (currentRemoteSha) {
     const remoteTree = git(["rev-parse", `${currentRemoteSha}^{tree}`])
-    if (remoteTree === tree && isAncestor(sourceSha, currentRemoteSha)) {
+    if (remoteTree === tree && isAncestor(sourceSha, currentRemoteSha) && !bootstrap) {
       return { changed: false, head: currentRemoteSha }
     }
   }
@@ -57,6 +86,7 @@ export function reconcileVersionBranch({ branch, sourceSha, expectedRemoteSha })
     "chore: prepare package versions",
     "",
     `Version-Packages-Source: ${sourceSha}`,
+    ...(!expectedRemoteSha || bootstrap ? [`Version-Packages-Bootstrap: ${baselineSha}`] : []),
     "Version-Packages-Reconcile: append-only",
     "",
   ].join("\n")
@@ -82,7 +112,13 @@ export function reconcileVersionBranch({ branch, sourceSha, expectedRemoteSha })
 if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
   try {
     const [branch, sourceSha, expectedRemoteSha = ""] = process.argv.slice(2)
-    const result = reconcileVersionBranch({ branch, sourceSha, expectedRemoteSha })
+    const result = reconcileVersionBranch({
+      branch,
+      sourceSha,
+      expectedRemoteSha,
+      baselineSha: process.env.BASELINE_SHA,
+      bootstrap: process.env.BOOTSTRAP_BRANCH === "true",
+    })
     process.stdout.write(`${result.changed ? "updated" : "already-current"} ${result.head}\n`)
   } catch (error) {
     console.error(`::error::${error instanceof Error ? error.message : String(error)}`)

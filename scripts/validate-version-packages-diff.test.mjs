@@ -65,10 +65,11 @@ function setup(t) {
   return { attacker, adversarialSha, origin, root, sourceSha, workflow, observedRemoteSha }
 }
 
-function runReconcile(repo, expectedRemoteSha) {
+function runReconcile(repo, expectedRemoteSha, baselineSha, bootstrap = false) {
   return spawnSync(process.execPath, [reconcileScript, branch, repo.sourceSha, expectedRemoteSha], {
     cwd: repo.workflow,
     encoding: "utf8",
+    env: { ...process.env, BASELINE_SHA: baselineSha, BOOTSTRAP_BRANCH: String(bootstrap) },
   })
 }
 
@@ -84,7 +85,12 @@ test("spoofed bot metadata and allowed paths cannot control the reconciled tree;
   assert.equal(isAllowedVersionPath("apps/cli/package.json"), true)
   assert.throws(() => validateChangedPaths(["README.md"]))
 
-  const first = runReconcile(repo, repo.observedRemoteSha)
+  const unapprovedAdoption = runReconcile(repo, repo.observedRemoteSha, repo.adversarialSha)
+  assert.notEqual(unapprovedAdoption.status, 0)
+  assert.match(unapprovedAdoption.stderr, /one-time bootstrap dispatch/)
+  assert.equal(git(repo.workflow, ["ls-remote", "origin", `refs/heads/${branch}`]).split(/\s+/)[0], repo.adversarialSha)
+
+  const first = runReconcile(repo, repo.observedRemoteSha, repo.adversarialSha, true)
   assert.equal(first.status, 0, first.stderr)
   const generatedSha = git(repo.workflow, ["ls-remote", "origin", `refs/heads/${branch}`]).split(/\s+/)[0]
   assert.notEqual(generatedSha, repo.adversarialSha)
@@ -93,7 +99,7 @@ test("spoofed bot metadata and allowed paths cannot control the reconciled tree;
   assert.equal(git(repo.workflow, ["show", `${generatedSha}:.changeset/ledger.yaml`]), "trusted: true")
   assert.equal(git(repo.workflow, ["show", "-s", "--format=%an", generatedSha]), "github-actions[bot]")
 
-  const retry = runReconcile({ ...repo, sourceSha: repo.sourceSha }, generatedSha)
+  const retry = runReconcile({ ...repo, sourceSha: repo.sourceSha }, generatedSha, repo.adversarialSha)
   assert.equal(retry.status, 0, retry.stderr)
   assert.match(retry.stdout, /^already-current /)
   assert.equal(git(repo.workflow, ["ls-remote", "origin", `refs/heads/${branch}`]).split(/\s+/)[0], generatedSha)
@@ -101,7 +107,7 @@ test("spoofed bot metadata and allowed paths cannot control the reconciled tree;
 
 test("a concurrent human branch update causes a closed failure without replacing its head", (t) => {
   const repo = setup(t)
-  const first = runReconcile(repo, repo.observedRemoteSha)
+  const first = runReconcile(repo, repo.observedRemoteSha, repo.adversarialSha, true)
   assert.equal(first.status, 0, first.stderr)
   const priorSha = git(repo.workflow, ["ls-remote", "origin", `refs/heads/${branch}`]).split(/\s+/)[0]
 
@@ -113,10 +119,19 @@ test("a concurrent human branch update causes a closed failure without replacing
   const humanSha = git(repo.attacker, ["rev-parse", "HEAD"])
   git(repo.attacker, ["push", "origin", `${branch}:refs/heads/${branch}`])
 
-  const stale = runReconcile(repo, priorSha)
+  const stale = runReconcile(repo, priorSha, repo.adversarialSha)
   assert.notEqual(stale.status, 0)
   assert.match(stale.stderr, /changed after observation/)
   assert.equal(git(repo.workflow, ["ls-remote", "origin", `refs/heads/${branch}`]).split(/\s+/)[0], humanSha)
   git(repo.workflow, ["fetch", "origin", branch])
   assert.equal(JSON.parse(git(repo.workflow, ["show", `${humanSha}:apps/cli/package.json`])).version, "88.0.0")
+})
+
+test("an existing branch outside the explicit reviewed baseline fails closed", (t) => {
+  const repo = setup(t)
+  const unrelatedBaseline = "f".repeat(40)
+  const result = runReconcile(repo, repo.observedRemoteSha, unrelatedBaseline)
+  assert.notEqual(result.status, 0)
+  assert.match(result.stderr, /does not descend from the explicitly reviewed baseline/)
+  assert.equal(git(repo.workflow, ["ls-remote", "origin", `refs/heads/${branch}`]).split(/\s+/)[0], repo.adversarialSha)
 })
