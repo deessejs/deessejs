@@ -223,9 +223,13 @@ test("the branch guard rejects a forged bot commit that edits an allowed package
   )
 })
 
-test("the branch guard omits stable reconstruction when the source has no CLI canary", (t) => {
+test("the branch guard omits graduation when the lane filter matches no CLI package", (t) => {
   const repo = fixture(t)
   repo.intent("guard-ui", { "@fixture/ui": "minor" })
+  const cliManifestPath = path.join(repo.root, "packages/cli/package.json")
+  const cliManifest = JSON.parse(readFileSync(cliManifestPath, "utf8"))
+  cliManifest.name = "@fixture/other-cli"
+  writeFileSync(cliManifestPath, `${JSON.stringify(cliManifest, null, 2)}\n`)
   const git = (args) => spawnSync("git", args, { cwd: repo.root, encoding: "utf8" })
   assert.equal(git(["init", "--initial-branch=staging"]).status, 0)
   assert.equal(git(["config", "user.name", "fixture"]).status, 0)
@@ -236,9 +240,13 @@ test("the branch guard omits stable reconstruction when the source has no CLI ca
   const sourceSha = git(["rev-parse", "HEAD"]).stdout.trim()
   const trees = reconstructVersionTrees(sourceSha, repo.root, "@fixture/cli")
   assert.equal(trees.length, 1)
+
+  repo.run(["version", "-r", "--no-git-checks"])
+  assert.equal(git(["add", "-A"]).status, 0)
+  assert.deepEqual(trees, [git(["write-tree"]).stdout.trim()])
 })
 
-test("the branch guard keeps a new CLI minor on canary when pnpm cannot graduate it", (t) => {
+test("the branch guard reconstructs a new CLI minor on canary and after graduation", (t) => {
   const repo = fixture(t)
   repo.intent("initial-cli-patch", { "@fixture/cli": "patch" })
   repo.run(["version", "-r", "--filter", "@fixture/cli"])
@@ -254,17 +262,26 @@ test("the branch guard keeps a new CLI minor on canary when pnpm cannot graduate
 
   const sourceSha = git(["rev-parse", "HEAD"]).stdout.trim()
   const trees = reconstructVersionTrees(sourceSha, repo.root, "@fixture/cli")
-  assert.equal(trees.length, 1)
+  assert.equal(trees.length, 2)
 
   repo.run(["version", "-r", "--no-git-checks"])
   assert.equal(git(["add", "-A"]).status, 0)
   const canaryTree = git(["write-tree"]).stdout.trim()
-  assert.deepEqual(trees, [canaryTree])
+  assert.ok(trees.includes(canaryTree))
   assert.equal(
     JSON.parse(readFileSync(path.join(repo.root, "packages/cli/package.json"), "utf8")).version,
     "4.1.0-canary.0",
   )
   assert.match(readFileSync(path.join(repo.root, ".changeset/ledger.yaml"), "utf8"), /new-cli-minor/)
+
+  repo.run(["lane", "main", "--filter", "@fixture/cli"])
+  repo.run(["version", "-r", "--no-git-checks"])
+  assert.equal(git(["add", "-A"]).status, 0)
+  assert.ok(trees.includes(git(["write-tree"]).stdout.trim()))
+  assert.equal(
+    JSON.parse(readFileSync(path.join(repo.root, "packages/cli/package.json"), "utf8")).version,
+    "4.1.0",
+  )
 })
 
 test("release artifact validation rejects a stable package that resolves to a canary", (t) => {
