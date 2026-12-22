@@ -125,7 +125,7 @@ test("the branch guard reconstructs both canary and graduated trees from exact p
   repo.run(["version", "-r", "--filter", "@fixture/cli"])
   repo.intent("follow-up-cli-patch", { "@fixture/cli": "patch" })
   repo.run(["version", "-r", "--filter", "@fixture/cli"])
-  repo.intent("guard-cli", { "@fixture/cli": "minor" })
+  repo.intent("guard-cli", { "@fixture/cli": "patch" })
   const git = (args) => spawnSync("git", args, { cwd: repo.root, encoding: "utf8" })
   assert.equal(git(["init", "--initial-branch=staging"]).status, 0)
   assert.equal(git(["config", "user.name", "fixture"]).status, 0)
@@ -151,7 +151,7 @@ test("the branch guard reconstructs both canary and graduated trees from exact p
     .map((tree) => `candidate ${tree}\n${git(["diff", "--no-ext-diff", "--unified=2", tree, graduatedTree]).stdout}`)
     .join("\n")
   assert.ok(verifiedTrees.includes(graduatedTree), `graduated tree did not reconstruct:\n${treeDifferences}`)
-  assert.equal(JSON.parse(readFileSync(path.join(repo.root, "packages/cli/package.json"), "utf8")).version, "4.1.0")
+  assert.equal(JSON.parse(readFileSync(path.join(repo.root, "packages/cli/package.json"), "utf8")).version, "4.0.1")
 })
 
 test("the branch guard rejects a forged bot commit that edits an allowed package path", (t) => {
@@ -232,6 +232,25 @@ test("the branch guard omits stable reconstruction when the source has no CLI ca
   assert.equal(git(["config", "user.email", "fixture@example.test"]).status, 0)
   assert.equal(git(["add", "-A"]).status, 0)
   assert.equal(git(["commit", "-m", "stable source without canary"]).status, 0)
+
+  const sourceSha = git(["rev-parse", "HEAD"]).stdout.trim()
+  const trees = reconstructVersionTrees(sourceSha, repo.root)
+  assert.equal(trees.length, 1)
+})
+
+test("the branch guard keeps a new CLI minor on canary when pnpm cannot graduate it", (t) => {
+  const repo = fixture(t)
+  repo.intent("initial-cli-patch", { "@fixture/cli": "patch" })
+  repo.run(["version", "-r", "--filter", "@fixture/cli"])
+  repo.intent("follow-up-cli-patch", { "@fixture/cli": "patch" })
+  repo.run(["version", "-r", "--filter", "@fixture/cli"])
+  repo.intent("new-cli-minor", { "@fixture/cli": "minor" })
+  const git = (args) => spawnSync("git", args, { cwd: repo.root, encoding: "utf8" })
+  assert.equal(git(["init", "--initial-branch=staging"]).status, 0)
+  assert.equal(git(["config", "user.name", "fixture"]).status, 0)
+  assert.equal(git(["config", "user.email", "fixture@example.test"]).status, 0)
+  assert.equal(git(["add", "-A"]).status, 0)
+  assert.equal(git(["commit", "-m", "canary source with new minor intent"]).status, 0)
 
   const sourceSha = git(["rev-parse", "HEAD"]).stdout.trim()
   const trees = reconstructVersionTrees(sourceSha, repo.root)
