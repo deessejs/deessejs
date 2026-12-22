@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto"
+import { Buffer } from "node:buffer"
 import {
   PublicBlockProjectionEnvelopeV1,
   PublicBlockProjectionV1,
@@ -8,6 +9,7 @@ import {
   type PublicTemplateProjectionV1 as PublicTemplateProjection,
 } from "@workspace/contracts/v1"
 import { z } from "zod"
+import type { ObjectStorage } from "@workspace/storage"
 
 export interface PublicProjectionObjectPort {
   read(key: string): Promise<Uint8Array | null>
@@ -17,6 +19,24 @@ export interface PublicProjectionObjectPort {
 export interface PublicProjectionAdapter<T> {
   publish(entries: readonly T[]): Promise<{ key: string; revision: string; tag: string }>
   read(revision: string): Promise<readonly T[] | null>
+}
+
+/** Adapts the existing S3-compatible storage port without selecting a provider. */
+export function createPublicProjectionObjectPort(storage: Pick<ObjectStorage, "getObject" | "putObject">): PublicProjectionObjectPort {
+  return {
+    async read(key) {
+      const { body } = await storage.getObject(key)
+      if (!body) return null
+      const chunks: Uint8Array[] = []
+      for await (const chunk of body) {
+        chunks.push(typeof chunk === "string" ? new TextEncoder().encode(chunk) : chunk)
+      }
+      return new Uint8Array(Buffer.concat(chunks))
+    },
+    async write({ key, bytes, contentType }) {
+      await storage.putObject({ key, body: bytes, contentLength: bytes.byteLength, contentType, ifNoneMatch: "*" })
+    },
+  }
 }
 
 function canonicalValue(value: unknown): unknown {
@@ -62,6 +82,7 @@ function createAdapter<T>(input: {
       const text = new TextDecoder("utf-8", { fatal: true }).decode(candidates)
       const parsed: unknown = JSON.parse(text)
       const envelope = input.envelopeSchema.parse(parsed)
+      if (new TextDecoder().decode(canonicalJsonBytes(envelope)) !== text) return null
       if (envelope.revision !== revision) return null
       const { tag, ...unsignedEnvelope } = envelope
       if (digest(canonicalJsonBytes(unsignedEnvelope)) !== tag) return null
