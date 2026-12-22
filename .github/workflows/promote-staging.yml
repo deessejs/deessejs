@@ -1,0 +1,147 @@
+name: Promote staging
+
+on:
+  push:
+    branches: [staging]
+  workflow_dispatch:
+    inputs:
+      reconcile:
+        description: Reconcile the current staging snapshot with main
+        type: boolean
+        required: true
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: promote-staging
+  cancel-in-progress: false
+
+jobs:
+  reconcile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Fetch promotion refs
+        run: git fetch origin main staging
+
+      - name: Calculate promotion state
+        id: state
+        shell: bash
+        run: |
+          set -euo pipefail
+          MAIN_SHA=$(git rev-parse origin/main)
+          STAGING_SHA=$(git rev-parse origin/staging)
+          MAIN_TREE=$(git rev-parse "${MAIN_SHA}^{tree}")
+          STAGING_TREE=$(git rev-parse "${STAGING_SHA}^{tree}")
+          echo "main_sha=$MAIN_SHA" >> "$GITHUB_OUTPUT"
+          echo "staging_sha=$STAGING_SHA" >> "$GITHUB_OUTPUT"
+          echo "main_tree=$MAIN_TREE" >> "$GITHUB_OUTPUT"
+          echo "staging_tree=$STAGING_TREE" >> "$GITHUB_OUTPUT"
+
+          reasons=()
+          if ! MERGE_TREE=$(git merge-tree --write-tree "$MAIN_SHA" "$STAGING_SHA" 2>&1); then
+            reasons+=("main and staging conflict when merged")
+          elif [ "$MERGE_TREE" != "$STAGING_TREE" ]; then
+            reasons+=("main contains content not present in staging; reconcile the main-only changes on staging")
+          fi
+
+          PENDING=$(git ls-tree -r --name-only "$STAGING_SHA" .changeset | \
+            awk '/^\.changeset\/[^/]+\.md$/ && $0 != ".changeset/README.md"' || true)
+          if [ -n "$PENDING" ]; then
+            reasons+=("pending changesets remain: $(printf '%s' "$PENDING" | paste -sd ', ' -)")
+          fi
+
+          if [ "${#reasons[@]}" -eq 0 ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+            echo "reason=All promotion prerequisites are currently satisfied." >> "$GITHUB_OUTPUT"
+          else
+            REASON=$(printf '%s; ' "${reasons[@]}")
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "reason=${REASON%; }" >> "$GITHUB_OUTPUT"
+          fi
+
+          COMMITS=$(git log --format='%s' "$MAIN_SHA..$STAGING_SHA")
+          PRS=$(printf '%s\n' "$COMMITS" | grep -Eo '#[0-9]+' | sort -Vu | paste -sd ', ' - || true)
+          [ -n "$PRS" ] || PRS="No pull request numbers found in staging commit subjects."
+          VERSIONS=$(git diff --name-only "$MAIN_SHA" "$STAGING_SHA" -- '**/package.json' | \
+            while IFS= read -r path; do
+              [ -n "$path" ] || continue
+              VERSION=$(git show "$STAGING_SHA:$path" 2>/dev/null | node -p 'JSON.parse(require("fs").readFileSync(0, "utf8")).version' 2>/dev/null || true)
+              [ -n "$VERSION" ] && printf '%s: %s\n' "$path" "$VERSION"
+            done)
+          [ -n "$VERSIONS" ] || VERSIONS="No package version changes."
+          MIGRATIONS=$(git diff --name-status "$MAIN_SHA" "$STAGING_SHA" -- 'packages/database/drizzle/**' | \
+            paste -sd '\n' - || true)
+          [ -n "$MIGRATIONS" ] || MIGRATIONS="No database migration changes."
+          {
+            echo 'summary<<PROMOTION_SUMMARY'
+            echo "Included PRs: $PRS"
+            echo
+            echo 'Package version changes:'
+            echo "$VERSIONS"
+            echo
+            echo 'Database migrations:'
+            echo "$MIGRATIONS"
+            echo
+            echo "Prerequisites: $([ "${#reasons[@]}" -eq 0 ] && echo 'satisfied' || echo 'blocked')"
+            echo "Details: ${REASON:-All promotion prerequisites are currently satisfied.}"
+            echo 'GitHub checks must pass for the current staging head before a human marks this PR ready for review.'
+            echo
+            echo "Compared staging $STAGING_SHA ($STAGING_TREE) with main $MAIN_SHA ($MAIN_TREE)."
+            echo
+            echo 'This is a human-reviewed promotion proposal. No merge or deployment is performed by this workflow.'
+            echo PROMOTION_SUMMARY
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Create promotion App token
+        id: app-token
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ vars.RELEASE_AUTOMATION_APP_ID }}
+          private-key: ${{ secrets.RELEASE_AUTOMATION_APP_PRIVATE_KEY }}
+          permission-pull-requests: write
+
+      - name: Create or update the staging promotion PR
+        uses: actions/github-script@v7
+        env:
+          PROMOTION_BODY: ${{ steps.state.outputs.summary }}
+          EXPECTED_MAIN_SHA: ${{ steps.state.outputs.main_sha }}
+          EXPECTED_STAGING_SHA: ${{ steps.state.outputs.staging_sha }}
+        with:
+          github-token: ${{ steps.app-token.outputs.token }}
+          script: |
+            const { owner, repo } = context.repo
+            const head = `${owner}:staging`
+            const base = 'main'
+            const [{ data: mainRef }, { data: stagingRef }] = await Promise.all([
+              github.rest.git.getRef({ owner, repo, ref: 'heads/main' }),
+              github.rest.git.getRef({ owner, repo, ref: 'heads/staging' }),
+            ])
+            if (mainRef.object.sha !== process.env.EXPECTED_MAIN_SHA || stagingRef.object.sha !== process.env.EXPECTED_STAGING_SHA) {
+              core.setFailed('main or staging moved after prerequisite calculation. A later push or manual reconciliation must refresh this proposal.')
+              return
+            }
+            const body = process.env.PROMOTION_BODY
+            const { data: prs } = await github.rest.pulls.list({
+              owner, repo, state: 'open', head, base, per_page: 100,
+            })
+            const existing = prs.find(pr => pr.head.ref === 'staging' && pr.head.repo?.full_name === `${owner}/${repo}` && pr.base.ref === base)
+            if (existing) {
+              if (existing.user?.type !== 'Bot') {
+                core.setFailed(`A human-owned staging to main PR (#${existing.number}) already exists. It was left untouched; no duplicate was created.`)
+                return
+              }
+              await github.rest.pulls.update({ owner, repo, pull_number: existing.number, title: 'Promote staging to main', body })
+              core.info(`Updated promotion PR #${existing.number}; draft state was preserved.`)
+              return
+            }
+            const { data: created } = await github.rest.pulls.create({
+              owner, repo, title: 'Promote staging to main', head: 'staging', base, body, draft: true,
+            })
+            core.info(`Created draft promotion PR #${created.number}.`)
+
