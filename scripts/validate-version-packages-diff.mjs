@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url"
 
 export const isAllowedVersionPath = (path) =>
   path === "pnpm-lock.yaml" ||
+  path === "pnpm-workspace.yaml" ||
   (/^(apps|packages|examples)\/.+\/(package\.json|CHANGELOG\.md)$/.test(path) &&
     !path.includes("/node_modules/")) ||
   path === ".changeset/ledger.yaml" ||

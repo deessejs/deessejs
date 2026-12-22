@@ -83,6 +83,7 @@ test("spoofed bot metadata and allowed paths cannot authorize branch adoption", 
     [".changeset/ledger.yaml", "apps/cli/package.json"],
   )
   assert.equal(isAllowedVersionPath("apps/cli/package.json"), true)
+  assert.equal(isAllowedVersionPath("pnpm-workspace.yaml"), true)
   assert.throws(() => validateChangedPaths(["README.md"]))
 
   const unapprovedAdoption = runReconcile(repo, repo.observedRemoteSha, repo.sourceSha)
