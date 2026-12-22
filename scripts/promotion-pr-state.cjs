@@ -5,12 +5,18 @@ function getComparedStagingSha(body) {
 
 function getPromotionPrAction({
 	isDraft,
-	authorType,
+	authorLogin,
+	automationLogin,
 	previousStagingSha,
 	currentStagingSha,
 	currentPullRequestHeadSha,
 }) {
-	if (authorType !== "Bot") return "leave-human-pr"
+	if (
+		automationLogin !== "github-actions[bot]" ||
+		authorLogin !== automationLogin
+	) {
+		return "leave-human-pr"
+	}
 	if (
 		!isDraft &&
 		((previousStagingSha !== null &&
@@ -34,8 +40,13 @@ function isPromotionSnapshotCurrent({
 	)
 }
 
-function getStaleSnapshotPrAction({ authorType, isDraft }) {
-	if (authorType !== "Bot") return "leave-human-pr"
+function getStaleSnapshotPrAction({ authorLogin, automationLogin, isDraft }) {
+	if (
+		automationLogin !== "github-actions[bot]" ||
+		authorLogin !== automationLogin
+	) {
+		return "leave-human-pr"
+	}
 	return isDraft ? "already-draft" : "return-to-draft"
 }
 
