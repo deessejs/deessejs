@@ -24,7 +24,8 @@ export function reconstructVersionTrees(sourceSha, repositoryRoot = process.cwd(
   const tempRoot = mkdtempSync(path.join(os.tmpdir(), "version-packages-tree-"))
   const worktree = path.join(tempRoot, "source")
   try {
-    git(["worktree", "add", "--quiet", "--force", "--detach", worktree, sourceSha], { cwd: repositoryRoot })
+    git(["clone", "--quiet", "--shared", "--no-checkout", repositoryRoot, worktree])
+    git(["checkout", "--quiet", "--detach", sourceSha], { cwd: worktree })
     const packageJson = JSON.parse(git(["show", `${sourceSha}:package.json`], { cwd: repositoryRoot }))
     if (packageJson.packageManager !== `pnpm@${pnpmVersion}`) {
       throw new Error(`Source ${sourceSha} does not pin packageManager to pnpm@${pnpmVersion}.`)
@@ -82,11 +83,6 @@ export function reconstructVersionTrees(sourceSha, repositoryRoot = process.cwd(
     trees.push(releaseTree())
     return [...new Set(trees)]
   } finally {
-    try {
-      git(["worktree", "remove", "--force", worktree], { cwd: repositoryRoot })
-    } catch {
-      // The worktree may not have been registered if its source was invalid.
-    }
     rmSync(tempRoot, { recursive: true, force: true })
   }
 }
