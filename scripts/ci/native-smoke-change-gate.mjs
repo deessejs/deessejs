@@ -35,7 +35,6 @@ const safeDirectoryPrefixes = [
   "apps/ui/",
   "apps/web/",
   "docs/",
-  "examples/",
 ]
 
 function workspaceRootFor(manifestPath) {
@@ -105,6 +104,11 @@ export function classifyChangedPaths(paths, workspaceRoots, { force = false } = 
   return { runMacos: false, reason: "all changed paths are documented as unrelated to native smoke" }
 }
 
+export function requiresFullCoverage(eventName, ref) {
+  return eventName === "workflow_dispatch" || eventName === "merge_group" ||
+    (eventName === "push" && ["refs/heads/main", "refs/heads/staging"].includes(ref))
+}
+
 export async function readWorkspaceManifests(repoRoot) {
   const manifests = {}
   for (const workspace of ["apps", "packages"]) {
@@ -125,8 +129,7 @@ if (process.argv[1] && import.meta.url === new URL(`file://${path.resolve(proces
   const [eventName, ref, pathsFile, outputFile] = process.argv.slice(2)
   let result
   try {
-    const force = eventName === "workflow_dispatch" || eventName === "merge_group" ||
-      (eventName === "push" && ["refs/heads/main", "refs/heads/staging"].includes(ref))
+    const force = requiresFullCoverage(eventName, ref)
     const manifests = await readWorkspaceManifests(process.cwd())
     const workspaceRoots = resolveNativeWorkspaceClosure(manifests)
     let changedPaths = []

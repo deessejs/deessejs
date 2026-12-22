@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { classifyChangedPaths, resolveNativeWorkspaceClosure } from "./native-smoke-change-gate.mjs"
+import { classifyChangedPaths, requiresFullCoverage, resolveNativeWorkspaceClosure } from "./native-smoke-change-gate.mjs"
 
 const manifests = {
   "apps/cli/package.json": { name: "@deessejs/cli", devDependencies: { "@workspace/api": "workspace:*" } },
@@ -40,20 +40,36 @@ test("lockfile, workspace, package and toolchain configuration run macOS", () =>
   }
 })
 
-test("template inputs, workflow changes, renamed or deleted files run macOS", () => {
-  for (const file of ["templates/base/package.json", ".github/workflows/release.yml", ".changeset/cli-release.md", "apps/cli/src/removed.ts"]) {
+test("template and example inputs, workflow changes, renamed or deleted files run macOS", () => {
+  for (const file of ["templates/base/package.json", "examples/generator/template.ts", ".github/workflows/release.yml", ".changeset/cli-release.md", "apps/cli/src/removed.ts"]) {
     assert.equal(classifyChangedPaths([file], workspaces).runMacos, true, file)
   }
 })
 
-test("missing comparison, unknown path and release events fail closed", () => {
+test("missing comparison and unknown paths fail closed", () => {
   assert.equal(classifyChangedPaths([], workspaces).runMacos, true)
   assert.equal(classifyChangedPaths(["new-root-input.txt"], workspaces).runMacos, true)
-  for (const event of ["dispatch", "merge queue", "push to main", "push to staging"]) {
-    assert.equal(classifyChangedPaths(["apps/docs/README.md"], workspaces, { force: true }).runMacos, true, event)
+})
+
+test("dispatch, merge queue and main or staging pushes always run full coverage", () => {
+  for (const [event, ref] of [
+    ["workflow_dispatch", "refs/heads/feature"],
+    ["merge_group", "refs/heads/gh-readonly-queue/main/pr-1"],
+    ["push", "refs/heads/main"],
+    ["push", "refs/heads/staging"],
+  ]) {
+    assert.equal(requiresFullCoverage(event, ref), true, `${event} ${ref}`)
+    assert.equal(classifyChangedPaths(["apps/docs/README.md"], workspaces, { force: true }).runMacos, true)
   }
+  assert.equal(requiresFullCoverage("push", "refs/heads/feature"), false)
+  assert.equal(requiresFullCoverage("pull_request", "refs/heads/staging"), false)
 })
 
 test("a diff containing one relevant path runs the full native smoke", () => {
   assert.equal(classifyChangedPaths(["apps/docs/README.md", "packages/contracts/src/index.ts"], workspaces).runMacos, true)
+})
+
+test("stacked pull request diffs retain inherited CLI changes against the target base", () => {
+  const cumulativePathsFromBase = ["apps/docs/README.md", "apps/cli/src/command.ts"]
+  assert.equal(classifyChangedPaths(cumulativePathsFromBase, workspaces).runMacos, true)
 })
