@@ -5,6 +5,8 @@ on:
     branches: [main, staging]
   push:
     branches: [main, staging]
+  merge_group:
+    types: [checks_requested]
   workflow_dispatch:
 
 permissions:
@@ -395,8 +397,49 @@ jobs:
   # each supported OS so we catch any platform-specific regression in
   # the JSON-on-stdout contract, the destination guard, the npm guard,
   # and --version / --help. No Docker, no GitHub network.
+  create-deesse-app-smoke-gate:
+    name: create-deesse-app native smoke change gate
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      run-macos: ${{ steps.classify.outputs.run_macos }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Collect changed paths
+        id: diff
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = "pull_request" ] && [ -n "$BASE_SHA" ]; then
+            if ! git diff --name-only -z --no-renames "$BASE_SHA...$GITHUB_SHA" > "$RUNNER_TEMP/native-smoke-paths"; then
+              : > "$RUNNER_TEMP/native-smoke-paths"
+            fi
+          else
+            : > "$RUNNER_TEMP/native-smoke-paths"
+          fi
+
+      - name: Decide macOS coverage
+        id: classify
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref }}
+        run: node scripts/ci/native-smoke-change-gate.mjs "$EVENT_NAME" "$REF_NAME" "$RUNNER_TEMP/native-smoke-paths" "$GITHUB_OUTPUT"
+
+      - name: Record gate fixture cases
+        run: node --test scripts/ci/native-smoke-change-gate.test.mjs
+
+  # The matrix item and its check name remain unchanged. The gate runs on
+  # every event and reports why macOS was intentionally skipped when safe.
   create-deesse-app-smoke:
     name: create-deesse-app native smoke (${{ matrix.os }})
+    needs: [create-deesse-app-smoke-gate]
+    if: matrix.os != 'macos-latest' || needs.create-deesse-app-smoke-gate.outputs['run-macos'] == 'true'
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
