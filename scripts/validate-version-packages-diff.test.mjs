@@ -1,9 +1,8 @@
 import assert from "node:assert/strict"
-import { execFileSync } from "node:child_process"
+import { execFileSync, spawnSync } from "node:child_process"
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs"
 import os from "node:os"
 import path from "node:path"
-import { spawnSync } from "node:child_process"
 import test from "node:test"
 import { isAllowedVersionPath, validateChangedPaths } from "./validate-version-packages-diff.mjs"
 

@@ -20,6 +20,7 @@ Use this skill when preparing or reviewing a release. It documents operating gui
 - Respect Changesets `fixed`, `linked`, and `ignore` semantics when present. A fixed group moves together; a linked group shares a version line; ignored packages have special dependency-update restrictions. Read the actual config before calculating outcomes. DeesseJS currently has no configured fixed/linked groups and `ignore` is empty.
 - Keep version intent, version-file preparation, and publication as distinct steps. Stable output must not reference a canary-only dependency version. Confirm every published dependency range resolves to an artifact on the same channel or to an already published compatible version.
 - `@deessejs/cli` uses the `canary` lane. Other allowlisted packages use the stable lane. Version preparation runs through one rolling PR; use the explicit graduation input to move the CLI to the `main` lane. Never introduce a global Changesets prerelease mode.
+- The rolling version branch is reconciled from the current staging tree and updated with an ordinary fast-forward push. Never infer ownership from Git author fields, commit messages, or path restrictions, and never force-push over a version branch head. A ref that changes after observation must fail closed for a later retry.
 
 ## Build and inspect the artifact
 
