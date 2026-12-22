@@ -34,8 +34,14 @@ function isPromotionSnapshotCurrent({
 	)
 }
 
+function getStaleSnapshotPrAction({ authorType, isDraft }) {
+	if (authorType !== "Bot") return "leave-human-pr"
+	return isDraft ? "already-draft" : "return-to-draft"
+}
+
 module.exports = {
 	getComparedStagingSha,
 	getPromotionPrAction,
+	getStaleSnapshotPrAction,
 	isPromotionSnapshotCurrent,
 }

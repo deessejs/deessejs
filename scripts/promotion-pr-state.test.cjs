@@ -4,6 +4,7 @@ const test = require("node:test")
 const {
 	getComparedStagingSha,
 	getPromotionPrAction,
+	getStaleSnapshotPrAction,
 	isPromotionSnapshotCurrent,
 } = require("./promotion-pr-state.cjs")
 
@@ -92,6 +93,27 @@ test("returns a ready bot PR to draft when its own head is not the current snaps
 			currentPullRequestHeadSha: previousSha,
 		}),
 		"return-to-draft",
+	)
+})
+
+test("re-reads readiness and drafts a bot PR made ready during reconciliation", () => {
+	assert.equal(
+		getStaleSnapshotPrAction({ authorType: "Bot", isDraft: false }),
+		"return-to-draft",
+	)
+})
+
+test("keeps a still-draft bot PR unchanged after a stale snapshot", () => {
+	assert.equal(
+		getStaleSnapshotPrAction({ authorType: "Bot", isDraft: true }),
+		"already-draft",
+	)
+})
+
+test("does not alter a human-owned PR during stale-snapshot handling", () => {
+	assert.equal(
+		getStaleSnapshotPrAction({ authorType: "User", isDraft: false }),
+		"leave-human-pr",
 	)
 })
 

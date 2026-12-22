@@ -118,6 +118,7 @@ jobs:
             const {
               getComparedStagingSha,
               getPromotionPrAction,
+              getStaleSnapshotPrAction,
               isPromotionSnapshotCurrent,
             } = require('./scripts/promotion-pr-state.cjs')
             const { owner, repo } = context.repo
@@ -178,14 +179,25 @@ jobs:
                 github.rest.git.getRef({ owner, repo, ref: 'heads/staging' }),
               ])
               if (!isCurrent({ main: finalMain.object.sha, staging: finalStaging.object.sha })) {
-                if (!existing.draft && action !== 'return-to-draft') {
+                const { data: livePr } = await github.rest.pulls.get({
+                  owner, repo, pull_number: existing.number,
+                })
+                const staleAction = getStaleSnapshotPrAction({
+                  authorType: livePr.user?.type,
+                  isDraft: livePr.draft,
+                })
+                if (staleAction === 'leave-human-pr') {
+                  core.setFailed(`The promotion PR became human-owned (#${existing.number}) during reconciliation. It was left untouched.`)
+                  return
+                }
+                if (staleAction === 'return-to-draft') {
                   await github.graphql(`mutation($pullRequestId: ID!) {
                     convertPullRequestToDraft(input: { pullRequestId: $pullRequestId }) {
                       pullRequest { isDraft }
                     }
                   }`, { pullRequestId: existing.node_id })
                 }
-                core.setFailed('main or staging moved while updating the proposal. The PR is draft until a later reconciliation refreshes the exact snapshot.')
+                core.setFailed('main or staging moved while updating the proposal. The live PR state was re-read and stale readiness was invalidated when necessary. A later reconciliation will refresh the exact snapshot.')
                 return
               }
               core.info(`Updated promotion PR #${existing.number}; previous readiness was invalidated only when the staging head changed.`)
