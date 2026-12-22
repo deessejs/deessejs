@@ -108,6 +108,7 @@ test("accepts legacy single-parent graduation only when its source is ancestral 
     `${fixture.baseline}:${fixture.sourceOne}`,
     `${fixture.baseline}:${fixture.first}`,
     `${fixture.baseline}:${fixture.second}`,
+    `${fixture.baseline}:${fixture.currentSource}`,
     `${fixture.sourceOne}:${fixture.first}`,
     `${fixture.sourceOne}:${fixture.currentSource}`,
   ])
