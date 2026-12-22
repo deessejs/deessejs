@@ -8,12 +8,14 @@ function getPromotionPrAction({
 	authorType,
 	previousStagingSha,
 	currentStagingSha,
+	currentPullRequestHeadSha,
 }) {
 	if (authorType !== "Bot") return "leave-human-pr"
 	if (
 		!isDraft &&
-		previousStagingSha !== null &&
-		previousStagingSha !== currentStagingSha
+		((previousStagingSha !== null &&
+			previousStagingSha !== currentStagingSha) ||
+			currentPullRequestHeadSha !== currentStagingSha)
 	) {
 		return "return-to-draft"
 	}

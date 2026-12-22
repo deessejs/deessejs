@@ -24,6 +24,7 @@ test("returns a ready bot PR to draft when staging advances", () => {
 			authorType: "Bot",
 			previousStagingSha: previousSha,
 			currentStagingSha: currentSha,
+			currentPullRequestHeadSha: currentSha,
 		}),
 		"return-to-draft",
 	)
@@ -36,6 +37,7 @@ test("keeps an unchanged ready bot PR ready", () => {
 			authorType: "Bot",
 			previousStagingSha: currentSha,
 			currentStagingSha: currentSha,
+			currentPullRequestHeadSha: currentSha,
 		}),
 		"update-summary",
 	)
@@ -48,6 +50,7 @@ test("keeps an already draft bot PR in draft", () => {
 			authorType: "Bot",
 			previousStagingSha: previousSha,
 			currentStagingSha: currentSha,
+			currentPullRequestHeadSha: currentSha,
 		}),
 		"update-summary",
 	)
@@ -60,6 +63,7 @@ test("leaves a human-owned PR unchanged", () => {
 			authorType: "User",
 			previousStagingSha: previousSha,
 			currentStagingSha: currentSha,
+			currentPullRequestHeadSha: currentSha,
 		}),
 		"leave-human-pr",
 	)
@@ -72,8 +76,22 @@ test("does not change readiness when a prior SHA cannot be established", () => {
 			authorType: "Bot",
 			previousStagingSha: null,
 			currentStagingSha: currentSha,
+			currentPullRequestHeadSha: currentSha,
 		}),
 		"update-summary",
+	)
+})
+
+test("returns a ready bot PR to draft when its own head is not the current snapshot", () => {
+	assert.equal(
+		getPromotionPrAction({
+			isDraft: false,
+			authorType: "Bot",
+			previousStagingSha: currentSha,
+			currentStagingSha: currentSha,
+			currentPullRequestHeadSha: previousSha,
+		}),
+		"return-to-draft",
 	)
 })
 

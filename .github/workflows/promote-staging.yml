@@ -151,6 +151,7 @@ jobs:
                 authorType: existing.user?.type,
                 previousStagingSha: getComparedStagingSha(existing.body),
                 currentStagingSha: process.env.EXPECTED_STAGING_SHA,
+                currentPullRequestHeadSha: existing.head.sha,
               })
               if (action === 'leave-human-pr') {
                 core.setFailed(`A human-owned staging to main PR (#${existing.number}) already exists. It was left untouched; no duplicate was created.`)
