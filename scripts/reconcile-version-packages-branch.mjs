@@ -17,6 +17,8 @@ function isAncestor(ancestor, descendant) {
 }
 
 function hasBootstrapMarker(remoteSha, baselineSha) {
+  // This marker is only a structural hint. The workflow's full-tree guard
+  // separately reconstructs every generated commit before this check runs.
   if (!remoteSha || remoteSha === baselineSha || !isAncestor(baselineSha, remoteSha)) return false
   const commits = git(["rev-list", "--first-parent", "--reverse", `${baselineSha}..${remoteSha}`])
     .split("\n")
@@ -46,8 +48,8 @@ export function reconcileVersionBranch({ branch, sourceSha, expectedRemoteSha, b
   if (expectedRemoteSha && !isAncestor(baselineSha, expectedRemoteSha)) {
     throw new Error("Existing version branch does not descend from the explicitly reviewed baseline SHA. Refusing adoption.")
   }
-  if (!expectedRemoteSha && !isAncestor(baselineSha, sourceSha)) {
-    throw new Error("Version branch is absent and the reviewed baseline is not an ancestor of this staging source.")
+  if (!isAncestor(baselineSha, sourceSha)) {
+    throw new Error("Current staging source does not descend from the explicitly reviewed version branch baseline.")
   }
   if (expectedRemoteSha) {
     const bootstrapped = hasBootstrapMarker(expectedRemoteSha, baselineSha)
@@ -55,7 +57,7 @@ export function reconcileVersionBranch({ branch, sourceSha, expectedRemoteSha, b
       throw new Error("One-time bootstrap requires the current branch head to equal the reviewed baseline SHA exactly.")
     }
     if (!bootstrap && !bootstrapped) {
-      throw new Error("Existing version branch has no trusted bootstrap commit. Review its current head, set the exact baseline SHA, and run the one-time bootstrap dispatch.")
+      throw new Error("Existing version branch has no initial bootstrap marker. Review its current head, set the exact baseline SHA, and run the one-time bootstrap dispatch.")
     }
   }
 

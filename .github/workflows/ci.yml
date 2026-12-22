@@ -31,7 +31,7 @@ jobs:
           package_json_file: scripts/fixtures/pnpm-release/package.json
 
       - name: Verify native release lanes, filtered intents, dependency closure, and graduation
-        run: node --test scripts/pnpm-release-management.test.mjs scripts/validate-version-packages-diff.test.mjs scripts/verify-version-packages-ruleset.test.mjs
+        run: node --test scripts/pnpm-release-management.test.mjs scripts/validate-version-packages-diff.test.mjs scripts/version-packages-tree-guard.test.mjs
 
   lint:
     name: Lint

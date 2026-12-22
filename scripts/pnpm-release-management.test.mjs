@@ -4,6 +4,8 @@ import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "nod
 import os from "node:os"
 import path from "node:path"
 import test from "node:test"
+import { reconstructVersionTrees } from "./verify-version-packages-branch-tree.mjs"
+import { validateVersionBranchHistory } from "./version-packages-tree-guard.mjs"
 
 const PNPM_VERSION = "12.30.0"
 
@@ -115,6 +117,101 @@ test("workspace dependency closure and lane graduation preserve independent chan
   repo.run(["version", "-r", "--filter", "@fixture/cli"])
   assert.equal(repo.version("cli"), "4.0.1")
   assert.equal(readFileSync(path.join(repo.root, ".changeset/ledger.yaml"), "utf8").length > 0, true)
+})
+
+test("the branch guard reconstructs both canary and graduated trees from exact pnpm 12.30.0 source", (t) => {
+  const repo = fixture(t)
+  repo.intent("guard-cli", { "@fixture/cli": "minor" })
+  const git = (args) => spawnSync("git", args, { cwd: repo.root, encoding: "utf8" })
+  assert.equal(git(["init", "--initial-branch=staging"]).status, 0)
+  assert.equal(git(["config", "user.name", "fixture"]).status, 0)
+  assert.equal(git(["config", "user.email", "fixture@example.test"]).status, 0)
+  assert.equal(git(["add", "-A"]).status, 0)
+  assert.equal(git(["commit", "-m", "version source"]).status, 0)
+  const sourceSha = git(["rev-parse", "HEAD"]).stdout.trim()
+  const verifiedTrees = reconstructVersionTrees(sourceSha, repo.root)
+
+  repo.run(["version", "-r"])
+  assert.equal(git(["add", "-A"]).status, 0)
+  const canaryTree = git(["write-tree"]).stdout.trim()
+  assert.ok(verifiedTrees.includes(canaryTree))
+
+  assert.equal(git(["reset", "--hard", sourceSha]).status, 0)
+  repo.run(["lane", "main", "--filter", "@fixture/cli"])
+  repo.run(["version", "-r"])
+  assert.equal(git(["add", "-A"]).status, 0)
+  const graduatedTree = git(["write-tree"]).stdout.trim()
+  assert.ok(verifiedTrees.includes(graduatedTree))
+  assert.equal(JSON.parse(readFileSync(path.join(repo.root, "packages/cli/package.json"), "utf8")).version, "4.1.0")
+})
+
+test("the branch guard rejects a forged bot commit that edits an allowed package path", (t) => {
+  const repo = fixture(t)
+  const git = (args, options = {}) => {
+    const result = spawnSync("git", args, { cwd: repo.root, encoding: "utf8", ...options })
+    assert.equal(result.status, 0, result.stderr)
+    return result.stdout.trim()
+  }
+  git(["init", "--initial-branch=staging"])
+  git(["config", "user.name", "fixture"])
+  git(["config", "user.email", "fixture@example.test"])
+  git(["add", "-A"])
+  git(["commit", "-m", "reviewed branch baseline"])
+  const baselineSha = git(["rev-parse", "HEAD"])
+  repo.intent("guard-cli", { "@fixture/cli": "minor" })
+  git(["add", "-A"])
+  git(["commit", "-m", "release source"])
+  const sourceSha = git(["rev-parse", "HEAD"])
+  const reconstructedTrees = reconstructVersionTrees(sourceSha, repo.root)
+
+  repo.run(["version", "-r"])
+  const manifestPath = path.join(repo.root, "packages/cli/package.json")
+  const manifest = JSON.parse(readFileSync(manifestPath, "utf8"))
+  manifest.version = "99.0.0"
+  writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`)
+  git(["add", "-A"])
+  const editedTree = git(["write-tree"])
+  const forgedHead = spawnSync(
+    "git",
+    ["commit-tree", editedTree, "-p", baselineSha, "-p", sourceSha],
+    {
+      cwd: repo.root,
+      encoding: "utf8",
+      input: `forged release\n\nVersion-Packages-Source: ${sourceSha}\nVersion-Packages-Bootstrap: ${baselineSha}\n`,
+      env: {
+        ...process.env,
+        GIT_AUTHOR_NAME: "github-actions[bot]",
+        GIT_AUTHOR_EMAIL: "github-actions[bot]@users.noreply.github.com",
+        GIT_COMMITTER_NAME: "github-actions[bot]",
+        GIT_COMMITTER_EMAIL: "github-actions[bot]@users.noreply.github.com",
+      },
+    },
+  )
+  assert.equal(forgedHead.status, 0, forgedHead.stderr)
+  const headSha = forgedHead.stdout.trim()
+  const isAncestor = (ancestor, descendant) =>
+    ancestor === descendant || spawnSync("git", ["merge-base", "--is-ancestor", ancestor, descendant], { cwd: repo.root }).status === 0
+  assert.throws(
+    () =>
+      validateVersionBranchHistory({
+        baselineSha,
+        headSha,
+        currentSourceSha: sourceSha,
+        firstParentCommits: [headSha],
+        readCommit(commitSha) {
+          const parents = git(["rev-list", "--parents", "-n", "1", commitSha]).split(" ").slice(1)
+          return {
+            sha: commitSha,
+            parents,
+            tree: git(["rev-parse", `${commitSha}^{tree}`]),
+            message: git(["show", "-s", "--format=%B", commitSha]),
+          }
+        },
+        isAncestor,
+        reconstructTrees: () => reconstructedTrees,
+      }),
+    /does not match a complete pnpm release reconstruction/,
+  )
 })
 
 test("release artifact validation rejects a stable package that resolves to a canary", (t) => {
