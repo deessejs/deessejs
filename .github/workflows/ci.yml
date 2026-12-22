@@ -31,6 +31,8 @@ jobs:
           package_json_file: scripts/fixtures/pnpm-release/package.json
 
       - name: Verify native release lanes, filtered intents, dependency closure, and graduation
+        env:
+          PNPM_RELEASE_TREE_DEBUG: "true"
         run: node --test scripts/pnpm-release-management.test.mjs scripts/validate-version-packages-diff.test.mjs scripts/version-packages-tree-guard.test.mjs
 
   lint:
