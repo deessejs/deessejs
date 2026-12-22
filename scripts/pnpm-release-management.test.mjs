@@ -138,7 +138,6 @@ test("the branch guard reconstructs both canary and graduated trees from exact p
   const canaryTree = git(["write-tree"]).stdout.trim()
   assert.ok(verifiedTrees.includes(canaryTree))
 
-  assert.equal(git(["reset", "--hard", sourceSha]).status, 0)
   repo.run(["lane", "main", "--filter", "@fixture/cli"])
   repo.run(["version", "-r", "--no-git-checks"])
   assert.equal(git(["add", "-A"]).status, 0)
@@ -221,7 +220,7 @@ test("the branch guard rejects a forged bot commit that edits an allowed package
 
 test("the branch guard omits stable reconstruction when the source has no CLI canary", (t) => {
   const repo = fixture(t)
-  repo.intent("guard-cli", { "@fixture/cli": "minor" })
+  repo.intent("guard-ui", { "@fixture/ui": "minor" })
   const git = (args) => spawnSync("git", args, { cwd: repo.root, encoding: "utf8" })
   assert.equal(git(["init", "--initial-branch=staging"]).status, 0)
   assert.equal(git(["config", "user.name", "fixture"]).status, 0)

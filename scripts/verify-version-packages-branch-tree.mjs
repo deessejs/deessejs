@@ -33,6 +33,11 @@ export function reconstructVersionTrees(sourceSha, repositoryRoot = process.cwd(
     const trees = []
     for (const graduateCli of [false, true]) {
       if (graduateCli) {
+        execFileSync("pnpm", ["version", "-r", "--no-git-checks"], {
+          cwd: worktree,
+          stdio: "pipe",
+          encoding: "utf8",
+        })
         try {
           execFileSync("pnpm", ["lane", "main", "--filter=@deessejs/cli"], {
             cwd: worktree,
