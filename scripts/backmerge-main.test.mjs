@@ -43,7 +43,7 @@ test("clean hotfix produces a merge commit that preserves main ancestry", (t) =>
   assert.equal(plan.changed, true)
   const merge = createBackmergeCommit({ staging: repo.staging, main, tree: plan.tree })
   assert.equal(repo.git("show", "-s", "--format=%P", merge), `${repo.staging} ${main}`)
-  assert.equal(isBotBackmergeCommit(repo.git("show", "-s", "--format=%B", merge), repo.staging, main), true)
+  assert.equal(isBotBackmergeCommit(repo.git("show", "-s", "--format=%B", merge), `${repo.staging} ${main}`), true)
 })
 
 test("conflicting edits fail before a backmerge commit is created", (t) => {
@@ -58,5 +58,5 @@ test("conflicting edits fail before a backmerge commit is created", (t) => {
 })
 
 test("human-edited bot branch head does not match the stable promotion marker", () => {
-  assert.equal(isBotBackmergeCommit("human adjustment", "staging", "main"), false)
+  assert.equal(isBotBackmergeCommit("human adjustment", "staging main"), false)
 })

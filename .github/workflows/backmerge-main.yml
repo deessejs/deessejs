@@ -1,0 +1,115 @@
+name: Backmerge main hotfixes
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      main_sha:
+        description: Exact main commit to reconcile. Defaults to the dispatch ref.
+        required: false
+        type: string
+
+concurrency:
+  group: backmerge-main-staging
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  reconcile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Fetch and plan exact main and staging snapshots
+        id: plan
+        env:
+          REQUESTED_MAIN: ${{ inputs.main_sha || github.sha }}
+        run: |
+          set -euo pipefail
+          MAIN_SHA=$(git rev-parse "$REQUESTED_MAIN^{commit}")
+          STAGING_SHA=$(git ls-remote origin refs/heads/staging | cut -f1)
+          test -n "$STAGING_SHA"
+          git fetch --no-tags origin "$MAIN_SHA" "$STAGING_SHA"
+          MAIN_SHA=$(git rev-parse "$MAIN_SHA^{commit}")
+          STAGING_SHA=$(git rev-parse "$STAGING_SHA^{commit}")
+          echo "main_sha=$MAIN_SHA" >> "$GITHUB_OUTPUT"
+          echo "staging_sha=$STAGING_SHA" >> "$GITHUB_OUTPUT"
+          RESULT=$(node scripts/backmerge-main.mjs "$STAGING_SHA" "$MAIN_SHA")
+          PLAN=$(printf '%s\n' "$RESULT" | head -n1)
+          if [ "$(node -e 'process.stdout.write(JSON.parse(process.argv[1]).changed ? "true" : "false")' "$PLAN")" = true ]; then
+            MERGE_SHA=$(printf '%s\n' "$RESULT" | tail -n1)
+            echo "merge_sha=$MERGE_SHA" >> "$GITHUB_OUTPUT"
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "main promotion is already present in staging; no branch or PR write needed"
+          fi
+
+      - name: Create scoped automation token
+        if: steps.plan.outputs.changed == 'true'
+        id: app-token
+        uses: actions/create-github-app-token@v3
+        with:
+          app-id: ${{ vars.RELEASE_AUTOMATION_APP_ID }}
+          private-key: ${{ secrets.RELEASE_AUTOMATION_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ github.event.repository.name }}
+          permission-contents: write
+          permission-pull-requests: write
+
+      - name: Recheck refs, preserve bot branch ownership, and publish draft PR
+        if: steps.plan.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          EXPECTED_MAIN: ${{ steps.plan.outputs.main_sha }}
+          EXPECTED_STAGING: ${{ steps.plan.outputs.staging_sha }}
+          MERGE_SHA: ${{ steps.plan.outputs.merge_sha }}
+          BOT_BRANCH: automation/backmerge-main
+        run: |
+          set -euo pipefail
+          current_main=$(git ls-remote origin refs/heads/main | cut -f1)
+          current_staging=$(git ls-remote origin refs/heads/staging | cut -f1)
+          if [ "$current_main" != "$EXPECTED_MAIN" ] || [ "$current_staging" != "$EXPECTED_STAGING" ]; then
+            echo "::error::main or staging moved after planning. Refusing to publish a stale reconciliation."
+            exit 1
+          fi
+
+          current_bot=$(git ls-remote origin "refs/heads/$BOT_BRANCH" | cut -f1)
+          if [ -n "$current_bot" ]; then
+            git fetch --no-tags origin "$current_bot"
+            message=$(git show -s --format=%B "$current_bot")
+            parents=$(git show -s --format=%P "$current_bot")
+            if ! node scripts/backmerge-main.mjs --validate-existing "$message" "$parents"; then
+              echo "::error::The bot branch has a human or unexpected change. Refusing to overwrite it."
+              exit 1
+            fi
+          fi
+
+          current_main=$(git ls-remote origin refs/heads/main | cut -f1)
+          current_staging=$(git ls-remote origin refs/heads/staging | cut -f1)
+          if [ "$current_main" != "$EXPECTED_MAIN" ] || [ "$current_staging" != "$EXPECTED_STAGING" ]; then
+            echo "::error::main or staging moved before the branch update. Refusing the write."
+            exit 1
+          fi
+          git remote set-url origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          if [ -n "$current_bot" ]; then
+            git push --force-with-lease="refs/heads/$BOT_BRANCH:$current_bot" origin "$MERGE_SHA:refs/heads/$BOT_BRANCH"
+          else
+            git push --force-with-lease="refs/heads/$BOT_BRANCH:" origin "$MERGE_SHA:refs/heads/$BOT_BRANCH"
+          fi
+
+          pr=$(gh pr list --repo "$GITHUB_REPOSITORY" --state open --base staging --head "$BOT_BRANCH" --json number,url --jq '.[0]')
+          if [ -n "$pr" ]; then
+            number=$(printf '%s' "$pr" | jq -r .number)
+            gh pr edit "$number" --repo "$GITHUB_REPOSITORY" --title "ci: backmerge main hotfix $(printf '%s' "$EXPECTED_MAIN" | cut -c1-12)" --body "Automated RFC 040 section 5.3 reconciliation. This draft preserves main ancestry in staging. Main: $EXPECTED_MAIN. Staging snapshot: $EXPECTED_STAGING. No protected branch was written."
+          else
+            gh pr create --repo "$GITHUB_REPOSITORY" --draft --base staging --head "$BOT_BRANCH" \
+              --title "ci: backmerge main hotfix $(printf '%s' "$EXPECTED_MAIN" | cut -c1-12)" \
+              --body "Automated RFC 040 section 5.3 reconciliation. This draft preserves main ancestry in staging. Main: $EXPECTED_MAIN. Staging snapshot: $EXPECTED_STAGING. No protected branch was written."
+          fi
