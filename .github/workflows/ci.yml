@@ -454,25 +454,40 @@ jobs:
   create-deesse-app-smoke-macos:
     name: create-deesse-app native smoke (macos-latest)
     needs: [create-deesse-app-smoke-gate]
-    if: needs.create-deesse-app-smoke-gate.outputs.run_macos == 'true'
+    if: >-
+      always() &&
+      (needs.create-deesse-app-smoke-gate.result != 'success' ||
+      needs.create-deesse-app-smoke-gate.outputs.run_macos == 'true')
     runs-on: macos-latest
     steps:
+      - name: Fail closed when the change gate fails
+        if: needs.create-deesse-app-smoke-gate.result != 'success'
+        run: |
+          echo "::error::The native smoke change gate failed. macOS coverage cannot be skipped safely."
+          exit 1
+
       - uses: actions/checkout@v4
+        if: needs.create-deesse-app-smoke-gate.result == 'success'
         with:
           fetch-depth: 0
 
       - uses: pnpm/action-setup@v6
+        if: needs.create-deesse-app-smoke-gate.result == 'success'
       - uses: actions/setup-node@v4
+        if: needs.create-deesse-app-smoke-gate.result == 'success'
         with:
           node-version: 24
           cache: pnpm
 
       - run: pnpm install --frozen-lockfile
+        if: needs.create-deesse-app-smoke-gate.result == 'success'
 
       - name: Build the CLI
+        if: needs.create-deesse-app-smoke-gate.result == 'success'
         run: pnpm --filter create-deesse-app build
 
       - name: Run native smoke
+        if: needs.create-deesse-app-smoke-gate.result == 'success'
         run: pnpm --filter create-deesse-app exec vitest run --config test/e2e/smoke/vitest.smoke.config.ts
 
   # create-deesse-app consumer-level e2e. Runs only on Linux because
