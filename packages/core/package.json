@@ -109,6 +109,11 @@
       "import": "./dist/blocks/index.js",
       "default": "./dist/blocks/index.js"
     },
+    "./public-projections": {
+      "types": "./dist/public-projections/index.d.ts",
+      "import": "./dist/public-projections/index.js",
+      "default": "./dist/public-projections/index.js"
+    },
     "./avatars": {
       "types": "./dist/avatars/index.d.ts",
       "import": "./dist/avatars/index.js",
