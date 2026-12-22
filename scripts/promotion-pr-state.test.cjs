@@ -1,4 +1,5 @@
 const assert = require("node:assert/strict")
+const { readFileSync } = require("node:fs")
 const test = require("node:test")
 
 const {
@@ -11,6 +12,16 @@ const {
 
 const previousSha = "1".repeat(40)
 const currentSha = "2".repeat(40)
+
+test("scopes the promotion App token to ref reads and pull request writes", () => {
+	const workflow = readFileSync(".github/workflows/promote-staging.yml", "utf8")
+	const tokenStep = workflow.match(/- name: Create promotion App token([\s\S]*?)(?=\n      - name:)/)?.[1]
+
+	assert.ok(tokenStep, "promotion App token step exists")
+	assert.match(tokenStep, /permission-contents:\s*read\b/)
+	assert.match(tokenStep, /permission-pull-requests:\s*write\b/)
+	assert.doesNotMatch(tokenStep, /permission-contents:\s*write\b/)
+})
 
 test("reads the exact staging SHA from a prior promotion summary", () => {
 	assert.equal(
