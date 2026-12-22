@@ -85,7 +85,7 @@ jobs:
           if [ "${{ inputs.graduate_cli }}" = "true" ]; then
             pnpm version -r --no-git-checks
             set +e
-            lane_output="$(pnpm lane main --filter=@deessejs/cli 2>&1)"
+            lane_output="$(pnpm lane main --filter @deessejs/cli 2>&1)"
             lane_status=$?
             set -e
             printf '%s\n' "$lane_output"
