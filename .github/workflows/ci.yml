@@ -403,7 +403,7 @@ jobs:
     permissions:
       contents: read
     outputs:
-      run-macos: ${{ steps.classify.outputs.run_macos }}
+      run_macos: ${{ steps.classify.outputs.run_macos }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -424,13 +424,11 @@ jobs:
   # every event and reports why macOS was intentionally skipped when safe.
   create-deesse-app-smoke:
     name: create-deesse-app native smoke (${{ matrix.os }})
-    needs: [create-deesse-app-smoke-gate]
-    if: matrix.os != 'macos-latest' || needs.create-deesse-app-smoke-gate.outputs['run-macos'] == 'true'
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -447,6 +445,30 @@ jobs:
       # Build the bundled CLI once; the smoke test runs it as a
       # subprocess. tsup does its own incremental work; no force
       # flag is needed (and the flag does not exist on tsup).
+      - name: Build the CLI
+        run: pnpm --filter create-deesse-app build
+
+      - name: Run native smoke
+        run: pnpm --filter create-deesse-app exec vitest run --config test/e2e/smoke/vitest.smoke.config.ts
+
+  create-deesse-app-smoke-macos:
+    name: create-deesse-app native smoke (macos-latest)
+    needs: [create-deesse-app-smoke-gate]
+    if: needs.create-deesse-app-smoke-gate.outputs.run_macos == 'true'
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
       - name: Build the CLI
         run: pnpm --filter create-deesse-app build
 
