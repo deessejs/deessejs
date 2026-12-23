@@ -173,6 +173,7 @@ test("repeated updates retain staging ancestry across merges into staging withou
   for (const [index, version] of ["4.2.0-canary.0", "4.3.0-canary.0"].entries()) {
     git(repo.seed, ["fetch", "origin", branch])
     git(repo.seed, ["merge", "--no-edit", "--no-ff", `origin/${branch}`])
+    git(repo.seed, ["push", "origin", "staging"])
     const stagingSource = git(repo.seed, ["rev-parse", "HEAD"])
 
     git(repo.workflow, ["fetch", "origin", "staging"])
