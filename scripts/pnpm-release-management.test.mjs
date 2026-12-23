@@ -106,6 +106,7 @@ test("filtered Changesets intents can release CLI on canary and UI on stable", (
   assert.equal(repo.version("core"), "1.0.0")
   assert.ok(readFileSync(path.join(repo.root, ".changeset/cli-and-ui.md"), "utf8"))
 
+  repo.run(["lane", "main", "--filter", "@deessejs/ui"])
   repo.run(["version", "-r", "--filter", "@deessejs/ui"])
   assert.equal(repo.version("ui"), "0.5.0")
   assert.equal(repo.version("cli"), "4.1.0-canary.0")
