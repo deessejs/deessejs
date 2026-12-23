@@ -164,18 +164,19 @@ test("the first ordinary bot run creates a staging-anchored branch without a con
   assert.equal(git(repo.workflow, ["ls-remote", "origin", `refs/heads/${branch}`]).split(/\s+/)[0], createdSha)
 })
 
-test("deleting a previously generated branch permits only a fresh staging-anchored bootstrap", (t) => {
+test("deleting and recreating an unchanged branch bootstraps the same tree from staging", (t) => {
   const repo = setup(t)
   git(repo.attacker, ["push", "origin", "--delete", branch])
   assert.equal(runReconcile(repo, "").status, 0)
   const firstHead = git(repo.workflow, ["ls-remote", "origin", `refs/heads/${branch}`]).split(/\s+/)[0]
   assert.equal(git(repo.workflow, ["rev-list", "--parents", "-n", "1", firstHead]).split(" ")[1], repo.sourceSha)
+  const firstTree = git(repo.workflow, ["rev-parse", `${firstHead}^{tree}`])
 
   git(repo.attacker, ["push", "origin", "--delete", branch])
   const recreated = runReconcile(repo, "")
   assert.equal(recreated.status, 0, recreated.stderr)
   const recreatedHead = git(repo.workflow, ["ls-remote", "origin", `refs/heads/${branch}`]).split(/\s+/)[0]
-  assert.notEqual(recreatedHead, firstHead)
+  assert.equal(git(repo.workflow, ["rev-parse", `${recreatedHead}^{tree}`]), firstTree)
   assert.equal(git(repo.workflow, ["rev-list", "--parents", "-n", "1", recreatedHead]).split(" ")[1], repo.sourceSha)
   assert.match(
     git(repo.workflow, ["show", "-s", "--format=%B", recreatedHead]),
