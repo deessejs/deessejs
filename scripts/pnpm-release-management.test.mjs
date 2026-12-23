@@ -5,6 +5,7 @@ import os from "node:os"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
 import test from "node:test"
+import { validateVersionPackagesPullRequest } from "./validate-version-packages-pr.mjs"
 import { reconstructVersionTrees } from "./verify-version-packages-branch-tree.mjs"
 import { validateVersionBranchHistory } from "./version-packages-tree-guard.mjs"
 import { normalizeVersionPlan, parsePlanTrailers, planTrailers, prepareVersionPackages } from "./version-packages-plan.mjs"
@@ -244,6 +245,68 @@ test("the branch guard reconstructs both canary and graduated trees from exact p
   const graduatedTree = git(["write-tree"]).stdout.trim()
   assert.equal(stableCandidate, graduatedTree)
   assert.equal(JSON.parse(readFileSync(path.join(repo.root, "packages/cli/package.json"), "utf8")).version, "4.0.1")
+})
+
+test("the pull request validator accepts a current replay and rejects a tampered ledger tree", (t) => {
+  const repo = fixture(t)
+  const git = (args, options = {}) => {
+    const result = spawnSync("git", args, { cwd: repo.root, encoding: "utf8", ...options })
+    assert.equal(result.status, 0, result.stderr)
+    return result.stdout.trim()
+  }
+  git(["init", "--initial-branch=staging"])
+  git(["config", "user.name", "fixture"])
+  git(["config", "user.email", "fixture@example.test"])
+  repo.intent("validator-cli-patch", { "@deessejs/cli": "patch" })
+  git(["add", "-A"])
+  git(["commit", "-m", "version source"])
+  const sourceSha = git(["rev-parse", "HEAD"])
+
+  const plan = { canaryPackages: ["@deessejs/cli"], stablePackages: [] }
+  prepareVersionPackages({ cwd: repo.root, ...plan })
+  git(["add", "-A"])
+  const commitVersionTree = () => {
+    const tree = git(["write-tree"])
+    const result = spawnSync("git", ["commit-tree", tree, "-p", sourceSha], {
+      cwd: repo.root,
+      encoding: "utf8",
+      input: [
+        "generated release tree",
+        "",
+        `Version-Packages-Source: ${sourceSha}`,
+        "Version-Packages-Canary: @deessejs/cli",
+        "Version-Packages-Stable: ",
+        `Version-Packages-Start: ${sourceSha}`,
+        "",
+      ].join("\n"),
+    })
+    assert.equal(result.status, 0, result.stderr)
+    return result.stdout.trim()
+  }
+
+  const validHeadSha = commitVersionTree()
+  const candidate = {
+    repository: "deessejs/deessejs",
+    headRepository: "deessejs/deessejs",
+    headRef: "automation/version-packages",
+    baseRef: "staging",
+    remoteHeadSha: validHeadSha,
+    currentStagingSha: sourceSha,
+    repositoryRoot: repo.root,
+  }
+  assert.deepEqual(
+    validateVersionPackagesPullRequest({ ...candidate, headSha: validHeadSha }),
+    { commits: 1, headSha: validHeadSha, latestSourceSha: sourceSha },
+  )
+
+  const ledgerPath = path.join(repo.root, ".changeset/ledger.yaml")
+  writeFileSync(ledgerPath, `${readFileSync(ledgerPath, "utf8")}forged: true\n`)
+  git(["add", "-A"])
+  const tamperedHeadSha = commitVersionTree()
+  assert.throws(
+    () => validateVersionPackagesPullRequest({ ...candidate, headSha: tamperedHeadSha, remoteHeadSha: tamperedHeadSha }),
+    /does not match a complete pnpm release reconstruction/,
+  )
 })
 
 test("the branch guard rejects a forged bot commit that edits an allowed package path", (t) => {
