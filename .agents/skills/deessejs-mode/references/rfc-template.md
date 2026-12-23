@@ -8,7 +8,7 @@ State the problem, recommended change, and resulting behavior. Include a short b
 
 ## 2. Problem, evidence, and current behavior
 
-Who encounters the problem, under what conditions, and with what consequence? Describe the current user/operator and system path before proposing a fix. Trace source claims to repository behavior, installed versions, primary external references and practitioner evidence. State what each item proves and what remains uncertain. Do not cite private repository paths in the RFC body.
+Who encounters the problem, under what conditions, and with what consequence? Describe the current user/operator and system path before proposing a fix. Trace source claims to repository behavior, installed versions, primary external references and practitioner evidence. State what each item proves and what remains uncertain. Do not use repository paths as evidence citations in the RFC body. A code example may name an existing or proposed file solely to clarify placement; label it accordingly and do not imply that the path is a public source citation.
 
 | Evidence | Observed behavior or fact | Relevance and uncertainty |
 | --- | --- | --- |
@@ -47,6 +47,8 @@ For each changed API, SDK, CLI, MCP tool, or serialized format, define ownership
 Treat every affected web, backend, CLI, MCP or other surface as a first-class contract. Do not use a shallow mention in place of its call shape, lifecycle, errors, security and compatibility. Availability and discovery never grant authorization: enforce access at each protected operation. Use small named data-first definitions where they clarify consumption. Use focused functional modules, pure functions where suitable and explicit typed dependencies. Do not design an internal service layer or hide effects behind service-shaped objects. Extract shared domain types only where consumers share an evidenced meaning.
 
 Show invariants, data shapes, trust/order boundaries and state transitions. Meaningful state must be explicit and transitions deterministic. Database examples use the repository’s TypeScript Drizzle form; explain constraints, transaction boundaries, migration ownership and generated SQL separately. Trace provider and framework integrations to their pinned versions and actual capabilities. Keep version facts grouped in a compact list/table and code in small related pieces. Explain what each example demonstrates and verify that examples agree across consumers. A reference implementation is design evidence only, not permission to change production.
+
+Label each substantial TypeScript block as consumer example, declaration contract, implementation, or partial excerpt. Give its existing/proposed file path when relevant and include the actual imports needed to understand it; mark proposed imports distinctly. Keep normative API shape separate from usage and implementation. A declaration-only `.d.ts` contract may use `export declare function` and `Promise<T>` for asynchronous results. Do not call an incomplete signature an implementation. Prefer named input/result/row types when they improve comprehension, break large examples into small blocks with blank lines, define unfamiliar terms before code, and do not invent custom helpers/errors to settle an open product decision.
 
 ### Failure and recovery
 

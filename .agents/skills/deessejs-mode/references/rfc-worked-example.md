@@ -20,7 +20,11 @@ The motivating story should be observable: an anonymous client requests a public
 
 ## Show two callers before generalizing
 
-The examples below sketch two current product concepts, a template catalog and a block catalog. The exact proposed call is not a current repository API. It is intentionally the same for both callers so a reviewer can test whether “public resource” has useful shared meaning.
+The examples below sketch two current product concepts, a template catalog and a block catalog. The exact proposed call is not a current repository API. It is intentionally the same for both callers so a reviewer can test whether “public resource” has useful shared meaning. The path labels below are proposed locations for the design exercise, not existing exports. The fragments are illustrative partial excerpts, not complete `.ts` files; imports and surrounding module context are omitted here to keep this example focused on the shared data shape. A real RFC must show the actual imports needed for its chosen path and mark every proposed import as proposed.
+
+Before code, define unfamiliar terms and discriminants. Here, `kind` distinguishes resource variants and `principal.kind` distinguishes caller identity forms. Keep those names consistent in every consumer example.
+
+**Illustrative partial excerpt, proposed location: `packages/core/src/public-resource-access/types.ts`.** No imports are needed in this local type fragment.
 
 ```ts
 type PublicResource =
@@ -37,17 +41,50 @@ type PublicResourceAccessDependencies = {
 }
 ```
 
-The shared function takes this input and a `PublicResourceAccessDependencies` value. Each route calls `checkPublicResourceAccess(input, { evaluatePolicy })`; the function is a named module export, and the dependency is a policy function, not a service object. This reuse claim is justified only if both catalog routes need the same policy dimensions and decision contract. If blocks require authenticated organization quotas while templates need only anonymous abuse control, the shared abstraction may be smaller (for example, common decision semantics with distinct policy owners) or inappropriate. The RFC must state those differences and defer a consumer with a reason, rather than inventing a broad generic rule engine.
+The shared function takes this input and a `PublicResourceAccessDependencies` value. Each route calls `checkPublicResourceAccess(input, { evaluatePolicy })`; the function is a named module export, and the dependency is a policy function, not a service object. The RFC contract should declare this export separately from caller snippets. For example, the following is a declaration-only `.d.ts` contract, not executable implementation. Its import is proposed because this example has not introduced a real module export.
+
+**Declaration contract, proposed location: `packages/core/src/public-resource-access/index.d.ts`.**
+
+```ts
+import type {
+  PublicResourceAccessDependencies,
+  PublicResourceAccessInput,
+  ProtectionDecision,
+} from "./types.js" // proposed local module
+
+export declare function checkPublicResourceAccess(
+  input: PublicResourceAccessInput,
+  dependencies: PublicResourceAccessDependencies
+): Promise<ProtectionDecision>
+```
+
+This reuse claim is justified only if both catalog routes need the same policy dimensions and decision contract. If blocks require authenticated organization quotas while templates need only anonymous abuse control, the shared abstraction may be smaller (for example, common decision semantics with distinct policy owners) or inappropriate. The RFC must state those differences and defer a consumer with a reason, rather than inventing a broad generic rule engine.
 
 ## Define what the caller can observe
 
-A boolean cannot tell a caller whether to retry, when, or whether the policy service failed. Use an explicit decision shape. The names and fields remain illustrative:
+A boolean cannot tell a caller whether to retry, when, or whether the policy dependency failed. Use an explicit decision shape. The names and fields remain illustrative. Avoid inventing new application error classes until the existing wire error contract and owner decisions establish that they are needed.
+
+**Illustrative partial excerpt, proposed location: `packages/core/src/public-resource-access/types.ts`.** This extends the preceding type fragment.
 
 ```ts
 type ProtectionDecision =
   | { kind: "allow"; policyId: string }
   | { kind: "deny"; policyId: string; retryAt: Date }
   | { kind: "unavailable"; retryable: boolean }
+```
+
+The following excerpt shows route sequencing, not a complete implementation. Its proposed imports have not been verified as package exports; a real RFC must check the package manifest and source barrel before presenting them as actual. Wire error mapping is deliberately omitted because this example has not established which existing contract applies.
+
+**Illustrative partial excerpt, proposed location: `packages/api/src/orpc/routes/public-resource.ts`.** Imports and the function body belong to the same proposed module.
+
+```ts
+import {
+  checkPublicResourceAccess,
+} from "@workspace/core/public-resource-access" // proposed export
+import type {
+  PublicResource,
+  PublicResourceAccessDependencies,
+} from "@workspace/core/public-resource-access" // proposed exports
 
 async function servePublicResource<TResult>(
   resource: PublicResource,
@@ -64,9 +101,9 @@ async function servePublicResource<TResult>(
     case "allow":
       return readPublicResource(resource)
     case "deny":
-      throw new PublicResourceRateLimited({ retryAt: decision.retryAt })
+      return { kind: "denied", retryAt: decision.retryAt } as const
     case "unavailable":
-      throw new ProtectionUnavailable({ retryable: decision.retryable })
+      return { kind: "policy-unavailable", retryable: decision.retryable } as const
   }
 }
 ```
