@@ -111,9 +111,10 @@ function renderPromotionBody({
 	mainTree,
 	checksStatus = "pending",
 }) {
-	const hasPendingChangesets = reasons.some(reason => /^pending changesets remain:/i.test(reason))
+	const isPendingChangesetsReason = reason => /^pending changesets remain(?: on staging)?(?::|$)/i.test(reason)
+	const hasPendingChangesets = reasons.some(isPendingChangesetsReason)
 	const otherReasons = reasons
-		.filter(reason => !/^pending changesets remain:/i.test(reason))
+		.filter(reason => !isPendingChangesetsReason(reason))
 		.map(escapeMarkdownText)
 	const status = ready ? "READY" : "BLOCKED"
 	const summary = ready

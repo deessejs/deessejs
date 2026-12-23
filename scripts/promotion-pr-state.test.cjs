@@ -285,7 +285,7 @@ test("summarizes pending Changeset blockers and keeps their paths collapsed", ()
 	assert.equal(paths.length, 44)
 	const body = renderPromotionBody({
 		ready: false,
-		reasons: [`pending changesets remain: ${paths.join(", ")}`, "main and staging conflict when merged"],
+		reasons: ["pending changesets remain on staging", "main and staging conflict when merged"],
 		pendingChangesetCount: paths.length,
 		changesetPaths: paths,
 		stagingSha: currentSha,
@@ -303,6 +303,19 @@ test("summarizes pending Changeset blockers and keeps their paths collapsed", ()
 		assert.equal(body.split(path).length - 1, 1, `${path} appears once in collapsed details`)
 	}
 	assert.match(body, /Pending Changesets: \*\*44\*\*/)
+
+	const workflowReasonBody = renderPromotionBody({
+		ready: false,
+		reasons: [`pending changesets remain: ${paths.join(", ")}`],
+		pendingChangesetCount: paths.length,
+		stagingSha: currentSha,
+		stagingTree: "3".repeat(40),
+		mainSha: previousSha,
+		mainTree: "4".repeat(40),
+	})
+	assert.match(workflowReasonBody, /44 pending Changesets\./)
+	assert.match(workflowReasonBody, /Consume the pending Changesets before promotion\./)
+	assert.doesNotMatch(workflowReasonBody.slice(0, workflowReasonBody.indexOf("<details>")), /\.changeset\//)
 })
 
 test("escapes untrusted titles and renders useful empty sections without fake readiness", () => {
