@@ -267,10 +267,25 @@ test("renders readable promotion details and preserves the exact snapshot marker
 })
 
 test("summarizes pending Changeset blockers and keeps their paths collapsed", () => {
-	const paths = [".changeset/first.md", ".changeset/second.md"]
+	const paths = [
+		"bright-mice-restore", "calm-logs-listen", "canonical-issuer-paths", "clean-viewer-pagination",
+		"clear-registry-item-types", "clear-templates-unpublish", "components-sections-live-registry",
+		"core-api-database-boundary", "core-auth-admin-routes", "core-domain-extraction",
+		"direct-fetch-client-methods", "enable-project-hosting", "fresh-rivers-resolve",
+		"fresh-schemas-wait", "managed-flags-pilot", "managed-neon-databases",
+		"managed-project-env-vars", "neat-tests-isolate", "quiet-auth-order", "quiet-components-sections",
+		"quiet-issuers-align", "quiet-origin-guard", "quiet-project-settings", "quiet-rivers-provision",
+		"quiet-rivers-signup", "quiet-routes-grow", "quiet-routes-shift", "quiet-viewer-layout",
+		"remove-auth-instance-option", "safe-button-preview-adapter", "safe-hosting-diagnostics",
+		"safe-template-draft-delete", "safe-template-removal", "silent-stars-diagnose",
+		"source-alias-internal-imports", "tidy-core-client-context", "tidy-dingos-playbook",
+		"tidy-middleware-layout", "tidy-neon-migration-grants", "tidy-rivers-accept",
+		"tidy-search-suspense", "warm-hosted-import", "warm-lizards-compose", "witty-bags-join",
+	].map(name => `.changeset/${name}.md`)
+	assert.equal(paths.length, 44)
 	const body = renderPromotionBody({
 		ready: false,
-		reasons: [`pending changesets remain: ${paths.join(", ")}`],
+		reasons: [`pending changesets remain: ${paths.join(", ")}`, "main and staging conflict when merged"],
 		pendingChangesetCount: paths.length,
 		changesetPaths: paths,
 		stagingSha: currentSha,
@@ -278,13 +293,16 @@ test("summarizes pending Changeset blockers and keeps their paths collapsed", ()
 		mainSha: previousSha,
 		mainTree: "4".repeat(40),
 	})
-	const collapsedDetails = body.slice(body.indexOf("<details>"))
 	const overview = body.slice(0, body.indexOf("<details>"))
 
-	assert.match(overview, /Promotion is blocked|Pending Changesets remain on staging\./)
-	assert.doesNotMatch(overview, /\.changeset\/first\.md|\.changeset\/second\.md/)
-	assert.match(collapsedDetails, /\.changeset\/first\.md/)
-	assert.match(collapsedDetails, /\.changeset\/second\.md/)
+	assert.match(overview, /44 pending Changesets\./)
+	assert.match(overview, /Consume the pending Changesets before promotion\./)
+	assert.match(overview, /main and staging conflict when merged/)
+	for (const path of paths) {
+		assert.doesNotMatch(overview, new RegExp(path.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")))
+		assert.equal(body.split(path).length - 1, 1, `${path} appears once in collapsed details`)
+	}
+	assert.match(body, /Pending Changesets: \*\*44\*\*/)
 })
 
 test("escapes untrusted titles and renders useful empty sections without fake readiness", () => {
