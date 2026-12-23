@@ -1,0 +1,143 @@
+name: Version packages
+
+on:
+  push:
+    branches: [staging]
+  workflow_dispatch:
+    inputs:
+      canary_packages:
+        description: Comma-separated public packages to prepare on canary
+        type: string
+        required: false
+        default: ""
+      stable_packages:
+        description: Comma-separated public packages to graduate to stable
+        type: string
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: version-packages-staging
+  cancel-in-progress: false
+
+jobs:
+  version:
+    if: github.ref == 'refs/heads/staging'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Resolve explicit package selections
+        id: selection
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          DISPATCH_CANARY: ${{ inputs.canary_packages }}
+          DISPATCH_STABLE: ${{ inputs.stable_packages }}
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'NODE' >> "$GITHUB_OUTPUT"
+          import { parsePackageSelection, normalizeVersionPlan } from "./scripts/version-packages-plan.mjs"
+          const canaryPackages = parsePackageSelection(process.env.DISPATCH_CANARY, "Canary selection")
+          const stablePackages = parsePackageSelection(process.env.DISPATCH_STABLE, "Stable selection")
+          const plan = normalizeVersionPlan({ canaryPackages, stablePackages })
+          if (process.env.EVENT_NAME === "workflow_dispatch" && !plan.canaryPackages.length && !plan.stablePackages.length) {
+            throw new Error("Select one or more public packages for canary or stable preparation.")
+          }
+          process.stdout.write(`canary=${plan.canaryPackages.join(",")}\nstable=${plan.stablePackages.join(",")}\n`)
+          NODE
+
+      - name: Check for declared release changes
+        id: changesets
+        env:
+          CANARY_PACKAGES: ${{ steps.selection.outputs.canary }}
+          STABLE_PACKAGES: ${{ steps.selection.outputs.stable }}
+        run: |
+          set -euo pipefail
+          if find .changeset -maxdepth 1 -type f -name '*.md' ! -name README.md -print -quit | grep -q . || [ -n "$CANARY_PACKAGES$STABLE_PACKAGES" ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Observe and fetch the rolling version branch
+        if: steps.changesets.outputs.present == 'true'
+        id: version-branch
+        env:
+          BRANCH: automation/version-packages
+        run: |
+          set -euo pipefail
+          BRANCH_SHA=$(git ls-remote origin "refs/heads/$BRANCH" | awk 'NR == 1 {print $1}')
+          if [ -n "$BRANCH_SHA" ]; then
+            git fetch --no-tags origin "refs/heads/$BRANCH:refs/remotes/origin/$BRANCH"
+          fi
+          echo "head=$BRANCH_SHA" >> "$GITHUB_OUTPUT"
+
+      - name: Verify the complete prior version tree
+        if: steps.changesets.outputs.present == 'true' && steps.version-branch.outputs.head != ''
+        env:
+          BRANCH_HEAD_SHA: ${{ steps.version-branch.outputs.head }}
+          SOURCE_SHA: ${{ github.sha }}
+        run: node scripts/verify-version-packages-branch-tree.mjs "$BRANCH_HEAD_SHA" "$SOURCE_SHA"
+
+      - name: Prepare versions
+        if: steps.changesets.outputs.present == 'true'
+        env:
+          CANARY_PACKAGES: ${{ steps.selection.outputs.canary }}
+          STABLE_PACKAGES: ${{ steps.selection.outputs.stable }}
+        run: |
+          set -euo pipefail
+          node scripts/prepare-version-packages.mjs "$CANARY_PACKAGES" "$STABLE_PACKAGES"
+          node scripts/validate-version-packages-diff.mjs
+
+      - name: Reconcile rolling version pull request
+        if: steps.changesets.outputs.present == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_SHA: ${{ github.sha }}
+          BRANCH: automation/version-packages
+          REMOTE_BRANCH_SHA: ${{ steps.version-branch.outputs.head }}
+          CANARY_PACKAGES: ${{ steps.selection.outputs.canary }}
+          STABLE_PACKAGES: ${{ steps.selection.outputs.stable }}
+        run: |
+          set -euo pipefail
+          gh auth setup-git
+          node scripts/reconcile-version-packages-branch.mjs "$BRANCH" "$SOURCE_SHA" "$REMOTE_BRANCH_SHA" "$CANARY_PACKAGES" "$STABLE_PACKAGES"
+
+          BODY_FILE=$(mktemp)
+          cat > "$BODY_FILE" <<EOF
+          ## Summary
+
+          Prepare only the selected public package versions from Changesets on staging.
+
+          Canary packages: \`$CANARY_PACKAGES\`
+          Stable packages: \`$STABLE_PACKAGES\`
+
+          Source staging SHA: \`$SOURCE_SHA\`
+
+          The final tree is rebuilt from that exact staging commit with native pnpm release management. pnpm expands filtered plans for fixed groups and workspace dependency closure. Before regeneration, the workflow reads the package selections as replay inputs, reconstructs every prior version commit tree from its staging source with pinned pnpm 12.30.0, and verifies the complete tree, including the ledger and all lane-specific output. The selection metadata is not trusted as proof: only complete tree equality accepts it. A mismatch fails without updating the branch. Reconciliation appends a commit and uses a normal fast-forward push, with a second exact-head check to reject concurrent changes.
+
+          The exact-branch repository ruleset blocks non-fast-forward updates without a bypass. GitHub rejected the native GitHub Actions integration as a bypass actor because it is not part of this repository's ruleset source or owner organization. The workflow therefore keeps native GITHUB_TOKEN permissions and does not claim actor isolation: repository writers can create or update this branch, and commit names, emails, and trailers do not authenticate who wrote a commit. Before any update, this workflow verifies staging ancestry and reconstructs every generated commit's complete tree with pinned pnpm. Invalid or unknown existing history fails closed, which preserves content integrity but allows a repository writer to cause denial of service by leaving unverifiable content on the branch. The workflow never deletes or force-pushes. If a writer deletes the branch, a later run can bootstrap a fresh branch from its exact staging source SHA; concurrent head changes fail the head check or the normal fast-forward push. Pull request workflows created by this token may require approval from a repository write user.
+          EOF
+          PR_NUMBER=$(gh pr list --state open --head "$BRANCH" --base staging --json number --jq '.[0].number // empty')
+          if [ -n "$PR_NUMBER" ]; then
+            gh pr edit "$PR_NUMBER" --title "chore: prepare package versions" --body-file "$BODY_FILE"
+          else
+            gh pr create --base staging --head "$BRANCH" --title "chore: prepare package versions" --body-file "$BODY_FILE"
+          fi
+          rm -f "$BODY_FILE"

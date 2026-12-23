@@ -1,0 +1,82 @@
+name: Prepare npm release artifacts
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_sha:
+        description: Exact staging or main commit to build
+        type: string
+        required: true
+      packages:
+        description: Comma-separated package names from the closed release allowlist
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-artifacts-${{ inputs.source_sha }}
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    if: github.ref == 'refs/heads/staging' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.source_sha }}
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Validate source and allowlist
+        env:
+          SOURCE_SHA: ${{ inputs.source_sha }}
+          PACKAGE_INPUT: ${{ inputs.packages }}
+        run: |
+          set -euo pipefail
+          [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40,64}$ ]]
+          git fetch origin staging main
+          git merge-base --is-ancestor "$SOURCE_SHA" "origin/${GITHUB_REF_NAME}"
+          node --input-type=module <<'NODE'
+          const allowed = new Set(["@deessejs/cli", "@deessejs/ui", "deesse", "@deessejs/drizzle-adapter"])
+          const selected = process.env.PACKAGE_INPUT.split(",").map((name) => name.trim()).filter(Boolean)
+          if (!selected.length || new Set(selected).size !== selected.length || selected.some((name) => !allowed.has(name))) {
+            throw new Error("Select unique packages from the explicit npm release allowlist.")
+          }
+          process.stdout.write(selected.join("\n") + "\n")
+          NODE
+          printf '%s\n' "$PACKAGE_INPUT" > "$RUNNER_TEMP/packages-input"
+      - run: pnpm install --frozen-lockfile
+      - name: Build and pack selected packages
+        env:
+          PACKAGE_INPUT: ${{ inputs.packages }}
+          SOURCE_SHA: ${{ inputs.source_sha }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/release-artifacts"
+          IFS=',' read -ra packages <<< "$PACKAGE_INPUT"
+          for name in "${packages[@]}"; do
+            name="${name//[[:space:]]/}"
+            case "$name" in
+              @deessejs/cli) path=apps/cli ;;
+              @deessejs/ui) path=apps/ui ;;
+              deesse) path=apps/deesse ;;
+              @deessejs/drizzle-adapter) path=apps/deesse-drizzle-adapter ;;
+              *) echo "::error::Package is outside the release allowlist: $name"; exit 1 ;;
+            esac
+            pnpm exec turbo build --filter="$name..."
+            pnpm --dir "$path" pack
+            mv "$path"/*.tgz "$RUNNER_TEMP/release-artifacts/"
+          done
+          node scripts/verify-release-artifacts.mjs "$RUNNER_TEMP/release-artifacts" "$SOURCE_SHA" > "$RUNNER_TEMP/release-artifacts/manifest.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: npm-release-${{ inputs.source_sha }}
+          path: ${{ runner.temp }}/release-artifacts
+          if-no-files-found: error
+          retention-days: 30

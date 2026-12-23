@@ -91,7 +91,7 @@
     "zod": "catalog:"
   },
   "peerDependencies": {
-    "@deessejs/ui": "catalog:",
+    "@deessejs/ui": "workspace:^",
     "next": "catalog:",
     "react": "^19.3.0",
     "react-dom": "^19.3.0"
