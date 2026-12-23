@@ -27,18 +27,17 @@ type PublicResource =
   | { kind: "template"; id: string }
   | { kind: "block"; id: string }
 
-const templateDecision = await protection.check({
-  resource: { kind: "template", id: templateId },
-  principal: { kind: "anonymous", key: clientKey },
-})
+type PublicResourceAccessInput = {
+  resource: PublicResource
+  principal: { kind: "anonymous"; key: string }
+}
 
-const blockDecision = await protection.check({
-  resource: { kind: "block", id: blockId },
-  principal: { kind: "anonymous", key: clientKey },
-})
+type PublicResourceAccessDependencies = {
+  evaluatePolicy: (input: PublicResourceAccessInput) => Promise<ProtectionDecision>
+}
 ```
 
-This reuse claim is justified only if both catalog routes need the same policy dimensions and decision contract. If blocks require authenticated organization quotas while templates need only anonymous abuse control, the shared abstraction may be smaller (for example, common decision semantics with distinct policy owners) or inappropriate. The RFC must state those differences and defer a consumer with a reason, rather than inventing a broad generic rule engine.
+The shared function takes this input and a `PublicResourceAccessDependencies` value. Each route calls `checkPublicResourceAccess(input, { evaluatePolicy })`; the function is a named module export, and the dependency is a policy function, not a service object. This reuse claim is justified only if both catalog routes need the same policy dimensions and decision contract. If blocks require authenticated organization quotas while templates need only anonymous abuse control, the shared abstraction may be smaller (for example, common decision semantics with distinct policy owners) or inappropriate. The RFC must state those differences and defer a consumer with a reason, rather than inventing a broad generic rule engine.
 
 ## Define what the caller can observe
 
@@ -52,9 +51,13 @@ type ProtectionDecision =
 
 async function servePublicResource(
   resource: PublicResource,
-  principal: { kind: "anonymous"; key: string }
+  principal: { kind: "anonymous"; key: string },
+  dependencies: PublicResourceAccessDependencies
 ) {
-  const decision = await protection.check({ resource, principal })
+  const decision = await checkPublicResourceAccess(
+    { resource, principal },
+    dependencies
+  )
 
   switch (decision.kind) {
     case "allow":
