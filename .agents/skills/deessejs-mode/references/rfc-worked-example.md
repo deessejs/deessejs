@@ -2,6 +2,16 @@
 
 This is a teaching example for the authoring system, not an accepted DeesseJS proposal. Its interface is illustrative and has not been compiled. It demonstrates how one user-visible gap can lead through consumer examples, semantics, boundaries, and a feasible reference path. It deliberately does not choose thresholds or persistence policy.
 
+## Keep the design functional and repository-shaped
+
+The existing repository places organization policy in focused functions such as `canAccessOrganization(...)`, API composition in `packages/api`, and database table declarations in TypeScript Drizzle modules. An RFC may propose a new module, but must preserve those ownership boundaries and the no-service-layer rule.
+
+Rejected: `new PublicResourceService(serviceLocator).check(...)`. This hides dependencies, creates a domain service object, and leaves callers unable to see which policy or provider effects the operation needs. Renaming it `PublicResourceManager` does not change the design.
+
+Accepted shape: a focused functional module exports `checkPublicResourceAccess(input, dependencies)`. `input` is a small named type containing the resource and caller context; `dependencies` names only the required policy and rate-limit functions. A pure policy function decides the typed result, while the API route composes authenticated identity, provider calls, logging, and wire error mapping. The existing `CacheService` name belongs to an infrastructure client contract and is not evidence that RFCs may introduce domain service layers.
+
+When a proposed data-first API has several related operations, use a small typed definition/helper only if it clarifies reuse and validation. Show the common consumer call first, then the definition that explains its guarantees. Keep web, backend, CLI, and MCP contracts explicit wherever each is affected; do not imply that one server-only object is automatically a client API. For persisted state, illustrate the proposed table with Drizzle TypeScript declarations consistent with `packages/database/src/schema/`, then explain the generated migration and lifecycle separately. Do not make SQL the only representation of a TypeScript-owned schema.
+
 ## Start with the failed case
 
 Suppose the problem statement is “templates need rate limiting.” That describes one endpoint and presupposes a mechanism. A better investigation asks what public resources need protection, which callers are legitimate, what happens when protection is unavailable, and whether the same behavior is needed by blocks or anonymous previews. Repository source has distinct [template](../../../../packages/api/src/orpc/routes/template/catalog.ts) and [block](../../../../packages/api/src/orpc/routes/blocks.ts) routes, plus [shared oRPC rate-limit middleware](../../../../packages/api/src/orpc/middleware/rate-limit.ts) and [HTTP rate-limit middleware](../../../../packages/api/src/http/middleware/rate-limit.ts). These are relevant surfaces, not proof that one new policy should own all of them. A real RFC must read those route contracts and current middleware before making a proposal.
