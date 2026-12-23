@@ -1,37 +1,96 @@
-# [Specific change]
+# RFC: [specific change]
 
-Use the [RFC authoring system](rfc-authoring.md) and its [worked example](rfc-worked-example.md). This is a starting outline, not a mandatory checklist. Keep the RFC readable as a guided argument: short explanation, concrete example, then the rule or consequence the example demonstrates. Delete irrelevant prompts. Expand a topic only where its risk or uncertainty needs evidence.
+Use this eleven-section map as the normal output for a substantial RFC. The [authoring system](rfc-authoring.md) defines the lifecycle and quality gates. Its five reasoning passes are not document headings. Keep the RFC readable as a guided argument: concise explanation, concrete example, then the contract or consequence that example proves. Expand to the depth of risk and evidence; delete irrelevant prompts and briefly explain when a material concern does not apply. Put product behavior and consumer examples before internal architecture.
 
-## Decision in brief
+## 1. Summary and proposed decision
 
-What problem is observed, who encounters it, why now, and what outcome does the recommended change enable? State the proposed direction, scope, non-goals, and consequential open owner decisions. Link related records and name which document owns each concern.
+State the problem, recommended change, and resulting behavior. Include a short before/after example where useful. Separate verified facts, requirements, assumptions and proposals. Name the decision owner, scope, non-goals and linked records that own adjacent concerns.
 
-## Present behavior and evidence
+## 2. Problem, evidence, and current behavior
 
-Trace the current user or operator path and the constraint that motivates change. Separate verified behavior, inference, assumption, and proposal. Cite primary and version-appropriate sources for consequential facts. State what evidence proves and what remains uncertain.
+Who encounters the problem, under what conditions, and with what consequence? Describe the current user/operator and system path before proposing a fix. Trace source claims to repository behavior, installed versions, primary external references and practitioner evidence. State what each item proves and what remains uncertain. Do not cite private repository paths in the RFC body.
 
-## Use and contract
+| Evidence | Observed behavior or fact | Relevance and uncertainty |
+| --- | --- | --- |
+| [source, observation, or measurement] | [what it establishes] | [decision it informs and limits] |
 
-Show a realistic caller or journey from input through observable result. Use the same names, types, and errors throughout. Cover relevant success, validation/denial, timeout or provider failure, retries, and recovery. State authorization, defaults, side effects, compatibility, and which details are proposed. If future reuse is claimed, show at least two concrete consumers and the common need that justifies the shared boundary.
+## 3. Goals, scope, and non-goals
 
-For every affected surface, provide a typed API and practical example at appropriate depth. RFC examples and implementation plans must pass the no-internal-service-layer rejection gate in the [authoring system](rfc-authoring.md): use focused functional modules, pure functions where useful, and explicit typed dependencies; reject service classes/interfaces/objects, service locators, service-object layers, and disguised `Manager` equivalents. Core may still own domain use cases and orchestration through focused modules and functions. Do not confuse the application architecture rule with vendor or infrastructure product terminology or existing infrastructure client names. Prefer small named data-first definitions/helpers where they make consumption clear, extract reusable domain types only for evidenced shared meaning, and show Drizzle schemas in TypeScript. Keep prose concise, group version facts, and split lengthy code into explanatory pieces.
+- Required in this increment:
+- Explicitly out of scope:
+- Deferred work:
+- Assumptions to validate:
+- Dependencies or branch/release prerequisites:
 
-## Design and rationale
+## 4. User or operator journey and examples
 
-Explain ownership and the boundaries the request crosses. State invariants and, where behavior is stateful, allowed states and deterministic transitions. Cover data shape, concurrency, trust, migration, rollout, rollback, and operations only as they apply. Walk one example into the architecture, then show enough TypeScript or a bounded prototype to demonstrate that the contract has a credible implementation path. Label uncompiled examples. Do not change production as a reference implementation.
+Show the current constraint, proposed normal path, and meaningful loading, empty, denied, validation, dependency failure/retry and recovery states. State what users/operators observe and which choices are product-facing. For developer-facing changes, show a practical caller before describing internal components. For each material Web/API/CLI/MCP surface, demonstrate success, invalid or denied access, failure/retry, and existing-consumer or migration behavior before the architecture section.
 
-Compare the recommended direction with credible alternatives, including keeping current behavior or using an existing native primitive where appropriate. The RFC authoring system requires a comparison of at least three meaningful independent practitioner or implementation candidates where available, or a documented search scope and evidence gap. Distinguish first-party operating evidence from vendor capability documentation, then explain which patterns this repository should adopt, adapt, or reject and why. Package docs alone do not satisfy the research/readiness gate. Explain rejected choices and material tradeoffs. Link relevant prior proposals, dependencies, superseded decisions, and technology guides. Do not repeat their content.
+## 5. Detailed design
 
-## Acceptance and implementation handoff
+Start from the user-visible contract and work inward. Explain component ownership and the path through actual repository boundaries. Mark proposed APIs, files and exports as proposed.
 
-State observable pass/fail scenarios and how each will be verified, including material test setup, fixtures, isolation, cleanup, and CI path. Keep future plan distinct from evidence already obtained. Link implementation issues/plans rather than turning the RFC into a task dump. State explicit owner approval needed before implementation; acceptance criteria do not imply that work has been shipped.
+### Affected components and responsibilities
 
-## Open decisions and history
+| Component or surface | Current responsibility | Proposed change |
+| --- | --- | --- |
+| [component] | [verified current behavior] | [specific change] |
 
-List only unresolved questions that depend on the product/architecture owner. For each, provide evidence, recommendation, credible option, consequence, affected scope, owner, and blocking stage. Agent-owned engineering gaps stay with the champion for repair and independent re-review.
+### Data and invariants
 
-Maintain destination-native status and history. Link amendments, replacements, and superseding decisions; distinguish accepted direction from current implementation and post-implementation evidence. Remove this instruction before acceptance.
+Include exact data shape, constraints, ownership, authorization, concurrency, migration, rollout, rollback, and recovery where applicable. Name which guarantees are enforced by the database, trusted server logic, or runtime validation.
 
-## References
+### Contracts and consumers
 
-List primary public sources and what each establishes, labeling whether a source reports practitioner operation, describes an implementation, or documents vendor capability. Link related internal records using the destination's native references. Keep private repository provenance and delivery evidence in the authorized implementation record when the destination's policy requires it.
+For each changed API, SDK, CLI, MCP tool, or serialized format, define ownership, typed input, defaults, success output, errors, authorization, side effects, compatibility, and a complete example.
+
+Treat every affected web, backend, CLI, MCP or other surface as a first-class contract. Do not use a shallow mention in place of its call shape, lifecycle, errors, security and compatibility. Availability and discovery never grant authorization: enforce access at each protected operation. Use small named data-first definitions where they clarify consumption. Use focused functional modules, pure functions where suitable and explicit typed dependencies. Do not design an internal service layer or hide effects behind service-shaped objects. Extract shared domain types only where consumers share an evidenced meaning.
+
+Show invariants, data shapes, trust/order boundaries and state transitions. Meaningful state must be explicit and transitions deterministic. Database examples use the repository’s TypeScript Drizzle form; explain constraints, transaction boundaries, migration ownership and generated SQL separately. Trace provider and framework integrations to their pinned versions and actual capabilities. Keep version facts grouped in a compact list/table and code in small related pieces. Explain what each example demonstrates and verify that examples agree across consumers. A reference implementation is design evidence only, not permission to change production.
+
+### Failure and recovery
+
+Describe relevant validation failures, denied access, timeouts, retries, idempotency, partial failure, and user/operator recovery.
+
+## 6. Compatibility, migration, and adoption
+
+Explain what remains compatible and what changes. Cover existing clients and data, migration/backfill, rollout order, release/version needs, rollback, and irreversible boundaries when applicable.
+
+## 7. Alternatives, drawbacks, and prior art
+
+| Option | Benefits | Costs or limitations | Decision and reason |
+| --- | --- | --- | --- |
+| Keep current behavior | | | |
+| Recommended proposal | | | |
+| Credible alternative | | | |
+
+Compare keeping current behavior, the recommendation and credible alternatives. The mandatory practitioner gate requires at least three meaningful independent candidates where available, or a bounded search and evidence gap. Distinguish practitioner operation, implementation evidence and vendor capability documentation. Explain what to adopt, adapt or reject for DeesseJS and why. Package docs alone do not pass the gate. Compare material operational, security, privacy, reliability and performance effects, and link prior decisions and technology guides without copying them.
+
+## 8. Validation, operations, and acceptance
+
+Define observable pass/fail results for important user journeys and invariants. Explain the real validation plan, fixtures, isolation, cleanup, configuration and CI path. State separately which checks are planned and which were actually run, with exact evidence. Include operational signals, named owner, SLO/workload and recovery measurement when relevant. Separate current measurements, hypotheses and evidence still needed. Do not claim capacity or production readiness without evidence. Process adoption alone does not establish improved quality or less rework; make those claims only after sampled outcome evidence.
+
+| Scenario | Expected observable result | Verification evidence or plan |
+| --- | --- | --- |
+| Normal flow | | |
+| Invalid or denied request | | |
+| Dependency failure and recovery | | |
+| Existing consumer compatibility | | |
+
+## 9. Implementation and delivery plan
+
+Link a small ordered plan or issues, assign implementation/review responsibilities, and note prerequisites and verification. Keep this plan distinct from design authority. No implementation begins without explicit owner approval of scope.
+
+## 10. Open questions and decisions
+
+List only genuine unresolved product or consequential architecture choices. Agent-owned engineering gaps stay with the champion for repair. For each owner decision, give evidence, recommendation, credible alternative, consequence, owner and blocking stage.
+
+| Question | Evidence and recommendation | Consequence and blocking stage | Decision owner |
+| --- | --- | --- | --- |
+| | | | |
+
+If none remain, say so. Keep status and history in the destination’s native fields; link amendments and superseding decisions instead of silently rewriting accepted history.
+
+## 11. References and delivery evidence
+
+List public sources and what each establishes, with versions and access dates where facts can drift. Label practitioner operation, implementation, vendor capability and repository observation distinctly. Link related internal records using destination-native links. Record the exact RFC revision used for independent review. If the destination document is updated, preserve its version history and comment IDs/metadata, then read the persisted revision back to verify body integrity and formatting. Keep actual implementation, test, release and delivery evidence in the authorized delivery record, not as claims about planned work. Remove unused prompts before presenting a complete RFC.
