@@ -100,7 +100,9 @@ export function verifyVersionPackagesBranchTree({ headSha, currentSourceSha }) {
       return [treesBySource.get(key)]
     },
   })
-  process.stdout.write(`Verified ${result.commits} complete generated version trees through ${result.headSha}.\n`)
+  process.stdout.write(
+    `Verified ${result.commits} complete generated version trees through ${result.headSha}; latest source ${result.latestSourceSha}.\n`,
+  )
   return result
 }
 

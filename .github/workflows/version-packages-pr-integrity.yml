@@ -1,0 +1,49 @@
+name: Version packages PR integrity
+
+# This workflow reads candidate Git objects but never checks out or executes
+# pull request code. The verifier and every release input come from staging.
+on:
+  pull_request_target:
+    branches: [staging]
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+jobs:
+  verify-version-preparation:
+    if: >-
+      github.event.pull_request.head.ref == 'automation/version-packages' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: staging
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 12.30.0
+
+      - name: Verify exact branch head and complete version tree
+        env:
+          REPOSITORY: ${{ github.repository }}
+          HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          if [ "$BASE_REF" != "staging" ]; then
+            echo "::error::Version preparation PR must target staging."
+            exit 1
+          fi
+          git fetch --no-tags origin \
+            "staging:refs/remotes/origin/staging" \
+            "refs/heads/automation/version-packages:refs/remotes/origin/automation/version-packages"
+          CURRENT_STAGING_SHA=$(git rev-parse refs/remotes/origin/staging)
+          REMOTE_BRANCH_SHA=$(git rev-parse refs/remotes/origin/automation/version-packages)
+          node scripts/validate-version-packages-pr.mjs \
+            "$HEAD_SHA" "$REMOTE_BRANCH_SHA" "$CURRENT_STAGING_SHA"

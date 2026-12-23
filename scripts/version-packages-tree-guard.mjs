@@ -50,6 +50,7 @@ export function validateVersionBranchHistory({
   }
 
   let expectedFirstParent = baselineSha
+  let latestSourceSha
   for (const commitSha of firstParentCommits) {
     if (!fullSha.test(commitSha)) fail("the branch history contains a malformed commit ID.")
     const commit = readCommit(commitSha)
@@ -93,7 +94,8 @@ export function validateVersionBranchHistory({
       fail(`commit ${commitSha} tree ${commit.tree} does not match a complete pnpm release reconstruction from ${sourceSha}.`)
     }
     expectedFirstParent = commitSha
+    latestSourceSha = sourceSha
   }
 
-  return { commits: firstParentCommits.length, headSha }
+  return { commits: firstParentCommits.length, headSha, latestSourceSha }
 }

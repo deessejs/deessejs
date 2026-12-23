@@ -60,7 +60,7 @@ jobs:
           fi
 
       - name: Test changeset validator
-        run: node --test scripts/validate-changesets.test.mjs
+        run: node --test scripts/validate-changesets.test.mjs scripts/validate-version-packages-pr.test.mjs
 
       - name: Check trusted release preparation PR
         id: release-preparation
@@ -519,7 +519,14 @@ jobs:
           echo "Recognized the narrowly scoped $PREPARATION release-preparation PR."
 
       - name: Validate changed changesets
-        if: steps.changed.outputs.touched == 'true' && steps.release-preparation.outputs.trusted != 'true'
+        # A separate read-only pull_request_target workflow verifies this
+        # reserved generated branch using trusted staging code and full replay.
+        if: >-
+          steps.changed.outputs.touched == 'true' &&
+          steps.release-preparation.outputs.trusted != 'true' &&
+          (github.event.pull_request.base.ref != 'staging' ||
+           github.event.pull_request.head.ref != 'automation/version-packages' ||
+           github.event.pull_request.head.repo.full_name != github.repository)
         env:
           BASE_REF: ${{ github.event.pull_request.base.ref }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
