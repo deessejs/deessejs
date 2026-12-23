@@ -103,6 +103,7 @@ test("only retains an unchanged draft PR owned by the verified native bot", () =
     user: { login: "github-actions[bot]", id: 41898282 },
     head: { ref: branch, sha: headSha, repo: { full_name: repository } },
     base: { ref: "staging", repo: { full_name: repository } },
+    state: "open",
     draft: true,
     ...details,
   }
@@ -110,6 +111,7 @@ test("only retains an unchanged draft PR owned by the verified native bot", () =
   assert.equal(isOwnedBackmergePr(pr, expected), true)
   assert.equal(isOwnedBackmergePr({ ...pr, user: { login: "github-actions[bot]", id: 7 } }, expected), false)
   assert.equal(isOwnedBackmergePr({ ...pr, body: `${details.body}\nHuman edit` }, expected), false)
+  assert.equal(isOwnedBackmergePr({ ...pr, state: "closed" }, expected), false)
   assert.equal(isOwnedBackmergePr({ ...pr, draft: false }, expected), false)
   assert.equal(isOwnedBackmergePr({ ...pr, auto_merge: {} }, expected), false)
 })

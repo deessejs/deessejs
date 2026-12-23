@@ -46,7 +46,7 @@ export function isOwnedBackmergePr(pr, { repository, branch, headSha }) {
   return pr?.user?.login === "github-actions[bot]" && pr.user.id === 41898282 &&
     pr?.head?.ref === branch && pr.head.sha === headSha && pr.head.repo?.full_name === repository &&
     pr?.base?.ref === "staging" && pr.base.repo?.full_name === repository &&
-    pr.draft === true && pr.auto_merge == null && pr.title === details.title && pr.body === details.body
+    pr.state === "open" && pr.draft === true && pr.auto_merge == null && pr.title === details.title && pr.body === details.body
 }
 
 if (process.argv[1] && new URL(import.meta.url).pathname === process.argv[1]) {
