@@ -86,7 +86,7 @@ export function verifyVersionPackagesBranchTree({ headSha, currentSourceSha, rep
     firstParentCommits: allFirstParentCommits,
     currentSourceSha,
     readCommit,
-    isAncestor,
+    isAncestor: (ancestor, descendant) => isAncestor(ancestor, descendant, repositoryRoot),
   })
   const commits = allFirstParentCommits.slice(firstGeneratedIndex)
   const treesBySource = new Map()
