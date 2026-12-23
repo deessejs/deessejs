@@ -82,7 +82,7 @@ export function validateVersionBranchHistory({
       fail(`commit ${commitSha} does not reference a staging source on the current staging history.`)
     }
 
-    const candidateTrees = reconstructTrees(sourceSha)
+    const candidateTrees = reconstructTrees(sourceSha, commit)
     if (!Array.isArray(candidateTrees) || candidateTrees.length === 0 || !candidateTrees.includes(commit.tree)) {
       fail(`commit ${commitSha} tree ${commit.tree} does not match a complete pnpm release reconstruction from ${sourceSha}.`)
     }

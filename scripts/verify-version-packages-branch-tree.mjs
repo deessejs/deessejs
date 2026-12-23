@@ -4,9 +4,9 @@ import os from "node:os"
 import path from "node:path"
 import { isAllowedVersionPath, validateChangedPaths } from "./validate-version-packages-diff.mjs"
 import { findVersionBranchStart, validateVersionBranchHistory } from "./version-packages-tree-guard.mjs"
+import { normalizeVersionPlan, parsePlanTrailers, prepareVersionPackages } from "./version-packages-plan.mjs"
 
 const pnpmVersion = "12.30.0"
-const pnpmEnvironment = { ...process.env, CI: "true", COREPACK_ENABLE_AUTO_PIN: "0" }
 
 function git(args, options = {}) {
   return execFileSync("git", args, { encoding: "utf8", ...options }).trim()
@@ -21,11 +21,8 @@ function isAncestor(ancestor, descendant) {
   }
 }
 
-export function reconstructVersionTrees(
-  sourceSha,
-  repositoryRoot = process.cwd(),
-  cliPackageName = "@deessejs/cli",
-) {
+export function reconstructVersionTrees(sourceSha, plan, repositoryRoot = process.cwd()) {
+  const normalizedPlan = normalizeVersionPlan(plan)
   function withSourceClone(run) {
     const tempRoot = mkdtempSync(path.join(os.tmpdir(), "version-packages-tree-"))
     const worktree = path.join(tempRoot, "source")
@@ -43,15 +40,6 @@ export function reconstructVersionTrees(
     }
   }
 
-  function versionTree(worktree) {
-    execFileSync("pnpm", ["version", "-r", "--no-git-checks"], {
-      cwd: worktree,
-      stdio: "pipe",
-      encoding: "utf8",
-      env: pnpmEnvironment,
-    })
-  }
-
   function snapshotTree(worktree) {
     git(["add", "-A"], { cwd: worktree })
     const changed = git(["diff", "--cached", "--name-only", sourceSha], { cwd: worktree })
@@ -67,28 +55,10 @@ export function reconstructVersionTrees(
     return git(["write-tree"], { cwd: worktree })
   }
 
-  const canaryTree = withSourceClone((worktree) => {
-    versionTree(worktree)
+  return withSourceClone((worktree) => {
+    prepareVersionPackages({ cwd: worktree, ...normalizedPlan })
     return snapshotTree(worktree)
   })
-  const graduatedTree = withSourceClone((worktree) => {
-    versionTree(worktree)
-    try {
-      execFileSync("pnpm", ["lane", "main", "--filter", cliPackageName], {
-        cwd: worktree,
-        stdio: "pipe",
-        encoding: "utf8",
-        env: pnpmEnvironment,
-      })
-    } catch (error) {
-      const output = `${error.stdout ?? ""}${error.stderr ?? ""}`
-      if (!output.includes("ERR_PNPM_VERSIONING_NO_PACKAGES")) throw error
-      return null
-    }
-    versionTree(worktree)
-    return snapshotTree(worktree)
-  })
-  return [...new Set([canaryTree, graduatedTree].filter(Boolean))]
 }
 
 export function verifyVersionPackagesBranchTree({ headSha, currentSourceSha }) {
@@ -123,9 +93,11 @@ export function verifyVersionPackagesBranchTree({ headSha, currentSourceSha }) {
     firstParentCommits: commits,
     isAncestor,
     readCommit,
-    reconstructTrees(sourceSha) {
-      if (!treesBySource.has(sourceSha)) treesBySource.set(sourceSha, reconstructVersionTrees(sourceSha))
-      return treesBySource.get(sourceSha)
+    reconstructTrees(sourceSha, commit) {
+      const plan = parsePlanTrailers(commit.message)
+      const key = `${sourceSha}:${plan.canaryPackages.join(",")}:${plan.stablePackages.join(",")}`
+      if (!treesBySource.has(key)) treesBySource.set(key, reconstructVersionTrees(sourceSha, plan))
+      return [treesBySource.get(key)]
     },
   })
   process.stdout.write(`Verified ${result.commits} complete generated version trees through ${result.headSha}.\n`)

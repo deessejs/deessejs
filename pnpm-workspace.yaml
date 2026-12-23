@@ -25,6 +25,9 @@ versioning:
     storage: repository
   lanes:
     "@deessejs/cli": canary
+    "@deessejs/drizzle-adapter": canary
+    "@deessejs/ui": canary
+    deesse: canary
 
 # Shared dependency versions: update here, propagate everywhere
 catalog:

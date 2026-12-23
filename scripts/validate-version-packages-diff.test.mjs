@@ -71,7 +71,7 @@ function setup(t, { forgedStart = true } = {}) {
 }
 
 function runReconcile(repo, expectedRemoteSha, sourceSha = repo.sourceSha) {
-  return spawnSync(process.execPath, [reconcileScript, branch, sourceSha, expectedRemoteSha], {
+  return spawnSync(process.execPath, [reconcileScript, branch, sourceSha, expectedRemoteSha, "@deessejs/cli", ""], {
     cwd: repo.workflow,
     encoding: "utf8",
     env: process.env,

@@ -5,11 +5,16 @@ on:
     branches: [staging]
   workflow_dispatch:
     inputs:
-      graduate_cli:
-        description: Graduate the CLI from canary to the main release lane
-        type: boolean
-        required: true
-        default: false
+      canary_packages:
+        description: Comma-separated public packages to prepare on canary
+        type: string
+        required: false
+        default: ""
+      stable_packages:
+        description: Comma-separated public packages to graduate to stable
+        type: string
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -38,11 +43,33 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      - name: Check for declared release changes
-        id: changesets
+      - name: Resolve explicit package selections
+        id: selection
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          DISPATCH_CANARY: ${{ inputs.canary_packages }}
+          DISPATCH_STABLE: ${{ inputs.stable_packages }}
         run: |
           set -euo pipefail
-          if find .changeset -maxdepth 1 -type f -name '*.md' ! -name README.md -print -quit | grep -q . || [ "${{ inputs.graduate_cli }}" = "true" ]; then
+          node --input-type=module <<'NODE' >> "$GITHUB_OUTPUT"
+          import { parsePackageSelection, normalizeVersionPlan } from "./scripts/version-packages-plan.mjs"
+          const canaryPackages = parsePackageSelection(process.env.DISPATCH_CANARY, "Canary selection")
+          const stablePackages = parsePackageSelection(process.env.DISPATCH_STABLE, "Stable selection")
+          const plan = normalizeVersionPlan({ canaryPackages, stablePackages })
+          if (process.env.EVENT_NAME === "workflow_dispatch" && !plan.canaryPackages.length && !plan.stablePackages.length) {
+            throw new Error("Select one or more public packages for canary or stable preparation.")
+          }
+          process.stdout.write(`canary=${plan.canaryPackages.join(",")}\nstable=${plan.stablePackages.join(",")}\n`)
+          NODE
+
+      - name: Check for declared release changes
+        id: changesets
+        env:
+          CANARY_PACKAGES: ${{ steps.selection.outputs.canary }}
+          STABLE_PACKAGES: ${{ steps.selection.outputs.stable }}
+        run: |
+          set -euo pipefail
+          if find .changeset -maxdepth 1 -type f -name '*.md' ! -name README.md -print -quit | grep -q . || [ -n "$CANARY_PACKAGES$STABLE_PACKAGES" ]; then
             echo "present=true" >> "$GITHUB_OUTPUT"
           else
             echo "present=false" >> "$GITHUB_OUTPUT"
@@ -70,25 +97,12 @@ jobs:
 
       - name: Prepare versions
         if: steps.changesets.outputs.present == 'true'
+        env:
+          CANARY_PACKAGES: ${{ steps.selection.outputs.canary }}
+          STABLE_PACKAGES: ${{ steps.selection.outputs.stable }}
         run: |
           set -euo pipefail
-          if [ "${{ inputs.graduate_cli }}" = "true" ]; then
-            pnpm version -r --no-git-checks
-            set +e
-            lane_output="$(pnpm lane main --filter @deessejs/cli 2>&1)"
-            lane_status=$?
-            set -e
-            printf '%s\n' "$lane_output"
-            if [ "$lane_status" -eq 0 ]; then
-              pnpm version -r --no-git-checks
-            elif [[ "$lane_output" == *ERR_PNPM_VERSIONING_NO_PACKAGES* ]]; then
-              echo "No additional CLI package to graduate; keeping the first version pass."
-            else
-              exit "$lane_status"
-            fi
-          else
-            pnpm version -r
-          fi
+          node scripts/prepare-version-packages.mjs "$CANARY_PACKAGES" "$STABLE_PACKAGES"
           node scripts/validate-version-packages-diff.mjs
 
       - name: Reconcile rolling version pull request
@@ -98,20 +112,25 @@ jobs:
           SOURCE_SHA: ${{ github.sha }}
           BRANCH: automation/version-packages
           REMOTE_BRANCH_SHA: ${{ steps.version-branch.outputs.head }}
+          CANARY_PACKAGES: ${{ steps.selection.outputs.canary }}
+          STABLE_PACKAGES: ${{ steps.selection.outputs.stable }}
         run: |
           set -euo pipefail
           gh auth setup-git
-          node scripts/reconcile-version-packages-branch.mjs "$BRANCH" "$SOURCE_SHA" "$REMOTE_BRANCH_SHA"
+          node scripts/reconcile-version-packages-branch.mjs "$BRANCH" "$SOURCE_SHA" "$REMOTE_BRANCH_SHA" "$CANARY_PACKAGES" "$STABLE_PACKAGES"
 
           BODY_FILE=$(mktemp)
           cat > "$BODY_FILE" <<EOF
           ## Summary
 
-          Prepare package versions from the declared Changesets on staging.
+          Prepare only the selected public package versions from Changesets on staging.
+
+          Canary packages: \`$CANARY_PACKAGES\`
+          Stable packages: \`$STABLE_PACKAGES\`
 
           Source staging SHA: \`$SOURCE_SHA\`
 
-          The final tree is rebuilt from that exact staging commit with native pnpm release management. Before regeneration, the workflow reconstructs every prior version commit tree from its staging source with pinned pnpm 12.30.0 and verifies the complete tree, including the ledger and lane-specific output. A mismatch fails without updating the branch. Reconciliation appends a commit and uses a normal fast-forward push, with a second exact-head check to reject concurrent changes.
+          The final tree is rebuilt from that exact staging commit with native pnpm release management. pnpm expands filtered plans for fixed groups and workspace dependency closure. Before regeneration, the workflow reads the package selections as replay inputs, reconstructs every prior version commit tree from its staging source with pinned pnpm 12.30.0, and verifies the complete tree, including the ledger and all lane-specific output. The selection metadata is not trusted as proof: only complete tree equality accepts it. A mismatch fails without updating the branch. Reconciliation appends a commit and uses a normal fast-forward push, with a second exact-head check to reject concurrent changes.
 
           The owner-managed branch ruleset must restrict creation, updates, and deletion of `automation/version-packages` to the GitHub Actions integration and block non-fast-forward updates. GitHub does not expose the bypass list to this workflow token, so this workflow does not claim to verify ruleset configuration at runtime. Pull request workflows created by this token may require a repository write user to approve each generated run.
           EOF

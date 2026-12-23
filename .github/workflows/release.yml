@@ -92,19 +92,7 @@ jobs:
             [ -n "$name" ] || continue
             tag=latest
             [[ "$version" == *-* ]] && tag=canary
-            while IFS=$'\t' read -r dependency range; do
-              [ -n "$dependency" ] || continue
-              if ! npm view "$dependency@$range" version >/dev/null 2>"$RUNNER_TEMP/npm-dependency.err"; then
-                cat "$RUNNER_TEMP/npm-dependency.err" >&2
-                echo "::error::Required published dependency $dependency@$range is unavailable for $name@$version."
-                exit 1
-              fi
-            done < <(NAME="$name" node -e '
-              const { readFileSync } = require("node:fs")
-              const manifest = JSON.parse(readFileSync(`${process.env.RUNNER_TEMP}/release-artifacts/manifest.json`, "utf8"))
-              const item = manifest.artifacts.find((artifact) => artifact.name === process.env.NAME)
-              for (const [dependency, range] of Object.entries(item?.dependencies ?? {})) process.stdout.write(`${dependency}\t${range}\n`)
-            ')
+            node scripts/verify-release-dependencies.mjs "$RUNNER_TEMP/release-artifacts/manifest.json" "$name"
             if existing=$(npm view "$name@$version" dist.integrity 2>"$RUNNER_TEMP/npm-view.err"); then
               if [ "$existing" != "$integrity" ]; then
                 echo "::error::$name@$version exists with a different integrity digest."

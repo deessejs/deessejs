@@ -6,6 +6,8 @@ import path from "node:path"
 import test from "node:test"
 import { reconstructVersionTrees } from "./verify-version-packages-branch-tree.mjs"
 import { validateVersionBranchHistory } from "./version-packages-tree-guard.mjs"
+import { normalizeVersionPlan, parsePlanTrailers, planTrailers, prepareVersionPackages } from "./version-packages-plan.mjs"
+import { verifyPublishedDependencies } from "./verify-release-dependencies.mjs"
 
 const PNPM_VERSION = "12.30.0"
 
@@ -34,18 +36,28 @@ function fixture(t) {
       "  changelog:",
       "    storage: repository",
       "  lanes:",
-      '    "@fixture/cli": canary',
+      '    "@deessejs/cli": canary',
+      '    "@deessejs/ui": canary',
+      '    "deesse": canary',
+      '    "@deessejs/drizzle-adapter": canary',
       "",
     ].join("\n"),
   )
   writePackage("core", "@fixture/core", "1.0.0", {})
-  writePackage("cli", "@fixture/cli", "4.0.0", { "@fixture/core": "workspace:^" })
-  writePackage("ui", "@fixture/ui", "0.4.0", {})
+  writePackage("cli", "@deessejs/cli", "4.0.0", { "@fixture/core": "workspace:^" })
+  writePackage("ui", "@deessejs/ui", "0.4.0", {})
+  writePackage("deesse", "deesse", "1.0.0", {}, {
+    peerDependencies: { "@deessejs/ui": "^0.4.0" },
+    peerDependenciesMeta: { "@deessejs/ui": { optional: true } },
+  })
+  writePackage("drizzle-adapter", "@deessejs/drizzle-adapter", "2.0.0", {}, {
+    peerDependencies: { deesse: "^1.0.0" },
+  })
 
-  function writePackage(directory, name, version, dependencies) {
+  function writePackage(directory, name, version, dependencies, metadata = {}) {
     write(
       `packages/${directory}/package.json`,
-      `${JSON.stringify({ name, version, private: true, dependencies }, null, 2)}\n`,
+      `${JSON.stringify({ name, version, private: true, dependencies, ...metadata }, null, 2)}\n`,
     )
   }
 
@@ -86,15 +98,15 @@ test("the release fixture uses the exact pnpm version under review", (t) => {
 
 test("filtered Changesets intents can release CLI on canary and UI on stable", (t) => {
   const repo = fixture(t)
-  repo.intent("cli-and-ui", { "@fixture/cli": "minor", "@fixture/ui": "minor" })
+  repo.intent("cli-and-ui", { "@deessejs/cli": "minor", "@deessejs/ui": "minor" })
 
-  repo.run(["version", "-r", "--filter", "@fixture/cli"])
+  repo.run(["version", "-r", "--filter", "@deessejs/cli"])
   assert.equal(repo.version("cli"), "4.1.0-canary.0")
   assert.equal(repo.version("ui"), "0.4.0")
   assert.equal(repo.version("core"), "1.0.0")
   assert.ok(readFileSync(path.join(repo.root, ".changeset/cli-and-ui.md"), "utf8"))
 
-  repo.run(["version", "-r", "--filter", "@fixture/ui"])
+  repo.run(["version", "-r", "--filter", "@deessejs/ui"])
   assert.equal(repo.version("ui"), "0.5.0")
   assert.equal(repo.version("cli"), "4.1.0-canary.0")
   assert.equal(readFileSync(path.join(repo.root, ".changeset/ledger.yaml"), "utf8").length > 0, true)
@@ -109,22 +121,85 @@ test("workspace dependency closure and lane graduation preserve independent chan
   assert.equal(repo.version("cli"), "4.0.1-canary.0")
   assert.equal(repo.version("ui"), "0.4.0")
 
-  repo.intent("cli-patch", { "@fixture/cli": "patch" })
-  repo.run(["version", "-r", "--filter", "@fixture/cli"])
+  repo.intent("cli-patch", { "@deessejs/cli": "patch" })
+  repo.run(["version", "-r", "--filter", "@deessejs/cli"])
   assert.equal(repo.version("cli"), "4.0.1-canary.1")
 
-  repo.run(["lane", "main", "--filter", "@fixture/cli"])
-  repo.run(["version", "-r", "--filter", "@fixture/cli"])
+  repo.run(["lane", "main", "--filter", "@deessejs/cli"])
+  repo.run(["version", "-r", "--filter", "@deessejs/cli"])
   assert.equal(repo.version("cli"), "4.0.1")
   assert.equal(readFileSync(path.join(repo.root, ".changeset/ledger.yaml"), "utf8").length > 0, true)
 })
 
+test("selected packages graduate independently while unselected packages remain canary", (t) => {
+  const repo = fixture(t)
+  repo.intent("all-public-packages", {
+    "@deessejs/cli": "minor",
+    "@deessejs/ui": "minor",
+    deesse: "minor",
+    "@deessejs/drizzle-adapter": "minor",
+  })
+  const plan = {
+    canaryPackages: ["@deessejs/cli", "@deessejs/ui", "@deessejs/drizzle-adapter"],
+    stablePackages: ["deesse"],
+  }
+  const git = (args) => spawnSync("git", args, { cwd: repo.root, encoding: "utf8" })
+  assert.equal(git(["init", "--initial-branch=staging"]).status, 0)
+  assert.equal(git(["config", "user.name", "fixture"]).status, 0)
+  assert.equal(git(["config", "user.email", "fixture@example.test"]).status, 0)
+  assert.equal(git(["add", "-A"]).status, 0)
+  assert.equal(git(["commit", "-m", "multi-package source"]).status, 0)
+  const sourceSha = git(["rev-parse", "HEAD"]).stdout.trim()
+  const reconstructedTree = reconstructVersionTrees(sourceSha, plan, repo.root)
+  prepareVersionPackages({ cwd: repo.root, ...plan })
+  assert.equal(git(["add", "-A"]).status, 0)
+  assert.equal(reconstructedTree, git(["write-tree"]).stdout.trim())
+  assert.equal(repo.version("cli"), "4.1.0-canary.0")
+  assert.equal(repo.version("ui"), "0.5.0-canary.0")
+  assert.equal(repo.version("deesse"), "1.1.0")
+  assert.equal(repo.version("drizzle-adapter"), "2.1.0-canary.0")
+  assert.deepEqual(parsePlanTrailers(planTrailers(plan).join("\n")), normalizeVersionPlan(plan))
+  assert.throws(
+    () => normalizeVersionPlan({ canaryPackages: ["@deessejs/cli"], stablePackages: ["@deessejs/cli"] }),
+    /cannot be selected for canary and stable/,
+  )
+  assert.throws(() => parsePlanTrailers("Version-Packages-Canary: forged\nVersion-Packages-Stable: "), /public release allowlist/)
+})
+
+test("an ordinary staging run preserves a graduated lane while other packages continue on canary", (t) => {
+  const repo = fixture(t)
+  repo.intent("independent-intents", { deesse: "patch", "@deessejs/ui": "patch" })
+  const git = (args) => spawnSync("git", args, { cwd: repo.root, encoding: "utf8" })
+  assert.equal(git(["init", "--initial-branch=staging"]).status, 0)
+  assert.equal(git(["config", "user.name", "fixture"]).status, 0)
+  assert.equal(git(["config", "user.email", "fixture@example.test"]).status, 0)
+  assert.equal(git(["add", "-A"]).status, 0)
+  assert.equal(git(["commit", "-m", "initial independent intents"]).status, 0)
+
+  prepareVersionPackages({ cwd: repo.root, stablePackages: ["deesse"] })
+  assert.equal(repo.version("deesse"), "1.0.1")
+  assert.equal(repo.version("ui"), "0.4.0")
+  assert.equal(git(["add", "-A"]).status, 0)
+  assert.equal(git(["commit", "-m", "merge graduated deesse version tree"]).status, 0)
+  repo.intent("follow-up-independent-intents", { deesse: "patch", "@deessejs/ui": "patch" })
+  assert.equal(git(["add", "-A"]).status, 0)
+  assert.equal(git(["commit", "-m", "follow up after graduation"]).status, 0)
+
+  const sourceSha = git(["rev-parse", "HEAD"]).stdout.trim()
+  const preservedLaneTree = reconstructVersionTrees(sourceSha, {}, repo.root)
+  prepareVersionPackages({ cwd: repo.root })
+  assert.equal(git(["add", "-A"]).status, 0)
+  assert.equal(preservedLaneTree, git(["write-tree"]).stdout.trim())
+  assert.equal(repo.version("deesse"), "1.0.2")
+  assert.equal(repo.version("ui"), "0.4.0-canary.0")
+})
+
 test("the branch guard reconstructs both canary and graduated trees from exact pnpm 12.30.0 source", (t) => {
   const repo = fixture(t)
-  repo.intent("initial-cli-patch", { "@fixture/cli": "patch" })
-  repo.run(["version", "-r", "--filter", "@fixture/cli"])
-  repo.intent("follow-up-cli-patch", { "@fixture/cli": "patch" })
-  repo.run(["version", "-r", "--filter", "@fixture/cli"])
+  repo.intent("initial-cli-patch", { "@deessejs/cli": "patch" })
+  repo.run(["version", "-r", "--filter", "@deessejs/cli"])
+  repo.intent("follow-up-cli-patch", { "@deessejs/cli": "patch" })
+  repo.run(["version", "-r", "--filter", "@deessejs/cli"])
   const git = (args) => spawnSync("git", args, { cwd: repo.root, encoding: "utf8" })
   assert.equal(git(["init", "--initial-branch=staging"]).status, 0)
   assert.equal(git(["config", "user.name", "fixture"]).status, 0)
@@ -133,24 +208,22 @@ test("the branch guard reconstructs both canary and graduated trees from exact p
   assert.equal(git(["commit", "-m", "version source"]).status, 0)
   const sourceSha = git(["rev-parse", "HEAD"]).stdout.trim()
   assert.equal(git(["checkout", "--detach", sourceSha]).status, 0)
-  const verifiedTrees = reconstructVersionTrees(sourceSha, repo.root, "@fixture/cli")
+  const canaryPlan = { canaryPackages: ["@deessejs/cli"], stablePackages: [] }
+  const stablePlan = { canaryPackages: [], stablePackages: ["@deessejs/cli"] }
+  const canaryCandidate = reconstructVersionTrees(sourceSha, canaryPlan, repo.root)
+  const stableCandidate = reconstructVersionTrees(sourceSha, stablePlan, repo.root)
 
-  repo.run(["version", "-r"])
+  prepareVersionPackages({ cwd: repo.root, ...canaryPlan })
   assert.equal(git(["add", "-A"]).status, 0)
   const canaryTree = git(["write-tree"]).stdout.trim()
-  assert.ok(verifiedTrees.includes(canaryTree))
+  assert.equal(canaryCandidate, canaryTree)
 
   assert.equal(git(["reset", "--hard", sourceSha]).status, 0)
   assert.equal(git(["clean", "-fd"]).status, 0)
-  repo.run(["version", "-r", "--no-git-checks"])
-  repo.run(["lane", "main", "--filter", "@fixture/cli"])
-  repo.run(["version", "-r", "--no-git-checks"])
+  prepareVersionPackages({ cwd: repo.root, ...stablePlan })
   assert.equal(git(["add", "-A"]).status, 0)
   const graduatedTree = git(["write-tree"]).stdout.trim()
-  const treeDifferences = verifiedTrees
-    .map((tree) => `candidate ${tree}\n${git(["diff", "--no-ext-diff", "--unified=2", tree, graduatedTree]).stdout}`)
-    .join("\n")
-  assert.ok(verifiedTrees.includes(graduatedTree), `graduated tree did not reconstruct:\n${treeDifferences}`)
+  assert.equal(stableCandidate, graduatedTree)
   assert.equal(JSON.parse(readFileSync(path.join(repo.root, "packages/cli/package.json"), "utf8")).version, "4.0.1")
 })
 
@@ -167,13 +240,13 @@ test("the branch guard rejects a forged bot commit that edits an allowed package
   git(["add", "-A"])
   git(["commit", "-m", "reviewed branch baseline"])
   const baselineSha = git(["rev-parse", "HEAD"])
-  repo.intent("guard-cli", { "@fixture/cli": "minor" })
+  repo.intent("guard-cli", { "@deessejs/cli": "minor" })
   git(["add", "-A"])
   git(["commit", "-m", "release source"])
   const sourceSha = git(["rev-parse", "HEAD"])
-  const reconstructedTrees = reconstructVersionTrees(sourceSha, repo.root, "@fixture/cli")
+  const reconstructedTrees = [reconstructVersionTrees(sourceSha, { canaryPackages: ["@deessejs/cli"] }, repo.root)]
 
-  repo.run(["version", "-r", "--no-git-checks"])
+  prepareVersionPackages({ cwd: repo.root, canaryPackages: ["@deessejs/cli"] })
   const manifestPath = path.join(repo.root, "packages/cli/package.json")
   const manifest = JSON.parse(readFileSync(manifestPath, "utf8"))
   manifest.version = "99.0.0"
@@ -186,7 +259,7 @@ test("the branch guard rejects a forged bot commit that edits an allowed package
     {
       cwd: repo.root,
       encoding: "utf8",
-      input: `forged release\n\nVersion-Packages-Source: ${sourceSha}\nVersion-Packages-Bootstrap: ${baselineSha}\n`,
+      input: `forged release\n\nVersion-Packages-Source: ${sourceSha}\nVersion-Packages-Canary: @deessejs/cli\nVersion-Packages-Stable: \nVersion-Packages-Bootstrap: ${baselineSha}\n`,
       env: {
         ...process.env,
         GIT_AUTHOR_NAME: "github-actions[bot]",
@@ -223,9 +296,9 @@ test("the branch guard rejects a forged bot commit that edits an allowed package
   )
 })
 
-test("the branch guard omits graduation when the lane filter matches no CLI package", (t) => {
+test("the branch guard reconstructs a selected UI canary independently of the CLI", (t) => {
   const repo = fixture(t)
-  repo.intent("guard-ui", { "@fixture/ui": "minor" })
+  repo.intent("guard-ui", { "@deessejs/ui": "minor" })
   const cliManifestPath = path.join(repo.root, "packages/cli/package.json")
   const cliManifest = JSON.parse(readFileSync(cliManifestPath, "utf8"))
   cliManifest.name = "@fixture/other-cli"
@@ -238,21 +311,21 @@ test("the branch guard omits graduation when the lane filter matches no CLI pack
   assert.equal(git(["commit", "-m", "stable source without canary"]).status, 0)
 
   const sourceSha = git(["rev-parse", "HEAD"]).stdout.trim()
-  const trees = reconstructVersionTrees(sourceSha, repo.root, "@fixture/cli")
-  assert.equal(trees.length, 1)
+  const plan = { canaryPackages: ["@deessejs/ui"] }
+  const trees = reconstructVersionTrees(sourceSha, plan, repo.root)
 
-  repo.run(["version", "-r", "--no-git-checks"])
+  prepareVersionPackages({ cwd: repo.root, ...plan })
   assert.equal(git(["add", "-A"]).status, 0)
-  assert.deepEqual(trees, [git(["write-tree"]).stdout.trim()])
+  assert.equal(trees, git(["write-tree"]).stdout.trim())
 })
 
 test("the branch guard reconstructs a new CLI minor on canary and after graduation", (t) => {
   const repo = fixture(t)
-  repo.intent("initial-cli-patch", { "@fixture/cli": "patch" })
-  repo.run(["version", "-r", "--filter", "@fixture/cli"])
-  repo.intent("follow-up-cli-patch", { "@fixture/cli": "patch" })
-  repo.run(["version", "-r", "--filter", "@fixture/cli"])
-  repo.intent("new-cli-minor", { "@fixture/cli": "minor" })
+  repo.intent("initial-cli-patch", { "@deessejs/cli": "patch" })
+  repo.run(["version", "-r", "--filter", "@deessejs/cli"])
+  repo.intent("follow-up-cli-patch", { "@deessejs/cli": "patch" })
+  repo.run(["version", "-r", "--filter", "@deessejs/cli"])
+  repo.intent("new-cli-minor", { "@deessejs/cli": "minor" })
   const git = (args) => spawnSync("git", args, { cwd: repo.root, encoding: "utf8" })
   assert.equal(git(["init", "--initial-branch=staging"]).status, 0)
   assert.equal(git(["config", "user.name", "fixture"]).status, 0)
@@ -261,48 +334,103 @@ test("the branch guard reconstructs a new CLI minor on canary and after graduati
   assert.equal(git(["commit", "-m", "canary source with new minor intent"]).status, 0)
 
   const sourceSha = git(["rev-parse", "HEAD"]).stdout.trim()
-  const trees = reconstructVersionTrees(sourceSha, repo.root, "@fixture/cli")
-  assert.equal(trees.length, 2)
+  const canaryPlan = { canaryPackages: ["@deessejs/cli"], stablePackages: [] }
+  const stablePlan = { canaryPackages: [], stablePackages: ["@deessejs/cli"] }
+  const canaryCandidate = reconstructVersionTrees(sourceSha, canaryPlan, repo.root)
+  const stableCandidate = reconstructVersionTrees(sourceSha, stablePlan, repo.root)
 
-  repo.run(["version", "-r", "--no-git-checks"])
+  prepareVersionPackages({ cwd: repo.root, ...canaryPlan })
   assert.equal(git(["add", "-A"]).status, 0)
   const canaryTree = git(["write-tree"]).stdout.trim()
-  assert.ok(trees.includes(canaryTree))
+  assert.equal(canaryCandidate, canaryTree)
   assert.equal(
     JSON.parse(readFileSync(path.join(repo.root, "packages/cli/package.json"), "utf8")).version,
     "4.1.0-canary.0",
   )
   assert.match(readFileSync(path.join(repo.root, ".changeset/ledger.yaml"), "utf8"), /new-cli-minor/)
 
-  repo.run(["lane", "main", "--filter", "@fixture/cli"])
-  repo.run(["version", "-r", "--no-git-checks"])
+  assert.equal(git(["reset", "--hard", sourceSha]).status, 0)
+  assert.equal(git(["clean", "-fd"]).status, 0)
+  prepareVersionPackages({ cwd: repo.root, stablePackages: ["@deessejs/cli"] })
   assert.equal(git(["add", "-A"]).status, 0)
-  assert.ok(trees.includes(git(["write-tree"]).stdout.trim()))
+  assert.equal(stableCandidate, git(["write-tree"]).stdout.trim())
   assert.equal(
     JSON.parse(readFileSync(path.join(repo.root, "packages/cli/package.json"), "utf8")).version,
     "4.1.0",
   )
 })
 
-test("release artifact validation rejects a stable package that resolves to a canary", (t) => {
+test("release artifact validation rejects stable runtime, optional, peer, and bundled canary-only ranges", (t) => {
   const root = mkdtempSync(path.join(os.tmpdir(), "pnpm-release-artifact-"))
   t.after(() => rmSync(root, { recursive: true, force: true }))
-  const writeTarball = (name, version, dependencies = {}) => {
+  const writeTarball = (name, version, dependencies = {}, metadata = {}) => {
     const packageRoot = path.join(root, "package")
     mkdirSync(packageRoot, { recursive: true })
-    writeFileSync(path.join(packageRoot, "package.json"), JSON.stringify({ name, version, dependencies }))
+    const { bundledVersions = {}, ...manifestMetadata } = metadata
+    writeFileSync(path.join(packageRoot, "package.json"), JSON.stringify({ name, version, dependencies, ...manifestMetadata }))
+    for (const [bundledName, bundledVersion] of Object.entries(bundledVersions)) {
+      const bundledPath = path.join(packageRoot, "node_modules", bundledName)
+      mkdirSync(bundledPath, { recursive: true })
+      writeFileSync(path.join(bundledPath, "package.json"), JSON.stringify({ name: bundledName, version: bundledVersion }))
+    }
     const filename = `${name.replace(/^@/, "").replace("/", "-")}-${version}.tgz`
     const result = spawnSync("tar", ["-czf", path.join(root, filename), "-C", root, "package"], { encoding: "utf8" })
     assert.equal(result.status, 0, result.stderr)
     rmSync(packageRoot, { recursive: true, force: true })
   }
-  writeTarball("@deessejs/cli", "4.1.0-canary.0")
-  writeTarball("@deessejs/ui", "0.5.0", { "@deessejs/cli": "4.1.0-canary.0" })
-  const result = spawnSync(
+  const verify = () => spawnSync(
     process.execPath,
     [new URL("./verify-release-artifacts.mjs", import.meta.url).pathname, root, "a".repeat(40)],
     { encoding: "utf8" },
   )
-  assert.notEqual(result.status, 0)
-  assert.match(result.stderr, /Stable @deessejs\/ui depends on canary @deessejs\/cli/)
+  const cases = [
+    { dependencies: { "@deessejs/cli": "4.1.0-canary.0" } },
+    { optionalDependencies: { "@deessejs/cli": "4.1.0-canary.0" } },
+    { peerDependencies: { "@deessejs/cli": "4.1.0-canary.0" } },
+    { dependencies: { "@deessejs/cli": "4.1.0-canary.0" }, bundleDependencies: ["@deessejs/cli"] },
+  ]
+  for (const [index, sections] of cases.entries()) {
+    rmSync(root, { recursive: true, force: true })
+    mkdirSync(root, { recursive: true })
+    writeTarball("@deessejs/cli", "4.1.0-canary.0")
+    const { bundleDependencies, ...dependencies } = sections
+    writeTarball("@deessejs/ui", "0.5.0", dependencies.dependencies ?? {}, {
+      ...Object.fromEntries(Object.entries(dependencies).filter(([key]) => key !== "dependencies")),
+      ...(bundleDependencies
+        ? { bundleDependencies, bundledVersions: { "@deessejs/cli": "4.1.0-canary.0" } }
+        : {}),
+    })
+    const result = verify()
+    assert.notEqual(result.status, 0, `case ${index} unexpectedly passed`)
+    assert.match(result.stderr, /Stable @deessejs\/ui .*canary|Stable @deessejs\/ui declares prerelease range/)
+  }
+})
+
+test("release publication rejects unavailable dependency ranges before publishing", () => {
+  const checked = []
+  assert.throws(
+    () => verifyPublishedDependencies(
+      {
+        name: "deesse",
+        version: "1.1.0",
+        dependencies: { "@deessejs/ui": "^99.0.0" },
+      },
+      (name, range) => {
+        checked.push(`${name}@${range}`)
+        throw new Error("registry range not found")
+      },
+    ),
+    /Required published dependency @deessejs\/ui@\^99\.0\.0 is unavailable for deesse@1\.1\.0/,
+  )
+  assert.deepEqual(checked, ["@deessejs/ui@^99.0.0"])
+  assert.doesNotThrow(() => verifyPublishedDependencies(
+    {
+      name: "deesse",
+      version: "1.1.0",
+      dependencies: { "@deessejs/ui": "^99.0.0", "@deessejs/cli": "^4.0.0" },
+      optionalDependencies: ["@deessejs/ui"],
+      bundledDependencies: ["@deessejs/cli"],
+    },
+    () => { throw new Error("not available from registry") },
+  ))
 })

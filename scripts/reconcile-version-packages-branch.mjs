@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process"
 import { resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { isAllowedVersionPath, validateChangedPaths } from "./validate-version-packages-diff.mjs"
+import { normalizeVersionPlan, planTrailers } from "./version-packages-plan.mjs"
 
 function git(args, options = {}) {
   return execFileSync("git", args, { encoding: "utf8", ...options }).trim()
@@ -23,12 +24,13 @@ function statusPaths() {
     .map((line) => line.slice(3))
 }
 
-export function reconcileVersionBranch({ branch, sourceSha, expectedRemoteSha }) {
+export function reconcileVersionBranch({ branch, sourceSha, expectedRemoteSha, canaryPackages, stablePackages }) {
   if (branch !== "automation/version-packages") throw new Error("Unexpected version PR branch name.")
   if (!/^[0-9a-f]{40,64}$/.test(sourceSha)) throw new Error("Source SHA is not a full Git object ID.")
   if (expectedRemoteSha && !/^[0-9a-f]{40,64}$/.test(expectedRemoteSha)) {
     throw new Error("Observed version branch SHA is not a full Git object ID.")
   }
+  const plan = normalizeVersionPlan({ canaryPackages, stablePackages })
 
   const changedPaths = statusPaths()
   validateChangedPaths(changedPaths)
@@ -57,6 +59,7 @@ export function reconcileVersionBranch({ branch, sourceSha, expectedRemoteSha })
     "chore: prepare package versions",
     "",
     `Version-Packages-Source: ${sourceSha}`,
+    ...planTrailers(plan),
     ...(!expectedRemoteSha ? [`Version-Packages-Start: ${sourceSha}`] : []),
     "Version-Packages-Reconcile: append-only",
     "",
@@ -82,11 +85,15 @@ export function reconcileVersionBranch({ branch, sourceSha, expectedRemoteSha })
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
   try {
-    const [branch, sourceSha, expectedRemoteSha = ""] = process.argv.slice(2)
+    const [branch, sourceSha, expectedRemoteSha = "", canarySelection = "", stableSelection = ""] = process.argv.slice(2)
+    const canaryPackages = canarySelection ? canarySelection.split(",") : []
+    const stablePackages = stableSelection ? stableSelection.split(",") : []
     const result = reconcileVersionBranch({
       branch,
       sourceSha,
       expectedRemoteSha,
+      canaryPackages,
+      stablePackages,
     })
     process.stdout.write(`${result.changed ? "updated" : "already-current"} ${result.head}\n`)
   } catch (error) {

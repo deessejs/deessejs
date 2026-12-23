@@ -46,6 +46,29 @@ for (const file of files) {
   if ([...Object.values(manifest.dependencies ?? {}), ...Object.values(manifest.optionalDependencies ?? {}), ...Object.values(manifest.peerDependencies ?? {})].some((range) => /^(workspace:|catalog:)/.test(range))) {
     fail(`${manifest.name}@${manifest.version} contains an unresolved pnpm protocol.`)
   }
+  const bundledNames = manifest.bundleDependencies ?? manifest.bundledDependencies ?? []
+  if (bundledNames !== true && (!Array.isArray(bundledNames) || bundledNames.some((name) => typeof name !== "string"))) {
+    fail(`${manifest.name}@${manifest.version} has an invalid bundled dependency list.`)
+  }
+  const declaredDependencies = {
+    ...manifest.dependencies,
+    ...manifest.optionalDependencies,
+    ...manifest.peerDependencies,
+  }
+  const bundled = bundledNames === true ? Object.keys(manifest.dependencies ?? {}) : bundledNames
+  for (const name of bundled) {
+    if (!Object.hasOwn(declaredDependencies, name)) {
+      fail(`${manifest.name}@${manifest.version} bundles undeclared dependency ${name}.`)
+    }
+    const bundledManifestPath = `package/node_modules/${name}/package.json`
+    if (!fileSet.has(bundledManifestPath)) {
+      fail(`${manifest.name}@${manifest.version} is missing bundled dependency manifest ${bundledManifestPath}.`)
+    }
+    const bundledManifest = JSON.parse(execFileSync("tar", ["-xzOf", path, bundledManifestPath], { encoding: "utf8" }))
+    if (manifest.version.includes("-") === false && bundledManifest.version.includes("-")) {
+      fail(`Stable ${manifest.name} bundles canary ${name}@${bundledManifest.version}.`)
+    }
+  }
   const integrity = `sha512-${createHash("sha512").update(readFileSync(path)).digest("base64")}`
   found.set(manifest.name, {
     name: manifest.name,
@@ -57,6 +80,13 @@ for (const file of files) {
       ...manifest.optionalDependencies,
       ...manifest.peerDependencies,
     },
+    optionalDependencies: [
+      ...Object.keys(manifest.optionalDependencies ?? {}),
+      ...Object.entries(manifest.peerDependenciesMeta ?? {})
+        .filter(([, metadata]) => metadata?.optional === true)
+        .map(([name]) => name),
+    ],
+    bundledDependencies: bundled,
     manifest,
   })
 }
@@ -66,7 +96,9 @@ for (const item of records) {
   for (const [section, dependencies] of Object.entries({ dependencies: item.manifest.dependencies, optionalDependencies: item.manifest.optionalDependencies, peerDependencies: item.manifest.peerDependencies })) {
     for (const [name, range] of Object.entries(dependencies ?? {})) {
       const target = found.get(name)
-      if (target?.version.includes("-") && !prerelease) fail(`Stable ${item.name} depends on canary ${name}@${target.version} in ${section}.`)
+      if (target?.version.includes("-") && !prerelease && range.includes("-")) {
+        fail(`Stable ${item.name} depends on canary ${name}@${target.version} in ${section}.`)
+      }
       if (packages.has(name) && !prerelease && range.includes("-")) {
         fail(`Stable ${item.name} declares prerelease range ${range} for ${name} in ${section}.`)
       }
@@ -75,4 +107,4 @@ for (const item of records) {
   }
 }
 const sourceSha = expectedSource
-process.stdout.write(`${JSON.stringify({ sourceSha, artifacts: records.map(({ name, version, file, integrity, dependencies }) => ({ name, version, file, integrity, dependencies })) }, null, 2)}\n`)
+process.stdout.write(`${JSON.stringify({ sourceSha, artifacts: records.map(({ name, version, file, integrity, dependencies, optionalDependencies, bundledDependencies }) => ({ name, version, file, integrity, dependencies, optionalDependencies, bundledDependencies })) }, null, 2)}\n`)
