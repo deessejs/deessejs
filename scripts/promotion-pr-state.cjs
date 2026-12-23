@@ -160,11 +160,21 @@ function renderPromotionBody({
 	].join("\n")
 }
 
+function getPromotionChecksStatus(checkRuns) {
+	if (!Array.isArray(checkRuns) || checkRuns.length === 0) return "unavailable"
+	if (checkRuns.some(run => run.status !== "completed")) return "pending"
+	const successfulConclusions = new Set(["success", "neutral", "skipped"])
+	return checkRuns.every(run => successfulConclusions.has(run.conclusion))
+		? "success"
+		: "failure"
+}
+
 module.exports = {
 	getComparedStagingSha,
 	isPromotionBot,
 	getPromotionReadinessReasons,
 	renderPromotionBody,
+	getPromotionChecksStatus,
 	getPromotionPrAction,
 	getStaleSnapshotPrAction,
 	isPromotionSnapshotCurrent,

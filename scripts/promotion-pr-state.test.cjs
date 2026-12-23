@@ -10,6 +10,7 @@ const {
 	getStaleSnapshotPrAction,
 	isPromotionSnapshotCurrent,
 	renderPromotionBody,
+	getPromotionChecksStatus,
 } = require("./promotion-pr-state.cjs")
 
 const previousSha = "1".repeat(40)
@@ -280,4 +281,17 @@ test("escapes untrusted titles and renders useful empty sections without fake re
 	assert.match(body, /No database migration changes\./)
 	assert.match(body, /Pending Changesets: \*\*0\*\*/)
 	assert.match(body, /Promotion prerequisites could not be confirmed\./)
+})
+
+test("reports checks as successful only for accepted completed conclusions", () => {
+	assert.equal(getPromotionChecksStatus([]), "unavailable")
+	assert.equal(getPromotionChecksStatus([{ status: "queued", conclusion: null }]), "pending")
+	assert.equal(getPromotionChecksStatus([
+		{ status: "completed", conclusion: "success" },
+		{ status: "completed", conclusion: "neutral" },
+		{ status: "completed", conclusion: "skipped" },
+	]), "success")
+	for (const conclusion of ["failure", "cancelled", "action_required", "timed_out", "startup_failure", "stale", null]) {
+		assert.equal(getPromotionChecksStatus([{ status: "completed", conclusion }]), "failure", conclusion)
+	}
 })
