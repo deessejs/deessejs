@@ -173,14 +173,10 @@ jobs:
               getComparedStagingSha,
               getPromotionPrAction,
               getStaleSnapshotPrAction,
+              isPromotionBot,
               isPromotionSnapshotCurrent,
             } = require('./scripts/promotion-pr-state.cjs')
             const { owner, repo } = context.repo
-            const { data: authenticatedUser } = await github.rest.users.getAuthenticated()
-            if (authenticatedUser.login !== 'github-actions[bot]') {
-              core.setFailed(`Unexpected promotion token identity: ${authenticatedUser.login}.`)
-              return
-            }
             const head = `${owner}:staging`
             const base = 'main'
             const [{ data: mainRef }, { data: stagingRef }] = await Promise.all([
@@ -208,8 +204,7 @@ jobs:
             if (existing) {
               const action = getPromotionPrAction({
                 isDraft: existing.draft,
-                authorLogin: existing.user?.login,
-                automationLogin: authenticatedUser.login,
+                author: existing.user,
                 previousStagingSha: getComparedStagingSha(existing.body),
                 currentStagingSha: process.env.EXPECTED_STAGING_SHA,
                 currentPullRequestHeadSha: existing.head.sha,
@@ -243,8 +238,7 @@ jobs:
                   owner, repo, pull_number: existing.number,
                 })
                 const staleAction = getStaleSnapshotPrAction({
-                  authorLogin: livePr.user?.login,
-                  automationLogin: authenticatedUser.login,
+                  author: livePr.user,
                   isDraft: livePr.draft,
                 })
                 if (staleAction === 'leave-human-pr') {
@@ -275,5 +269,9 @@ jobs:
             const { data: created } = await github.rest.pulls.create({
               owner, repo, title: 'Promote staging to main', head: 'staging', base, body, draft: true,
             })
+            if (!isPromotionBot(created.user)) {
+              core.setFailed(`Created promotion PR #${created.number} has an unexpected owner; no follow-up changes were made.`)
+              return
+            }
             core.info(`Created draft promotion PR #${created.number}.`)
 

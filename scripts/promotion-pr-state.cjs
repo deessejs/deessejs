@@ -3,18 +3,20 @@ function getComparedStagingSha(body) {
 	return match?.[1] ?? null
 }
 
+const PROMOTION_BOT = { login: "github-actions[bot]", id: 41898282 }
+
+function isPromotionBot(user) {
+	return user?.login === PROMOTION_BOT.login && user?.id === PROMOTION_BOT.id
+}
+
 function getPromotionPrAction({
 	isDraft,
-	authorLogin,
-	automationLogin,
+	author,
 	previousStagingSha,
 	currentStagingSha,
 	currentPullRequestHeadSha,
 }) {
-	if (
-		automationLogin !== "github-actions[bot]" ||
-		authorLogin !== automationLogin
-	) {
+	if (!isPromotionBot(author)) {
 		return "leave-human-pr"
 	}
 	if (
@@ -40,11 +42,8 @@ function isPromotionSnapshotCurrent({
 	)
 }
 
-function getStaleSnapshotPrAction({ authorLogin, automationLogin, isDraft }) {
-	if (
-		automationLogin !== "github-actions[bot]" ||
-		authorLogin !== automationLogin
-	) {
+function getStaleSnapshotPrAction({ author, isDraft }) {
+	if (!isPromotionBot(author)) {
 		return "leave-human-pr"
 	}
 	return isDraft ? "already-draft" : "return-to-draft"
@@ -83,6 +82,7 @@ function getPromotionReadinessReasons({
 
 module.exports = {
 	getComparedStagingSha,
+	isPromotionBot,
 	getPromotionReadinessReasons,
 	getPromotionPrAction,
 	getStaleSnapshotPrAction,
