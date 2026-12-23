@@ -89,6 +89,14 @@ function escapeMarkdownText(value) {
 		.replace(/[\r\n]+/g, " ")
 }
 
+function markdownCode(value) {
+	const content = String(value).replace(/[\r\n]+/g, " ")
+	const longestBackticks = Math.max(0, ...[...content.matchAll(/`+/g)].map(match => match[0].length))
+	const fence = "`".repeat(longestBackticks + 1)
+	const padding = /^ | $|^`|`$/.test(content) ? " " : ""
+	return `${fence}${padding}${content}${padding}${fence}`
+}
+
 function renderPromotionBody({
 	ready,
 	reasons = [],
@@ -116,10 +124,10 @@ function renderPromotionBody({
 		}).join("\n")
 		: "No included pull requests were identified."
 	const versionLines = versions.length
-		? versions.map(({ path, version }) => `- \`${escapeMarkdownText(path)}\`: ${escapeMarkdownText(version)}`).join("\n")
+		? versions.map(({ path, version }) => `- ${markdownCode(path)}: ${escapeMarkdownText(version)}`).join("\n")
 		: "No package version changes."
 	const migrationLines = migrations.length
-		? migrations.map(({ status: change, path }) => `- \`${escapeMarkdownText(change)} ${escapeMarkdownText(path)}\``).join("\n")
+		? migrations.map(({ status: change, path }) => `- ${markdownCode(`${change} ${path}`)}`).join("\n")
 		: "No database migration changes."
 	const blockers = reasons.length ? reasons.map(escapeMarkdownText).join("; ") : "None."
 	const checks = checksStatus === "success" ? "Passed for the current staging head." : checksStatus === "failure" ? "Failing for the current staging head." : "Pending or not yet confirmed for the current staging head."
@@ -148,11 +156,11 @@ function renderPromotionBody({
 		"<details>",
 		"<summary>Exact snapshot paths and SHAs</summary>",
 		"",
-		`- Staging: \`${escapeMarkdownText(stagingSha ?? "unavailable")}\` (tree \`${escapeMarkdownText(stagingTree ?? "unavailable")}\`)`,
-		`- Main: \`${escapeMarkdownText(mainSha ?? "unavailable")}\` (tree \`${escapeMarkdownText(mainTree ?? "unavailable")}\`)`,
+		`- Staging: ${markdownCode(stagingSha ?? "unavailable")} (tree ${markdownCode(stagingTree ?? "unavailable")})`,
+		`- Main: ${markdownCode(mainSha ?? "unavailable")} (tree ${markdownCode(mainTree ?? "unavailable")})`,
 		`Compared staging ${escapeMarkdownText(stagingSha ?? "unavailable")} (${escapeMarkdownText(stagingTree ?? "unavailable")}) with main ${escapeMarkdownText(mainSha ?? "unavailable")} (${escapeMarkdownText(mainTree ?? "unavailable")}).`,
-		...(changesetPaths.length ? ["- Pending Changeset paths:", ...[...new Set(changesetPaths)].sort().map(path => `  - \`${escapeMarkdownText(path)}\``)] : []),
-		...(migrations.length ? ["- Migration paths:", ...migrations.map(({ status: change, path }) => `  - \`${escapeMarkdownText(change)} ${escapeMarkdownText(path)}\``)] : []),
+		...(changesetPaths.length ? ["- Pending Changeset paths:", ...[...new Set(changesetPaths)].sort().map(path => `  - ${markdownCode(path)}`)] : []),
+		...(migrations.length ? ["- Migration paths:", ...migrations.map(({ status: change, path }) => `  - ${markdownCode(`${change} ${path}`)}`)] : []),
 		"",
 		"</details>",
 		"",
