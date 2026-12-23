@@ -114,6 +114,8 @@ The caller can now distinguish a policy denial from an inability to evaluate pol
 
 If policy storage has an asynchronous lifecycle, describe states and transitions rather than combinations such as `enabled`, `pending`, and `failed` flags. A schematic model could look like this:
 
+**Illustrative partial excerpt, proposed location: `packages/core/src/public-resource-access/policy-state.ts`.** This isolated model has no imports; it is a candidate shape, not an existing repository type or a complete state-transition implementation.
+
 ```ts
 type PolicyState =
   | { kind: "draft"; revision: number }
