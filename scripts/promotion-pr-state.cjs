@@ -111,11 +111,18 @@ function renderPromotionBody({
 	mainTree,
 	checksStatus = "pending",
 }) {
+	const isPendingChangesetsReason = reason => /^pending changesets remain(?: on staging)?(?::|$)/i.test(reason)
+	const hasPendingChangesets = reasons.some(isPendingChangesetsReason)
+	const otherReasons = reasons
+		.filter(reason => !isPendingChangesetsReason(reason))
+		.map(escapeMarkdownText)
 	const status = ready ? "READY" : "BLOCKED"
 	const summary = ready
 		? "All promotion prerequisites are satisfied."
-		: reasons.length > 0
-			? reasons.map(escapeMarkdownText).join("; ")
+		: hasPendingChangesets
+			? `${Number(pendingChangesetCount)} pending Changesets.`
+			: otherReasons.length > 0
+				? otherReasons.join("; ")
 			: "Promotion prerequisites could not be confirmed."
 	const prs = pullRequests.length
 		? pullRequests.map(({ number, title }) => {
@@ -129,7 +136,10 @@ function renderPromotionBody({
 	const migrationLines = migrations.length
 		? migrations.map(({ status: change, path }) => `- ${markdownCode(`${change} ${path}`)}`).join("\n")
 		: "No database migration changes."
-	const blockers = reasons.length ? reasons.map(escapeMarkdownText).join("; ") : "None."
+	const blockers = [
+		...(hasPendingChangesets ? ["Consume the pending Changesets before promotion."] : []),
+		...otherReasons,
+	].join("; ") || "None."
 	const checks = checksStatus === "success" ? "Passed for the current staging head." : checksStatus === "failure" ? "Failing for the current staging head." : "Pending or not yet confirmed for the current staging head."
 	const next = ready
 		? "Wait for the staging checks to pass, then a human can review and mark this proposal ready."
