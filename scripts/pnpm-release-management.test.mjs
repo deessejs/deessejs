@@ -3,6 +3,7 @@ import { spawnSync } from "node:child_process"
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import os from "node:os"
 import path from "node:path"
+import { fileURLToPath } from "node:url"
 import test from "node:test"
 import { reconstructVersionTrees } from "./verify-version-packages-branch-tree.mjs"
 import { validateVersionBranchHistory } from "./version-packages-tree-guard.mjs"
@@ -11,6 +12,17 @@ import { verifyPublishedDependencies } from "./verify-release-dependencies.mjs"
 import { verifyReleaseArtifactRun } from "./verify-release-artifact-run.mjs"
 
 const PNPM_VERSION = "12.30.0"
+const REPOSITORY_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
+
+test("the admin example declares the internal UI dependency with workspace protocol", () => {
+  const packageJson = JSON.parse(
+    readFileSync(
+      path.join(REPOSITORY_ROOT, "examples/next-shadcn-admin/apps/web/package.json"),
+      "utf8",
+    ),
+  )
+  assert.equal(packageJson.dependencies["@deessejs/ui"], "workspace:^")
+})
 
 function fixture(t) {
   const root = mkdtempSync(path.join(os.tmpdir(), "pnpm-release-management-"))
