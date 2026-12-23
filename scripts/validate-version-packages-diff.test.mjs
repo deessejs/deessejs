@@ -176,7 +176,7 @@ test("repeated updates retain staging ancestry across merges into staging withou
     const stagingSource = git(repo.seed, ["rev-parse", "HEAD"])
 
     git(repo.workflow, ["fetch", "origin", "staging"])
-    git(repo.workflow, ["reset", "--hard", "origin/staging"])
+    git(repo.workflow, ["reset", "--hard", "FETCH_HEAD"])
     writeFileSync(
       path.join(repo.workflow, "apps/cli/package.json"),
       `{"name":"@deessejs/cli","version":"${version}"}\n`,
