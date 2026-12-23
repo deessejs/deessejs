@@ -138,7 +138,7 @@ test("rejects a forged source marker that is outside current staging ancestry", 
   assert.throws(fixture.run, /does not descend from its claimed staging source/)
 })
 
-test("requires an explicit bootstrap from the exact reviewed baseline", () => {
+test("rejects a branch that has not appended a generated version commit after its staging anchor", () => {
   const fixture = historyFixture()
   assert.throws(
     () =>
@@ -151,6 +151,6 @@ test("requires an explicit bootstrap from the exact reviewed baseline", () => {
         isAncestor: fixture.isAncestor,
         reconstructTrees: () => [],
       }),
-    /requires explicit bootstrap/,
+    /has no generated version commit/,
   )
 })

@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from "node:fs"
 import os from "node:os"
 import path from "node:path"
 import { isAllowedVersionPath, validateChangedPaths } from "./validate-version-packages-diff.mjs"
-import { validateVersionBranchHistory } from "./version-packages-tree-guard.mjs"
+import { findVersionBranchStart, validateVersionBranchHistory } from "./version-packages-tree-guard.mjs"
 
 const pnpmVersion = "12.30.0"
 const pnpmEnvironment = { ...process.env, CI: "true", COREPACK_ENABLE_AUTO_PIN: "0" }
@@ -91,38 +91,38 @@ export function reconstructVersionTrees(
   return [...new Set([canaryTree, graduatedTree].filter(Boolean))]
 }
 
-export function verifyVersionPackagesBranchTree({ baselineSha, headSha, currentSourceSha }) {
-  if (headSha === baselineSha && process.env.BOOTSTRAP_BRANCH === "true") {
-    process.stdout.write(`Explicit bootstrap is pinned to the reviewed baseline ${baselineSha}.\n`)
-    return { commits: 0, headSha }
-  }
-  if (process.env.BOOTSTRAP_BRANCH === "true") {
-    throw new Error("Explicit bootstrap requires the observed branch head to equal the reviewed baseline SHA.")
-  }
+export function verifyVersionPackagesBranchTree({ headSha, currentSourceSha }) {
   const installedPnpm = execFileSync("pnpm", ["--version"], { encoding: "utf8" }).trim()
   if (installedPnpm !== pnpmVersion) {
     throw new Error(`The tree guard requires pnpm ${pnpmVersion}, found ${installedPnpm}.`)
   }
-  const commits = git(["rev-list", "--first-parent", "--reverse", `${baselineSha}..${headSha}`])
+  const allFirstParentCommits = git(["rev-list", "--first-parent", "--reverse", headSha])
     .split("\n")
     .filter(Boolean)
+  const readCommit = (sha) => {
+    const lines = git(["rev-list", "--parents", "-n", "1", sha]).split(" ")
+    return {
+      sha: lines[0],
+      parents: lines.slice(1),
+      tree: git(["rev-parse", `${sha}^{tree}`]),
+      message: git(["show", "-s", "--format=%B", sha]),
+    }
+  }
+  const { anchorSha, firstGeneratedIndex } = findVersionBranchStart({
+    firstParentCommits: allFirstParentCommits,
+    currentSourceSha,
+    readCommit,
+    isAncestor,
+  })
+  const commits = allFirstParentCommits.slice(firstGeneratedIndex)
   const treesBySource = new Map()
   const result = validateVersionBranchHistory({
-    baselineSha,
+    baselineSha: anchorSha,
     headSha,
     currentSourceSha,
     firstParentCommits: commits,
     isAncestor,
-    readCommit(sha) {
-      const lines = git(["rev-list", "--parents", "-n", "1", sha]).split(" ")
-      const message = git(["show", "-s", "--format=%B", sha])
-      return {
-        sha: lines[0],
-        parents: lines.slice(1),
-        tree: git(["rev-parse", `${sha}^{tree}`]),
-        message,
-      }
-    },
+    readCommit,
     reconstructTrees(sourceSha) {
       if (!treesBySource.has(sourceSha)) treesBySource.set(sourceSha, reconstructVersionTrees(sourceSha))
       return treesBySource.get(sourceSha)
@@ -135,9 +135,8 @@ export function verifyVersionPackagesBranchTree({ baselineSha, headSha, currentS
 if (process.argv[1] && new URL(import.meta.url).pathname === process.argv[1]) {
   try {
     const [headSha, currentSourceSha] = process.argv.slice(2)
-    const baselineSha = process.env.BASELINE_SHA
     if (!headSha || !currentSourceSha) throw new Error("Expected the observed branch head and current staging SHA.")
-    verifyVersionPackagesBranchTree({ baselineSha, headSha, currentSourceSha })
+    verifyVersionPackagesBranchTree({ headSha, currentSourceSha })
   } catch (error) {
     console.error(`::error::${error instanceof Error ? error.message : String(error)}`)
     process.exitCode = 1

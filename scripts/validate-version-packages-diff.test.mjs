@@ -5,6 +5,7 @@ import os from "node:os"
 import path from "node:path"
 import test from "node:test"
 import { isAllowedVersionPath, validateChangedPaths } from "./validate-version-packages-diff.mjs"
+import { findVersionBranchStart, validateVersionBranchHistory } from "./version-packages-tree-guard.mjs"
 
 const branch = "automation/version-packages"
 const reconcileScript = new URL("./reconcile-version-packages-branch.mjs", import.meta.url).pathname
@@ -26,7 +27,7 @@ function commit(cwd, message, author, email) {
   })
 }
 
-function setup(t) {
+function setup(t, { forgedStart = true } = {}) {
   const root = mkdtempSync(path.join(os.tmpdir(), "version-branch-reconcile-"))
   t.after(() => rmSync(root, { recursive: true, force: true }))
   const origin = path.join(root, "origin.git")
@@ -52,7 +53,12 @@ function setup(t) {
   mkdirSync(path.join(attacker, ".changeset"), { recursive: true })
   writeFileSync(path.join(attacker, ".changeset/ledger.yaml"), "attacker: true\n")
   const marker = `Version-Packages-Source: ${sourceSha}`
-  commit(attacker, `spoofed generated commit\n\n${marker}`, "github-actions[bot]", "github-actions[bot]@users.noreply.github.com")
+  commit(
+    attacker,
+    `spoofed generated commit\n\n${marker}${forgedStart ? `\nVersion-Packages-Start: ${sourceSha}` : ""}`,
+    "github-actions[bot]",
+    "github-actions[bot]@users.noreply.github.com",
+  )
   const adversarialSha = git(attacker, ["rev-parse", "HEAD"])
   git(attacker, ["push", "origin", `${branch}:refs/heads/${branch}`])
 
@@ -61,15 +67,14 @@ function setup(t) {
   writeFileSync(path.join(workflow, "apps/cli/package.json"), '{"name":"@deessejs/cli","version":"4.1.0-canary.0"}\n')
   mkdirSync(path.join(workflow, ".changeset"), { recursive: true })
   writeFileSync(path.join(workflow, ".changeset/ledger.yaml"), "trusted: true\n")
-  const observedRemoteSha = git(workflow, ["ls-remote", "origin", `refs/heads/${branch}`]).split(/\s+/)[0]
-  return { attacker, adversarialSha, origin, root, sourceSha, workflow, observedRemoteSha }
+  return { attacker, adversarialSha, origin, root, seed, sourceSha, workflow }
 }
 
-function runReconcile(repo, expectedRemoteSha, baselineSha, bootstrap = false) {
-  return spawnSync(process.execPath, [reconcileScript, branch, repo.sourceSha, expectedRemoteSha], {
+function runReconcile(repo, expectedRemoteSha, sourceSha = repo.sourceSha) {
+  return spawnSync(process.execPath, [reconcileScript, branch, sourceSha, expectedRemoteSha], {
     cwd: repo.workflow,
     encoding: "utf8",
-    env: { ...process.env, BASELINE_SHA: baselineSha, BOOTSTRAP_BRANCH: String(bootstrap) },
+    env: process.env,
   })
 }
 
@@ -86,21 +91,45 @@ test("spoofed bot metadata and allowed paths cannot authorize branch adoption", 
   assert.equal(isAllowedVersionPath("pnpm-workspace.yaml"), true)
   assert.throws(() => validateChangedPaths(["README.md"]))
 
-  const unapprovedAdoption = runReconcile(repo, repo.observedRemoteSha, repo.sourceSha)
-  assert.notEqual(unapprovedAdoption.status, 0)
-  assert.match(unapprovedAdoption.stderr, /one-time bootstrap dispatch/)
-  assert.equal(git(repo.workflow, ["ls-remote", "origin", `refs/heads/${branch}`]).split(/\s+/)[0], repo.adversarialSha)
-
-  const unapprovedBootstrap = runReconcile(repo, repo.observedRemoteSha, repo.sourceSha, true)
-  assert.notEqual(unapprovedBootstrap.status, 0)
-  assert.match(unapprovedBootstrap.stderr, /current branch head to equal the reviewed baseline SHA/)
+  const firstParentCommits = [repo.sourceSha, repo.adversarialSha]
+  const readCommit = (sha) => {
+    const parents = git(repo.workflow, ["rev-list", "--parents", "-n", "1", sha]).split(" ").slice(1)
+    return {
+      sha,
+      parents,
+      tree: git(repo.workflow, ["rev-parse", `${sha}^{tree}`]),
+      message: git(repo.workflow, ["show", "-s", "--format=%B", sha]),
+    }
+  }
+  const isAncestor = (ancestor, descendant) =>
+    ancestor === descendant || spawnSync("git", ["merge-base", "--is-ancestor", ancestor, descendant], { cwd: repo.workflow }).status === 0
+  const { anchorSha, firstGeneratedIndex } = findVersionBranchStart({
+    firstParentCommits,
+    readCommit,
+    isAncestor,
+    currentSourceSha: repo.sourceSha,
+  })
+  assert.equal(anchorSha, repo.sourceSha)
+  assert.equal(firstGeneratedIndex, 1)
+  assert.throws(
+    () => validateVersionBranchHistory({
+      baselineSha: anchorSha,
+      headSha: repo.adversarialSha,
+      currentSourceSha: repo.sourceSha,
+      firstParentCommits: firstParentCommits.slice(firstGeneratedIndex),
+      readCommit,
+      isAncestor,
+      reconstructTrees: () => ["0".repeat(40)],
+    }),
+    /does not match a complete pnpm release reconstruction/,
+  )
   assert.equal(git(repo.workflow, ["ls-remote", "origin", `refs/heads/${branch}`]).split(/\s+/)[0], repo.adversarialSha)
 })
 
 test("a concurrent human branch update causes a closed failure without replacing its head", (t) => {
   const repo = setup(t)
   git(repo.attacker, ["push", "origin", "--delete", branch])
-  const first = runReconcile(repo, "", repo.sourceSha)
+  const first = runReconcile(repo, "")
   assert.equal(first.status, 0, first.stderr)
   const priorSha = git(repo.workflow, ["ls-remote", "origin", `refs/heads/${branch}`]).split(/\s+/)[0]
 
@@ -112,7 +141,7 @@ test("a concurrent human branch update causes a closed failure without replacing
   const humanSha = git(repo.attacker, ["rev-parse", "HEAD"])
   git(repo.attacker, ["push", "origin", `${branch}:refs/heads/${branch}`])
 
-  const stale = runReconcile(repo, priorSha, repo.sourceSha)
+  const stale = runReconcile(repo, priorSha)
   assert.notEqual(stale.status, 0)
   assert.match(stale.stderr, /changed after observation/)
   assert.equal(git(repo.workflow, ["ls-remote", "origin", `refs/heads/${branch}`]).split(/\s+/)[0], humanSha)
@@ -120,26 +149,65 @@ test("a concurrent human branch update causes a closed failure without replacing
   assert.equal(JSON.parse(git(repo.workflow, ["show", `${humanSha}:apps/cli/package.json`])).version, "88.0.0")
 })
 
-test("the first ordinary bot run creates a marked branch from the reviewed staging baseline", (t) => {
+test("the first ordinary bot run creates a staging-anchored branch without a configured baseline", (t) => {
   const repo = setup(t)
   git(repo.attacker, ["push", "origin", "--delete", branch])
-  const first = runReconcile(repo, "", repo.sourceSha)
+  const first = runReconcile(repo, "")
   assert.equal(first.status, 0, first.stderr)
   const createdSha = git(repo.workflow, ["ls-remote", "origin", `refs/heads/${branch}`]).split(/\s+/)[0]
   assert.equal(git(repo.workflow, ["rev-list", "--parents", "-n", "1", createdSha]).split(" ")[1], repo.sourceSha)
-  assert.match(git(repo.workflow, ["show", "-s", "--format=%B", createdSha]), /Version-Packages-Bootstrap: [0-9a-f]{40}/)
+  assert.match(git(repo.workflow, ["show", "-s", "--format=%B", createdSha]), new RegExp(`Version-Packages-Start: ${repo.sourceSha}`))
 
-  const retry = runReconcile(repo, createdSha, repo.sourceSha)
+  const retry = runReconcile(repo, createdSha)
   assert.equal(retry.status, 0, retry.stderr)
   assert.match(retry.stdout, /^already-current /)
   assert.equal(git(repo.workflow, ["ls-remote", "origin", `refs/heads/${branch}`]).split(/\s+/)[0], createdSha)
 })
 
-test("an existing branch outside the explicit reviewed baseline fails closed", (t) => {
+test("repeated updates retain staging ancestry across merges into staging without a configured baseline", (t) => {
   const repo = setup(t)
-  const unrelatedBaseline = "f".repeat(40)
-  const result = runReconcile(repo, repo.observedRemoteSha, unrelatedBaseline)
-  assert.notEqual(result.status, 0)
-  assert.match(result.stderr, /does not descend from the explicitly reviewed baseline/)
+  git(repo.attacker, ["push", "origin", "--delete", branch])
+  assert.equal(runReconcile(repo, "").status, 0)
+  let versionHead = git(repo.workflow, ["ls-remote", "origin", `refs/heads/${branch}`]).split(/\s+/)[0]
+
+  for (const [index, version] of ["4.2.0-canary.0", "4.3.0-canary.0"].entries()) {
+    git(repo.seed, ["fetch", "origin", branch])
+    git(repo.seed, ["merge", "--no-edit", "--no-ff", `origin/${branch}`])
+    const stagingSource = git(repo.seed, ["rev-parse", "HEAD"])
+
+    git(repo.workflow, ["fetch", "origin", "staging"])
+    git(repo.workflow, ["reset", "--hard", "origin/staging"])
+    writeFileSync(
+      path.join(repo.workflow, "apps/cli/package.json"),
+      `{"name":"@deessejs/cli","version":"${version}"}\n`,
+    )
+    mkdirSync(path.join(repo.workflow, ".changeset"), { recursive: true })
+    writeFileSync(path.join(repo.workflow, ".changeset/ledger.yaml"), `release: ${index + 2}\n`)
+
+    const update = runReconcile(repo, versionHead, stagingSource)
+    assert.equal(update.status, 0, update.stderr)
+    const updatedHead = git(repo.workflow, ["ls-remote", "origin", `refs/heads/${branch}`]).split(/\s+/)[0]
+    const parents = git(repo.workflow, ["rev-list", "--parents", "-n", "1", updatedHead]).split(" ").slice(1)
+    assert.deepEqual(parents, [versionHead, stagingSource])
+    versionHead = updatedHead
+  }
+})
+
+test("an unknown preexisting branch with no staging-anchored start fails closed", (t) => {
+  const repo = setup(t, { forgedStart: false })
+  const firstParentCommits = [repo.sourceSha, repo.adversarialSha]
+  const readCommit = (sha) => {
+    const parents = git(repo.workflow, ["rev-list", "--parents", "-n", "1", sha]).split(" ").slice(1)
+    return { sha, parents, message: git(repo.workflow, ["show", "-s", "--format=%B", sha]) }
+  }
+  assert.throws(
+    () => findVersionBranchStart({
+      firstParentCommits,
+      readCommit,
+      isAncestor: (ancestor, descendant) => ancestor === descendant,
+      currentSourceSha: repo.sourceSha,
+    }),
+    /no staging-anchored initial version commit/,
+  )
   assert.equal(git(repo.workflow, ["ls-remote", "origin", `refs/heads/${branch}`]).split(/\s+/)[0], repo.adversarialSha)
 })

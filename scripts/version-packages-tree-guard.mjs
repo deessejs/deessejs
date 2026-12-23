@@ -1,8 +1,30 @@
 const fullSha = /^[0-9a-f]{40,64}$/
 const sourceTrailer = /^Version-Packages-Source: ([0-9a-f]{40,64})$/m
+const startTrailer = /^Version-Packages-Start: ([0-9a-f]{40,64})$/m
+const legacyBootstrapTrailer = /^Version-Packages-Bootstrap: ([0-9a-f]{40,64})$/m
 
 function fail(message) {
   throw new Error(`Version branch tree guard failed: ${message}`)
+}
+
+export function findVersionBranchStart({ firstParentCommits, readCommit, isAncestor, currentSourceSha }) {
+  for (let index = firstParentCommits.length - 1; index >= 0; index -= 1) {
+    const commitSha = firstParentCommits[index]
+    const commit = readCommit(commitSha)
+    if (!commit || commitSha !== commit.sha) fail(`commit ${commitSha} could not be inspected completely.`)
+    const marker = commit.message.match(startTrailer) ?? commit.message.match(legacyBootstrapTrailer)
+    if (!marker) continue
+
+    const anchorSha = marker[1]
+    if (!fullSha.test(anchorSha) || commit.parents?.[0] !== anchorSha) {
+      fail(`initial version commit ${commitSha} is not anchored to its declared staging parent.`)
+    }
+    if (!isAncestor(anchorSha, currentSourceSha)) {
+      fail(`initial version commit ${commitSha} is not anchored in the current staging history.`)
+    }
+    return { anchorSha, firstGeneratedIndex: index }
+  }
+  fail("no staging-anchored initial version commit was found; unknown existing branch requires owner-approved recovery.")
 }
 
 export function validateVersionBranchHistory({
@@ -17,9 +39,9 @@ export function validateVersionBranchHistory({
   if (!fullSha.test(baselineSha ?? "")) fail("the reviewed branch baseline SHA is missing or malformed.")
   if (!fullSha.test(headSha ?? "")) fail("the observed branch head SHA is missing or malformed.")
   if (!fullSha.test(currentSourceSha ?? "")) fail("the current staging source SHA is missing or malformed.")
-  if (headSha === baselineSha) fail("the branch is still at its reviewed baseline and requires explicit bootstrap.")
-  if (!isAncestor(baselineSha, headSha)) fail("the branch does not descend from the reviewed baseline.")
-  if (!isAncestor(baselineSha, currentSourceSha)) fail("the reviewed baseline is not an ancestor of the current staging source.")
+  if (headSha === baselineSha) fail("the branch is still at its staging anchor and has no generated version commit.")
+  if (!isAncestor(baselineSha, headSha)) fail("the branch does not descend from its staging anchor.")
+  if (!isAncestor(baselineSha, currentSourceSha)) fail("the staging anchor is not an ancestor of the current staging source.")
   if (!firstParentCommits.length || firstParentCommits.at(-1) !== headSha) {
     fail("the complete first-parent history from the reviewed baseline is unavailable.")
   }
@@ -57,7 +79,7 @@ export function validateVersionBranchHistory({
     }
 
     if (!isAncestor(baselineSha, sourceSha) || !isAncestor(sourceSha, currentSourceSha)) {
-      fail(`commit ${commitSha} does not reference a staging source on the current source history.`)
+      fail(`commit ${commitSha} does not reference a staging source on the current staging history.`)
     }
 
     const candidateTrees = reconstructTrees(sourceSha)
