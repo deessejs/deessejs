@@ -92,7 +92,7 @@
   },
   "peerDependencies": {
     "@deessejs/ui": "catalog:",
-    "next": "catalog:",
+    "next": "catalog:next-peer",
     "react": "^19.3.0",
     "react-dom": "^19.3.0"
   },
