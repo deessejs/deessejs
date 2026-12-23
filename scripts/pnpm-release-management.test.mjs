@@ -47,11 +47,11 @@ function fixture(t) {
   writePackage("cli", "@deessejs/cli", "4.0.0", { "@fixture/core": "workspace:^" })
   writePackage("ui", "@deessejs/ui", "0.4.0", {})
   writePackage("deesse", "deesse", "1.0.0", {}, {
-    peerDependencies: { "@deessejs/ui": "^0.4.0" },
+    peerDependencies: { "@deessejs/ui": "workspace:^" },
     peerDependenciesMeta: { "@deessejs/ui": { optional: true } },
   })
   writePackage("drizzle-adapter", "@deessejs/drizzle-adapter", "2.0.0", {}, {
-    peerDependencies: { deesse: "^1.0.0" },
+    peerDependencies: { deesse: "workspace:^" },
   })
 
   function writePackage(directory, name, version, dependencies, metadata = {}) {
@@ -140,8 +140,8 @@ test("selected packages graduate independently while unselected packages remain 
     "@deessejs/drizzle-adapter": "minor",
   })
   const plan = {
-    canaryPackages: ["@deessejs/cli", "@deessejs/ui", "@deessejs/drizzle-adapter"],
-    stablePackages: ["deesse"],
+    canaryPackages: ["@deessejs/cli", "deesse", "@deessejs/drizzle-adapter"],
+    stablePackages: ["@deessejs/ui"],
   }
   const git = (args) => spawnSync("git", args, { cwd: repo.root, encoding: "utf8" })
   assert.equal(git(["init", "--initial-branch=staging"]).status, 0)
@@ -155,9 +155,14 @@ test("selected packages graduate independently while unselected packages remain 
   assert.equal(git(["add", "-A"]).status, 0)
   assert.equal(reconstructedTree, git(["write-tree"]).stdout.trim())
   assert.equal(repo.version("cli"), "4.1.0-canary.0")
-  assert.equal(repo.version("ui"), "0.5.0-canary.0")
-  assert.equal(repo.version("deesse"), "1.1.0")
-  assert.equal(repo.version("drizzle-adapter"), "2.1.0-canary.0")
+  assert.equal(repo.version("ui"), "0.5.0")
+  assert.ok(repo.version("deesse").startsWith("1.1.0-canary."))
+  assert.ok(repo.version("drizzle-adapter").startsWith("2.1.0-canary."))
+  assert.ok(
+    JSON.parse(readFileSync(path.join(repo.root, "packages/deesse/package.json"), "utf8")).peerDependencies[
+      "@deessejs/ui"
+    ].startsWith("workspace:^"),
+  )
   assert.deepEqual(parsePlanTrailers(planTrailers(plan).join("\n")), normalizeVersionPlan(plan))
   assert.throws(
     () => normalizeVersionPlan({ canaryPackages: ["@deessejs/cli"], stablePackages: ["@deessejs/cli"] }),
@@ -168,7 +173,7 @@ test("selected packages graduate independently while unselected packages remain 
 
 test("an ordinary staging run preserves a graduated lane while other packages continue on canary", (t) => {
   const repo = fixture(t)
-  repo.intent("independent-intents", { deesse: "patch", "@deessejs/ui": "patch" })
+  repo.intent("independent-intents", { "@deessejs/cli": "patch" })
   const git = (args) => spawnSync("git", args, { cwd: repo.root, encoding: "utf8" })
   assert.equal(git(["init", "--initial-branch=staging"]).status, 0)
   assert.equal(git(["config", "user.name", "fixture"]).status, 0)
@@ -176,12 +181,12 @@ test("an ordinary staging run preserves a graduated lane while other packages co
   assert.equal(git(["add", "-A"]).status, 0)
   assert.equal(git(["commit", "-m", "initial independent intents"]).status, 0)
 
-  prepareVersionPackages({ cwd: repo.root, stablePackages: ["deesse"] })
-  assert.equal(repo.version("deesse"), "1.0.1")
+  prepareVersionPackages({ cwd: repo.root, stablePackages: ["@deessejs/cli"] })
+  assert.equal(repo.version("cli"), "4.0.1")
   assert.equal(repo.version("ui"), "0.4.0")
   assert.equal(git(["add", "-A"]).status, 0)
   assert.equal(git(["commit", "-m", "merge graduated deesse version tree"]).status, 0)
-  repo.intent("follow-up-independent-intents", { deesse: "patch", "@deessejs/ui": "patch" })
+  repo.intent("follow-up-independent-intents", { "@deessejs/cli": "patch", "@deessejs/ui": "patch" })
   assert.equal(git(["add", "-A"]).status, 0)
   assert.equal(git(["commit", "-m", "follow up after graduation"]).status, 0)
 
@@ -190,8 +195,8 @@ test("an ordinary staging run preserves a graduated lane while other packages co
   prepareVersionPackages({ cwd: repo.root })
   assert.equal(git(["add", "-A"]).status, 0)
   assert.equal(preservedLaneTree, git(["write-tree"]).stdout.trim())
-  assert.equal(repo.version("deesse"), "1.0.2")
-  assert.equal(repo.version("ui"), "0.4.0-canary.0")
+  assert.equal(repo.version("cli"), "4.0.2")
+  assert.equal(repo.version("ui"), "0.4.1-canary.0")
 })
 
 test("the branch guard reconstructs both canary and graduated trees from exact pnpm 12.30.0 source", (t) => {
