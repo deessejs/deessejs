@@ -1285,8 +1285,8 @@ importers:
         specifier: workspace:*
         version: link:../../../../apps/deesse-drizzle-adapter
       '@deessejs/ui':
-        specifier: 'catalog:'
-        version: 0.4.0(@date-fns/tz@1.5.0)(@types/react@19.3.0)(date-fns@4.4.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+        specifier: workspace:^
+        version: link:../../../../apps/ui
       '@orpc/server':
         specifier: 'catalog:'
         version: 1.14.7(crossws@0.4.12(srvx@1.0.5))(ws@8.22.0)
