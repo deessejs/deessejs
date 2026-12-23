@@ -9,6 +9,7 @@ const {
 	getPromotionPrAction,
 	getStaleSnapshotPrAction,
 	isPromotionSnapshotCurrent,
+	renderPromotionBody,
 } = require("./promotion-pr-state.cjs")
 
 const previousSha = "1".repeat(40)
@@ -240,4 +241,43 @@ test("rejects stale event, moved refs, conflicts, main-only content, and pending
 		}),
 		["main and staging conflict when merged"],
 	)
+})
+
+test("renders readable promotion details and preserves the exact snapshot marker", () => {
+	const body = renderPromotionBody({
+		ready: false,
+		reasons: ["pending changesets remain on staging"],
+		pendingChangesetCount: 2,
+		changesetPaths: [".changeset/a.md", ".changeset/b.md"],
+		pullRequests: [{ number: 42, title: "feat: add catalog" }],
+		versions: [{ path: "packages/example/package.json", version: "2.0.0" }],
+		migrations: [{ status: "A", path: "packages/database/drizzle/0001_init.sql" }],
+		stagingSha: currentSha,
+		stagingTree: "3".repeat(40),
+		mainSha: previousSha,
+		mainTree: "4".repeat(40),
+	})
+
+	assert.match(body, /## Promotion readiness: BLOCKED/)
+	assert.match(body, /- \[#42\]\(https:\/\/github\.com\/deessejs\/deessejs\/pull\/42\): feat: add catalog/)
+	assert.match(body, /Pending Changesets: \*\*2\*\*/)
+	assert.match(body, /<details>[\s\S]*\.changeset\/a\.md[\s\S]*<\/details>/)
+	assert.match(body, new RegExp(`Compared staging ${currentSha} \\(${"3".repeat(40)}\\) with main ${previousSha} \\(${"4".repeat(40)}\\)\\.`))
+})
+
+test("escapes untrusted titles and renders useful empty sections without fake readiness", () => {
+	const body = renderPromotionBody({
+		ready: false,
+		pullRequests: [{ number: 7, title: "<img src=x onerror=alert(1)> [click](javascript:alert(1))" }],
+		stagingSha: currentSha,
+		mainSha: previousSha,
+	})
+
+	assert.match(body, /Promotion readiness: BLOCKED/)
+	assert.match(body, /&lt;img src=x onerror=alert\\\(1\\\)&gt;/)
+	assert.doesNotMatch(body, /<img|javascript:/)
+	assert.match(body, /No package version changes\./)
+	assert.match(body, /No database migration changes\./)
+	assert.match(body, /Pending Changesets: \*\*0\*\*/)
+	assert.match(body, /Promotion prerequisites could not be confirmed\./)
 })
