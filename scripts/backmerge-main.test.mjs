@@ -1,10 +1,16 @@
 import assert from "node:assert/strict"
 import { execFileSync } from "node:child_process"
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs"
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import os from "node:os"
 import path from "node:path"
 import test from "node:test"
-import { createBackmergeCommit, isBotBackmergeCommit, planBackmerge } from "./backmerge-main.mjs"
+import {
+  backmergePrDetails,
+  createBackmergeCommit,
+  isBotBackmergeCommit,
+  isOwnedBackmergePr,
+  planBackmerge,
+} from "./backmerge-main.mjs"
 
 function repository(t) {
   const dir = mkdtempSync(path.join(os.tmpdir(), "backmerge-test-"))
@@ -73,4 +79,37 @@ test("human-edited bot branch tree fails even when marker and parents are preser
   repo.git("add", ".")
   const editedTree = repo.git("write-tree")
   assert.equal(isBotBackmergeCommit(message, parents, editedTree, repo.dir), false)
+})
+
+test("uses the native GITHUB_TOKEN with only the backmerge job write permissions", () => {
+  const workflow = readFileSync(".github/workflows/backmerge-main.yml", "utf8")
+  const reconcileJob = workflow.match(/\n  reconcile:\n([\s\S]*?)(?=\n  [a-z][\w-]*:\n|$)/)?.[1]
+  assert.ok(reconcileJob)
+  assert.match(reconcileJob, /permissions:\n\s+contents:\s*write\n\s+pull-requests:\s*write/)
+  assert.match(reconcileJob, /GH_TOKEN:\s*\$\{\{\s*github\.token\s*\}\}/)
+  assert.doesNotMatch(workflow, /create-github-app-token|RELEASE_AUTOMATION_APP_(?:ID|PRIVATE_KEY)/)
+  assert.doesNotMatch(workflow, /users\.getAuthenticated|\/user(?:\b|\?)/)
+  assert.doesNotMatch(reconcileJob, /gh pr edit/)
+  assert.match(workflow, /--draft/)
+  assert.doesNotMatch(workflow, /gh pr merge|enable-auto-merge|auto-merge/)
+})
+
+test("only retains an unchanged draft PR owned by the verified native bot", () => {
+  const headSha = "3".repeat(40)
+  const repository = "deessejs/deessejs"
+  const branch = "automation/backmerge-main"
+  const details = backmergePrDetails()
+  const pr = {
+    user: { login: "github-actions[bot]", id: 41898282 },
+    head: { ref: branch, sha: headSha, repo: { full_name: repository } },
+    base: { ref: "staging", repo: { full_name: repository } },
+    draft: true,
+    ...details,
+  }
+  const expected = { repository, branch, headSha }
+  assert.equal(isOwnedBackmergePr(pr, expected), true)
+  assert.equal(isOwnedBackmergePr({ ...pr, user: { login: "github-actions[bot]", id: 7 } }, expected), false)
+  assert.equal(isOwnedBackmergePr({ ...pr, body: `${details.body}\nHuman edit` }, expected), false)
+  assert.equal(isOwnedBackmergePr({ ...pr, draft: false }, expected), false)
+  assert.equal(isOwnedBackmergePr({ ...pr, auto_merge: {} }, expected), false)
 })

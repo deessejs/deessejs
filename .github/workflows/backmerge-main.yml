@@ -20,6 +20,9 @@ permissions:
 jobs:
   reconcile:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
     steps:
       - uses: actions/checkout@v4
         with:
@@ -51,25 +54,15 @@ jobs:
             echo "main promotion is already present in staging; no branch or PR write needed"
           fi
 
-      - name: Create scoped automation token
-        if: steps.plan.outputs.changed == 'true'
-        id: app-token
-        uses: actions/create-github-app-token@v3
-        with:
-          app-id: ${{ vars.RELEASE_AUTOMATION_APP_ID }}
-          private-key: ${{ secrets.RELEASE_AUTOMATION_APP_PRIVATE_KEY }}
-          owner: ${{ github.repository_owner }}
-          repositories: ${{ github.event.repository.name }}
-          permission-contents: write
-          permission-pull-requests: write
-
       - name: Recheck refs, preserve bot branch ownership, and publish draft PR
         if: steps.plan.outputs.changed == 'true'
         env:
-          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          GH_TOKEN: ${{ github.token }}
           EXPECTED_MAIN: ${{ steps.plan.outputs.main_sha }}
           EXPECTED_STAGING: ${{ steps.plan.outputs.staging_sha }}
           MERGE_SHA: ${{ steps.plan.outputs.merge_sha }}
+          REPOSITORY: ${{ github.repository }}
+          REPOSITORY_OWNER: ${{ github.repository_owner }}
           BOT_BRANCH: automation/backmerge-main
         run: |
           set -euo pipefail
@@ -92,25 +85,87 @@ jobs:
             fi
           fi
 
+          pr_numbers=$(gh pr list --repo "$REPOSITORY" --state open --head "$REPOSITORY_OWNER:$BOT_BRANCH" --json number --jq '.[].number')
+          existing_prs=()
+          if [ -n "$pr_numbers" ]; then
+            mapfile -t existing_prs <<< "$pr_numbers"
+          fi
+          if [ "${#existing_prs[@]}" -gt 1 ]; then
+            echo "::error::Multiple open PRs use the automation branch. Refusing to modify any of them."
+            exit 1
+          fi
+          existing_pr=''
+          if [ "${#existing_prs[@]}" -eq 1 ]; then
+            existing_pr=${existing_prs[0]}
+            if [ -z "$current_bot" ]; then
+              echo "::error::An open PR exists without the expected automation branch. Refusing to update it."
+              exit 1
+            fi
+            existing_json=$(gh api "repos/$REPOSITORY/pulls/$existing_pr")
+            if ! node scripts/backmerge-main.mjs --validate-pr "$existing_json" "$REPOSITORY" "$BOT_BRANCH" "$current_bot"; then
+              echo "::error::The existing PR is not the unchanged draft created by this automation. Refusing to overwrite a human-owned or human-modified PR."
+              exit 1
+            fi
+          fi
+
           current_main=$(git ls-remote origin refs/heads/main | cut -f1)
           current_staging=$(git ls-remote origin refs/heads/staging | cut -f1)
           if [ "$current_main" != "$EXPECTED_MAIN" ] || [ "$current_staging" != "$EXPECTED_STAGING" ]; then
             echo "::error::main or staging moved before the branch update. Refusing the write."
             exit 1
           fi
-          git remote set-url origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          if [ -n "$existing_pr" ]; then
+            existing_json=$(gh api "repos/$REPOSITORY/pulls/$existing_pr")
+            if ! node scripts/backmerge-main.mjs --validate-pr "$existing_json" "$REPOSITORY" "$BOT_BRANCH" "$current_bot"; then
+              echo "::error::The existing PR changed before the branch write. Refusing to update its head."
+              exit 1
+            fi
+          fi
+          git remote set-url origin "https://x-access-token:${GH_TOKEN}@github.com/${REPOSITORY}.git"
           if [ -n "$current_bot" ]; then
             git push --force-with-lease="refs/heads/$BOT_BRANCH:$current_bot" origin "$MERGE_SHA:refs/heads/$BOT_BRANCH"
           else
             git push --force-with-lease="refs/heads/$BOT_BRANCH:" origin "$MERGE_SHA:refs/heads/$BOT_BRANCH"
           fi
 
-          pr=$(gh pr list --repo "$GITHUB_REPOSITORY" --state open --base staging --head "$BOT_BRANCH" --json number,url --jq '.[0]')
-          if [ -n "$pr" ]; then
-            number=$(printf '%s' "$pr" | jq -r .number)
-            gh pr edit "$number" --repo "$GITHUB_REPOSITORY" --title "ci: backmerge main hotfix $(printf '%s' "$EXPECTED_MAIN" | cut -c1-12)" --body "Automated RFC 040 section 5.3 reconciliation. This draft preserves main ancestry in staging. Main: $EXPECTED_MAIN. Staging snapshot: $EXPECTED_STAGING. No protected branch was written."
+          pushed_bot=$(git ls-remote origin "refs/heads/$BOT_BRANCH" | cut -f1)
+          if [ "$pushed_bot" != "$MERGE_SHA" ]; then
+            echo "::error::The automation branch moved after its compare-and-swap push. Refusing PR writes."
+            exit 1
+          fi
+          current_main=$(git ls-remote origin refs/heads/main | cut -f1)
+          current_staging=$(git ls-remote origin refs/heads/staging | cut -f1)
+          if [ "$current_main" != "$EXPECTED_MAIN" ] || [ "$current_staging" != "$EXPECTED_STAGING" ]; then
+            echo "::error::main or staging moved during the branch update. The protected refs were untouched; refusing a stale PR update."
+            exit 1
+          fi
+
+          prs_after=$(gh pr list --repo "$REPOSITORY" --state open --head "$REPOSITORY_OWNER:$BOT_BRANCH" --json number --jq '.[].number')
+          if [ -n "$prs_after" ]; then
+            mapfile -t prs_after_array <<< "$prs_after"
           else
-            gh pr create --repo "$GITHUB_REPOSITORY" --draft --base staging --head "$BOT_BRANCH" \
-              --title "ci: backmerge main hotfix $(printf '%s' "$EXPECTED_MAIN" | cut -c1-12)" \
-              --body "Automated RFC 040 section 5.3 reconciliation. This draft preserves main ancestry in staging. Main: $EXPECTED_MAIN. Staging snapshot: $EXPECTED_STAGING. No protected branch was written."
+            prs_after_array=()
+          fi
+          if [ "${#prs_after_array[@]}" -gt 1 ]; then
+            echo "::error::Multiple open PRs appeared on the automation branch. Refusing to modify any of them."
+            exit 1
+          fi
+          if [ "${#prs_after_array[@]}" -eq 1 ]; then
+            pr_number=${prs_after_array[0]}
+            pr_json=$(gh api "repos/$REPOSITORY/pulls/$pr_number")
+            if ! node scripts/backmerge-main.mjs --validate-pr "$pr_json" "$REPOSITORY" "$BOT_BRANCH" "$MERGE_SHA"; then
+              echo "::error::The current PR changed ownership, draft state, head, or generated body during reconciliation. Refusing further PR actions."
+              exit 1
+            fi
+          else
+            details=$(node scripts/backmerge-main.mjs --pr-details)
+            title=$(printf '%s' "$details" | jq -r .title)
+            body=$(printf '%s' "$details" | jq -r .body)
+            created_url=$(gh pr create --repo "$REPOSITORY" --draft --base staging --head "$BOT_BRANCH" --title "$title" --body "$body")
+            pr_number=${created_url##*/}
+            created_json=$(gh api "repos/$REPOSITORY/pulls/$pr_number")
+            if ! node scripts/backmerge-main.mjs --validate-pr "$created_json" "$REPOSITORY" "$BOT_BRANCH" "$MERGE_SHA"; then
+              echo "::error::The generated PR did not have the verified github-actions[bot] owner or expected draft content."
+              exit 1
+            fi
           fi
