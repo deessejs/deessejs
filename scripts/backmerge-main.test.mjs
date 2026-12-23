@@ -4,6 +4,7 @@ import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "nod
 import os from "node:os"
 import path from "node:path"
 import test from "node:test"
+import { fileURLToPath } from "node:url"
 import {
   backmergePrDetails,
   createBackmergeCommit,
@@ -75,10 +76,13 @@ test("human-edited bot branch tree fails even when marker and parents are preser
   const merge = createBackmergeCommit({ staging: repo.staging, main, tree: plan.tree, cwd: repo.dir })
   const message = repo.git("show", "-s", "--format=%B", merge)
   const parents = repo.git("show", "-s", "--format=%P", merge)
+  const helper = fileURLToPath(new URL("./backmerge-main.mjs", import.meta.url))
+  assert.doesNotThrow(() => execFileSync(process.execPath, [helper, "--validate-existing", message, parents, plan.tree], { cwd: repo.dir }))
   repo.write("human-edit.txt", "unreviewed change\n")
   repo.git("add", ".")
   const editedTree = repo.git("write-tree")
   assert.equal(isBotBackmergeCommit(message, parents, editedTree, repo.dir), false)
+  assert.throws(() => execFileSync(process.execPath, [helper, "--validate-existing", message, parents, editedTree], { cwd: repo.dir }))
 })
 
 test("uses the native GITHUB_TOKEN with only the backmerge job write permissions", () => {

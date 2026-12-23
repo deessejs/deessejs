@@ -114,6 +114,7 @@ jobs:
             echo "::error::main or staging moved before the branch update. Refusing the write."
             exit 1
           fi
+          git remote set-url origin "https://x-access-token:${GH_TOKEN}@github.com/${REPOSITORY}.git"
           if [ -n "$existing_pr" ]; then
             existing_json=$(gh api "repos/$REPOSITORY/pulls/$existing_pr")
             if ! node scripts/backmerge-main.mjs --validate-pr "$existing_json" "$REPOSITORY" "$BOT_BRANCH" "$current_bot"; then
@@ -121,7 +122,6 @@ jobs:
               exit 1
             fi
           fi
-          git remote set-url origin "https://x-access-token:${GH_TOKEN}@github.com/${REPOSITORY}.git"
           if [ -n "$current_bot" ]; then
             git push --force-with-lease="refs/heads/$BOT_BRANCH:$current_bot" origin "$MERGE_SHA:refs/heads/$BOT_BRANCH"
           else

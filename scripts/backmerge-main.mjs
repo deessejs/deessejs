@@ -54,6 +54,9 @@ if (process.argv[1] && new URL(import.meta.url).pathname === process.argv[1]) {
     process.stdout.write(`${JSON.stringify(backmergePrDetails())}\n`)
     process.exit(0)
   }
+  if (process.argv[2] === "--validate-existing") {
+    process.exit(isBotBackmergeCommit(process.argv[3] ?? "", process.argv[4] ?? "", process.argv[5] ?? "") ? 0 : 1)
+  }
   if (process.argv[2] === "--validate-pr") {
     const [json, repository, branch, headSha] = process.argv.slice(3)
     process.exit(isOwnedBackmergePr(JSON.parse(json ?? "null"), { repository, branch, headSha }) ? 0 : 1)
