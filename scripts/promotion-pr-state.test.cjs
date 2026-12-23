@@ -266,6 +266,27 @@ test("renders readable promotion details and preserves the exact snapshot marker
 	assert.match(body, new RegExp(`Compared staging ${currentSha} \\(${"3".repeat(40)}\\) with main ${previousSha} \\(${"4".repeat(40)}\\)\\.`))
 })
 
+test("summarizes pending Changeset blockers and keeps their paths collapsed", () => {
+	const paths = [".changeset/first.md", ".changeset/second.md"]
+	const body = renderPromotionBody({
+		ready: false,
+		reasons: [`pending changesets remain: ${paths.join(", ")}`],
+		pendingChangesetCount: paths.length,
+		changesetPaths: paths,
+		stagingSha: currentSha,
+		stagingTree: "3".repeat(40),
+		mainSha: previousSha,
+		mainTree: "4".repeat(40),
+	})
+	const collapsedDetails = body.slice(body.indexOf("<details>"))
+	const overview = body.slice(0, body.indexOf("<details>"))
+
+	assert.match(overview, /Promotion is blocked|Pending Changesets remain on staging\./)
+	assert.doesNotMatch(overview, /\.changeset\/first\.md|\.changeset\/second\.md/)
+	assert.match(collapsedDetails, /\.changeset\/first\.md/)
+	assert.match(collapsedDetails, /\.changeset\/second\.md/)
+})
+
 test("escapes untrusted titles and renders useful empty sections without fake readiness", () => {
 	const body = renderPromotionBody({
 		ready: false,
