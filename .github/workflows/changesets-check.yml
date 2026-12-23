@@ -62,6 +62,47 @@ jobs:
       - name: Test changeset validator
         run: node --test scripts/validate-changesets.test.mjs scripts/validate-version-packages-pr.test.mjs
 
+      - uses: pnpm/action-setup@v6
+        if: >-
+          github.event.pull_request.base.ref == 'staging' &&
+          github.event.pull_request.head.ref == 'automation/version-packages' &&
+          github.event.pull_request.head.repo.full_name == github.repository
+        with:
+          version: 12.30.0
+
+      - name: Verify native rolling version preparation PR
+        id: version-preparation
+        if: >-
+          github.event.pull_request.base.ref == 'staging' &&
+          github.event.pull_request.head.ref == 'automation/version-packages' &&
+          github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          REPOSITORY: ${{ github.repository }}
+          HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin \
+            "staging:refs/remotes/origin/staging" \
+            "refs/heads/automation/version-packages:refs/remotes/origin/automation/version-packages"
+          CURRENT_STAGING_SHA=$(git rev-parse refs/remotes/origin/staging)
+          REMOTE_BRANCH_SHA=$(git rev-parse refs/remotes/origin/automation/version-packages)
+
+          TRUSTED_ROOT="$RUNNER_TEMP/trusted-staging-version-validator"
+          mkdir -p "$TRUSTED_ROOT"
+          git archive refs/remotes/origin/staging \
+            scripts/validate-version-packages-pr.mjs \
+            scripts/verify-version-packages-branch-tree.mjs \
+            scripts/version-packages-tree-guard.mjs \
+            scripts/version-packages-plan.mjs \
+            scripts/validate-version-packages-diff.mjs | tar -x -C "$TRUSTED_ROOT"
+
+          node "$TRUSTED_ROOT/scripts/validate-version-packages-pr.mjs" \
+            "$HEAD_SHA" "$REMOTE_BRANCH_SHA" "$CURRENT_STAGING_SHA"
+          echo "verified=true" >> "$GITHUB_OUTPUT"
+
       - name: Check trusted release preparation PR
         id: release-preparation
         env:
@@ -519,14 +560,10 @@ jobs:
           echo "Recognized the narrowly scoped $PREPARATION release-preparation PR."
 
       - name: Validate changed changesets
-        # A separate read-only pull_request_target workflow verifies this
-        # reserved generated branch using trusted staging code and full replay.
         if: >-
           steps.changed.outputs.touched == 'true' &&
           steps.release-preparation.outputs.trusted != 'true' &&
-          (github.event.pull_request.base.ref != 'staging' ||
-           github.event.pull_request.head.ref != 'automation/version-packages' ||
-           github.event.pull_request.head.repo.full_name != github.repository)
+          steps.version-preparation.outputs.verified != 'true'
         env:
           BASE_REF: ${{ github.event.pull_request.base.ref }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
