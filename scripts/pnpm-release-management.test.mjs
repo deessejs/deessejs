@@ -8,6 +8,7 @@ import { reconstructVersionTrees } from "./verify-version-packages-branch-tree.m
 import { validateVersionBranchHistory } from "./version-packages-tree-guard.mjs"
 import { normalizeVersionPlan, parsePlanTrailers, planTrailers, prepareVersionPackages } from "./version-packages-plan.mjs"
 import { verifyPublishedDependencies } from "./verify-release-dependencies.mjs"
+import { verifyReleaseArtifactRun } from "./verify-release-artifact-run.mjs"
 
 const PNPM_VERSION = "12.30.0"
 
@@ -439,4 +440,37 @@ test("release publication rejects unavailable dependency ranges before publishin
     },
     () => { throw new Error("not available from registry") },
   ))
+})
+
+test("release publication accepts only successful artifact runs dispatched from protected release refs", () => {
+  const headSha = "a".repeat(40)
+  for (const branch of ["staging", "main"]) {
+    assert.equal(
+      verifyReleaseArtifactRun({
+        event: "workflow_dispatch",
+        conclusion: "success",
+        path: `.github/workflows/release-artifacts.yml@refs/heads/${branch}`,
+        head_branch: branch,
+        head_sha: headSha,
+      }),
+      headSha,
+    )
+  }
+  const validRun = {
+    event: "workflow_dispatch",
+    conclusion: "success",
+    path: ".github/workflows/release-artifacts.yml@refs/heads/staging",
+    head_branch: "staging",
+    head_sha: headSha,
+  }
+  for (const override of [
+    { head_branch: "feature/unsafe" },
+    { path: ".github/workflows/release-artifacts.yml@refs/heads/feature/unsafe" },
+    { path: ".github/workflows/release.yml@refs/heads/staging" },
+    { conclusion: "failure" },
+    { event: "pull_request" },
+    { head_sha: "not-a-commit" },
+  ]) {
+    assert.throws(() => verifyReleaseArtifactRun({ ...validRun, ...override }))
+  }
 })

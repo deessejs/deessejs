@@ -32,7 +32,7 @@ Use this skill when preparing or reviewing a release. It documents operating gui
 1. Run `.github/workflows/release-artifacts.yml` manually from staging or main with an exact ancestor source SHA. It uses Node 24, the root's exact pnpm 12.30.0 pin, and a frozen lockfile. The selected package names must be an explicit subset of the release allowlist.
 2. Pack each candidate package using the repository's real pack path. Inspect the resulting tarball contents and packed manifest, not just the source manifest. Verify entry points, included files, declarations, licenses, and dependency ranges.
 3. pnpm resolves `workspace:` and `catalog:` references for packed manifests. Inspect the resolved output and reject any unresolved pnpm-only protocol in a publishable tarball. A successful build or prune operation alone does not establish that the package is publishable.
-4. Publish only by manually dispatching `.github/workflows/release.yml` with the artifact run ID, source SHA, and matching package set. It downloads the already-built tarballs, recomputes integrity, and never rebuilds selected artifacts.
+4. Publish only by manually dispatching `.github/workflows/release.yml` with the artifact run ID, source SHA, and matching package set. The publisher accepts only a successful `workflow_dispatch` run of `release-artifacts.yml` whose recorded workflow path and head branch identify `staging` or `main`. It verifies the requested source SHA is an ancestor of both the artifact builder head and the publishing ref before checking out the source. It downloads the already-built tarballs, recomputes integrity, and never rebuilds selected artifacts.
 
 ## Protect publication
 

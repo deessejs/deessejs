@@ -33,23 +33,32 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.source_sha }}
+          ref: ${{ github.sha }}
           fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 24
           registry-url: https://registry.npmjs.org
       - name: Confirm the selected run is a successful release artifact run
+        id: artifact-run
         env:
           GH_TOKEN: ${{ github.token }}
           ARTIFACT_RUN_ID: ${{ inputs.artifact_run_id }}
+          SOURCE_SHA: ${{ inputs.source_sha }}
         run: |
           set -euo pipefail
-          gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${ARTIFACT_RUN_ID}" --jq '
-            if .event != "workflow_dispatch" or .conclusion != "success" or (.path | startswith(".github/workflows/release-artifacts.yml@") | not) then
-              error("Selected run is not a successful release-artifacts workflow_dispatch")
-            else "Selected run: " + .html_url end
-          '
+          [[ "$ARTIFACT_RUN_ID" =~ ^[0-9]+$ ]]
+          [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40,64}$ ]]
+          gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${ARTIFACT_RUN_ID}" > "$RUNNER_TEMP/artifact-run.json"
+          ARTIFACT_RUN_HEAD_SHA=$(node scripts/verify-release-artifact-run.mjs "$RUNNER_TEMP/artifact-run.json")
+          git fetch origin staging main
+          git merge-base --is-ancestor "$SOURCE_SHA" "$ARTIFACT_RUN_HEAD_SHA"
+          git merge-base --is-ancestor "$SOURCE_SHA" "origin/${GITHUB_REF_NAME}"
+          echo "head_sha=$ARTIFACT_RUN_HEAD_SHA" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.source_sha }}
+          fetch-depth: 0
       - uses: actions/download-artifact@v4
         with:
           name: npm-release-${{ inputs.source_sha }}
@@ -62,11 +71,14 @@ jobs:
           SOURCE_SHA: ${{ inputs.source_sha }}
           PACKAGE_INPUT: ${{ inputs.packages }}
           ARTIFACT_RUN_ID: ${{ inputs.artifact_run_id }}
+          ARTIFACT_RUN_HEAD_SHA: ${{ steps.artifact-run.outputs.head_sha }}
         run: |
           set -euo pipefail
           [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40,64}$ ]]
           [[ "$ARTIFACT_RUN_ID" =~ ^[0-9]+$ ]]
+          [[ "$ARTIFACT_RUN_HEAD_SHA" =~ ^[0-9a-f]{40,64}$ ]]
           git fetch origin staging main
+          git merge-base --is-ancestor "$SOURCE_SHA" "$ARTIFACT_RUN_HEAD_SHA"
           git merge-base --is-ancestor "$SOURCE_SHA" "origin/${GITHUB_REF_NAME}"
           node scripts/verify-release-artifacts.mjs "$RUNNER_TEMP/release-artifacts" "$SOURCE_SHA" > "$RUNNER_TEMP/verified.json"
           cmp "$RUNNER_TEMP/verified.json" "$RUNNER_TEMP/release-artifacts/manifest.json"
