@@ -127,45 +127,46 @@ jobs:
             echo "reason=${REASON%; }" >> "$GITHUB_OUTPUT"
           fi
 
-          COMMITS=$(git log --format='%s' "$MAIN_SHA..$STAGING_SHA")
-          PRS=$(printf '%s\n' "$COMMITS" | grep -Eo '#[0-9]+' | sort -Vu | paste -sd ', ' - || true)
-          [ -n "$PRS" ] || PRS="No pull request numbers found in staging commit subjects."
-          VERSIONS=$(git diff --name-only "$MAIN_SHA" "$STAGING_SHA" -- '**/package.json' | \
-            while IFS= read -r path; do
-              [ -n "$path" ] || continue
-              VERSION=$(git show "$STAGING_SHA:$path" 2>/dev/null | node -p 'JSON.parse(require("fs").readFileSync(0, "utf8")).version' 2>/dev/null || true)
-              [ -n "$VERSION" ] && printf '%s: %s\n' "$path" "$VERSION"
-            done)
-          [ -n "$VERSIONS" ] || VERSIONS="No package version changes."
-          MIGRATIONS=$(git diff --name-status "$MAIN_SHA" "$STAGING_SHA" -- 'packages/database/drizzle/**' | \
-            paste -sd '\n' - || true)
-          [ -n "$MIGRATIONS" ] || MIGRATIONS="No database migration changes."
-          {
-            echo 'summary<<PROMOTION_SUMMARY'
-            echo "Included PRs: $PRS"
-            echo
-            echo 'Package version changes:'
-            echo "$VERSIONS"
-            echo
-            echo 'Database migrations:'
-            echo "$MIGRATIONS"
-            echo
-            echo "Prerequisites: $([ "${#reasons[@]}" -eq 0 ] && echo 'satisfied' || echo 'blocked')"
-            echo "Details: ${REASON:-All promotion prerequisites are currently satisfied.}"
-            echo 'GitHub checks must pass for the current staging head before a human marks this PR ready for review.'
-            echo
-            echo "Compared staging $STAGING_SHA ($STAGING_TREE) with main $MAIN_SHA ($MAIN_TREE)."
-            echo
-            echo 'This is a human-reviewed promotion proposal. No merge or deployment is performed by this workflow.'
-            echo PROMOTION_SUMMARY
-          } >> "$GITHUB_OUTPUT"
+          PROMOTION_DATA=$(MAIN_SHA="$MAIN_SHA" STAGING_SHA="$STAGING_SHA" node <<'NODE'
+          const { execFileSync } = require('node:child_process')
+          const run = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim()
+          const main = process.env.MAIN_SHA
+          const staging = process.env.STAGING_SHA
+          const commits = run('log', '--format=%s', `${main}..${staging}`)
+          const pullRequestNumbers = [...new Set([...commits.matchAll(/#(\d+)/g)].map(match => Number(match[1])))].sort((a, b) => a - b)
+          const versionPaths = run('diff', '--name-only', main, staging, '--', '**/package.json').split('\n').filter(Boolean)
+          const versions = versionPaths.flatMap(path => {
+            try {
+              const version = JSON.parse(run('show', `${staging}:${path}`)).version
+              return typeof version === 'string' ? [{ path, version }] : []
+            } catch { return [] }
+          })
+          const migrations = run('diff', '--name-status', main, staging, '--', 'packages/database/drizzle/**').split('\n').filter(Boolean).map(line => {
+            const [status, ...paths] = line.split('\t')
+            return { status, path: paths.join(' -> ') }
+          })
+          const changesetPaths = run('ls-tree', '-r', '--name-only', staging, '.changeset').split('\n').filter(path => /^\.changeset\/[^/]+\.md$/.test(path) && path !== '.changeset/README.md').sort()
+          console.log(JSON.stringify({ pullRequestNumbers, versions, migrations, changesetPaths }))
+          NODE
+          )
+          DATA_DELIMITER="promotion_data_$(date +%s%N)"
+          echo "data<<$DATA_DELIMITER" >> "$GITHUB_OUTPUT"
+          echo "$PROMOTION_DATA" >> "$GITHUB_OUTPUT"
+          echo "$DATA_DELIMITER" >> "$GITHUB_OUTPUT"
+          echo "ready=$([ "${#reasons[@]}" -eq 0 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          REASONS_JSON=$(node -e 'process.stdout.write(JSON.stringify(process.argv.slice(1)))' "${reasons[@]}")
+          echo "reasons=$REASONS_JSON" >> "$GITHUB_OUTPUT"
 
       - name: Create or update the staging promotion PR
         uses: actions/github-script@v7
         env:
-          PROMOTION_BODY: ${{ steps.state.outputs.summary }}
+          PROMOTION_DATA: ${{ steps.state.outputs.data }}
+          PROMOTION_READY: ${{ steps.state.outputs.ready }}
+          PROMOTION_REASONS: ${{ steps.state.outputs.reasons }}
           EXPECTED_MAIN_SHA: ${{ steps.state.outputs.main_sha }}
           EXPECTED_STAGING_SHA: ${{ steps.state.outputs.staging_sha }}
+          EXPECTED_MAIN_TREE: ${{ steps.state.outputs.main_tree }}
+          EXPECTED_STAGING_TREE: ${{ steps.state.outputs.staging_tree }}
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           script: |
@@ -173,14 +174,12 @@ jobs:
               getComparedStagingSha,
               getPromotionPrAction,
               getStaleSnapshotPrAction,
+              getPromotionChecksStatus,
+              isPromotionBot,
               isPromotionSnapshotCurrent,
+              renderPromotionBody,
             } = require('./scripts/promotion-pr-state.cjs')
             const { owner, repo } = context.repo
-            const { data: authenticatedUser } = await github.rest.users.getAuthenticated()
-            if (authenticatedUser.login !== 'github-actions[bot]') {
-              core.setFailed(`Unexpected promotion token identity: ${authenticatedUser.login}.`)
-              return
-            }
             const head = `${owner}:staging`
             const base = 'main'
             const [{ data: mainRef }, { data: stagingRef }] = await Promise.all([
@@ -200,7 +199,38 @@ jobs:
               core.setFailed('main or staging moved after prerequisite calculation. A later push or manual reconciliation must refresh this proposal.')
               return
             }
-            const body = process.env.PROMOTION_BODY
+            const data = JSON.parse(process.env.PROMOTION_DATA)
+            const pullRequests = await Promise.all(data.pullRequestNumbers.map(async number => {
+              try {
+                const { data: pr } = await github.rest.pulls.get({ owner, repo, pull_number: number })
+                return { number, title: pr.title }
+              } catch {
+                return { number, title: null }
+              }
+            }))
+            let checksStatus = 'unavailable'
+            try {
+              const checkRuns = await github.paginate(github.rest.checks.listForRef, {
+                owner, repo, ref: process.env.EXPECTED_STAGING_SHA, per_page: 100,
+              })
+              checksStatus = getPromotionChecksStatus(checkRuns)
+            } catch (error) {
+              core.warning(`Could not read staging checks for the promotion summary: ${error.message}`)
+            }
+            const body = renderPromotionBody({
+              ready: process.env.PROMOTION_READY === 'true',
+              reasons: JSON.parse(process.env.PROMOTION_REASONS),
+              pendingChangesetCount: data.changesetPaths.length,
+              changesetPaths: data.changesetPaths,
+              pullRequests,
+              versions: data.versions,
+              migrations: data.migrations,
+              checksStatus,
+              stagingSha: process.env.EXPECTED_STAGING_SHA,
+              stagingTree: process.env.EXPECTED_STAGING_TREE,
+              mainSha: process.env.EXPECTED_MAIN_SHA,
+              mainTree: process.env.EXPECTED_MAIN_TREE,
+            })
             const { data: prs } = await github.rest.pulls.list({
               owner, repo, state: 'open', head, base, per_page: 100,
             })
@@ -208,8 +238,7 @@ jobs:
             if (existing) {
               const action = getPromotionPrAction({
                 isDraft: existing.draft,
-                authorLogin: existing.user?.login,
-                automationLogin: authenticatedUser.login,
+                author: existing.user,
                 previousStagingSha: getComparedStagingSha(existing.body),
                 currentStagingSha: process.env.EXPECTED_STAGING_SHA,
                 currentPullRequestHeadSha: existing.head.sha,
@@ -243,8 +272,7 @@ jobs:
                   owner, repo, pull_number: existing.number,
                 })
                 const staleAction = getStaleSnapshotPrAction({
-                  authorLogin: livePr.user?.login,
-                  automationLogin: authenticatedUser.login,
+                  author: livePr.user,
                   isDraft: livePr.draft,
                 })
                 if (staleAction === 'leave-human-pr') {
@@ -275,5 +303,9 @@ jobs:
             const { data: created } = await github.rest.pulls.create({
               owner, repo, title: 'Promote staging to main', head: 'staging', base, body, draft: true,
             })
+            if (!isPromotionBot(created.user)) {
+              core.setFailed(`Created promotion PR #${created.number} has an unexpected owner; no follow-up changes were made.`)
+              return
+            }
             core.info(`Created draft promotion PR #${created.number}.`)
 
