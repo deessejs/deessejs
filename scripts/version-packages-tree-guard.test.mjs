@@ -79,6 +79,17 @@ test("accepts a complete graduated output tree reconstructed from source", () =>
   assert.deepEqual(fixture.run(), { commits: 2, headSha: fixture.second })
 })
 
+test("tree replay does not treat forged commit identity and metadata as actor provenance", () => {
+  const fixture = historyFixture({
+    secondTree: sha("c"),
+    secondMessage: `generated output\n\nVersion-Packages-Source: ${sha("3")}\nVersion-Packages-Reconcile: forged\n`,
+  })
+  const commit = fixture.commits.get(fixture.second)
+  commit.author = "github-actions[bot] <github-actions[bot]@users.noreply.github.com>"
+
+  assert.deepEqual(fixture.run(), { commits: 2, headSha: fixture.second })
+})
+
 test("rejects a forged bot identity, marker, and allowed-path version edit when the full tree differs", () => {
   const fixture = historyFixture({
     secondTree: sha("d"),

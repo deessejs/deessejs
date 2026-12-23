@@ -15,6 +15,9 @@ export function findVersionBranchStart({ firstParentCommits, readCommit, isAnces
     const marker = commit.message.match(startTrailer) ?? commit.message.match(legacyBootstrapTrailer)
     if (!marker) continue
 
+    // Commit identities and trailers are caller-controlled metadata. The
+    // marker only locates a candidate anchor; the exact first parent and
+    // current staging ancestry below establish the source relationship.
     const anchorSha = marker[1]
     if (!fullSha.test(anchorSha) || commit.parents?.[0] !== anchorSha) {
       fail(`initial version commit ${commitSha} is not anchored to its declared staging parent.`)
@@ -82,6 +85,9 @@ export function validateVersionBranchHistory({
       fail(`commit ${commitSha} does not reference a staging source on the current staging history.`)
     }
 
+    // This proves the content was reproducibly generated from the source and
+    // replay inputs. It does not authenticate the actor that created the Git
+    // commit; branch write access is governed separately by repository rules.
     const candidateTrees = reconstructTrees(sourceSha, commit)
     if (!Array.isArray(candidateTrees) || candidateTrees.length === 0 || !candidateTrees.includes(commit.tree)) {
       fail(`commit ${commitSha} tree ${commit.tree} does not match a complete pnpm release reconstruction from ${sourceSha}.`)
