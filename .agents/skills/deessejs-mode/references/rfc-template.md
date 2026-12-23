@@ -18,7 +18,7 @@ Show a realistic caller or journey from input through observable result. Use the
 
 Explain ownership and the boundaries the request crosses. State invariants and, where behavior is stateful, allowed states and deterministic transitions. Cover data shape, concurrency, trust, migration, rollout, rollback, and operations only as they apply. Walk one example into the architecture, then show enough TypeScript or a bounded prototype to demonstrate that the contract has a credible implementation path. Label uncompiled examples. Do not change production as a reference implementation.
 
-Compare the recommended direction with credible alternatives, including keeping current behavior or using an existing native primitive where appropriate. Explain rejected choices and material tradeoffs. Link relevant prior proposals, dependencies, superseded decisions, and technology guides. Do not repeat their content.
+Compare the recommended direction with credible alternatives, including keeping current behavior or using an existing native primitive where appropriate. The RFC authoring system requires a comparison of at least three meaningful independent practitioner or implementation candidates where available, or a documented search scope and evidence gap. Distinguish first-party operating evidence from vendor capability documentation, then explain which patterns this repository should adopt, adapt, or reject and why. Package docs alone do not satisfy the research/readiness gate. Explain rejected choices and material tradeoffs. Link relevant prior proposals, dependencies, superseded decisions, and technology guides. Do not repeat their content.
 
 ## Acceptance and implementation handoff
 
@@ -32,4 +32,4 @@ Maintain destination-native status and history. Link amendments, replacements, a
 
 ## References
 
-List primary public sources and what each establishes. Link related internal records using the destination's native references. Keep private repository provenance and delivery evidence in the authorized implementation record when the destination's policy requires it.
+List primary public sources and what each establishes, labeling whether a source reports practitioner operation, describes an implementation, or documents vendor capability. Link related internal records using the destination's native references. Keep private repository provenance and delivery evidence in the authorized implementation record when the destination's policy requires it.

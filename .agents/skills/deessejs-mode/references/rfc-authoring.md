@@ -1,6 +1,6 @@
 # RFC authoring system
 
-This is the tracked working reference for preparing, reviewing, and maintaining product or architecture RFCs. The adjacent [worked example](rfc-worked-example.md) shows how a connected proposal reasons from one TypeScript consumer path into contracts and architecture. The [source comparison](rfc-source-comparison.md) records the primary PEP and Rust RFC evidence behind these practices. The [technology guide practice](technology-guides.md) explains how to preserve applied knowledge about external technologies. These references work without a hosted knowledge service. A hosted system may be the document destination, not a prerequisite for authoring.
+This is the tracked working reference for preparing, reviewing, and maintaining product or architecture RFCs. The adjacent [worked example](rfc-worked-example.md) shows how a connected proposal reasons from one TypeScript consumer path into contracts and architecture. The [source comparison](rfc-source-comparison.md) records primary PEP, Rust RFC, and practitioner evidence behind these practices. The [technology guide practice](technology-guides.md) explains how to preserve applied knowledge about external technologies. These references work without a hosted knowledge service. A hosted system may be the document destination, not a prerequisite for authoring.
 
 ## Choose the artifact and define authority
 
@@ -14,7 +14,7 @@ Make the proposed outcome concrete enough for a decision owner to accept or reje
 
 The champion owns the lifecycle: discovery, source-backed research, draft synthesis, linked-record maintenance, specialist coordination, asynchronous progress, and repair. Keep a sizeable RFC in draft while learning. The decision owner should not have to supply missing engineering analysis. Reserve owner attention for consequential product or architecture tradeoffs that genuinely depend on their authority. Do not begin implementation until the owner explicitly approves the scope for implementation.
 
-Use five reasoning passes, revisiting a pass when evidence changes:
+Before stating a preferred design, complete the practitioner comparison below. A provisional hypothesis may guide the search, but do not present it as the recommendation until actual engineering practice and implementation evidence have been compared. Then use five reasoning passes, revisiting a pass when evidence changes:
 
 1. **Problem and product boundary:** who needs what, present evidence, outcomes, scope, exclusions, constraints, and which user-visible choices need owner authority.
 2. **Consumption and contract:** walk real consumers and show how each invokes the capability, what it observes, and how existing callers coexist. Start from present use cases, then identify the smallest shared concept that serves them; do not invent a generic API without multiple evidenced consumers. If consumers have distinct schemas or interfaces, compare their invariants and policy first. Shared projections can motivate a common capability, but do not prove one: preserve meaningful differences and state why the proposed boundary fits each caller.
@@ -25,6 +25,16 @@ Use five reasoning passes, revisiting a pass when evidence changes:
 The passes are questions to reason through, not five mandatory document sections. Depth follows risk and uncertainty: expand where a wrong choice changes a contract, data, trust boundary, operational recovery, or consumer behavior; summarize where evidence is simple and stable. Alternate short explanation with small, coherent examples. Explain why an example demonstrates the decision and what it leaves out. Avoid long tables that replace reasoning.
 
 Research the current implementation and relevant contracts. Separate fact, inference, assumption, proposal, and verified outcome. Do not invent routes, tables, command names, authorization rules, product commitments, measurements, or APIs to fill gaps. Mark genuine product decisions for their decision owner, with a recommendation and consequence. Resolve routine technical design before asking for product approval.
+
+### Required practitioner comparison
+
+For every substantial RFC, architecture proposal, or engineering workflow, research how credible comparable teams actually solve and operate the underlying problem before recommending a design. This is a mandatory evidence and readiness gate, not optional prior-art reading. Package documentation can establish available APIs and constraints, but an RFC supported only by package/SDK docs has not passed this gate.
+
+Search for at least three meaningfully independent candidates where available. Candidates can be first-party engineering accounts, published internal operating processes, production architecture reports, or open-source implementations whose code, tests, release history, or operations evidence can be inspected. A vendor’s product documentation may explain its architecture; it does not by itself prove independent adoption or successful operation. Do not count several pages from one organization as independent candidates, and do not pad the comparison with generic articles that do not illuminate the decision. If the bounded search finds fewer than three qualifying candidates, record what sources and candidate classes were searched, which candidates qualified, the specific evidence gap, and how it limits confidence. Keep researching an agent-owned gap when it materially blocks a recommendation; do not pass it to the owner as a product decision.
+
+For each useful candidate, distinguish reported practice from stated design or marketing. Extract the concrete mechanism and lifecycle that matter to the proposal: who owns it, where it runs, how it is deployed and configured, how operators validate and observe it, what happens on stale data or dependency failure, how it is rolled back, and when or how it is retired. Not every topic applies; follow the actual proposal’s risks. Compare these mechanisms and tradeoffs with the repository’s pinned stack, current boundaries, users, and constraints. State which pattern to adopt, adapt, or reject and why. Do not transfer a peer team’s scale, infrastructure, or complexity to DeesseJS without evidence that the underlying need and operating conditions match.
+
+The source comparison records a worked feature-availability example. It separates GitLab and Spotify’s first-party practitioner evidence from LaunchDarkly and Unleash’s vendor architecture documentation. The RFC should use comparable evidence for its own problem, not copy that example into every proposal.
 
 ## Scope and design detail
 
@@ -63,6 +73,7 @@ The champion prepares a coherent candidate and asks an independent reviewer to f
 - whether capacity claims distinguish workload shape, stated SLO, measured current proof, scalable boundaries, bottleneck hypotheses, and evidence still needed;
 - which observable acceptance result proves the requirement and how it can be verified;
 - which claims lack source evidence or rest on assumptions.
+- whether at least three meaningful independent practitioner/implementation candidates were compared, or a bounded search and evidence gap were recorded; whether first-party practice was distinguished from vendor capability documentation; and whether the recommendation explicitly adopts, adapts, or rejects the relevant patterns for this repository. An RFC that only cites package docs fails readiness.
 
 The reviewer returns findings with location, scenario, consequence, and evidence. Challenge a substantial proposal that stops at a happy path, recreates an available native or maintained mechanism without a demonstrated need, or claims a scale target without workload and measurement evidence. These are agent-owned analysis gaps, not automatically owner tradeoffs. Before marking a requirement missing, trace it through prose, examples, diagrams, and linked records. Classify whether the underlying semantic is absent, or present but not projected consistently into the public/internal contract, explicit states, examples, or verification criteria. The second kind is still an agent-owned repair, but preserve the sound existing decision and make its implementation consequences legible instead of asking the owner to decide it again or duplicating the design. When several consumers expose similar projections, test whether the policy is actually shared and name the differences.
 
@@ -74,8 +85,8 @@ The owner packet contains only unresolved owner-dependent decisions, each with t
 
 | Stage | Entry | Exit |
 | --- | --- | --- |
-| Research | RFC threshold met; champion and affected boundary identified | Current behavior, primary sources, linked records, dependencies, and uncertainties are traceable |
-| Design draft | Problem and scope have evidence | One recommended design has coherent caller examples, boundaries, semantics, failure paths, alternatives, and acceptance criteria at risk-appropriate depth |
+| Research | RFC threshold met; champion and affected boundary identified | Current behavior, primary sources, linked records, dependencies, uncertainties, and the scoped practitioner search are traceable; qualifying practice/implementation evidence is compared or the candidate gap and its effect on confidence are explicit |
+| Design draft | Problem and scope have evidence; practitioner comparison is recorded before the preferred design | One recommended design has coherent caller examples, boundaries, semantics, failure paths, alternatives, and acceptance criteria at risk-appropriate depth, with concrete reasons for adopting, adapting, or rejecting peer patterns |
 | Independent walk-through | Candidate is coherent enough to follow | Concrete findings are recorded and classified; all agent-owned blockers are repaired and independently re-reviewed |
 | Owner decision | Only genuine owner-dependent choices remain | Each is decided, explicitly deferred with scope consequence, or left open and visibly blocking the affected decision |
 | Implementation handoff | Explicit scope approval exists | Linked issues/plan assign implementation and verification; no RFC prose is treated as proof of delivery |
@@ -97,4 +108,4 @@ Use nearby plain labels where ambiguity is possible:
 
 Write in English. Use the destination's title field when available instead of duplicating a heading or metadata block. Remove all prompts, placeholders, and unfinished sections before presenting a complete RFC. Keep only applicable sections; explain briefly when a material expected concern does not apply. Do not hide missing design behind a TODO, a vague sketch, or an illustrative label.
 
-Use the [worked example](rfc-worked-example.md) as a reasoning demonstration, not a required product API. Use the [technology guide practice](technology-guides.md) to link selectively to versioned, maintained applied guidance instead of copying external documentation into each RFC.
+Use the [worked example](rfc-worked-example.md) as a reasoning demonstration, not a required product API. Use the [source comparison](rfc-source-comparison.md) to apply the practitioner-evidence rule and distinguish operating evidence from vendor architecture claims. Use the [technology guide practice](technology-guides.md) to link selectively to versioned, maintained applied guidance instead of copying external documentation into each RFC.
