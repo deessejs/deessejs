@@ -62,7 +62,6 @@ jobs:
           EXPECTED_STAGING: ${{ steps.plan.outputs.staging_sha }}
           MERGE_SHA: ${{ steps.plan.outputs.merge_sha }}
           REPOSITORY: ${{ github.repository }}
-          REPOSITORY_OWNER: ${{ github.repository_owner }}
           BOT_BRANCH: automation/backmerge-main
         run: |
           set -euo pipefail
@@ -85,18 +84,9 @@ jobs:
             fi
           fi
 
-          pr_numbers=$(gh pr list --repo "$REPOSITORY" --state open --head "$REPOSITORY_OWNER:$BOT_BRANCH" --json number --jq '.[].number')
-          existing_prs=()
-          if [ -n "$pr_numbers" ]; then
-            mapfile -t existing_prs <<< "$pr_numbers"
-          fi
-          if [ "${#existing_prs[@]}" -gt 1 ]; then
-            echo "::error::Multiple open PRs use the automation branch. Refusing to modify any of them."
-            exit 1
-          fi
-          existing_pr=''
-          if [ "${#existing_prs[@]}" -eq 1 ]; then
-            existing_pr=${existing_prs[0]}
+          pr_records=$(gh pr list --repo "$REPOSITORY" --state all --head "$BOT_BRANCH" --json number,state --limit 1000)
+          existing_pr=$(node scripts/backmerge-main.mjs --select-existing-pr "$pr_records")
+          if [ -n "$existing_pr" ]; then
             if [ -z "$current_bot" ]; then
               echo "::error::An open PR exists without the expected automation branch. Refusing to update it."
               exit 1
@@ -140,18 +130,9 @@ jobs:
             exit 1
           fi
 
-          prs_after=$(gh pr list --repo "$REPOSITORY" --state open --head "$REPOSITORY_OWNER:$BOT_BRANCH" --json number --jq '.[].number')
-          if [ -n "$prs_after" ]; then
-            mapfile -t prs_after_array <<< "$prs_after"
-          else
-            prs_after_array=()
-          fi
-          if [ "${#prs_after_array[@]}" -gt 1 ]; then
-            echo "::error::Multiple open PRs appeared on the automation branch. Refusing to modify any of them."
-            exit 1
-          fi
-          if [ "${#prs_after_array[@]}" -eq 1 ]; then
-            pr_number=${prs_after_array[0]}
+          prs_after=$(gh pr list --repo "$REPOSITORY" --state all --head "$BOT_BRANCH" --json number,state --limit 1000)
+          pr_number=$(node scripts/backmerge-main.mjs --select-existing-pr "$prs_after")
+          if [ -n "$pr_number" ]; then
             pr_json=$(gh api "repos/$REPOSITORY/pulls/$pr_number")
             if ! node scripts/backmerge-main.mjs --validate-pr "$pr_json" "$REPOSITORY" "$BOT_BRANCH" "$MERGE_SHA"; then
               echo "::error::The current PR changed ownership, draft state, head, or generated body during reconciliation. Refusing further PR actions."

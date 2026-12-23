@@ -11,6 +11,7 @@ import {
   isBotBackmergeCommit,
   isOwnedBackmergePr,
   planBackmerge,
+  selectExistingBackmergePr,
 } from "./backmerge-main.mjs"
 
 function repository(t) {
@@ -118,4 +119,21 @@ test("only retains an unchanged draft PR owned by the verified native bot", () =
   assert.equal(isOwnedBackmergePr({ ...pr, state: "closed" }, expected), false)
   assert.equal(isOwnedBackmergePr({ ...pr, draft: false }, expected), false)
   assert.equal(isOwnedBackmergePr({ ...pr, auto_merge: {} }, expected), false)
+})
+
+test("workflow PR lookup rejects closed or merged PRs before the branch push", () => {
+  const workflow = readFileSync(".github/workflows/backmerge-main.yml", "utf8")
+  const lookup = workflow.indexOf('--state all --head "$BOT_BRANCH"')
+  const push = workflow.indexOf("git push --force-with-lease")
+  assert.ok(lookup >= 0 && lookup < push)
+  assert.match(workflow, /--select-existing-pr \"\$pr_records\"/)
+
+  const helper = fileURLToPath(new URL("./backmerge-main.mjs", import.meta.url))
+  const select = (prs) => execFileSync(process.execPath, [helper, "--select-existing-pr", JSON.stringify(prs)], { encoding: "utf8" }).trim()
+  assert.equal(select([]), "")
+  assert.equal(select([{ number: 779, state: "OPEN" }]), "779")
+  assert.throws(() => select([{ number: 779, state: "CLOSED" }]))
+  assert.throws(() => select([{ number: 779, state: "MERGED" }]))
+  assert.throws(() => select([{ number: 779, state: "OPEN" }, { number: 780, state: "OPEN" }]))
+  assert.throws(() => selectExistingBackmergePr([{ number: 779, state: null }]))
 })

@@ -49,6 +49,17 @@ export function isOwnedBackmergePr(pr, { repository, branch, headSha }) {
     pr.state === "open" && pr.draft === true && pr.auto_merge == null && pr.title === details.title && pr.body === details.body
 }
 
+export function selectExistingBackmergePr(prs) {
+  if (!Array.isArray(prs)) throw new Error("GitHub PR lookup must return an array")
+  if (prs.some((pr) => typeof pr?.state !== "string" || pr.state.toLowerCase() !== "open")) {
+    throw new Error("A closed or merged PR uses the automation branch. Refusing to update that branch.")
+  }
+  if (prs.length > 1) throw new Error("Multiple open PRs use the automation branch")
+  if (prs.length === 0) return ""
+  if (!Number.isInteger(prs[0]?.number)) throw new Error("GitHub PR lookup returned an invalid PR number")
+  return String(prs[0].number)
+}
+
 if (process.argv[1] && new URL(import.meta.url).pathname === process.argv[1]) {
   if (process.argv[2] === "--pr-details") {
     process.stdout.write(`${JSON.stringify(backmergePrDetails())}\n`)
@@ -60,6 +71,11 @@ if (process.argv[1] && new URL(import.meta.url).pathname === process.argv[1]) {
   if (process.argv[2] === "--validate-pr") {
     const [json, repository, branch, headSha] = process.argv.slice(3)
     process.exit(isOwnedBackmergePr(JSON.parse(json ?? "null"), { repository, branch, headSha }) ? 0 : 1)
+  }
+  if (process.argv[2] === "--select-existing-pr") {
+    const prs = JSON.parse(process.argv[3] ?? "null")
+    process.stdout.write(`${selectExistingBackmergePr(prs)}\n`)
+    process.exit(0)
   }
   const [staging, main] = process.argv.slice(2)
   if (!staging || !main) throw new Error("Usage: node scripts/backmerge-main.mjs <staging-sha> <main-sha>")
