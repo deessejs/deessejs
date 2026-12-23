@@ -90,7 +90,11 @@ for (const file of files) {
     manifest,
   })
 }
-const records = [...found.values()]
+const records = [...found.values()].sort((left, right) => {
+  if (left.name < right.name) return -1
+  if (left.name > right.name) return 1
+  return 0
+})
 for (const item of records) {
   const prerelease = item.version.includes("-")
   for (const [section, dependencies] of Object.entries({ dependencies: item.manifest.dependencies, optionalDependencies: item.manifest.optionalDependencies, peerDependencies: item.manifest.peerDependencies })) {

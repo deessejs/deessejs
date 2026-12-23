@@ -413,6 +413,30 @@ test("release artifact validation rejects stable runtime, optional, peer, and bu
   }
 })
 
+test("release artifact manifests use deterministic package ordering", (t) => {
+  const root = mkdtempSync(path.join(os.tmpdir(), "pnpm-release-artifact-order-"))
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+  for (const [name, version] of [["@deessejs/ui", "0.5.0"], ["@deessejs/cli", "4.1.0"]]) {
+    const packageRoot = path.join(root, "package")
+    mkdirSync(packageRoot, { recursive: true })
+    writeFileSync(path.join(packageRoot, "package.json"), JSON.stringify({ name, version }))
+    const filename = `${name.replace(/^@/, "").replace("/", "-")}-${version}.tgz`
+    const result = spawnSync("tar", ["-czf", path.join(root, filename), "-C", root, "package"], { encoding: "utf8" })
+    assert.equal(result.status, 0, result.stderr)
+    rmSync(packageRoot, { recursive: true, force: true })
+  }
+  const result = spawnSync(
+    process.execPath,
+    [new URL("./verify-release-artifacts.mjs", import.meta.url).pathname, root, "a".repeat(40)],
+    { encoding: "utf8" },
+  )
+  assert.equal(result.status, 0, result.stderr)
+  assert.deepEqual(
+    JSON.parse(result.stdout).artifacts.map((item) => item.name),
+    ["@deessejs/cli", "@deessejs/ui"],
+  )
+})
+
 test("release publication rejects unavailable dependency ranges before publishing", () => {
   const checked = []
   assert.throws(
