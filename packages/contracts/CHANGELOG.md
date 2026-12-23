@@ -1,5 +1,23 @@
 # @workspace/contracts
 
+## 0.3.0
+
+### Minor Changes
+
+- Add the managed-databases feature flag pilot and its typed API contract.
+
+### Patch Changes
+
+- Support explicit Component manifest types, built-in Button and immutable DeesseJS registry dependencies, and published source trees.
+
+- Allow organization managers to unpublish an approved community template.
+
+- Add reviewed, versioned Components and Sections with private raster previews and request-time public catalogue reads.
+
+- Add a versioned global Components and Sections registry foundation.
+
+- Add project display-name updates through the organization-scoped API.
+
 ## 0.2.1
 
 ### Patch Changes

@@ -1,6 +1,6 @@
 {
   "name": "@workspace/cookies",
-  "version": "0.0.2",
+  "version": "0.0.3",
   "type": "module",
   "private": true,
   "scripts": {
@@ -21,9 +21,9 @@
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "@workspace/typescript-config": "workspace:*",
-    "typescript": "catalog:",
+    "oxfmt": "catalog:",
     "oxlint": "catalog:",
-    "oxfmt": "catalog:"
+    "typescript": "catalog:"
   },
   "exports": {
     "./store": "./src/store/cookie-consent.ts",

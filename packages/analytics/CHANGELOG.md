@@ -1,5 +1,13 @@
 # @workspace/analytics
 
+## 0.0.3
+
+### Patch Changes
+
+- Updated dependencies:
+  - @workspace/cookies@0.0.3
+  - @workspace/env@0.0.2
+
 ## 0.0.2
 
 ### Patch Changes

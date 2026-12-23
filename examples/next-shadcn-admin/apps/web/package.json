@@ -1,6 +1,6 @@
 {
   "name": "@deesse-admin-example/web",
-  "version": "0.0.3",
+  "version": "0.0.4",
   "private": true,
   "type": "module",
   "scripts": {
@@ -18,8 +18,8 @@
   },
   "dependencies": {
     "@deesse-admin-example/ui": "workspace:*",
-    "@deessejs/ui": "workspace:^",
     "@deessejs/drizzle-adapter": "workspace:*",
+    "@deessejs/ui": "workspace:^",
     "@orpc/server": "catalog:",
     "better-auth": "catalog:",
     "deesse": "workspace:*",

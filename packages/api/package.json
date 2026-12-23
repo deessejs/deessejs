@@ -1,6 +1,6 @@
 {
   "name": "@workspace/api",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "private": true,
   "type": "module",
   "exports": {
@@ -56,32 +56,32 @@
     "@orpc/client": "catalog:",
     "@orpc/server": "catalog:",
     "@workspace/cache": "workspace:*",
-    "@workspace/contracts": "workspace:*",
     "@workspace/content": "workspace:*",
+    "@workspace/contracts": "workspace:*",
     "@workspace/core": "workspace:*",
+    "@workspace/deesse": "workspace:*",
     "@workspace/email": "workspace:*",
-    "@workspace/mcp": "workspace:*",
     "@workspace/env": "workspace:*",
+    "@workspace/mcp": "workspace:*",
     "@workspace/registry": "workspace:*",
     "better-auth": "catalog:",
     "hono": "catalog:",
-    "zod": "catalog:",
-    "@workspace/deesse": "workspace:*"
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@aws-sdk/client-s3": "catalog:",
     "@hono/node-server": "catalog:",
     "@modelcontextprotocol/client": "catalog:",
     "@types/node": "catalog:",
-    "@workspace/typescript-config": "workspace:*",
-    "vitest": "catalog:",
-    "@workspace/vitest-config": "workspace:*",
-    "shadcn": "catalog:",
     "@vitest/coverage-v8": "catalog:",
     "@workspace/storage": "workspace:*",
-    "postgres": "catalog:",
-    "tar": "catalog:",
+    "@workspace/typescript-config": "workspace:*",
+    "@workspace/vitest-config": "workspace:*",
     "oxlint": "catalog:",
-    "sharp": "catalog:"
+    "postgres": "catalog:",
+    "shadcn": "catalog:",
+    "sharp": "catalog:",
+    "tar": "catalog:",
+    "vitest": "catalog:"
   }
 }

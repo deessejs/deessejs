@@ -1,0 +1,91 @@
+"@deessejs/drizzle-adapter@2.1.0-canary.0":
+  dir: apps/deesse-drizzle-adapter
+  intents:
+    - fresh-schemas-wait
+    - smooth-hats-push
+    - source-alias-internal-imports
+"@deessejs/ui@0.4.1-canary.0":
+  dir: apps/ui
+  intents:
+    - safe-button-preview-adapter
+    - source-alias-internal-imports
+"@workspace/api@0.5.0":
+  dir: packages/api
+  intents:
+    - bright-mice-restore
+    - calm-logs-listen
+    - clean-viewer-pagination
+    - clear-registry-item-types
+    - clear-templates-unpublish
+    - components-sections-live-registry
+    - core-api-database-boundary
+    - core-domain-extraction
+    - direct-fetch-client-methods
+    - enable-project-hosting
+    - fresh-rivers-resolve
+    - managed-flags-pilot
+    - managed-neon-databases
+    - managed-project-env-vars
+    - neat-tests-isolate
+    - quiet-components-sections
+    - quiet-issuers-align
+    - quiet-project-settings
+    - quiet-rivers-provision
+    - quiet-rivers-signup
+    - quiet-routes-shift
+    - safe-hosting-diagnostics
+    - safe-template-draft-delete
+    - safe-template-removal
+    - silent-stars-diagnose
+    - tidy-core-client-context
+    - tidy-dingos-playbook
+    - tidy-middleware-layout
+    - tidy-neon-migration-grants
+    - tidy-rivers-accept
+"@workspace/contracts@0.3.0":
+  dir: packages/contracts
+  intents:
+    - clear-registry-item-types
+    - clear-templates-unpublish
+    - components-sections-live-registry
+    - managed-flags-pilot
+    - quiet-components-sections
+    - quiet-project-settings
+"@workspace/database@0.2.1":
+  dir: packages/database
+  intents:
+    - quiet-components-sections
+    - quiet-rivers-provision
+    - warm-hosted-import
+"@workspace/email@0.0.2":
+  dir: packages/email
+  intents:
+    - quiet-rivers-signup
+"@workspace/env@0.0.2":
+  dir: packages/env
+  intents:
+    - quiet-rivers-signup
+app@0.1.7:
+  dir: apps/app
+  intents:
+    - quiet-rivers-provision
+    - quiet-routes-grow
+    - quiet-viewer-layout
+    - tidy-search-suspense
+create-deesse-app@0.0.0:
+  dir: apps/create-deesse-app
+  intents:
+    - source-alias-internal-imports
+deesse@2.0.0-canary.0:
+  dir: apps/deesse
+  intents:
+    - canonical-issuer-paths
+    - core-auth-admin-routes
+    - fresh-schemas-wait
+    - quiet-auth-order
+    - quiet-origin-guard
+    - remove-auth-instance-option
+    - smooth-hats-push
+    - source-alias-internal-imports
+    - warm-lizards-compose
+    - witty-bags-join

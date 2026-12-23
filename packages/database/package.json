@@ -1,6 +1,6 @@
 {
   "name": "@workspace/database",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "type": "module",
   "exports": {
@@ -206,13 +206,13 @@
   },
   "devDependencies": {
     "@types/node": "catalog:",
+    "@vitest/coverage-v8": "catalog:",
     "@workspace/typescript-config": "workspace:*",
+    "@workspace/vitest-config": "workspace:*",
     "dotenv": "catalog:",
     "drizzle-kit": "catalog:",
+    "oxlint": "catalog:",
     "pg-mem": "^3.0.0",
-    "vitest": "catalog:",
-    "@workspace/vitest-config": "workspace:*",
-    "@vitest/coverage-v8": "catalog:",
-    "oxlint": "catalog:"
+    "vitest": "catalog:"
   }
 }

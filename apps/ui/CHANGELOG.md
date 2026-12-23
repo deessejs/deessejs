@@ -1,5 +1,13 @@
 # @deessejs/ui
 
+## 0.4.1-canary.0
+
+### Patch Changes
+
+- Export the trusted Button class adapter used by the static design-system preview.
+
+- Use workspace-local `@/` aliases for internal imports while keeping emitted package imports resolvable without consumer alias configuration. The Drizzle schema CLI now supports `-h` and `--help` before config validation. Deesse accepts compatible React 19.3 patch releases.
+
 ## 0.4.0
 
 ### Minor Changes
