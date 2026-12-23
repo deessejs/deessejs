@@ -276,7 +276,9 @@ test("escapes untrusted titles and renders useful empty sections without fake re
 
 	assert.match(body, /Promotion readiness: BLOCKED/)
 	assert.match(body, /&lt;img src=x onerror=alert\\\(1\\\)&gt;/)
-	assert.doesNotMatch(body, /<img|javascript:/)
+	assert.doesNotMatch(body, /<img/)
+	assert.match(body, /\\\[click\\\]\\\(javascript:alert\\\(1\\\)\\\)/)
+	assert.doesNotMatch(body, /(?<!\\)\[click\]\(javascript:/)
 	assert.match(body, /No package version changes\./)
 	assert.match(body, /No database migration changes\./)
 	assert.match(body, /Pending Changesets: \*\*0\*\*/)
