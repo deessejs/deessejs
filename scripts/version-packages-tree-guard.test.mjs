@@ -71,12 +71,12 @@ function historyFixture({ secondTree = sha("c"), secondMessage } = {}) {
 
 test("accepts a complete canary output tree reconstructed from source", () => {
   const fixture = historyFixture({ secondTree: sha("b") })
-  assert.deepEqual(fixture.run(), { commits: 2, headSha: fixture.second })
+  assert.deepEqual(fixture.run(), { commits: 2, headSha: fixture.second, latestSourceSha: fixture.sourceTwo })
 })
 
 test("accepts a complete graduated output tree reconstructed from source", () => {
   const fixture = historyFixture({ secondTree: sha("c") })
-  assert.deepEqual(fixture.run(), { commits: 2, headSha: fixture.second })
+  assert.deepEqual(fixture.run(), { commits: 2, headSha: fixture.second, latestSourceSha: fixture.sourceTwo })
 })
 
 test("tree replay does not treat forged commit identity and metadata as actor provenance", () => {
@@ -87,7 +87,7 @@ test("tree replay does not treat forged commit identity and metadata as actor pr
   const commit = fixture.commits.get(fixture.second)
   commit.author = "github-actions[bot] <github-actions[bot]@users.noreply.github.com>"
 
-  assert.deepEqual(fixture.run(), { commits: 2, headSha: fixture.second })
+  assert.deepEqual(fixture.run(), { commits: 2, headSha: fixture.second, latestSourceSha: fixture.sourceTwo })
 })
 
 test("rejects a forged bot identity, marker, and allowed-path version edit when the full tree differs", () => {
@@ -136,7 +136,7 @@ test("accepts legacy single-parent graduation only when its source is ancestral 
         (ancestor === fixture.first && descendant === fixture.second),
       reconstructTrees: (sourceSha) => (sourceSha === fixture.sourceOne ? [sha("a"), sha("c")] : []),
     }),
-    { commits: 2, headSha: fixture.second },
+    { commits: 2, headSha: fixture.second, latestSourceSha: fixture.sourceOne },
   )
   assert.ok(previous)
 })

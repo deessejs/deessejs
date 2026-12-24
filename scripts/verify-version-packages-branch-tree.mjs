@@ -12,9 +12,12 @@ function git(args, options = {}) {
   return execFileSync("git", args, { encoding: "utf8", ...options }).trim()
 }
 
-function isAncestor(ancestor, descendant) {
+function isAncestor(ancestor, descendant, repositoryRoot = process.cwd()) {
   try {
-    execFileSync("git", ["merge-base", "--is-ancestor", ancestor, descendant], { stdio: "ignore" })
+    execFileSync("git", ["merge-base", "--is-ancestor", ancestor, descendant], {
+      cwd: repositoryRoot,
+      stdio: "ignore",
+    })
     return true
   } catch {
     return false
@@ -61,28 +64,29 @@ export function reconstructVersionTrees(sourceSha, plan, repositoryRoot = proces
   })
 }
 
-export function verifyVersionPackagesBranchTree({ headSha, currentSourceSha }) {
+export function verifyVersionPackagesBranchTree({ headSha, currentSourceSha, repositoryRoot = process.cwd() }) {
   const installedPnpm = execFileSync("pnpm", ["--version"], { encoding: "utf8" }).trim()
   if (installedPnpm !== pnpmVersion) {
     throw new Error(`The tree guard requires pnpm ${pnpmVersion}, found ${installedPnpm}.`)
   }
-  const allFirstParentCommits = git(["rev-list", "--first-parent", "--reverse", headSha])
+  const gitInRepository = (args) => git(args, { cwd: repositoryRoot })
+  const allFirstParentCommits = gitInRepository(["rev-list", "--first-parent", "--reverse", headSha])
     .split("\n")
     .filter(Boolean)
   const readCommit = (sha) => {
-    const lines = git(["rev-list", "--parents", "-n", "1", sha]).split(" ")
+    const lines = gitInRepository(["rev-list", "--parents", "-n", "1", sha]).split(" ")
     return {
       sha: lines[0],
       parents: lines.slice(1),
-      tree: git(["rev-parse", `${sha}^{tree}`]),
-      message: git(["show", "-s", "--format=%B", sha]),
+      tree: gitInRepository(["rev-parse", `${sha}^{tree}`]),
+      message: gitInRepository(["show", "-s", "--format=%B", sha]),
     }
   }
   const { anchorSha, firstGeneratedIndex } = findVersionBranchStart({
     firstParentCommits: allFirstParentCommits,
     currentSourceSha,
     readCommit,
-    isAncestor,
+    isAncestor: (ancestor, descendant) => isAncestor(ancestor, descendant, repositoryRoot),
   })
   const commits = allFirstParentCommits.slice(firstGeneratedIndex)
   const treesBySource = new Map()
@@ -91,16 +95,20 @@ export function verifyVersionPackagesBranchTree({ headSha, currentSourceSha }) {
     headSha,
     currentSourceSha,
     firstParentCommits: commits,
-    isAncestor,
+    isAncestor: (ancestor, descendant) => isAncestor(ancestor, descendant, repositoryRoot),
     readCommit,
     reconstructTrees(sourceSha, commit) {
       const plan = parsePlanTrailers(commit.message)
       const key = `${sourceSha}:${plan.canaryPackages.join(",")}:${plan.stablePackages.join(",")}`
-      if (!treesBySource.has(key)) treesBySource.set(key, reconstructVersionTrees(sourceSha, plan))
+      if (!treesBySource.has(key)) {
+        treesBySource.set(key, reconstructVersionTrees(sourceSha, plan, repositoryRoot))
+      }
       return [treesBySource.get(key)]
     },
   })
-  process.stdout.write(`Verified ${result.commits} complete generated version trees through ${result.headSha}.\n`)
+  process.stdout.write(
+    `Verified ${result.commits} complete generated version trees through ${result.headSha}; latest source ${result.latestSourceSha}.\n`,
+  )
   return result
 }
 
