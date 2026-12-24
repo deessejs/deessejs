@@ -56,17 +56,102 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
+      - name: Test migration target and stale-commit guards
+        run: node --test scripts/db-migration-guard.test.mjs
+
       # Build the dependency chain so drizzle-kit can resolve
       # @workspace/env/server for the database URL.
       - name: Build dependencies
         run: pnpm turbo build --filter=@workspace/database --force
 
-      # Apply every committed migration in the chain. Drizzle Kit
-      # tracks applied migrations in `drizzle.__drizzle_migrations`
-      # and refuses to re-apply; this is a clean DB so all
-      # migrations run.
-      - name: Apply migrations
-        run: pnpm --filter @workspace/database db:migrate
+      # Start from the base branch history to exercise an upgrade, then apply
+      # the PR history and repeat it to prove journal-backed retry/no-op safety.
+      - name: Exercise fresh, upgrade, retry, and reordered runs
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          BASE_TREE="$RUNNER_TEMP/db-migration-base"
+          mkdir -p "$BASE_TREE"
+          git archive "$BASE_SHA" packages/database/drizzle | tar -x -C "$BASE_TREE"
+          BASE_MIGRATIONS="$BASE_TREE/packages/database/drizzle"
+          test -f "$BASE_MIGRATIONS/meta/_journal.json"
+          cat > packages/database/.drizzle-ci-base.config.ts <<'EOF'
+          import { defineConfig } from "drizzle-kit"
+          export default defineConfig({
+            dialect: "postgresql",
+            out: process.env.BASE_MIGRATIONS!,
+            dbCredentials: { url: process.env.DATABASE_URL! },
+          })
+          EOF
+          trap 'rm -f packages/database/.drizzle-ci-base.config.ts' EXIT
+          BASE_MIGRATIONS="$BASE_MIGRATIONS" pnpm --filter @workspace/database exec drizzle-kit migrate --config ./.drizzle-ci-base.config.ts
+          pnpm --filter @workspace/database db:migrate
+          pnpm --filter @workspace/database db:migrate
+          BASE_MIGRATIONS="$BASE_MIGRATIONS" pnpm --filter @workspace/database exec drizzle-kit migrate --config ./.drizzle-ci-base.config.ts
+          pnpm --filter @workspace/database db:migrate > "$RUNNER_TEMP/migrate-concurrent-a.log" 2>&1 &
+          FIRST_RUN=$!
+          pnpm --filter @workspace/database db:migrate > "$RUNNER_TEMP/migrate-concurrent-b.log" 2>&1 &
+          SECOND_RUN=$!
+          CONCURRENT_FAILURE=0
+          wait "$FIRST_RUN" || CONCURRENT_FAILURE=1
+          wait "$SECOND_RUN" || CONCURRENT_FAILURE=1
+          if [ "$CONCURRENT_FAILURE" != "0" ]; then
+            cat "$RUNNER_TEMP/migrate-concurrent-a.log" "$RUNNER_TEMP/migrate-concurrent-b.log"
+            echo "Concurrent retry of an already-applied chain failed."
+            exit 1
+          fi
+          EXPECTED="$(node -e 'process.stdout.write(String(JSON.parse(require("node:fs").readFileSync("packages/database/drizzle/meta/_journal.json", "utf8")).entries.length))')"
+          ACTUAL="$(psql "$DATABASE_URL" -tA -c 'SELECT count(*) FROM drizzle.__drizzle_migrations')"
+          if [ "$ACTUAL" != "$EXPECTED" ]; then
+            echo "Expected $EXPECTED migration journal rows after retry, reordered, and concurrent runs, got $ACTUAL."
+            exit 1
+          fi
+          echo "Migration journal contains $ACTUAL entries after fresh, upgrade, retry, reordered, and concurrent runs."
+
+      - name: Verify failed migration rolls back and can be retried
+        run: |
+          set -euo pipefail
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c 'CREATE DATABASE migration_failure'
+          FAILURE_DATABASE_URL="$(node -e 'const u = new URL(process.env.DATABASE_URL); u.pathname = "/migration_failure"; process.stdout.write(u.toString())')"
+          FAILURE_MIGRATIONS="$RUNNER_TEMP/migration-failure-fixture"
+          mkdir -p "$FAILURE_MIGRATIONS/meta"
+          cat > "$FAILURE_MIGRATIONS/meta/_journal.json" <<'EOF'
+          {"version":"7","dialect":"postgresql","entries":[{"idx":0,"version":"7","when":1792396687626,"tag":"0000_failure_retry","breakpoints":true}]}
+          EOF
+          cat > "$FAILURE_MIGRATIONS/0000_failure_retry.sql" <<'EOF'
+          CREATE TABLE retry_probe (id integer PRIMARY KEY);--> statement-breakpoint
+          THIS IS INVALID SQL;
+          EOF
+          cat > packages/database/.drizzle-ci-failure.config.ts <<'EOF'
+          import { defineConfig } from "drizzle-kit"
+          export default defineConfig({
+            dialect: "postgresql",
+            out: process.env.FAILURE_MIGRATIONS!,
+            dbCredentials: { url: process.env.FAILURE_DATABASE_URL! },
+          })
+          EOF
+          trap 'rm -f packages/database/.drizzle-ci-failure.config.ts' EXIT
+          export FAILURE_DATABASE_URL FAILURE_MIGRATIONS
+          if pnpm --filter @workspace/database exec drizzle-kit migrate --config ./.drizzle-ci-failure.config.ts > "$RUNNER_TEMP/migration-failure.log" 2>&1; then
+            echo "Malformed migration unexpectedly succeeded."
+            exit 1
+          fi
+          TABLE_COUNT="$(psql "$FAILURE_DATABASE_URL" -tA -c "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'retry_probe'")"
+          if [ "$TABLE_COUNT" != "0" ]; then
+            echo "Failed migration left partial schema changes behind."
+            exit 1
+          fi
+          cat > "$FAILURE_MIGRATIONS/0000_failure_retry.sql" <<'EOF'
+          CREATE TABLE retry_probe (id integer PRIMARY KEY);
+          EOF
+          pnpm --filter @workspace/database exec drizzle-kit migrate --config ./.drizzle-ci-failure.config.ts
+          TABLE_COUNT="$(psql "$FAILURE_DATABASE_URL" -tA -c "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'retry_probe'")"
+          if [ "$TABLE_COUNT" != "1" ]; then
+            echo "Corrected migration did not apply on retry."
+            exit 1
+          fi
+          echo "Malformed migration rolled back; corrected migration applied on retry."
 
       # Canonical table check: count must be 48 and the names must
       # match the Better Auth and organization plugin output, the

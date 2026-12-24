@@ -80,6 +80,23 @@ jobs:
           npm install -g squawk-cli
           BASE="${{ github.event.pull_request.base.sha }}"
           HEAD="${{ github.event.pull_request.head.sha }}"
+          git show "$BASE:packages/database/drizzle/meta/_journal.json" > "$RUNNER_TEMP/base-journal.json"
+          BASE_JOURNAL="$RUNNER_TEMP/base-journal.json" node --input-type=module <<'NODE'
+          import { readFileSync } from "node:fs"
+          const base = JSON.parse(readFileSync(process.env.BASE_JOURNAL, "utf8"))
+          const current = JSON.parse(readFileSync("packages/database/drizzle/meta/_journal.json", "utf8"))
+          const prefix = current.entries.slice(0, base.entries.length)
+          if (prefix.length !== base.entries.length || JSON.stringify(prefix) !== JSON.stringify(base.entries)) {
+            throw new Error("Existing Drizzle journal entries are immutable; append migrations without rewriting history")
+          }
+          NODE
+          CHANGES=$(git diff --name-status "$BASE" "$HEAD" -- 'packages/database/drizzle/*.sql')
+          NON_ADDITIVE=$(printf '%s\n' "$CHANGES" | awk '$1 != "A" && NF')
+          if [ -n "$NON_ADDITIVE" ]; then
+            echo "Applied migration SQL files are immutable. Add a new migration instead:"
+            echo "$NON_ADDITIVE"
+            exit 1
+          fi
           NEW=$(git diff --name-only "$BASE" "$HEAD" -- 'packages/database/drizzle/*.sql')
           if [ -z "$NEW" ]; then
             echo "No new SQL migrations in this PR. Skipping Squawk."
