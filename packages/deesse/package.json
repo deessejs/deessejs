@@ -1,6 +1,6 @@
 {
   "name": "@workspace/deesse",
-  "version": "0.0.0",
+  "version": "0.0.1",
   "private": true,
   "type": "module",
   "exports": {
@@ -43,15 +43,15 @@
     "@workspace/email": "workspace:*",
     "@workspace/env": "workspace:*",
     "better-auth": "catalog:",
-    "drizzle-orm": "catalog:",
     "deesse": "workspace:*",
+    "drizzle-orm": "catalog:",
     "stripe": "catalog:"
   },
   "devDependencies": {
+    "@better-auth/drizzle-adapter": "catalog:",
     "@types/node": "catalog:",
     "@workspace/typescript-config": "workspace:*",
     "@workspace/vitest-config": "workspace:*",
-    "@better-auth/drizzle-adapter": "catalog:",
     "auth": "catalog:",
     "postgres": "catalog:",
     "typescript": "catalog:",

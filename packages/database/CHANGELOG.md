@@ -1,5 +1,18 @@
 # @workspace/database
 
+## 0.2.1
+
+### Patch Changes
+
+- Add a versioned global Components and Sections registry foundation.
+
+- Make managed Neon database provisioning resumable and add project-scoped deletion with recoverable lifecycle state.
+
+- Add durable persistence for explicitly hosted GitHub project imports.
+
+- Updated dependencies:
+  - @workspace/env@0.0.2
+
 ## 0.2.0
 
 ### Minor Changes
