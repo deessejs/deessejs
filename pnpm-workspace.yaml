@@ -18,6 +18,17 @@ allowBuilds:
   unrs-resolver: true
   workerd: true
 
+# Native release management keeps Changesets-format intent while tracking
+# partial package releases in pnpm's repository ledger.
+versioning:
+  changelog:
+    storage: repository
+  lanes:
+    "@deessejs/cli": canary
+    "@deessejs/drizzle-adapter": canary
+    "@deessejs/ui": canary
+    deesse: canary
+
 # Shared dependency versions: update here, propagate everywhere
 catalog:
   # Core

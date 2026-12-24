@@ -1,6 +1,6 @@
 {
   "name": "@workspace/contracts",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "exports": {
@@ -29,8 +29,8 @@
   "devDependencies": {
     "@types/node": "catalog:",
     "@workspace/typescript-config": "workspace:*",
-    "vitest": "catalog:",
     "@workspace/vitest-config": "workspace:*",
-    "oxlint": "catalog:"
+    "oxlint": "catalog:",
+    "vitest": "catalog:"
   }
 }

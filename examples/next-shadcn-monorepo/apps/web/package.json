@@ -1,6 +1,6 @@
 {
   "name": "@deesse-example/web",
-  "version": "0.0.3",
+  "version": "0.0.4",
   "private": true,
   "type": "module",
   "scripts": {
@@ -17,8 +17,8 @@
     "db:migrate": "pnpm exec drizzle-kit migrate --config ./drizzle.config.ts"
   },
   "dependencies": {
-    "@deessejs/drizzle-adapter": "workspace:*",
     "@deesse-example/ui": "workspace:*",
+    "@deessejs/drizzle-adapter": "workspace:*",
     "@orpc/server": "catalog:",
     "better-auth": "catalog:",
     "deesse": "workspace:*",

@@ -1,6 +1,6 @@
 {
   "name": "@workspace/core",
-  "version": "0.0.0",
+  "version": "0.0.1",
   "private": true,
   "type": "module",
   "exports": {
@@ -181,10 +181,10 @@
     "zod": "catalog:"
   },
   "devDependencies": {
+    "@better-auth/drizzle-adapter": "catalog:",
     "@types/node": "catalog:",
     "@workspace/typescript-config": "workspace:*",
     "@workspace/vitest-config": "workspace:*",
-    "@better-auth/drizzle-adapter": "catalog:",
     "auth": "catalog:",
     "oxlint": "catalog:",
     "vitest": "catalog:"

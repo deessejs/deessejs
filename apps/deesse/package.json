@@ -1,6 +1,6 @@
 {
   "name": "deesse",
-  "version": "1.1.0",
+  "version": "2.0.0-canary.0",
   "description": "DeesseJS server framework core and typed React client.",
   "license": "MIT",
   "keywords": [
@@ -91,7 +91,7 @@
     "zod": "catalog:"
   },
   "peerDependencies": {
-    "@deessejs/ui": "catalog:",
+    "@deessejs/ui": "workspace:^",
     "next": "catalog:",
     "react": "^19.3.0",
     "react-dom": "^19.3.0"
@@ -112,12 +112,12 @@
   },
   "devDependencies": {
     "@better-auth/memory-adapter": "catalog:",
-    "@workspace/vitest-config": "workspace:*",
-    "@workspace/typescript-config": "workspace:*",
+    "@deessejs/ui": "workspace:*",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
-    "@deessejs/ui": "workspace:*",
+    "@workspace/typescript-config": "workspace:*",
+    "@workspace/vitest-config": "workspace:*",
     "next": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",

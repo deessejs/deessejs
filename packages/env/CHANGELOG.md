@@ -1,5 +1,11 @@
 # @workspace/env
 
+## 0.0.2
+
+### Patch Changes
+
+- Add a rate-limited newsletter signup procedure backed by the dedicated Resend topic configuration.
+
 ## 0.0.1
 
 ### Patch Changes

@@ -1,5 +1,79 @@
 # @workspace/api
 
+## 0.5.0
+
+### Minor Changes
+
+- Add an API action to restore a deleted managed Neon project in place.
+
+- Support explicit Component manifest types, built-in Button and immutable DeesseJS registry dependencies, and published source trees.
+
+- Add reviewed, versioned Components and Sections with private raster previews and request-time public catalogue reads.
+
+- Route web and app network calls through first-party client methods. Adds blog, catalogue and avatar upload methods to `@workspace/api/client/web`, and a session method on the new `@workspace/api/client/session` subpath. `WebClientOptions` replaces its `fetch` option with `requestInit`, so the package performs each request itself.
+
+- Add the managed-databases feature flag pilot and its typed API contract.
+
+- Add project-scoped managed Neon database provisioning, credential reveal, and read-only data browsing endpoints.
+
+- Serve the public Components and Sections catalogue and shadcn registry from Git-owned sources, with the old database-backed management runtime removed.
+
+### Patch Changes
+
+- Keep playbook delivery failure logs safe and omit the provider version tag.
+
+- Bound managed database viewer pagination and report oversized pages before returning row values.
+
+- Allow organization managers to unpublish an approved community template.
+
+- Move API persistence behind named Core operations and database query entrypoints without changing wire contracts.
+
+- Move API-owned domain services behind the new internal `@workspace/core` dependency boundary.
+
+- Expose the managed hosting state of organization projects and let owners and admins enable hosting for an imported project, reusing the managed Vercel provisioning.
+
+- Include the published registry source and exact review state in the global-admin registry list and detail responses.
+
+- Manage Preview and Production environment variables for existing managed Vercel projects.
+
+- Isolate the template deletion lifecycle integration test from managed release storage state in other Vitest workers.
+
+- Add a versioned global Components and Sections registry foundation.
+
+- Keep the issuer advertised to MCP clients aligned with DeesseJS token verification.
+
+- Add project display-name updates through the organization-scoped API.
+
+- Make managed Neon database provisioning resumable and add project-scoped deletion with recoverable lifecycle state.
+
+- Add a rate-limited newsletter signup procedure backed by the dedicated Resend topic configuration.
+
+- Preserve privacy safe diagnostics when managed Vercel hosting provisioning fails.
+
+- Allow authorized managers to permanently delete isolated managed template drafts.
+
+- Add authorized template removal to organization and administrator dashboards while retaining lifecycle records and hiding archived templates from future discovery and installation.
+
+- Add an opt-in, bounded diagnostic event after successful community catalogue database reads.
+
+- Inject the stateless Core client into every initial oRPC context.
+
+- Track Playbook signup email outcomes and expose a protected admin listing.
+
+- Move reusable oRPC middleware into a dedicated module directory.
+
+- Grant DS-managed application roles the database and schema privileges required to run and evolve Drizzle migrations.
+
+- Accept hexadecimal Neon database encryption keys and correct Neon region validation for managed database provisioning.
+
+- Updated dependencies:
+  - @workspace/contracts@0.3.0
+  - @workspace/core@0.0.1
+  - @workspace/deesse@0.0.1
+  - @workspace/email@0.0.2
+  - @workspace/env@0.0.2
+  - @workspace/mcp@0.1.4
+
 ## 0.4.0
 
 ### Minor Changes

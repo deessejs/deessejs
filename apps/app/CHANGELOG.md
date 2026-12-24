@@ -1,5 +1,29 @@
 # app
 
+## 0.1.7
+
+### Patch Changes
+
+- Make managed Neon database provisioning resumable and add project-scoped deletion with recoverable lifecycle state.
+
+- Move managed project environment variables into a dedicated project page.
+
+- Give managed database Data its own full-height viewer page.
+
+- Keep organization block and template pages statically renderable around query parameter controls.
+
+- Updated dependencies:
+  - @deessejs/ui@0.4.1-canary.0
+  - @workspace/analytics@0.0.3
+  - @workspace/api@0.5.0
+  - @workspace/contracts@0.3.0
+  - @workspace/cookies@0.0.3
+  - @workspace/core@0.0.1
+  - @workspace/deesse@0.0.1
+  - @workspace/env@0.0.2
+  - @workspace/ui@0.0.2
+  - deesse@2.0.0-canary.0
+
 ## 0.1.6
 
 ### Patch Changes

@@ -1,6 +1,6 @@
 {
   "name": "@deessejs/drizzle-adapter",
-  "version": "2.0.0",
+  "version": "2.1.0-canary.0",
   "description": "PostgreSQL postgres-js and Drizzle adapter for DeesseJS.",
   "license": "MIT",
   "keywords": [
@@ -44,25 +44,25 @@
     "test": "pnpm run build && pnpm run test:prepare && vitest run"
   },
   "dependencies": {
+    "@better-auth/drizzle-adapter": "catalog:",
     "@deessejs/errors": "catalog:",
-    "@deessejs/fp": "catalog:",
-    "@better-auth/drizzle-adapter": "catalog:"
+    "@deessejs/fp": "catalog:"
   },
   "peerDependencies": {
-    "deesse": "^1.0.0",
     "better-auth": "catalog:",
+    "deesse": "workspace:^",
     "drizzle-orm": "^0.45.2",
     "postgres": "^3.4.9"
   },
   "devDependencies": {
-    "@workspace/typescript-config": "workspace:*",
-    "@workspace/vitest-config": "workspace:*",
-    "deesse": "workspace:*",
-    "auth": "catalog:",
     "@orpc/client": "catalog:",
     "@orpc/server": "catalog:",
     "@types/node": "catalog:",
+    "@workspace/typescript-config": "workspace:*",
+    "@workspace/vitest-config": "workspace:*",
+    "auth": "catalog:",
     "better-auth": "catalog:",
+    "deesse": "workspace:*",
     "drizzle-kit": "catalog:",
     "drizzle-orm": "catalog:",
     "postgres": "catalog:",

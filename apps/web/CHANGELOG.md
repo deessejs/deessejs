@@ -1,5 +1,18 @@
 # web
 
+## 0.1.5
+
+### Patch Changes
+
+- Updated dependencies:
+  - @workspace/analytics@0.0.3
+  - @workspace/api@0.5.0
+  - @workspace/contracts@0.3.0
+  - @workspace/cookies@0.0.3
+  - @workspace/core@0.0.1
+  - @workspace/env@0.0.2
+  - @workspace/ui@0.0.2
+
 ## 0.1.4
 
 ### Patch Changes

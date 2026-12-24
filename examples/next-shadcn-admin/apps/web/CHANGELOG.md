@@ -1,5 +1,14 @@
 # @deesse-admin-example/web
 
+## 0.0.4
+
+### Patch Changes
+
+- Updated dependencies:
+  - @deessejs/drizzle-adapter@2.1.0-canary.0
+  - @deessejs/ui@0.4.1-canary.0
+  - deesse@2.0.0-canary.0
+
 ## 0.0.3
 
 ### Patch Changes

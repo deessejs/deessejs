@@ -5,12 +5,34 @@ on:
     branches: [main, staging]
   push:
     branches: [main, staging]
+  merge_group:
+    types: [checks_requested]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
+  pnpm-release-management:
+    name: pnpm release management compatibility
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 12.30.0
+          package_json_file: scripts/fixtures/pnpm-release/package.json
+
+      - name: Verify native release lanes, filtered intents, dependency closure, and graduation
+        run: node --test scripts/pnpm-release-management.test.mjs scripts/validate-version-packages-diff.test.mjs scripts/version-packages-tree-guard.test.mjs
+
   lint:
     name: Lint
     runs-on: ubuntu-latest
@@ -68,6 +90,10 @@ jobs:
         run: pnpm test:no-page-named-component
       - name: Test final review readiness policy fixtures
         run: node --test scripts/ready-for-final-review-policy.test.mjs
+      - name: Test main backmerge reconciliation
+        run: node --test scripts/backmerge-main.test.mjs
+      - name: Test staging promotion PR state fixtures
+        run: node --test scripts/promotion-pr-state.test.cjs
       - name: Lint suppression guard
         run: pnpm lint:guard
       - run: pnpm turbo lint --summarize -- --max-warnings=0
@@ -395,13 +421,38 @@ jobs:
   # each supported OS so we catch any platform-specific regression in
   # the JSON-on-stdout contract, the destination guard, the npm guard,
   # and --version / --help. No Docker, no GitHub network.
+  create-deesse-app-smoke-gate:
+    name: create-deesse-app native smoke change gate
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      run_macos: ${{ steps.classify.outputs.run_macos }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Decide macOS coverage
+        id: classify
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: node scripts/ci/native-smoke-change-gate.mjs "$EVENT_NAME" "$REF_NAME" "$BASE_SHA" "$GITHUB_SHA" "$GITHUB_OUTPUT"
+
+      - name: Record gate fixture cases
+        run: node --test scripts/ci/native-smoke-change-gate.test.mjs
+
+  # The matrix item and its check name remain unchanged. The gate runs on
+  # every event and reports why macOS was intentionally skipped when safe.
   create-deesse-app-smoke:
     name: create-deesse-app native smoke (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -422,6 +473,45 @@ jobs:
         run: pnpm --filter create-deesse-app build
 
       - name: Run native smoke
+        run: pnpm --filter create-deesse-app exec vitest run --config test/e2e/smoke/vitest.smoke.config.ts
+
+  create-deesse-app-smoke-macos:
+    name: create-deesse-app native smoke (macos-latest)
+    needs: [create-deesse-app-smoke-gate]
+    if: >-
+      always() &&
+      (needs.create-deesse-app-smoke-gate.result != 'success' ||
+      needs.create-deesse-app-smoke-gate.outputs.run_macos == 'true')
+    runs-on: macos-latest
+    steps:
+      - name: Fail closed when the change gate fails
+        if: needs.create-deesse-app-smoke-gate.result != 'success'
+        run: |
+          echo "::error::The native smoke change gate failed. macOS coverage cannot be skipped safely."
+          exit 1
+
+      - uses: actions/checkout@v4
+        if: needs.create-deesse-app-smoke-gate.result == 'success'
+        with:
+          fetch-depth: 0
+
+      - uses: pnpm/action-setup@v6
+        if: needs.create-deesse-app-smoke-gate.result == 'success'
+      - uses: actions/setup-node@v4
+        if: needs.create-deesse-app-smoke-gate.result == 'success'
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+        if: needs.create-deesse-app-smoke-gate.result == 'success'
+
+      - name: Build the CLI
+        if: needs.create-deesse-app-smoke-gate.result == 'success'
+        run: pnpm --filter create-deesse-app build
+
+      - name: Run native smoke
+        if: needs.create-deesse-app-smoke-gate.result == 'success'
         run: pnpm --filter create-deesse-app exec vitest run --config test/e2e/smoke/vitest.smoke.config.ts
 
   # create-deesse-app consumer-level e2e. Runs only on Linux because
