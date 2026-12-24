@@ -1,5 +1,13 @@
 import type { Readable } from "node:stream"
 
+/** Provider-neutral signal that an object key does not exist. */
+export class ObjectNotFoundError extends Error {
+  constructor() {
+    super("Storage object was not found")
+    this.name = "ObjectNotFoundError"
+  }
+}
+
 export interface StorageObjectMetadata {
   contentLength?: number
   contentType?: string
@@ -39,6 +47,7 @@ export interface ObjectStorage {
   createDownloadUrl(input: PresignedObjectInput): Promise<string>
   createUploadUrl(input: PresignedUploadInput): Promise<string>
   deleteObject(key: string): Promise<void>
+  /** Rejects with ObjectNotFoundError only when the requested key is absent. */
   getObject(key: string): Promise<GetObjectResult>
   headObject(key: string): Promise<StorageObjectMetadata>
   putObject(input: PutObjectInput): Promise<void>
