@@ -262,7 +262,10 @@ const community = {
     .output(CommunityTemplatesListResponseV1)
     .handler(async ({ context }): Promise<CommunityTemplatesListResponseV1> => {
       const rows = await context.core.templates.listCommunityTemplateCatalog()
-      recordCommunityListDatabaseRead(context.session !== null)
+      recordCommunityListDatabaseRead(
+        context.session !== null,
+        context.headers.get("x-deesse-community-attempt-id")
+      )
 
       return {
         templates: rows.map((row) => toCommunityTemplate(row)),

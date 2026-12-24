@@ -95,11 +95,15 @@ describe("public community template reads", () => {
         const diagnosticLog = vi
           .spyOn(logger, "info")
           .mockImplementation(() => undefined)
+        const attemptId = "123e4567-e89b-42d3-a456-426614174000"
         const listResponse = await api.request(
           "/api/v1/rpc/templates/community/list",
           {
             method: "POST",
-            headers: { "content-type": "application/json" },
+            headers: {
+              "content-type": "application/json",
+              "x-deesse-community-attempt-id": attemptId,
+            },
             body: JSON.stringify({
               data: null,
               path: ["templates", "community", "summary"],
@@ -109,7 +113,7 @@ describe("public community template reads", () => {
         expect(listResponse.status).toBe(200)
         expect(diagnosticLog).toHaveBeenCalledWith(
           "community_list_database_read_succeeded",
-          { callerContext: "unknown" }
+          { callerContext: "unknown", attemptId }
         )
         const list = await listResponse.json()
         const listSlugs = list.json.templates.map(

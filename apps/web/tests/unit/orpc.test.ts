@@ -22,7 +22,7 @@
  * No network, no I/O, no env. The function is a pure shape
  * transformer over `RequestInit`.
  */
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 
 import { buildFetchIsrInit } from "../../src/lib/orpc.js"
 
@@ -118,6 +118,86 @@ describe("buildFetchIsrInit (issue #81 contract)", () => {
       revalidate: 0,
       tags: ["templates:live"],
     })
+  })
+
+  it("adds a sampled opaque attempt ID only to the community fetch", () => {
+    vi.stubEnv("DEESSE_COMMUNITY_LIST_DIAGNOSTIC_START_AT", "2026-12-21T12:00:00.000Z")
+    const emitted: string[] = []
+    const id = "123e4567-e89b-42d3-a456-426614174000"
+
+    const traced = buildFetchIsrInit(
+      { method: "POST", headers: { "content-type": "application/json" } },
+      { revalidate: 0, tag: "templates:live" },
+      true,
+      Date.parse("2026-12-21T12:01:00.000Z"),
+      0.05,
+      () => id,
+      (attemptId) => emitted.push(attemptId)
+    )
+    const untraced = buildFetchIsrInit(
+      {},
+      { revalidate: 0, tag: "templates:live" },
+      false,
+      Date.parse("2026-12-21T12:01:00.000Z"),
+      0.05,
+      () => id
+    )
+
+    expect(new Headers(traced.headers).get("x-deesse-community-attempt-id")).toBe(id)
+    expect(emitted).toEqual([id])
+    expect(untraced.headers).toBeUndefined()
+    expect(traced.method).toBe("POST")
+    expect(traced.cache).toBeUndefined()
+    expect(traced.next).toEqual({ revalidate: 0, tags: ["templates:live"] })
+
+    for (let index = 0; index < 127; index += 1) {
+      buildFetchIsrInit(
+        {},
+        { revalidate: 0, tag: "templates:live" },
+        true,
+        Date.parse("2026-12-21T12:01:00.000Z"),
+        0.05,
+        () => id,
+        (attemptId) => emitted.push(attemptId)
+      )
+    }
+    const capped = buildFetchIsrInit(
+      {},
+      { revalidate: 0, tag: "templates:live" },
+      true,
+      Date.parse("2026-12-21T12:01:00.000Z"),
+      0.05,
+      () => id,
+      (attemptId) => emitted.push(attemptId)
+    )
+
+    expect(emitted).toHaveLength(128)
+    expect(capped.headers).toBeUndefined()
+    vi.unstubAllEnvs()
+  })
+
+  it("keeps web tracing off without the active shared diagnostic window", () => {
+    vi.stubEnv("DEESSE_COMMUNITY_LIST_DIAGNOSTIC_START_AT", "")
+    const disabled = buildFetchIsrInit(
+      {},
+      { revalidate: 0, tag: "templates:live" },
+      true,
+      Date.parse("2026-12-21T12:31:00.000Z"),
+      0.05
+    )
+
+    vi.stubEnv("DEESSE_COMMUNITY_LIST_DIAGNOSTIC_START_AT", "2026-12-21T12:00:00.000Z")
+    const expired = buildFetchIsrInit(
+      {},
+      { revalidate: 0, tag: "templates:live" },
+      true,
+      Date.parse("2026-12-21T12:30:00.000Z"),
+      0.05
+    )
+
+    expect(disabled.headers).toBeUndefined()
+    expect(expired.headers).toBeUndefined()
+    vi.unstubAllEnvs()
   })
 
   it("accepts an undefined init without throwing", () => {
