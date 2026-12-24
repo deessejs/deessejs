@@ -80,9 +80,9 @@ export const initCommand = command({
   handler: async (
     ctx: Invocation,
     slugOrUrl: string,
+    destination: string | undefined,
     options: {
       pm?: string
-      dir?: string
       ref?: string
       organization?: string
       install: boolean
@@ -243,9 +243,9 @@ export const initCommand = command({
     const loadTemplateState = async (
       invocation: Invocation,
       templateInput: string,
+      destination: string | undefined,
       commandOptions: {
         pm?: string
-        dir?: string
         ref?: string
         organization?: string
         install: boolean
@@ -282,10 +282,7 @@ export const initCommand = command({
       }
       const projectName =
         directRepository?.repo ?? template.templateSlug ?? template.slug
-      const dir = resolve(
-        process.cwd(),
-        commandOptions.dir ?? `./${projectName}`
-      )
+      const dir = resolve(process.cwd(), destination ?? `./${projectName}`)
       invocation.progress({ message: `Initializing ${projectName}` })
       invocation.progress({
         detail: true,
@@ -307,6 +304,7 @@ export const initCommand = command({
     const { template, dir, revision } = await loadTemplateState(
       ctx,
       slugOrUrl,
+      destination,
       options
     )
     const pm = resolvePackageManager(options.pm, dir)
@@ -335,11 +333,14 @@ export const initCommand = command({
     "<slug-or-github-url>",
     "template slug or HTTPS URL to a GitHub repository"
   )
+  .argument(
+    "[destination]",
+    "target directory, e.g. my-app or . (default: ./<template-name>)"
+  )
   .option(
     "--pm <name>",
     "override detected package manager (pnpm|npm|yarn|bun)"
   )
-  .option("--dir <path>", "target directory (default: ./<template-name>)")
   .option(
     "--ref <branch>",
     "git ref to use (default: the repository's default branch)"

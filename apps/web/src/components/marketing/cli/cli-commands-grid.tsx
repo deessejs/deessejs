@@ -4,7 +4,7 @@ import { CLI_COMMANDS_GRID } from "@/components/marketing/cli/cli-commands-grid-
  * The unified CLI "commands + flags" grid on /cli. A single
  * 2-row bento that interleaves the three commands
  * (list → info → init) in the top row with the three useful
- * `init` flags (--dir, --pm, --no-install) in the bottom row.
+ * `init` flags (destination, --pm, --no-install) in the bottom row.
  *
  * Replaces the previous two sections (Parcours + Contrôle)
  * that were rendered as separate `<Section>` blocks with

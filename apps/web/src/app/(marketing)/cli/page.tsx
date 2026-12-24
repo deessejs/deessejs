@@ -44,7 +44,7 @@ export const metadata: Metadata = {
  *                          grid reads as a user journey, not
  *                          a tech reference.
  *   4. Contrôle          : 3 useful flags
- *                          (--dir, --pm, --no-install). The
+ *                          (destination, --pm, --no-install). The
  *                          other flags live in the full
  *                          reference guide.
  *   5. Démarrage         : vertical 4-step install procedure.
@@ -142,7 +142,7 @@ export default async function CliPage() {
       {/* 3. Commands + flags : one unified 2-col bento grid.
              Three commands (list, info, init) on the left in the
              order a developer uses them; three useful init flags
-             (--dir, --pm, --no-install) on the right as the
+             (destination, --pm, --no-install) on the right as the
              customisation layer. Replaces the previous two
              sections (Parcours + Contrôle) that were rendered
              as separate blocks with duplicated headers. */}
